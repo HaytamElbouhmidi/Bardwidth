@@ -1,4 +1,4 @@
-# Bardwidth v0.2.0
+# Bardwidth v0.2.1
 name: Windows build
 on:
   push:
@@ -20,6 +20,9 @@ jobs:
         run: cargo clippy --locked --all-targets -- -D warnings
       - name: Test
         run: cargo test --locked
+      - name: Check public YouTube thumbnail access
+        continue-on-error: true
+        run: cargo test --locked windows_can_fetch_a_public_thumbnail -- --ignored
       - name: Compile portable player
         run: cargo build --release --locked
       - name: Prepare Windows download
@@ -68,7 +71,7 @@ jobs:
           else
             gh release create "$tag" "../$file" --target "$GITHUB_SHA" --latest \
               --title "Bardwidth $tag" \
-              --notes "Extract the ZIP and open Bardwidth.exe. Includes personal music folders, game selection, Alt+Tab fades and queue details. YouTube Music links open in the browser."
+              --notes "Extract the ZIP and open Bardwidth.exe. Includes game selection, Alt+Tab fades, embedded local artwork and video thumbnails. Use YouTube sign-in to choose an account in your browser."
           fi
           gh release download "$tag" --pattern "$file" --output ../verified.zip
           unzip -p ../verified.zip Bardwidth.exe | cmp Bardwidth.exe -

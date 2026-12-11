@@ -1,4 +1,4 @@
-//! Bardwidth 0.2.0 | Playback and game sensing run independently of the window.
+//! Bardwidth 0.2.1 | Playback and game sensing run independently of the window.
 use crate::{
     audio::Player,
     catalog::{Catalog, SourceMode, genres},

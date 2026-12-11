@@ -1,6 +1,6 @@
 [package]
 name = "bardwidth"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 authors = ["Haytam Elbouhmidi"]
 description = "A lightweight adaptive Windows music player for gaming"
@@ -20,7 +20,7 @@ url = "2"
 rfd = { version = "0.15", default-features = false }
 windows-sys = { version = "0.59.0", features = [
     "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging",
-    "Win32_System_Threading", "Win32_UI_HiDpi"
+    "Win32_System_Threading", "Win32_UI_HiDpi", "Win32_Networking_WinHttp"
 ] }
 
 [profile.release]

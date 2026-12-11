@@ -1,4 +1,4 @@
-//! Bardwidth 0.2.0 | Native player and music library.
+//! Bardwidth 0.2.1 | Native player and music library.
 use crate::{
     catalog::{Catalog, ENERGY, SourceMode, genres},
     covers::Covers,
@@ -22,6 +22,10 @@ const TEAL: Color32 = Color32::from_rgb(22, 124, 128);
 const RED: Color32 = Color32::from_rgb(180, 35, 24);
 const WHITE: Color32 = Color32::WHITE;
 const HEADER: Color32 = Color32::from_rgb(23, 27, 25);
+
+// Google's account picker returns to YouTube Music in the user's browser.
+const YOUTUBE_SIGN_IN: &str =
+    "https://accounts.google.com/AccountChooser?continue=https%3A%2F%2Fmusic.youtube.com%2F";
 
 const BARS: [i32; 5] = [16, 30, 20, 38, 24];
 pub fn icon() -> IconData {
@@ -307,6 +311,12 @@ impl App {
                         if ui.add(link).clicked() {
                             self.link_dialog();
                         }
+                        let account = Button::new(RichText::new("YouTube sign-in").color(WHITE))
+                            .fill(DARK)
+                            .stroke(Stroke::new(1_f32, MUTED));
+                        if ui.add(account).on_hover_text("Sign in or switch Google accounts for YouTube Music in your default browser").clicked() {
+                            ctx.open_url(OpenUrl::new_tab(YOUTUBE_SIGN_IN));
+                        }
                     });
                 });
             });
@@ -423,7 +433,7 @@ impl App {
                     ui.label(RichText::new("Up next").size(19.).strong());
                     if let Some(next) = v.next.as_deref().and_then(|id| v.db.playable(id)) {
                         ui.horizontal(|ui| {
-                            self.thumbnail(ui, next, 40.);
+                            self.thumbnail(ui, next, 40., false);
                             ui.vertical(|ui| {
                                 ui.spacing_mut().item_spacing.y = 2.;
                                 line(ui, RichText::new(&next.title).strong().size(15.));
@@ -435,10 +445,18 @@ impl App {
                             Some(_) => "Play when it fits",
                             None => "Automatic selection",
                         };
+                        let source = if next.video_id().is_some() {
+                            "YouTube  ·  "
+                        } else {
+                            ""
+                        };
                         ui.label(
-                            RichText::new(format!("{reason}  ·  {}", ENERGY[next.energy as usize]))
-                                .color(HOVER)
-                                .size(13.),
+                            RichText::new(format!(
+                                "{source}{reason}  ·  {}",
+                                ENERGY[next.energy as usize]
+                            ))
+                            .color(HOVER)
+                            .size(13.),
                         );
                     } else {
                         ui.label(
@@ -631,7 +649,7 @@ impl App {
                                 self.play_selected(ui.ctx(), song);
                             }
                         }
-                        self.thumbnail(ui, song, 42.);
+                        self.thumbnail(ui, song, 42., true);
                         let title_width = (ui.available_width() - 348.).max(78.);
                         ui.allocate_ui_with_layout(
                             vec2(title_width, 44.),
@@ -713,20 +731,52 @@ impl App {
         }
     }
 
-    fn thumbnail(&mut self, ui: &mut Ui, song: &Track, size: f32) {
-        let (rect, _) = ui.allocate_exact_size(Vec2::splat(size), Sense::hover());
+    fn thumbnail(&mut self, ui: &mut Ui, song: &Track, size: f32, in_list: bool) {
+        let video = song.video_id().is_some();
+        let box_size = if video || (in_list && ui.available_width() >= 720.) {
+            vec2(size * 16. / 9., size)
+        } else {
+            Vec2::splat(size)
+        };
+        let (rect, response) = ui.allocate_exact_size(
+            box_size,
+            if video {
+                Sense::click()
+            } else {
+                Sense::hover()
+            },
+        );
         if !ui.is_rect_visible(rect) {
             return;
         }
-        if !song.path.as_os_str().is_empty()
-            && let Some(id) = self.covers.get(ui.ctx(), &song.path)
+        if video
+            && response
+                .on_hover_text("Open this video in YouTube Music")
+                .clicked()
         {
-            Image::new((id, rect.size()))
-                .corner_radius(5)
-                .paint_at(ui, rect);
+            self.play_selected(ui.ctx(), song);
+        }
+        if let Some((id, dimensions)) = self.covers.get(ui.ctx(), song) {
+            let scaled = dimensions * (box_size.x / dimensions.x).min(box_size.y / dimensions.y);
+            let area = Rect::from_center_size(rect.center(), scaled);
+            Image::new((id, scaled))
+                .corner_radius(if video { 0 } else { 5 })
+                .paint_at(ui, area);
             return;
         }
         let painter = ui.painter();
+        if video {
+            painter.rect_filled(rect, 4, NAVY);
+            painter.text(
+                rect.center(),
+                Align2::CENTER_CENTER,
+                "YouTube",
+                FontId::proportional(12.),
+                WHITE,
+            );
+            return;
+        }
+        let rect = Rect::from_center_size(rect.center(), Vec2::splat(size));
         let tone = [TEAL, NAVY, GREEN][song.energy.min(2) as usize];
         painter.rect_filled(rect, 5, tone);
         let c = rect.center();
@@ -774,7 +824,7 @@ impl App {
                                 vec2(ui.available_width(), 48.),
                                 Layout::left_to_right(Align::Center),
                                 |ui| {
-                                    self.thumbnail(ui, song, 44.);
+                                    self.thumbnail(ui, song, 44., true);
                                     let show_energy = ui.available_width() >= 665.;
                                     let reserved = if show_energy { 437. } else { 365. };
                                     let width = (ui.available_width() - reserved).max(108.);
@@ -1223,8 +1273,12 @@ impl App {
                     ui.set_height(66.);
                     let mut width = (ui.available_width() * 0.27).max(200.);
                     if let Some(track) = active {
-                        self.thumbnail(ui, track, 52.);
-                        width -= 60.;
+                        self.thumbnail(ui, track, 52., false);
+                        width -= if track.video_id().is_some() {
+                            101.
+                        } else {
+                            60.
+                        };
                     }
                     ui.allocate_ui_with_layout(
                         vec2(width, 60.),
@@ -1481,7 +1535,7 @@ impl App {
         track: &mut Track,
         invalid: &mut bool,
     ) -> bool {
-        ui.label("Open this song on YouTube Music when it comes up. Select Next here when ready.");
+        ui.label("Bardwidth loads the video thumbnail from YouTube. Open the song on YouTube Music when it comes up.");
         field(ui, "Song URL", url);
         field(ui, "Title", &mut track.title);
         field(ui, "Artist", &mut track.artist);
@@ -1510,8 +1564,11 @@ impl App {
     }
 
     fn paint(&mut self, ctx: &Context, v: &View) {
+        if v.db.mode == SourceMode::Personal {
+            self.covers.stop_video_requests();
+        }
         if !Arc::ptr_eq(&self.last_scan, &v.unavailable_paths) {
-            self.covers.clear();
+            self.covers.clear_files();
             self.last_scan = v.unavailable_paths.clone();
         }
         if !v.scanning {
@@ -1602,6 +1659,13 @@ fn details(song: &Track) -> String {
 }
 
 fn credit(song: &Track) -> String {
+    if song.video_id().is_some() {
+        return if song.artist.is_empty() {
+            "YouTube Music".to_owned()
+        } else {
+            format!("YouTube Music  ·  {}", song.artist)
+        };
+    }
     if song.album.is_empty() {
         return subtitle(song);
     }

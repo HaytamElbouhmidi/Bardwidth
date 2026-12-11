@@ -1,4 +1,4 @@
-//! Bardwidth 0.2.0 | Library, source selection, exclusions and queue priority.
+//! Bardwidth 0.2.1 | Library, source selection, exclusions and queue priority.
 use crate::import::{LibraryScan, Track, path_key, tagged_id, under, unique_paths};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -108,9 +108,15 @@ impl Track {
         }
     }
 
+    pub fn video_id(&self) -> Option<&str> {
+        self.id
+            .strip_prefix("yt:")
+            .filter(|key| valid_video_id(key))
+    }
+
     pub fn link(&self) -> Option<String> {
-        let key = self.id.strip_prefix("yt:")?;
-        valid_video_id(key).then(|| format!("https://music.youtube.com/watch?v={key}"))
+        self.video_id()
+            .map(|key| format!("https://music.youtube.com/watch?v={key}"))
     }
 
     pub fn from_link(

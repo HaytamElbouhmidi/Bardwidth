@@ -1,12 +1,12 @@
 # Bardwidth
 
-**[Download Bardwidth for Windows x64](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64.zip)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.2.0
+**[Download Bardwidth for Windows x64](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64.zip)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.2.1
 
 Bardwidth is a Rust music player that follows the pace of your game. A quiet stretch of exploration can bring in a slower song. When the action picks up, Bardwidth can crossfade to something faster.
 
 ![Bardwidth with the personal library, source selector, game activity and player controls](docs/player.png)
 
-*These screenshots show the app with sample tags, illustrative cover thumbnails and simulated activity. The GTA VI example is from Trailer 1. No songs or game soundtracks are included.*
+*These screenshots show the app with sample tags, example local covers, YouTube video thumbnails and simulated activity. The GTA VI example is from Trailer 1. No songs or game soundtracks are included.*
 
 ## Start playing
 
@@ -23,7 +23,11 @@ Bardwidth is a Rust music player that follows the pace of your game. A quiet str
 | **YouTube** | Choose from saved YouTube Music links. Select **+ YouTube link** to add a song and its details. |
 | **Both** | Use one queue for personal tracks and saved links. Automatic picks favor a matching energy and alternate sources when equally suitable. |
 
-YouTube Music handles its own playback in your browser. If an automatic pick reaches a link, the current song finishes and Bardwidth waits for you to select **Open YouTube Music**. Stop the browser audio and press **Next** in Bardwidth to continue. Crossfades and automatic pause apply to personal tracks. Switching sources puts requests from the disabled source on hold.
+### Sign in to YouTube Music
+
+Click **YouTube sign-in** in the top bar. In your default browser, sign in or choose your Google account, then return to Bardwidth. Use the same browser profile when you open songs. Bardwidth saves the links you add. Your password, sign-in session and private playlists stay with Google.
+
+YouTube Music plays in your default browser. Bardwidth can launch the browser if it is closed. Keep the song tab open while listening. Personal music works with the browser closed. If an automatic pick reaches a link, the current song finishes and Bardwidth waits for you to select **Open YouTube Music**. Stop the browser audio and press **Next** in Bardwidth to continue. Crossfades and automatic pause apply to personal tracks. Switching sources puts requests from the disabled source on hold.
 
 Use music you own or have permission to play and mix. Supported local formats include MP3, FLAC, WAV, Ogg Vorbis, M4A and AAC. Playback depends on the codec inside the file.
 
@@ -61,7 +65,7 @@ Switching between two matching apps keeps game sync active. Selecting **Calm**, 
 - **Queue** lets you change a request's priority or remove it. The highlighted row is the next pick.
 - **More → Edit song details** lets you correct the genre, BPM and energy in Bardwidth. Your original file stays unchanged.
 
-Bardwidth uses a recognized mood tag first, then tempo, then genre. It defaults to Steady if it has too little information. BPM comes from file tags or your entry. Missing values show **BPM unknown**. Embedded JPEG and PNG covers appear as thumbnails. Songs without usable art get a record icon.
+Bardwidth uses a recognized mood tag first, then tempo, then genre. It defaults to Steady if it has too little information. BPM comes from file tags or your entry. Missing values show **BPM unknown**. Personal tracks show the JPEG or PNG cover embedded in the file. A record icon appears if the file has no usable artwork. YouTube links show the original video thumbnail. Click it to open the song in YouTube Music.
 
 <details>
 <summary>See the song menu and tag editor</summary>
@@ -87,7 +91,7 @@ Enter comma-separated genres in **Filters** or choose **More → Block** on a so
 
 ## Performance and privacy
 
-Bardwidth compares 64 × 36 grayscale samples from the center of the focused window up to four times per second. Frames stay in memory. It estimates motion, so camera pans and cutscenes can affect energy too. If a game blocks capture, try borderless mode. The artwork loader reads visible tracks on demand and caches up to 96 small thumbnails.
+Bardwidth compares 64 × 36 grayscale samples from the center of the focused window up to four times per second. Frames stay in memory. It estimates motion, so camera pans and cutscenes can affect energy too. If a game blocks capture, try borderless mode. Bardwidth loads art for visible tracks and caches up to 96 small thumbnails in memory. For YouTube links, it requests the image for the saved video ID from `i.ytimg.com`. The YouTube label stays visible if the image is unavailable. Personal files are read locally.
 
 The default local crossfade is 4 seconds, adjustable from 0.5 to 12 seconds. A sustained jump to Intense can trigger a 0.75-second fade. Short songs can shorten the overlap. Fades follow elapsed time without beat matching.
 

@@ -1,5 +1,6 @@
-//! Bardwidth v0.2.0 | Embedded album covers for visible tracks.
+//! Bardwidth v0.2.1 | On-demand local covers and YouTube video thumbnails.
 
+use crate::{http, import::Track};
 use eframe::egui::{ColorImage, Context, TextureHandle, TextureId, TextureOptions};
 use image::{ImageFormat, ImageReader, Limits};
 use lofty::{
@@ -15,6 +16,7 @@ use std::{
     path::{Path, PathBuf},
     sync::mpsc::{self, Receiver, SyncSender},
     thread,
+    time::{Duration, Instant},
 };
 
 const MAX_PENDING: usize = 8;
@@ -25,11 +27,34 @@ const MAX_ART_BYTES: usize = 4 * 1024 * 1024;
 const MAX_ART_EDGE: u32 = 3072;
 const MAX_IMAGE_ALLOCATION: u64 = 32 * 1024 * 1024;
 
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+enum Artwork {
+    File(PathBuf),
+    Video(String),
+}
+
+impl Artwork {
+    fn for_song(song: &Track) -> Option<Self> {
+        if song.id.starts_with("yt:") {
+            return song.video_id().map(|id| Self::Video(id.to_owned()));
+        }
+        (!song.path.as_os_str().is_empty()).then(|| Self::File(song.path.clone()))
+    }
+
+    fn load(&self) -> Option<ColorImage> {
+        match self {
+            Self::File(path) => read_cover(path),
+            Self::Video(id) => decode_image(&http::thumbnail(id)?),
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct Covers {
-    entries: HashMap<PathBuf, Entry>,
-    pending: HashSet<PathBuf>,
-    worker: Option<Worker>,
+    entries: HashMap<Artwork, Entry>,
+    pending: HashSet<Artwork>,
+    local: Option<Worker>,
+    videos: Option<Worker>,
     generation: u64,
     access: u64,
 }
@@ -37,10 +62,11 @@ pub struct Covers {
 struct Entry {
     texture: Option<TextureHandle>,
     last_used: u64,
+    retry: Option<Instant>,
 }
 
 struct Job {
-    path: PathBuf,
+    key: Artwork,
     generation: u64,
 }
 
@@ -50,14 +76,14 @@ struct Worker {
 }
 
 impl Worker {
-    fn start(ctx: Context) -> Option<Self> {
+    fn start(ctx: Context, name: &str) -> Option<Self> {
         let (requests, jobs) = mpsc::sync_channel::<Job>(MAX_PENDING);
         let (results, completed) = mpsc::channel();
         thread::Builder::new()
-            .name("bardwidth-covers".into())
+            .name(name.into())
             .spawn(move || {
                 while let Ok(job) = jobs.recv() {
-                    let image = read_cover(&job.path);
+                    let image = job.key.load();
                     if results.send((job, image)).is_err() {
                         break;
                     }
@@ -73,65 +99,92 @@ impl Worker {
 }
 
 impl Covers {
-    pub fn get(&mut self, ctx: &Context, path: &Path) -> Option<TextureId> {
+    pub fn get(&mut self, ctx: &Context, song: &Track) -> Option<(TextureId, eframe::egui::Vec2)> {
         self.collect(ctx);
-        if let Some(entry) = self.entries.get_mut(path) {
+        let key = Artwork::for_song(song)?;
+        if let Some(entry) = self.entries.get_mut(&key)
+            && entry.retry.is_none_or(|until| Instant::now() < until)
+        {
             self.access += 1;
             entry.last_used = self.access;
-            return entry.texture.as_ref().map(TextureHandle::id);
+            return entry
+                .texture
+                .as_ref()
+                .map(|tex| (tex.id(), tex.size_vec2()));
         }
 
-        if path.as_os_str().is_empty()
-            || self.pending.len() >= MAX_PENDING
-            || self.pending.contains(path)
+        let video = matches!(key, Artwork::Video(_));
+        if self.pending.contains(&key)
+            || self
+                .pending
+                .iter()
+                .filter(|k| matches!(k, Artwork::Video(_)) == video)
+                .count()
+                >= MAX_PENDING
         {
             return None;
         }
-
-        if self.worker.is_none() {
-            self.worker = Worker::start(ctx.clone());
+        // A slow network must never delay a file read or the audio thread.
+        let (slot, name) = if video {
+            (&mut self.videos, "bardwidth-video-art")
+        } else {
+            (&mut self.local, "bardwidth-covers")
+        };
+        if slot.is_none() {
+            *slot = Worker::start(ctx.clone(), name);
         }
-        let worker = self.worker.as_ref()?;
+        let worker = slot.as_ref()?;
         let job = Job {
-            path: path.to_owned(),
+            key: key.clone(),
             generation: self.generation,
         };
         if worker.requests.try_send(job).is_ok() {
-            self.pending.insert(path.to_owned());
+            self.pending.insert(key);
         }
         None
     }
 
-    pub fn clear(&mut self) {
+    pub fn clear_files(&mut self) {
         self.generation += 1;
-        self.entries.clear();
+        self.entries
+            .retain(|key, _| matches!(key, Artwork::Video(_)));
+    }
+
+    pub fn stop_video_requests(&mut self) {
+        if self.videos.take().is_some() {
+            self.pending.retain(|key| matches!(key, Artwork::File(_)));
+        }
     }
 
     fn collect(&mut self, ctx: &Context) {
-        let Some(worker) = &self.worker else {
-            return;
-        };
-        while let Ok((job, image)) = worker.completed.try_recv() {
-            self.pending.remove(&job.path);
-            if job.generation != self.generation {
-                continue;
+        for worker in [&self.local, &self.videos].into_iter().flatten() {
+            while let Ok((job, image)) = worker.completed.try_recv() {
+                self.pending.remove(&job.key);
+                let video = matches!(job.key, Artwork::Video(_));
+                if !video && job.generation != self.generation {
+                    continue;
+                }
+                if self.entries.len() == MAX_CACHED
+                    && let Some(oldest) =
+                        self.entries.iter().min_by_key(|(_, entry)| entry.last_used)
+                {
+                    let key = oldest.0.clone();
+                    self.entries.remove(&key);
+                }
+                self.access += 1;
+                let retry =
+                    (video && image.is_none()).then(|| Instant::now() + Duration::from_secs(120));
+                let texture = image
+                    .map(|data| ctx.load_texture("Song thumbnail", data, TextureOptions::LINEAR));
+                self.entries.insert(
+                    job.key,
+                    Entry {
+                        texture,
+                        last_used: self.access,
+                        retry,
+                    },
+                );
             }
-            if self.entries.len() == MAX_CACHED
-                && let Some(oldest) = self.entries.iter().min_by_key(|(_, entry)| entry.last_used)
-            {
-                let path = oldest.0.clone();
-                self.entries.remove(&path);
-            }
-            self.access += 1;
-            let texture = image
-                .map(|data| ctx.load_texture("Embedded album art", data, TextureOptions::LINEAR));
-            self.entries.insert(
-                job.path,
-                Entry {
-                    texture,
-                    last_used: self.access,
-                },
-            );
         }
     }
 }
@@ -224,6 +277,44 @@ mod tests {
     use eframe::egui::Color32;
     use image::{Rgb, RgbImage};
     use lofty::picture::{MimeType, Picture, PictureInformation};
+
+    #[test]
+    fn artwork_uses_the_exact_video_or_local_path_even_for_identical_song_titles() {
+        let first = Track::from_link(
+            "https://music.youtube.com/watch?v=abcdef12345&list=ignored",
+            "Title",
+            "Artist",
+            "",
+            1,
+        )
+        .unwrap();
+        let second =
+            Track::from_link("https://youtu.be/xyzXYZ_1234?t=1", "Title", "Artist", "", 1).unwrap();
+        let file = Track {
+            id: "local".into(),
+            path: "D:/Music/Sample.flac".into(),
+            title: first.title.clone(),
+            artist: first.artist.clone(),
+            ..Track::default()
+        };
+        assert_eq!(
+            Artwork::for_song(&first),
+            Some(Artwork::Video("abcdef12345".into()))
+        );
+        assert_eq!(
+            Artwork::for_song(&second),
+            Some(Artwork::Video("xyzXYZ_1234".into()))
+        );
+        assert_eq!(
+            Artwork::for_song(&file),
+            Some(Artwork::File(file.path.clone()))
+        );
+        let bad = Track {
+            id: "yt:../../error".into(),
+            ..file
+        };
+        assert!(Artwork::for_song(&bad).is_none());
+    }
 
     fn solid(width: u32, height: u32, format: ImageFormat, color: [u8; 3]) -> Vec<u8> {
         let mut buf = Cursor::new(Vec::new());

@@ -1,4 +1,4 @@
-//! Bardwidth v0.2.0 | Local track metadata and library import.
+//! Bardwidth v0.2.1 | Local track metadata and library import.
 
 use std::collections::HashSet;
 use std::fs::{self, File};
