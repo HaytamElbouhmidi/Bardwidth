@@ -1,4 +1,4 @@
-//! Bardwidth 0.10.0 | Local Steam game and tag identification.
+//! Bardwidth 0.12.0 | Local Steam game and tag identification.
 
 use crate::steam_appinfo;
 #[cfg(any(windows, target_os = "linux"))]
@@ -86,15 +86,20 @@ impl SteamLibrary {
     pub(crate) fn app_id(
         &self,
         executable: Option<&Path>,
+        launch_directory: Option<&Path>,
         trusted_app_id: Option<AppId>,
         exact_title: Option<&str>,
     ) -> Option<AppId> {
         if let Some(id) = trusted_app_id.filter(|&id| playable_id(id)) {
             return Some(id);
         }
-        if let Some(executable) = executable.filter(|path| path.is_absolute()) {
-            let key = comparison_path(executable);
-            for directory in key.ancestors().skip(1) {
+        let path = executable
+            .map(|path| (path, true))
+            .or_else(|| launch_directory.map(|path| (path, false)));
+        if let Some((path, is_executable)) = path.filter(|(path, _)| path.is_absolute()) {
+            let key = comparison_path(path);
+            // Only a real directory hint can match an install root by equality.
+            for directory in key.ancestors().skip(usize::from(is_executable)) {
                 if let Some(id) = self.index.directories.get(directory) {
                     return *id;
                 }
@@ -121,6 +126,16 @@ impl SteamLibrary {
             .get(&id)
             .filter(|tags| !tags.is_empty())
             .map(Vec::as_slice)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn with_test_title(title: &str, id: AppId) -> Self {
+        let mut library = Self {
+            next_refresh: Some(Instant::now() + REFRESH_INTERVAL),
+            ..Self::default()
+        };
+        library.index.titles.insert(title_key(title), Some(id));
+        library
     }
 }
 
@@ -234,8 +249,22 @@ fn insert_unambiguous<K: std::hash::Hash + Eq>(
 }
 
 fn playable_id(id: AppId) -> bool {
-    // Steam VR, redistributables and runtime containers are not game windows.
-    id != 0 && !matches!(id, 228980 | 250820 | 1070560 | 1391110 | 1628350 | 1826330)
+    // Exclude the Steam UI, common utilities, SDK sample, and compatibility tools.
+    id != 0
+        && !matches!(
+            id,
+            480 | 769
+                | 228_980
+                | 250_820
+                | 431_960
+                | 1_070_560
+                | 1_325_860
+                | 1_366_800
+                | 1_391_110
+                | 1_628_350
+                | 1_826_330
+                | 1_905_180
+        )
 }
 
 fn title_key(title: &str) -> String {
@@ -613,16 +642,26 @@ mod tests {
             (570, proton.join("game/bin/win64/dota2.exe")),
             (570, wine.join("drive_c/Program Files/Game/game.exe")),
         ] {
-            assert_eq!(library.app_id(Some(&executable), None, None), Some(id));
+            assert_eq!(
+                library.app_id(Some(&executable), None, None, None),
+                Some(id)
+            );
         }
-        assert_eq!(library.app_id(None, Some(123), None), Some(123));
-        assert_eq!(library.app_id(None, Some(0), None), None);
-        assert_eq!(library.app_id(None, Some(1628350), None), None);
-        assert_eq!(library.app_id(None, None, Some("  DOTA 2 ")), Some(570));
-        assert_eq!(library.app_id(None, None, Some("Dota 2 Wiki")), None);
+        assert_eq!(library.app_id(None, Some(&proton), None, None), Some(570));
+        assert_eq!(library.app_id(Some(&proton), None, None, None), None);
+        assert_eq!(library.app_id(None, Some(&wine), None, None), Some(570));
+        assert_eq!(library.app_id(None, None, Some(123), None), Some(123));
+        assert_eq!(library.app_id(None, None, Some(0), None), None);
+        assert_eq!(library.app_id(None, None, Some(1628350), None), None);
+        assert_eq!(
+            library.app_id(None, None, None, Some("  DOTA 2 ")),
+            Some(570)
+        );
+        assert_eq!(library.app_id(None, None, None, Some("Dota 2 Wiki")), None);
         assert_eq!(
             library.app_id(
                 Some(&external.join("steamapps/common/dota 2 beta wiki/game.exe")),
+                None,
                 None,
                 None
             ),
@@ -644,17 +683,17 @@ mod tests {
             index: Index::scan(&[directory.path().to_path_buf()]),
             ..Default::default()
         };
-        assert_eq!(library.app_id(None, None, Some("Puzzle Game")), None);
+        assert_eq!(library.app_id(None, None, None, Some("Puzzle Game")), None);
         assert_eq!(
-            library.app_id(Some(&a.join("game.exe")), None, None),
+            library.app_id(Some(&a.join("game.exe")), None, None, None),
             Some(111)
         );
         assert_eq!(
-            library.app_id(Some(&b.join("game.exe")), None, None),
+            library.app_id(Some(&b.join("game.exe")), None, None, None),
             Some(222)
         );
         assert_eq!(
-            library.app_id(Some(&runtime.join("wine")), None, None),
+            library.app_id(Some(&runtime.join("wine")), None, None, None),
             None
         );
         assert!(Manifest::parse(wrong_id, 444).is_none());
@@ -669,6 +708,35 @@ mod tests {
             let text = format!(r#"AppState {{ appid 111 name "Game" installdir "{invalid}" }}"#);
             assert!(Manifest::parse(&text, 111).is_none());
         }
+    }
+
+    #[test]
+    fn known_steam_tools_do_not_match_installed_paths_or_markers() {
+        let directory = tempfile::tempdir().unwrap();
+        let installs = [
+            (480, "Spacewar"),
+            (769, "Steam"),
+            (431960, "Wallpaper Engine"),
+            (1325860, "VTube Studio"),
+            (1366800, "Crosshair X"),
+            (1905180, "OBS Studio"),
+        ]
+        .map(|(id, name)| (id, name, add_game(directory.path(), id, name, name)));
+        let game = add_game(directory.path(), 1281930, "tModLoader", "tModLoader");
+        let library = SteamLibrary {
+            index: Index::scan(&[directory.path().to_path_buf()]),
+            ..Default::default()
+        };
+        for (id, title, path) in installs {
+            assert_eq!(
+                library.app_id(Some(&path.join("app")), None, Some(id), Some(title)),
+                None
+            );
+        }
+        assert_eq!(
+            library.app_id(Some(&game.join("app")), None, Some(1281930), None),
+            Some(1281930)
+        );
     }
 
     #[cfg(windows)]

@@ -20,7 +20,7 @@ The Windows and Linux packages include unmodified OCR model weights from [ocrs b
 
 ## Steam metadata
 
-The fallback game index is derived from the [Steam Games Dataset](https://huggingface.co/datasets/FronkonGames/steam-games-dataset/tree/3466fde01ee75553ad9cfa3f67a84f3969ae7694) by FronkonGames, which is distributed under the MIT License. The index uses Steam Store tag names and IDs.
+The fallback game index is derived from the [Steam Games Dataset](https://huggingface.co/datasets/FronkonGames/steam-games-dataset/tree/3466fde01ee75553ad9cfa3f67a84f3969ae7694) by FronkonGames, which is distributed under the MIT License. The app uses game names, App IDs and tags from the [Steam Store](https://store.steampowered.com/). Some games use Bardwidth’s own music defaults.
 
 ```text
 Copyright (c) 2022 Martin Bustos

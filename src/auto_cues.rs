@@ -1,4 +1,4 @@
-//! Bardwidth v0.10.0 | Built-in recognition for visible game cues.
+//! Bardwidth v0.12.0 | Built-in recognition for visible game cues.
 
 use crate::{
     cue::{FRAME_HEIGHT, FRAME_WIDTH},
@@ -12,11 +12,19 @@ use std::borrow::Cow;
 pub fn detect(genre: GameGenre, frame: &RgbImage) -> Option<Situation> {
     let known_health_effect = matches!(
         genre,
-        GameGenre::ActionRpg | GameGenre::Moba | GameGenre::Shooter | GameGenre::Survival
+        GameGenre::ActionRpg
+            | GameGenre::ActionAdventure
+            | GameGenre::Moba
+            | GameGenre::Shooter
+            | GameGenre::Survival
     );
     let boss_possible = matches!(
         genre,
-        GameGenre::Auto | GameGenre::ActionRpg | GameGenre::Platformer | GameGenre::TurnBased
+        GameGenre::Auto
+            | GameGenre::ActionRpg
+            | GameGenre::ActionAdventure
+            | GameGenre::Platformer
+            | GameGenre::TurnBased
     );
     if !(known_health_effect || boss_possible) || frame.width() < 64 || frame.height() < 36 {
         return None;

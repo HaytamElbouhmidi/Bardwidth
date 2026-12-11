@@ -1,4 +1,4 @@
-//! Bardwidth 0.10.0 | Offline recognition for game HUD messages and menus.
+//! Bardwidth 0.12.0 | Offline recognition for game HUD messages and menus.
 
 use crate::{
     auto_cues,
@@ -328,6 +328,13 @@ impl HudLine {
         self.centered() && (95..=835).contains(&self.center_y()) && self.line_height >= 32
     }
 
+    fn shooter_round_hud(&self) -> bool {
+        (280..=720).contains(&self.center_x())
+            && (65..=420).contains(&self.center_y())
+            && self.line_height >= 22
+            && self.right - self.left >= 65
+    }
+
     fn lower(&self) -> bool {
         self.center_y() >= 540
     }
@@ -370,7 +377,7 @@ impl HudLine {
 
 fn classify(genre: GameGenre, lines: impl IntoIterator<Item = HudLine>) -> HudText {
     let lines: Vec<HudLine> = lines.into_iter().collect();
-    if lines.iter().any(inactive_banner)
+    if lines.iter().any(|line| inactive_banner(genre, line))
         || navigation_menu(&lines)
         || (genre == GameGenre::Racing && racing_navigation_menu(&lines))
     {
@@ -384,7 +391,7 @@ fn classify(genre: GameGenre, lines: impl IntoIterator<Item = HudLine>) -> HudTe
         if reading.is_none() && split_prefix(&line.text) {
             for other in &lines {
                 if let Some(joined) = line.joined(other) {
-                    if inactive_banner(&joined) {
+                    if inactive_banner(genre, &joined) {
                         return HudText::Inactive;
                     }
                     rank_reading(&mut best, read_line(genre, &joined));
@@ -427,6 +434,17 @@ fn split_prefix(phrase: &str) -> bool {
             | "loading"
             | "pause"
             | "race"
+            | "buy"
+            | "buy time"
+            | "buy time remaining"
+            | "buy time left"
+            | "warmup"
+            | "warmup ending"
+            | "match starting in"
+            | "match restarting in"
+            | "counter"
+            | "counter terrorists"
+            | "terrorists"
     ) || (phrase.starts_with("your ") || phrase.starts_with("our ") || phrase.starts_with("the "))
         && phrase.split_whitespace().count() <= 5
 }
@@ -444,8 +462,11 @@ fn rank_reading(best: &mut Option<(u8, Option<Situation>)>, reading: Option<(u8,
     }
 }
 
-fn inactive_banner(line: &HudLine) -> bool {
+fn inactive_banner(genre: GameGenre, line: &HudLine) -> bool {
     let phrase = line.text.as_str();
+    if genre == GameGenre::Shooter && line.shooter_round_hud() && phrase == "match paused" {
+        return true;
+    }
     if line.banner()
         && matches!(
             phrase,
@@ -627,7 +648,21 @@ fn read_line(genre: GameGenre, line: &HudLine) -> Option<(u8, Situation)> {
         return None;
     }
     let phrase = line.text.as_str();
+    if genre == GameGenre::Shooter
+        && let Some(reading) = shooter_round(line)
+    {
+        return Some(reading);
+    }
     if line.banner() {
+        if genre == GameGenre::Fighting && (260..=740).contains(&line.center_x()) {
+            // A knockout may be either fighter's. Only player-relative results
+            // carry enough information for a victory or recovery soundtrack.
+            match phrase {
+                "you win" => return Some((7, Situation::Victory)),
+                "you lose" => return Some((7, Situation::Recovery)),
+                _ => {}
+            }
+        }
         if matches!(
             phrase,
             "victory" | "victory royale" | "battle won" | "stage clear" | "stage cleared"
@@ -695,6 +730,70 @@ fn read_line(genre: GameGenre, line: &HudLine) -> Option<(u8, Situation)> {
         return Some((3, Situation::Combat));
     }
     None
+}
+
+fn shooter_round(line: &HudLine) -> Option<(u8, Situation)> {
+    let phrase = line.text.as_str();
+    // A player-relative match result carries an outcome. A team name in a round
+    // banner identifies only which side won, since spectators can see it too.
+    if line.banner() && (280..=720).contains(&line.center_x()) {
+        match phrase {
+            "your team won" => return Some((7, Situation::Victory)),
+            "your team lost" => return Some((7, Situation::Recovery)),
+            "your team tied" => return Some((6, Situation::Traversal)),
+            _ => {}
+        }
+    }
+    if !line.shooter_round_hud() {
+        return None;
+    }
+    if matches!(
+        phrase,
+        "terrorists win" | "counter terrorists win" | "counterterrorists win" | "round draw"
+    ) {
+        return Some((6, Situation::Traversal));
+    }
+    if matches!(
+        phrase,
+        "buy phase"
+            | "buy time remaining"
+            | "buy time left"
+            | "warmup"
+            | "warmup ending"
+            | "match starting"
+            | "match restarting"
+    ) || [
+        "buy time remaining ",
+        "buy time left ",
+        "warmup ending ",
+        "warmup ",
+        "match starting in ",
+        "match restarting in ",
+    ]
+    .into_iter()
+    .any(|prefix| phrase.strip_prefix(prefix).is_some_and(is_round_countdown))
+    {
+        return Some((4, Situation::Traversal));
+    }
+    None
+}
+
+fn is_round_countdown(text: &str) -> bool {
+    let mut parts = text.split_ascii_whitespace();
+    let Some(first) = parts.next() else {
+        return false;
+    };
+    if !(1..=2).contains(&first.len()) || !first.bytes().all(|byte| byte.is_ascii_digit()) {
+        return false;
+    }
+    let Some(seconds) = parts.next() else {
+        return true;
+    };
+    // Normalization replaces the colon in an M:SS or MM:SS timer with a space.
+    parts.next().is_none()
+        && seconds.len() == 2
+        && seconds.bytes().all(|byte| byte.is_ascii_digit())
+        && seconds.as_bytes()[0] <= b'5'
 }
 
 fn objective_warning(phrase: &str) -> bool {
@@ -835,6 +934,109 @@ mod tests {
         ] {
             assert_eq!(classify(GameGenre::Racing, lines(input)), HudText::Unknown);
         }
+    }
+
+    #[test]
+    fn shooter_round_banners_set_neutral_music() {
+        let space = [342, 130, 670, 164];
+        for phrase in [
+            "BUY PHASE",
+            "Buy Time Remaining 00:23",
+            "Warmup Ending 0:09",
+            "Match starting in 5...",
+            "Counter-Terrorists Win",
+            "TERRORISTS WIN",
+            "Round Draw",
+        ] {
+            assert_eq!(
+                classify(GameGenre::Shooter, [hud(phrase, space)]),
+                HudText::Scene(Situation::Traversal),
+                "{phrase}"
+            );
+        }
+        let split_buy_phase = [
+            hud("BUY", [397, 149, 464, 182]),
+            hud("PHASE", [480, 150, 595, 184]),
+        ];
+        assert_eq!(
+            classify(GameGenre::Shooter, split_buy_phase),
+            HudText::Scene(Situation::Traversal)
+        );
+        for (phrase, situation) in [
+            ("Your team won", Situation::Victory),
+            ("Your team lost", Situation::Recovery),
+            ("Your team tied", Situation::Traversal),
+        ] {
+            let result = [
+                hud("Counter-Terrorists Win", space),
+                hud(phrase, [346, 350, 644, 402]),
+            ];
+            assert_eq!(
+                classify(GameGenre::Shooter, result),
+                HudText::Scene(situation)
+            );
+        }
+    }
+
+    #[test]
+    fn shooter_round_banners_abstain_outside_the_gameplay_hud() {
+        let space = [342, 130, 670, 164];
+        for (genre, text, bounds) in [
+            (GameGenre::Auto, "BUY PHASE", space),
+            (GameGenre::Racing, "Counter-Terrorists Win", space),
+            (
+                GameGenre::Shooter,
+                "Counter-Terrorists Win",
+                [770, 125, 972, 158],
+            ),
+            (GameGenre::Shooter, "Buy Phase", [26, 708, 206, 744]),
+            (GameGenre::Shooter, "Warmup", [420, 488, 610, 527]),
+            (GameGenre::Shooter, "Round Draw", [422, 272, 590, 290]),
+            (GameGenre::Shooter, "BUY PHASE SETTINGS", space),
+            (GameGenre::Shooter, "Buy Time Remaining 00:72", space),
+            (GameGenre::Shooter, "Warmup Ending 0:12 7", space),
+            (GameGenre::Shooter, "Match starting in a moment", space),
+        ] {
+            assert_eq!(
+                classify(genre, [hud(text, bounds)]),
+                HudText::Unknown,
+                "{text}"
+            );
+        }
+        let unrelated = [
+            hud("BUY", [365, 147, 429, 178]),
+            hud("PHASE", [560, 149, 640, 180]),
+        ];
+        assert_eq!(classify(GameGenre::Shooter, unrelated), HudText::Unknown);
+        let paused = [
+            hud("MATCH PAUSED", space),
+            hud("LOW HEALTH", [780, 62, 968, 105]),
+        ];
+        assert_eq!(classify(GameGenre::Shooter, paused), HudText::Inactive);
+    }
+
+    #[test]
+    fn fighting_result_requires_an_explicit_player_relative_banner() {
+        for (text, expected) in [
+            ("YOU WIN!", HudText::Scene(Situation::Victory)),
+            ("YOU LOSE!", HudText::Scene(Situation::Recovery)),
+            ("K.O.", HudText::Unknown),
+            ("DOUBLE K.O.", HudText::Unknown),
+            ("PERFECT", HudText::Unknown),
+            ("YOU WIN 2 REWARDS", HudText::Unknown),
+        ] {
+            assert_eq!(
+                classify(GameGenre::Fighting, lines(&[text])),
+                expected,
+                "{text}"
+            );
+        }
+        let small_label = [hud("YOU WIN", [384, 424, 595, 449])];
+        assert_eq!(classify(GameGenre::Fighting, small_label), HudText::Unknown);
+        assert_eq!(
+            classify(GameGenre::Auto, lines(&["You Win"])),
+            HudText::Unknown
+        );
     }
 
     #[test]

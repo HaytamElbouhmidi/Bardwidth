@@ -1,4 +1,4 @@
-//! Bardwidth 0.11.0 | Foreground motion and optional visual samples.
+//! Bardwidth 0.12.0 | Foreground motion and optional visual samples.
 
 use crate::{
     game_emulators, game_media,
@@ -212,6 +212,7 @@ pub(crate) struct Window {
 struct Executable {
     name: String,
     path: Option<PathBuf>,
+    launch_directory: Option<PathBuf>,
 }
 
 #[cfg(test)]
@@ -220,6 +221,7 @@ impl From<&str> for Executable {
         Self {
             name: name.into(),
             path: None,
+            launch_directory: None,
         }
     }
 }
@@ -260,8 +262,10 @@ pub struct GameSensor {
     name: Option<String>,
     name_key: Option<String>,
     image_path: Option<PathBuf>,
+    launch_directory: Option<PathBuf>,
     steam: SteamLibrary,
     steam_marker: Option<u32>,
+    steam_fullscreen: bool,
     steam_id: Option<u32>,
     steam_tags: Option<TagProfile>,
     steam_tags_current: bool,
@@ -379,8 +383,8 @@ impl GameSensor {
         let pid = window.map(|w| w.pid);
         if pid != self.window.map(|w| w.pid) || (cfg!(target_os = "linux") && pid == Some(0)) {
             let image = pid.and_then(lookup);
-            (self.name, self.image_path) = image
-                .map(|image| (Some(image.name), image.path))
+            (self.name, self.image_path, self.launch_directory) = image
+                .map(|image| (Some(image.name), image.path, image.launch_directory))
                 .unwrap_or_default();
             self.name_key = self.name.as_ref().map(|name| name.to_lowercase());
             self.executable_genre = self
@@ -390,6 +394,7 @@ impl GameSensor {
         }
         self.window = window;
         self.steam_marker = None;
+        self.steam_fullscreen = false;
         self.steam_id = None;
         self.steam_tags = None;
         self.steam_tags_current = false;
@@ -408,9 +413,9 @@ impl GameSensor {
         })
     }
 
-    fn observe_title(&mut self, title: Option<String>) {
+    fn observe_title(&mut self, title: Option<String>) -> bool {
         if self.title == title {
-            return;
+            return false;
         }
         self.title = title;
         let text = self.title.as_deref().unwrap_or_default();
@@ -439,6 +444,7 @@ impl GameSensor {
             self.content_changed();
         }
         self.active_title = context;
+        true
     }
 
     fn content_changed(&mut self) {
@@ -447,26 +453,26 @@ impl GameSensor {
         self.motion = Motion::default();
     }
 
-    fn refresh_title_genre(&mut self, now: Instant) {
+    fn refresh_title_genre(&mut self, now: Instant) -> bool {
         if self.window.is_none()
-            || self.executable_genre != GameGenre::Auto
             || self
                 .last_title_poll
                 .is_some_and(|last| now.saturating_duration_since(last) < TITLE_INTERVAL)
         {
-            return;
+            return false;
         }
         self.last_title_poll = Some(now);
         let title = self
             .foreground_title()
             .filter(|title| !title.trim().is_empty());
-        self.observe_title(title);
+        self.observe_title(title)
     }
 
     fn refresh_store(&mut self) {
         let path = self
             .image_path
             .as_deref()
+            .or(self.launch_directory.as_deref())
             .filter(|_| self.steam_id.is_none());
         let game = self.stores.lookup(path);
         let source = game.map(|game| match game.source {
@@ -494,33 +500,39 @@ impl GameSensor {
         self.content_changed();
     }
 
-    fn refresh_steam(&mut self, changed: bool, fullscreen: bool) {
+    fn refresh_steam(&mut self, changed: bool, fullscreen: bool, now: Instant) {
         let index_updated = self.steam.poll();
         let Some(window) = self.window else { return };
-        if changed || index_updated {
+        let fullscreen_changed =
+            std::mem::replace(&mut self.steam_fullscreen, fullscreen) != fullscreen;
+        // A known process path wins over a fullscreen title shared by several stores.
+        let title_eligible = fullscreen
+            && self.image_path.is_none()
+            && self.launch_directory.is_none()
+            && !self.is_title_host();
+        let title_changed = title_eligible && self.refresh_title_genre(now);
+        if changed || index_updated || fullscreen_changed || title_changed {
             if changed {
                 self.steam_marker = platform::steam_app_id(window);
             }
-            // A known process path wins over a fullscreen title shared by several stores.
-            let title = (fullscreen && self.image_path.is_none())
-                .then(|| self.foreground_title())
-                .flatten();
             let id = self.steam.app_id(
                 self.image_path.as_deref(),
+                self.launch_directory.as_deref(),
                 self.steam_marker,
-                title.as_deref(),
+                self.title.as_deref().filter(|_| title_eligible),
             );
             if id != self.steam_id {
                 self.steam_id = id;
                 self.steam_tags = id.and_then(steam_catalog::bundled_profile);
                 self.steam_tags_current = false;
+                self.content_changed();
             }
         }
         if let Some(id) = self.steam_id
             && (!self.steam_tags_current || index_updated)
             && let Some(ids) = self.steam.tags_for(id)
         {
-            if let Some(profile) = steam_catalog::profile(ids.iter().copied()) {
+            if let Some(profile) = steam_catalog::profile_for(id, ids.iter().copied()) {
                 self.steam_tags = Some(profile);
             }
             self.steam_tags_current = true;
@@ -603,17 +615,17 @@ impl GameSensor {
         let foreground = platform::foreground();
         let changed = foreground != self.window;
         self.focus(foreground, platform::executable);
-        if self.is_title_host() {
+        if self.is_title_host() && self.executable_genre == GameGenre::Auto {
             self.refresh_title_genre(now);
         }
         let fullscreen = matches!(mode, TargetMode::Automatic | TargetMode::Fullscreen)
             && self.window.is_some_and(platform::fullscreen);
-        self.refresh_steam(changed, fullscreen);
+        self.refresh_steam(changed, fullscreen, now);
         self.refresh_store();
         if !self.select(mode, targets, fullscreen, follow) {
             return None;
         }
-        if self.on_target || self.name.is_none() {
+        if (self.on_target || self.name.is_none()) && self.executable_genre == GameGenre::Auto {
             self.refresh_title_genre(now);
         }
         let (frame, visual) = self.capture.sample(self.window?, self.visual_sampling);
@@ -764,6 +776,7 @@ mod platform {
         Some(Executable {
             name,
             path: Some(path),
+            launch_directory: None,
         })
     }
 
@@ -1372,6 +1385,58 @@ mod tests {
             assert!(sensor.select(mode, &[], false, true));
             assert!(!sensor.on_target());
             assert!(sensor.select(mode, &[executable.to_lowercase()], false, false));
+        }
+    }
+
+    #[test]
+    fn installed_title_fallback_rechecks_fullscreen_changes_on_the_same_window() {
+        let now = Instant::now();
+        let window = Window { handle: 1, pid: 8 };
+        let mut sensor = GameSensor {
+            steam: SteamLibrary::with_test_title("Counter-Strike 2", 730),
+            ..Default::default()
+        };
+        sensor.focus(Some(window), |_| None);
+        sensor.observe_title(Some("Counter-Strike 2".into()));
+        sensor.last_title_poll = Some(now);
+        sensor.refresh_steam(false, false, now);
+        assert_eq!(sensor.steam_id, None);
+
+        sensor.refresh_steam(false, true, now);
+        assert_eq!(sensor.steam_id, Some(730));
+        assert_eq!(sensor.window, Some(window));
+
+        sensor.refresh_steam(false, false, now);
+        assert_eq!(sensor.steam_id, None);
+        assert!(!sensor.select(TargetMode::Automatic, &[], false, false));
+
+        sensor.focus(Some(Window { handle: 2, pid: 9 }), |_| {
+            Some("chrome.exe".into())
+        });
+        sensor.observe_title(Some("Counter-Strike 2".into()));
+        sensor.last_title_poll = Some(now);
+        sensor.refresh_steam(false, true, now);
+        assert_eq!(sensor.steam_id, None);
+    }
+
+    #[test]
+    fn steam_tool_markers_do_not_override_explicit_window_modes() {
+        let now = Instant::now();
+        let mut sensor = GameSensor {
+            steam: SteamLibrary::with_test_title("Counter-Strike 2", 730),
+            ..Default::default()
+        };
+        sensor.focus(Some(Window { handle: 1, pid: 8 }), |_| {
+            Some("obs64.exe".into())
+        });
+        for id in [480, 769, 431_960, 1_325_860, 1_366_800, 1_905_180] {
+            sensor.steam_marker = Some(id);
+            sensor.refresh_steam(false, true, now);
+            assert_eq!(sensor.steam_id, None);
+            assert!(!sensor.select(TargetMode::Automatic, &[], false, false));
+            assert!(sensor.select(TargetMode::Selected, &["obs64.exe".into()], false, false));
+            assert!(sensor.select(TargetMode::Fullscreen, &[], true, false));
+            sensor.refresh_steam(false, false, now);
         }
     }
 

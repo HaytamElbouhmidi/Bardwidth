@@ -1,4 +1,4 @@
-//! Bardwidth 0.11.0 | Game profiles and music preferences by situation.
+//! Bardwidth 0.12.0 | Game profiles and music preferences by situation.
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -7,6 +7,9 @@ pub enum GameGenre {
     #[default]
     Auto,
     ActionRpg,
+    ActionAdventure,
+    Fighting,
+    Simulation,
     Moba,
     Shooter,
     Racing,
@@ -19,9 +22,12 @@ pub enum GameGenre {
 }
 
 impl GameGenre {
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 14] = [
         Self::Auto,
         Self::ActionRpg,
+        Self::ActionAdventure,
+        Self::Fighting,
+        Self::Simulation,
         Self::Moba,
         Self::Shooter,
         Self::Racing,
@@ -37,6 +43,9 @@ impl GameGenre {
         match self {
             Self::Auto => "Auto",
             Self::ActionRpg => "Action RPG",
+            Self::ActionAdventure => "Action adventure",
+            Self::Fighting => "Fighting",
+            Self::Simulation => "Simulation",
             Self::Moba => "MOBA",
             Self::Shooter => "Shooter",
             Self::Racing => "Racing",
@@ -60,12 +69,23 @@ impl GameGenre {
             .to_ascii_lowercase();
         let stem = file.strip_suffix(".exe").unwrap_or(&file);
         match stem {
-            "league of legends" | "dota2" | "heroesofthestorm_x64" | "smite" | "smite2" => {
-                Self::Moba
-            }
+            "league of legends"
+            | "dota2"
+            | "deadlock"
+            | "heroesofthestorm_x64"
+            | "smite"
+            | "smite2" => Self::Moba,
             "tesv" | "skyrimse" | "skyrimvr" | "witcher3" | "eldenring" | "darksoulsiii"
             | "cyberpunk2077" | "monsterhunterworld" | "monsterhunterwilds" => Self::ActionRpg,
+            "gta5" | "gta5_enhanced" | "rdr2" => Self::ActionAdventure,
+            "streetfighter6" | "tekken 8" | "tekken8-win64-shipping" => Self::Fighting,
+            "eurotrucks2" | "amtrucks" | "bongocat" => Self::Simulation,
             "cs2"
+            | "rainbowsix"
+            | "rainbowsix_vulkan"
+            | "tf_win64"
+            | "tf_linux64"
+            | "tslgame"
             | "valorant-win64-shipping"
             | "overwatch"
             | "r5apex"
@@ -90,8 +110,9 @@ impl GameGenre {
             | "sonic_x_shadow_generations"
             | "sonic forces"
             | "sonicsuperstars"
-            | "supertux2" => Self::Platformer,
-            "p5r" | "bg3" | "bg3_dx11" => Self::TurnBased,
+            | "supertux2"
+            | "hollow knight silksong" => Self::Platformer,
+            "p5r" | "bg3" | "bg3_dx11" | "slaythespire2" => Self::TurnBased,
             "starcraft ii" | "sc2_x64" | "aoe2de_s" | "civilizationvi" | "civilizationvii" => {
                 Self::Strategy
             }
@@ -106,6 +127,7 @@ impl GameGenre {
             "minecraft.windows"
             | "stardew valley"
             | "terraria"
+            | "tmodloader"
             | "nms"
             | "factorio"
             | "factorygame-win64-shipping"
@@ -141,7 +163,9 @@ impl GameGenre {
                 | Self::Platformer
                 | Self::TurnBased
                 | Self::Survival
-                | Self::Sports,
+                | Self::Sports
+                | Self::Fighting
+                | Self::Simulation,
                 _,
             ) => Situation::Traversal,
             (_, 0) => Situation::Exploration,
@@ -172,6 +196,26 @@ const TITLE_PRESETS: &[(GameGenre, &[&str])] = &[
         ],
     ),
     (
+        GameGenre::Simulation,
+        &[
+            "euro truck simulator",
+            "american truck simulator",
+            "flight simulator",
+        ],
+    ),
+    (
+        GameGenre::Fighting,
+        &["street fighter", "tekken", "mortal kombat", "guilty gear"],
+    ),
+    (
+        GameGenre::ActionAdventure,
+        &[
+            "grand theft auto v",
+            "red dead redemption 2",
+            "phantom blade zero",
+        ],
+    ),
+    (
         GameGenre::Sports,
         &[
             "mario tennis",
@@ -187,6 +231,7 @@ const TITLE_PRESETS: &[(GameGenre, &[&str])] = &[
             "league of legends",
             "dota 2",
             "dota2",
+            "valve deadlock",
             "pokemon unite",
             "heroes of the storm",
             "smite",
@@ -202,6 +247,11 @@ const TITLE_PRESETS: &[(GameGenre, &[&str])] = &[
             "call of duty",
             "overwatch",
             "valorant",
+            "rainbow six siege",
+            "team fortress 2",
+            "pubg battlegrounds",
+            "arc raiders",
+            "escape from tarkov",
         ],
     ),
     (
@@ -228,6 +278,8 @@ const TITLE_PRESETS: &[(GameGenre, &[&str])] = &[
             "mario luigi",
             "persona 5",
             "baldur s gate 3",
+            "slay the spire",
+            "limbus company",
         ],
     ),
     (
@@ -343,29 +395,37 @@ impl Situation {
     pub fn default_rule(self, genre: GameGenre) -> SituationRule {
         use Mood::*;
         let (energy, mood) = match (self, genre) {
-            (Self::Exploration, GameGenre::Racing | GameGenre::Platformer | GameGenre::Sports) => {
-                (1, Energetic)
-            }
+            (
+                Self::Exploration,
+                GameGenre::Racing | GameGenre::Platformer | GameGenre::Sports | GameGenre::Fighting,
+            ) => (1, Energetic),
             (Self::Exploration, _) => (0, Ambient),
-            (Self::Traversal, GameGenre::ActionRpg | GameGenre::Sandbox | GameGenre::Strategy) => {
-                (1, Ambient)
-            }
-            (Self::Traversal, GameGenre::Racing | GameGenre::Platformer | GameGenre::Sports) => {
-                (1, Energetic)
-            }
+            (Self::Traversal, GameGenre::Simulation) => (0, Ambient),
+            (
+                Self::Traversal,
+                GameGenre::ActionRpg
+                | GameGenre::ActionAdventure
+                | GameGenre::Sandbox
+                | GameGenre::Strategy,
+            ) => (1, Ambient),
+            (
+                Self::Traversal,
+                GameGenre::Racing | GameGenre::Platformer | GameGenre::Sports | GameGenre::Fighting,
+            ) => (1, Energetic),
             (Self::Traversal, GameGenre::TurnBased | GameGenre::Survival) => (1, Tense),
             (Self::Traversal, _) => (1, Any),
             (Self::Stealth, _) => (1, Tense),
-            (Self::Combat, GameGenre::ActionRpg) => (2, Epic),
+            (Self::Combat, GameGenre::ActionRpg | GameGenre::ActionAdventure) => (2, Epic),
             (Self::Combat, GameGenre::Strategy | GameGenre::Moba) => (2, Tense),
             (Self::Combat, GameGenre::TurnBased) => (1, Energetic),
             (Self::Combat, _) => (2, Energetic),
             (Self::Boss, _) => (2, Epic),
             (Self::LowHealth | Self::ObjectiveDefense, _) => (2, Tense),
             (Self::RacePressure, _) => (2, Energetic),
-            (Self::Victory, GameGenre::Racing | GameGenre::Platformer | GameGenre::Sports) => {
-                (1, Energetic)
-            }
+            (
+                Self::Victory,
+                GameGenre::Racing | GameGenre::Platformer | GameGenre::Sports | GameGenre::Fighting,
+            ) => (1, Energetic),
             (Self::Victory, _) => (1, Epic),
             (Self::Recovery, GameGenre::Moba | GameGenre::Shooter) => (0, Somber),
             (Self::Recovery, _) => (0, Ambient),

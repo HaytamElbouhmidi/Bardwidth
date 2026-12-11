@@ -1,4 +1,4 @@
-//! Bardwidth 0.10.0 | Music defaults from Steam game tags.
+//! Bardwidth 0.12.0 | Music defaults from Steam game tags.
 
 use crate::profile::{GameGenre, Mood, Situation, SituationRule};
 
@@ -48,6 +48,15 @@ const GENRE_TAGS: &[(GameGenre, u8, &[&str])] = &[
         ],
     ),
     (GameGenre::ActionRpg, 3, &["Action RPG", "Souls-like"]),
+    (GameGenre::ActionAdventure, 2, &["Action-Adventure"]),
+    (GameGenre::Fighting, 3, &["2D Fighter", "3D Fighter"]),
+    (GameGenre::Fighting, 2, &["Fighting"]),
+    (
+        GameGenre::Simulation,
+        2,
+        &["Auto Sim", "Driving", "Flight", "Idler"],
+    ),
+    (GameGenre::Simulation, 1, &["Simulation"]),
     (
         GameGenre::Platformer,
         3,
@@ -91,7 +100,7 @@ const GENRE_TAGS: &[(GameGenre, u8, &[&str])] = &[
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Baseline {
+pub(crate) enum Baseline {
     Calm,
     Ambient,
     Energetic,
@@ -117,6 +126,7 @@ const MUSIC_TAGS: &[(Baseline, u8, &[&str])] = &[
             "Cozy",
             "Farming Sim",
             "Interactive Fiction",
+            "Idler",
             "Relaxing",
             "Visual Novel",
             "Walking Simulator",
@@ -195,6 +205,14 @@ impl TagProfile {
         result
     }
 
+    pub(crate) fn with_game_preset(mut self, genre: GameGenre, mood: Option<Baseline>) -> Self {
+        self.genre = genre;
+        if let Some(mood) = mood {
+            self.music = Some(mood);
+        }
+        self
+    }
+
     /// Apply only to an automatic, unconfirmed estimate without a custom rule.
     pub(crate) fn baseline(self, situation: Situation, genre: GameGenre) -> SituationRule {
         let rule = situation.default_rule(genre);
@@ -205,7 +223,10 @@ impl TagProfile {
             Some(Baseline::Calm) => SituationRule {
                 energy: if matches!(
                     genre,
-                    GameGenre::Auto | GameGenre::Sandbox | GameGenre::TurnBased
+                    GameGenre::Auto
+                        | GameGenre::Sandbox
+                        | GameGenre::TurnBased
+                        | GameGenre::Simulation
                 ) {
                     0
                 } else {
@@ -281,7 +302,12 @@ mod tests {
         ];
         for (tags, energy, mood) in cases {
             let profile = TagProfile::from_tags(tags);
-            assert_eq!(profile.genre, GameGenre::Auto, "{tags:?}");
+            let expected = if tags.contains(&"3D Fighter") {
+                GameGenre::Fighting
+            } else {
+                GameGenre::Auto
+            };
+            assert_eq!(profile.genre, expected, "{tags:?}");
             assert_eq!(
                 profile.baseline(Situation::Traversal, profile.genre),
                 SituationRule { energy, mood },

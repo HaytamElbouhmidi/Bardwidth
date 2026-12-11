@@ -1,25 +1,34 @@
-//! Bardwidth 0.11.0 | Exact titles for the bundled game metadata.
+//! Bardwidth 0.12.0 | Exact titles for the bundled game metadata.
 
 use std::sync::LazyLock;
 
-static TITLES: LazyLock<Vec<(&'static str, u32)>> = LazyLock::new(|| {
-    include_str!("game_titles.tsv")
+type TitleIndex = Vec<(&'static str, u32)>;
+
+static TITLES: LazyLock<TitleIndex> = LazyLock::new(|| index(include_str!("game_titles.tsv")));
+static STORE_TITLES: LazyLock<TitleIndex> =
+    LazyLock::new(|| index(include_str!("steam_chart_titles.tsv")));
+
+fn index(table: &'static str) -> TitleIndex {
+    table
         .lines()
         .filter_map(|line| {
             let (key, id) = line.split_once('\t')?;
             Some((key, id.parse().ok()?))
         })
         .collect()
-});
+}
+
+fn lookup(table: &[(&str, u32)], key: &str) -> Option<u32> {
+    let item = table.binary_search_by(|(title, _)| title.cmp(&key)).ok()?;
+    Some(table[item].1)
+}
 
 /// Enrich a title when another signal has already identified a game source.
 /// The title index alone must never be used to select a window for capture.
 pub(crate) fn app_id(title: &str) -> Option<u32> {
     let key = normalize(title)?;
-    let item = TITLES
-        .binary_search_by(|(title, _)| title.cmp(&key.as_str()))
-        .ok()?;
-    Some(TITLES[item].1)
+    // Use the current Store title when the snapshot omits it or points to an older AppID.
+    lookup(&STORE_TITLES, &key).or_else(|| lookup(&TITLES, &key))
 }
 
 fn normalize(title: &str) -> Option<String> {
@@ -85,6 +94,26 @@ mod tests {
         assert_eq!(
             normalize("Bob's Adventure-Volume 2"),
             normalize("Bob’s Adventure – Volume 2")
+        );
+    }
+
+    #[test]
+    fn exact_store_titles_cover_current_games_and_leave_out_desktop_tools() {
+        assert_eq!(app_id("Deadlock"), Some(1_422_450));
+        assert_eq!(app_id("Tom Clancy’s Rainbow Six Siege"), Some(359_550));
+        assert_eq!(app_id("Hollow Knight: Silksong"), Some(1_030_300));
+        assert_eq!(app_id("Overwatch®"), Some(2_357_570));
+        assert!(
+            !STORE_TITLES
+                .iter()
+                .any(|(_, id)| matches!(id, 480 | 431_960 | 1_366_800 | 1_905_180 | 1_325_860))
+        );
+        assert_eq!(STORE_TITLES.len(), 96);
+        assert!(STORE_TITLES.windows(2).all(|pair| pair[0].0 < pair[1].0));
+        assert!(
+            STORE_TITLES
+                .iter()
+                .all(|(key, id)| app_id(key) == Some(*id))
         );
     }
 

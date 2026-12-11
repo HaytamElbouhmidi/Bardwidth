@@ -1,6 +1,6 @@
 # Bardwidth
 
-**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64.zip)** · **[Linux terminal install](#linux-setup)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.11.0
+**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64.zip)** · **[Linux terminal install](#linux-setup)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.12.0
 
 Bardwidth is a Rust music player that follows the pace of your game. A quiet stretch of exploration can bring in a slower song. When the action picks up, Bardwidth can crossfade to something faster.
 
@@ -145,7 +145,9 @@ Bardwidth uses the game genre, HUD shapes and on-screen text to choose music. De
 | Racing | Final lap or a race result |
 | Turn-based | A battle menu, boss cue or victory |
 | Platformer | A boss health bar or stage clear |
-| Shooter | A strong low-health effect, objective text or round result |
+| Shooter | Buy phase, a visible objective warning or a round result |
+| Fighting | A visible win or loss banner |
+| Simulation | A steady or calm mix during ordinary driving and management |
 | MOBA | Visible objective warnings, low-health cues or the match result |
 | Other genres | Recognized boss, combat, victory and recovery cues |
 

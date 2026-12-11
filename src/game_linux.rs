@@ -1,4 +1,4 @@
-//! Bardwidth 0.11.0 | Foreground sensing on X11 and XWayland.
+//! Bardwidth 0.12.0 | Foreground sensing on X11 and XWayland.
 
 use super::{
     Executable, Frame, HEIGHT, RgbImage, WIDTH, Window, covers_monitor, has_visible_pixels,
@@ -43,6 +43,7 @@ x11rb::atom_manager! {
         _NET_WM_STATE,
         _NET_WM_STATE_FULLSCREEN,
         _NET_WM_NAME,
+        STEAM_GAME,
         _STEAM_GAME,
         UTF8_STRING,
     }
@@ -424,9 +425,53 @@ pub(super) fn fullscreen(window: Window) -> bool {
 pub(super) fn steam_app_id(window: Window) -> Option<u32> {
     let id = u32::try_from(window.handle).ok()?;
     display(false, |display| {
-        display.property32(id, display.atoms._STEAM_GAME, AtomEnum::CARDINAL)
+        if !display.is_current(window) {
+            return None;
+        }
+        // Prefer the property published by Valve Gamescope.
+        display
+            .property32(id, display.atoms.STEAM_GAME, AtomEnum::CARDINAL)
+            .filter(|app_id| *app_id != 0)
+            .or_else(|| {
+                display
+                    .property32(id, display.atoms._STEAM_GAME, AtomEnum::CARDINAL)
+                    .filter(|app_id| *app_id != 0)
+            })
+            .or_else(|| {
+                let class = display.property_bytes(
+                    id,
+                    AtomEnum::WM_CLASS.into(),
+                    AtomEnum::STRING.into(),
+                )?;
+                steam_class_app_id(&class)
+            })
     })
-    .filter(|app_id| *app_id != 0)
+}
+
+fn steam_class_app_id(value: &[u8]) -> Option<u32> {
+    if value.len() > 512 {
+        return None;
+    }
+    let mut fields = value.strip_suffix(&[0])?.split(|&byte| byte == 0);
+    let instance = fields.next()?;
+    let class = fields.next()?;
+    if instance.is_empty() || class.is_empty() || fields.next().is_some() {
+        return None;
+    }
+
+    fn field_app_id(field: &[u8]) -> Option<u32> {
+        let digits = field.strip_prefix(b"steam_app_")?;
+        if digits.is_empty() || digits.len() > 10 || !digits.iter().all(u8::is_ascii_digit) {
+            return None;
+        }
+        let id = std::str::from_utf8(digits).ok()?.parse::<u32>().ok()?;
+        (id != 0).then_some(id)
+    }
+
+    match (field_app_id(instance), field_app_id(class)) {
+        (Some(instance_id), Some(class_id)) if instance_id != class_id => None,
+        (instance_id, class_id) => instance_id.or(class_id),
+    }
 }
 
 pub(super) fn executable(pid: u32) -> Option<Executable> {
@@ -443,14 +488,18 @@ pub(super) fn executable(pid: u32) -> Option<Executable> {
             return Some(Executable {
                 name: name.to_owned(),
                 path: Some(path),
+                launch_directory: None,
             });
         }
         if let Some(game) = wine_target(pid) {
             return Some(game);
         }
     }
-    display(false, |display| display.fallback_executable())
-        .map(|name| Executable { name, path: None })
+    display(false, |display| display.fallback_executable()).map(|name| Executable {
+        name,
+        path: None,
+        launch_directory: None,
+    })
 }
 
 fn wine_target(pid: u32) -> Option<Executable> {
@@ -460,25 +509,42 @@ fn wine_target(pid: u32) -> Option<Executable> {
         return None;
     }
     arguments.split(|&byte| byte == 0).find_map(|argument| {
-        let path = std::str::from_utf8(argument).ok()?.trim_matches('"');
-        let name = path.rsplit(['\\', '/']).next()?;
-        if !name.to_ascii_lowercase().ends_with(".exe") {
-            return None;
-        }
-        let unix = if path.starts_with('/') {
-            Some(PathBuf::from(path))
-        } else if let Some(rooted) = path.strip_prefix("Z:").or_else(|| path.strip_prefix("z:"))
-            && rooted.starts_with(['\\', '/'])
-        {
-            Some(PathBuf::from(rooted.replace('\\', "/")))
-        } else {
-            // The working directory can identify an installed game launched inside a prefix.
+        let argument = std::str::from_utf8(argument).ok()?;
+        wine_executable(argument, || {
             PathBuf::from(format!("/proc/{pid}/cwd")).read_link().ok()
-        };
-        Some(Executable {
-            name: name.to_owned(),
-            path: unix,
         })
+    })
+}
+
+fn wine_executable(
+    argument: &str,
+    working_directory: impl FnOnce() -> Option<PathBuf>,
+) -> Option<Executable> {
+    let path = argument.trim_matches('"');
+    let name = path.rsplit(['\\', '/']).next()?;
+    if name.len() <= 4 || !name.to_ascii_lowercase().ends_with(".exe") {
+        return None;
+    }
+    let host_path = if path.starts_with('/') {
+        Some(PathBuf::from(path))
+    } else if let Some(rooted) = path.strip_prefix("Z:").or_else(|| path.strip_prefix("z:"))
+        && rooted.starts_with(['\\', '/'])
+    {
+        Some(PathBuf::from(rooted.replace('\\', "/")))
+    } else {
+        None
+    };
+    // Wine paths on other drives may have no host path available. Keep the
+    // working directory distinct so Steam can match the install root.
+    let launch_directory = if host_path.is_none() {
+        working_directory().filter(|directory| directory.is_absolute())
+    } else {
+        None
+    };
+    Some(Executable {
+        name: name.to_owned(),
+        path: host_path,
+        launch_directory,
     })
 }
 
@@ -768,6 +834,69 @@ mod tests {
     }
 
     #[test]
+    fn wine_game_paths_and_launch_directories_are_distinct() {
+        let root = PathBuf::from("/library/steamapps/common/Example Game");
+        let dos = wine_executable(r#""C:\Studio\Example.exe""#, || Some(root.clone())).unwrap();
+        assert_eq!(dos.name, "Example.exe");
+        assert_eq!(dos.path, None);
+        assert_eq!(dos.launch_directory, Some(root));
+
+        let mapped = wine_executable(
+            r#""Z:\library\steamapps\common\Example Game\Example.exe""#,
+            || panic!("an explicit host path should not consult the working directory"),
+        )
+        .unwrap();
+        assert_eq!(mapped.name, "Example.exe");
+        assert_eq!(
+            mapped.path.as_deref(),
+            Some(std::path::Path::new(
+                "/library/steamapps/common/Example Game/Example.exe"
+            ))
+        );
+        assert_eq!(mapped.launch_directory, None);
+        assert!(wine_executable(".exe", || None).is_none());
+        assert_eq!(
+            wine_executable(r"D:\game.exe", || Some("relative".into()))
+                .unwrap()
+                .launch_directory,
+            None
+        );
+    }
+
+    #[test]
+    fn steam_window_classes_need_an_exact_app_id_in_two_fields() {
+        for class in [
+            b"steam_app_730\0Canvas\0".as_slice(),
+            b"game.exe\0steam_app_730\0",
+            b"steam_app_730\0steam_app_730\0",
+        ] {
+            assert_eq!(steam_class_app_id(class), Some(730));
+        }
+        for class in [
+            b"steam_app_730".as_slice(),
+            b"steam_app_730\0",
+            b"steam_app_730\0\0",
+            b"steam_app_730\0Canvas",
+            b"steam_app_730\0Canvas\0extra\0",
+            b"steam_app_730\0steam_app_570\0",
+            b"other-steam_app_730\0Canvas\0",
+            b"Steam_app_730\0Canvas\0",
+            b"steam_app_730.exe\0Canvas\0",
+            b"steam_app_\0Canvas\0",
+            b"steam_app_0\0Canvas\0",
+            b"steam_app_+730\0Canvas\0",
+            b"steam_app_4294967296\0Canvas\0",
+            "steam_app_７３０\0Canvas\0".as_bytes(),
+        ] {
+            assert_eq!(steam_class_app_id(class), None, "{class:?}");
+        }
+        let mut oversized = b"steam_app_730\0".to_vec();
+        oversized.extend([b'x'; 512]);
+        oversized.push(0);
+        assert_eq!(steam_class_app_id(&oversized), None);
+    }
+
+    #[test]
     #[ignore = "requires a dedicated X11 server such as Xvfb"]
     fn linux_can_capture_an_active_x11_window() {
         let (conn, screen) = RustConnection::connect(None).unwrap();
@@ -853,6 +982,43 @@ mod tests {
             title(front).as_deref(),
             Some("Bardwidth X11 capture fixture")
         );
+        let set_class = |class| {
+            conn.change_property8(
+                x11rb::protocol::xproto::PropMode::REPLACE,
+                handle,
+                AtomEnum::WM_CLASS,
+                AtomEnum::STRING,
+                class,
+            )
+            .unwrap()
+            .check()
+            .unwrap();
+        };
+        set_class(b"xsteam_app_440\0game.exe\0");
+        assert_eq!(steam_app_id(front), None);
+        set_class(b"game.exe\0steam_app_440\0");
+        assert_eq!(steam_app_id(front), Some(440));
+        for (atom, id) in [(atoms._STEAM_GAME, 570), (atoms.STEAM_GAME, 730)] {
+            conn.change_property32(
+                x11rb::protocol::xproto::PropMode::REPLACE,
+                handle,
+                atom,
+                AtomEnum::CARDINAL,
+                &[id],
+            )
+            .unwrap()
+            .check()
+            .unwrap();
+            assert_eq!(steam_app_id(front), Some(id));
+        }
+        for atom in [atoms._STEAM_GAME, atoms.STEAM_GAME] {
+            conn.delete_property(handle, atom).unwrap().check().unwrap();
+        }
+        assert_eq!(steam_app_id(front), Some(440));
+        conn.delete_property(handle, AtomEnum::WM_CLASS.into())
+            .unwrap()
+            .check()
+            .unwrap();
         let mut sensor = crate::game::GameSensor::default();
         sensor.set_visual_sampling(true);
         assert!(
