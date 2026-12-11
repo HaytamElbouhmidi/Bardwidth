@@ -234,7 +234,7 @@ jobs:
           else
             gh release create "$tag" "../$file" "../linux-dist/$linux_file" --target "$GITHUB_SHA" --latest \
               --title "Bardwidth $tag" \
-              --notes "Adds thumbs up and down, liked-only playback, music categories, and Surprise me discovery. Extract the Windows ZIP and open Bardwidth.exe. On Linux x64, use the terminal installer in the README or the portable archive. The source archive for this tag provides the corresponding GPLv3 source."
+              --notes "Adds saved playlists and bulk like, dislike and queue actions. Extract the Windows ZIP and open Bardwidth.exe. On Linux x64, use the terminal installer in the README or the portable archive. The source archive for this tag provides the corresponding GPLv3 source."
           fi
           gh release download "$tag" --pattern "$file" --output ../verified.zip
           unzip -p ../verified.zip Bardwidth.exe | cmp Bardwidth.exe -

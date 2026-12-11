@@ -1,10 +1,10 @@
 # Bardwidth
 
-**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64.zip)** · **[Linux terminal install](#linux-setup)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.7.0
+**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64.zip)** · **[Linux terminal install](#linux-setup)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.8.0
 
 Bardwidth is a Rust music player that follows the pace of your game. A quiet stretch of exploration can bring in a slower song. When the action picks up, Bardwidth can crossfade to something faster.
 
-![Bardwidth with the personal library, source selector, game activity and player controls](docs/player.png)
+![Bardwidth showing the library and the thumbs-up and thumbs-down buttons beside the playing track](docs/reactions.png)
 
 *These screenshots show the app with sample tags, example local covers, YouTube video thumbnails and simulated activity.*
 
@@ -96,6 +96,14 @@ Select **+ Playlist**, paste a public or unlisted playlist link, and pick how to
 ![Playlist import with ordered playback and adaptive playback options](docs/playlist.png)
 
 Imported energy and mood are estimates when the playlist has limited track details. Existing song edits, dislikes and genre filters still apply.
+
+### Act on several tracks at once
+
+Open **Playlists**, choose an imported playlist, and check individual tracks or use **Select all**. Choose **Like selected** or **Dislike selected** to rate them together. **Play next** queues the eligible selection in playlist order. **When it fits** lets Bardwidth schedule each selected song using the game situation.
+
+![An imported playlist with several tracks selected and bulk like, dislike and queue actions](docs/playlist-actions.png)
+
+Bardwidth keeps the playlist and its track order after you close the app. If a playlist was imported before this version, import its link again to manage it in **Playlists**.
 
 ## Choose which music plays
 

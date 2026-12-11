@@ -1,6 +1,6 @@
-//! Bardwidth 0.7.0 | Native player and music library.
+//! Bardwidth 0.8.0 | Native player and music library.
 use crate::{
-    catalog::{Catalog, ENERGY, MusicCategory, SourceMode, genres},
+    catalog::{Catalog, ENERGY, MusicCategory, PlaylistAction, SourceMode, genres},
     covers::Covers,
     engine::{AwayMode, Command, Engine, LibraryAction, PlaylistPlacement, View},
     game::{TargetMode, normalize_targets},
@@ -9,7 +9,7 @@ use crate::{
     scene_ui::{ProfileEditor, choose_game_executables},
 };
 use eframe::egui::{self, *};
-use std::{path::PathBuf, sync::Arc, time::Duration};
+use std::{collections::HashSet, path::PathBuf, sync::Arc, time::Duration};
 
 const GREEN: Color32 = Color32::from_rgb(0, 132, 61);
 const HOVER: Color32 = Color32::from_rgb(0, 107, 53);
@@ -148,6 +148,7 @@ fn time(secs: f32) -> String {
 enum Tab {
     #[default]
     Library,
+    Playlists,
     Queue,
     Filters,
     Folders,
@@ -176,6 +177,21 @@ struct Search {
     text: String,
     matches: Vec<usize>,
     source: Option<Arc<Vec<usize>>>,
+}
+
+#[derive(Default)]
+struct PlaylistSelection {
+    id: Option<String>,
+    tracks: HashSet<String>,
+}
+
+impl PlaylistSelection {
+    fn choose(&mut self, id: &str) {
+        if self.id.as_deref() != Some(id) {
+            self.id = Some(id.to_owned());
+            self.tracks.clear();
+        }
+    }
 }
 
 impl Search {
@@ -213,6 +229,7 @@ pub struct App {
     tab: Tab,
     dialog: Option<Dialog>,
     search: Search,
+    playlist: PlaylistSelection,
     block: String,
     target: String,
     seek: Option<f32>,
@@ -231,6 +248,7 @@ impl App {
             tab: Tab::Library,
             dialog: None,
             search: Search::default(),
+            playlist: PlaylistSelection::default(),
             block: String::new(),
             target: String::new(),
             seek: None,
@@ -257,6 +275,14 @@ impl App {
                 energy: 1,
                 ..Default::default()
             },
+            invalid: false,
+        });
+    }
+
+    fn playlist_dialog(&mut self) {
+        self.dialog = Some(Dialog::Playlist {
+            url: String::new(),
+            placement: PlaylistPlacement::Adaptive,
             invalid: false,
         });
     }
@@ -335,11 +361,7 @@ impl App {
                             .fill(DARK)
                             .stroke(Stroke::new(1_f32, MUTED));
                         if ui.add_enabled(!v.importing_playlist, list).clicked() {
-                            self.dialog = Some(Dialog::Playlist {
-                                url: String::new(),
-                                placement: PlaylistPlacement::Adaptive,
-                                invalid: false,
-                            });
+                            self.playlist_dialog();
                         }
                         let link = Button::new(RichText::new("+  YouTube link").color(WHITE))
                             .fill(DARK)
@@ -517,9 +539,10 @@ impl App {
     }
 
     fn tabs(&mut self, ui: &mut Ui, v: &View) {
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             let tabs = [
                 (Tab::Library, format!("Library  {}", v.db.visible.len())),
+                (Tab::Playlists, "Playlists".to_owned()),
                 (
                     Tab::Queue,
                     format!("Queue  {}", v.db.active_requests().count()),
@@ -548,17 +571,15 @@ impl App {
                 }
             }
             if self.tab == Tab::Library && !v.db.songs.is_empty() {
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    let changed = ui
-                        .add_sized(
-                            [ui.available_width().min(265.), 32.],
-                            TextEdit::singleline(&mut self.search.text)
-                                .font(TextStyle::Body)
-                                .hint_text("Search songs, albums or genres"),
-                        )
-                        .changed();
-                    self.search.update(&v.db, changed);
-                });
+                let changed = ui
+                    .add_sized(
+                        [ui.available_width().clamp(180., 265.), 32.],
+                        TextEdit::singleline(&mut self.search.text)
+                            .font(TextStyle::Body)
+                            .hint_text("Search songs, albums or genres"),
+                    )
+                    .changed();
+                self.search.update(&v.db, changed);
             }
         });
         ui.add_space(8.);
@@ -591,6 +612,7 @@ impl App {
         }
         match self.tab {
             Tab::Library => self.library(ui, v),
+            Tab::Playlists => self.playlists(ui, v),
             Tab::Queue => self.queue(ui, v),
             Tab::Filters => self.filters(ui, v),
             Tab::Folders => self.folders(ui, v),
@@ -845,6 +867,200 @@ impl App {
         }
         painter.circle_filled(c, size * 0.16, PALE);
         painter.circle_filled(c, size * 0.055, tone);
+    }
+
+    fn playlists(&mut self, ui: &mut Ui, v: &View) {
+        let mut playlist =
+            v.db.playlists
+                .iter()
+                .find(|list| Some(list.id.as_str()) == self.playlist.id.as_deref())
+                .or_else(|| v.db.playlists.last());
+        ui.horizontal_wrapped(|ui| {
+            if let Some(chosen) = &mut playlist {
+                ComboBox::from_id_salt("saved_playlist")
+                    .width(ui.available_width().min(340.))
+                    .truncate()
+                    .selected_text(&chosen.title)
+                    .show_ui(ui, |ui| {
+                        for list in v.db.playlists.iter() {
+                            if ui
+                                .selectable_label(list.id == chosen.id, &list.title)
+                                .clicked()
+                            {
+                                *chosen = list;
+                                self.playlist.choose(&list.id);
+                            }
+                        }
+                    });
+            }
+            if ui
+                .add_enabled(!v.importing_playlist, action("Import playlist"))
+                .clicked()
+            {
+                self.playlist_dialog();
+            }
+        });
+        let Some(playlist) = playlist else {
+            if !v.importing_playlist {
+                ui.label("Import a YouTube playlist to select and manage its songs together.");
+            }
+            return;
+        };
+
+        let rows: Vec<&Track> = playlist
+            .track_ids
+            .iter()
+            .filter_map(|id| v.db.find(id))
+            .filter(|song| !v.db.is_disliked(song))
+            .collect();
+        let selectable: HashSet<&str> = rows.iter().map(|song| song.id.as_str()).collect();
+        // Keep the requested playlist during an import until its tracks arrive.
+        let waiting_for_playlist =
+            v.importing_playlist && self.playlist.id.as_deref() != Some(playlist.id.as_str());
+        if self.playlist.id.is_none() {
+            self.playlist.choose(&playlist.id);
+        }
+        self.playlist
+            .tracks
+            .retain(|id| selectable.contains(id.as_str()));
+
+        ui.add_space(8.);
+        ui.horizontal_wrapped(|ui| {
+            let selection_available = !waiting_for_playlist && !selectable.is_empty();
+            if ui
+                .add_enabled(
+                    selection_available && self.playlist.tracks.len() < selectable.len(),
+                    primary("Select all"),
+                )
+                .clicked()
+            {
+                self.playlist.tracks = selectable.iter().map(|id| (*id).to_owned()).collect();
+            }
+            if ui
+                .add_enabled(!self.playlist.tracks.is_empty(), action("Clear selection"))
+                .clicked()
+            {
+                self.playlist.tracks.clear();
+            }
+            ui.label(format!(
+                "{} selected of {} tracks",
+                self.playlist.tracks.len(),
+                rows.len(),
+            ));
+        });
+        ui.horizontal_wrapped(|ui| {
+            for (operation, label, hint) in [
+                (
+                    PlaylistAction::Like,
+                    "Like selected",
+                    "Save likes in Bardwidth",
+                ),
+                (
+                    PlaylistAction::Dislike,
+                    "Dislike selected",
+                    "Hide these songs. Restore them in Filters.",
+                ),
+                (
+                    PlaylistAction::QueueNext,
+                    "Play next",
+                    "Queue eligible tracks in playlist order",
+                ),
+                (
+                    PlaylistAction::QueueAdaptive,
+                    "When it fits",
+                    "Queue eligible tracks for playback when they fit",
+                ),
+            ] {
+                if ui
+                    .add_enabled(!self.playlist.tracks.is_empty(), action(label))
+                    .on_hover_text(hint)
+                    .clicked()
+                {
+                    let ordered = playlist
+                        .track_ids
+                        .iter()
+                        .filter(|id| self.playlist.tracks.contains(*id))
+                        .cloned()
+                        .collect();
+                    self.send(Command::PlaylistBulk(
+                        playlist.id.clone(),
+                        ordered,
+                        operation,
+                    ));
+                }
+            }
+        });
+        ui.separator();
+        if rows.is_empty() {
+            ui.label("No tracks available. You can restore disliked songs in Filters.");
+        }
+        ScrollArea::vertical()
+            .id_salt(("playlist_members", &playlist.id))
+            .show_rows(ui, 56., rows.len(), |ui, range| {
+                for row in range {
+                    let song = rows[row];
+                    ui.push_id(row, |ui| {
+                        self.playlist_row(ui, song, v.db.is_liked(song), waiting_for_playlist);
+                    });
+                }
+            });
+    }
+
+    fn playlist_row(&mut self, ui: &mut Ui, song: &Track, liked: bool, importing: bool) {
+        let mut marked = self.playlist.tracks.contains(&song.id);
+        Frame::new()
+            .fill(if marked { PALE } else { WHITE })
+            .inner_margin(Margin::symmetric(8, 6))
+            .corner_radius(5)
+            .show(ui, |ui| {
+                ui.allocate_ui_with_layout(
+                    vec2(ui.available_width(), 44.),
+                    Layout::left_to_right(Align::Center),
+                    |ui| {
+                        let enabled = !importing;
+                        let response = ui.add_enabled(enabled, Checkbox::without_text(&mut marked));
+                        response.widget_info(|| {
+                            WidgetInfo::selected(
+                                WidgetType::Checkbox,
+                                enabled,
+                                marked,
+                                format!("Select {}", song.title),
+                            )
+                        });
+                        if response
+                            .on_hover_text(format!("Select {}", song.title))
+                            .changed()
+                        {
+                            if marked {
+                                self.playlist.tracks.insert(song.id.clone());
+                            } else {
+                                self.playlist.tracks.remove(&song.id);
+                            }
+                        }
+                        self.thumbnail(ui, song, 40., false);
+                        let width = (ui.available_width() - 72.).max(90.);
+                        ui.allocate_ui_with_layout(
+                            vec2(width, 44.),
+                            Layout::top_down(Align::Min),
+                            |ui| {
+                                ui.set_width(width);
+                                ui.spacing_mut().item_spacing.y = 2.;
+                                line(ui, RichText::new(&song.title).size(16.).strong());
+                                let details = details(song);
+                                let summary = if song.artist.is_empty() {
+                                    details
+                                } else {
+                                    format!("{}  ·  {details}", song.artist)
+                                };
+                                line(ui, RichText::new(summary).color(NAVY).size(13.));
+                            },
+                        );
+                        if liked {
+                            ui.label(RichText::new("Liked").color(HOVER).size(13.).strong());
+                        }
+                    },
+                );
+            });
     }
 
     fn queue(&mut self, ui: &mut Ui, v: &View) {
@@ -1616,12 +1832,13 @@ impl App {
                         ui.colored_label(RED, "Paste a valid YouTube playlist link.");
                     }
                     let submit = ui.add(primary("Import playlist")).clicked();
-                    if submit && crate::youtube_playlist::playlist_id(url).is_some() {
+                    if submit && let Some(id) = crate::youtube_playlist::playlist_id(url) {
                         self.send(Command::ImportPlaylist(url.trim().to_owned(), *placement));
+                        self.playlist.choose(&id);
                         self.tab = if *placement == PlaylistPlacement::Next {
                             Tab::Queue
                         } else {
-                            Tab::Library
+                            Tab::Playlists
                         };
                         true
                     } else {

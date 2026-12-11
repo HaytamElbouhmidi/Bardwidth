@@ -1,6 +1,6 @@
 [package]
 name = "bardwidth"
-version = "0.7.0"
+version = "0.8.0"
 edition = "2024"
 authors = ["Haytam Elbouhmidi"]
 description = "A lightweight adaptive music player for gaming"

@@ -1,4 +1,4 @@
-//! Bardwidth 0.7.0 | Library, music preferences and queue priority.
+//! Bardwidth 0.8.0 | Library, playlists, music preferences and queue priority.
 pub use crate::music_match::MusicCategory;
 use crate::{
     engine::SceneSettings,
@@ -44,6 +44,21 @@ pub struct Request {
     pub waited: u8,
 }
 
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct SavedPlaylist {
+    pub id: String,
+    pub title: String,
+    pub track_ids: Vec<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PlaylistAction {
+    Like,
+    Dislike,
+    QueueNext,
+    QueueAdaptive,
+}
+
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Catalog {
@@ -51,6 +66,7 @@ pub struct Catalog {
     pub mode: SourceMode,
     pub folders: Vec<PathBuf>,
     pub singles: Vec<PathBuf>,
+    pub playlists: Arc<Vec<SavedPlaylist>>,
     pub requests: VecDeque<Request>,
     pub disliked: BTreeSet<String>,
     dislike_labels: Arc<BTreeMap<String, Track>>,
@@ -90,6 +106,7 @@ impl Default for Catalog {
             mode: SourceMode::default(),
             folders: Vec::new(),
             singles: Vec::new(),
+            playlists: Arc::default(),
             requests: VecDeque::new(),
             disliked: BTreeSet::new(),
             dislike_labels: Arc::default(),
@@ -215,6 +232,76 @@ impl Catalog {
 
     pub fn disliked_track(&self, id: &str) -> Option<&Track> {
         self.find(id).or_else(|| self.dislike_labels.get(id))
+    }
+
+    pub fn save_playlist(&mut self, id: String, title: String, mut track_ids: Vec<String>) {
+        let mut members = HashSet::new();
+        track_ids.retain(|id| self.find(id).is_some() && members.insert(id.clone()));
+        Arc::make_mut(&mut self.discovered).retain(|id| !members.contains(id));
+
+        let playlist = SavedPlaylist {
+            id,
+            title,
+            track_ids,
+        };
+        let playlists = Arc::make_mut(&mut self.playlists);
+        if let Some(existing) = playlists.iter_mut().find(|entry| entry.id == playlist.id) {
+            *existing = playlist;
+        } else {
+            playlists.push(playlist);
+        }
+    }
+
+    pub fn apply_playlist_selection(
+        &mut self,
+        playlist_id: &str,
+        selected_ids: &[String],
+        action: PlaylistAction,
+    ) -> usize {
+        let Some(playlist) = self.playlists.iter().find(|entry| entry.id == playlist_id) else {
+            return 0;
+        };
+        let mut selected: HashSet<_> = selected_ids.iter().map(String::as_str).collect();
+        let ordered_ids: Vec<_> = playlist
+            .track_ids
+            .iter()
+            .filter(|id| selected.remove(id.as_str()))
+            .cloned()
+            .collect();
+        match action {
+            PlaylistAction::QueueNext => return self.queue_playlist_next(&ordered_ids),
+            PlaylistAction::QueueAdaptive => return self.queue_playlist(&ordered_ids, false),
+            PlaylistAction::Like | PlaylistAction::Dislike => {}
+        }
+
+        // Reactions respect permanent exclusions across all playback filters.
+        let reactions: Vec<_> = ordered_ids
+            .into_iter()
+            .filter_map(|id| {
+                let song = self.find(&id).filter(|song| self.allowed(song))?;
+                Some((id, tagged_id(&song.artist, &song.title)))
+            })
+            .collect();
+        let count = reactions.len();
+        if count == 0 {
+            return 0;
+        }
+        if action == PlaylistAction::Like {
+            Arc::make_mut(&mut self.liked).extend(reactions);
+        } else {
+            let ids: HashSet<_> = reactions.iter().map(|(id, _)| id.as_str()).collect();
+            let keys: HashSet<_> = reactions
+                .iter()
+                .filter_map(|(_, key)| key.as_deref())
+                .collect();
+            Arc::make_mut(&mut self.liked).retain(|id, key| {
+                !ids.contains(id.as_str()) && key.as_deref().is_none_or(|key| !keys.contains(key))
+            });
+            self.disliked
+                .extend(reactions.into_iter().map(|(id, _)| id));
+        }
+        self.refresh();
+        count
     }
 
     pub fn set_mode(&mut self, mode: SourceMode) {
@@ -517,6 +604,9 @@ impl Catalog {
         };
         let song = Arc::make_mut(&mut self.songs).remove(index);
         Arc::make_mut(&mut self.discovered).retain(|candidate| candidate != id);
+        for playlist in Arc::make_mut(&mut self.playlists) {
+            playlist.track_ids.retain(|candidate| candidate != id);
+        }
         if !song.path.as_os_str().is_empty() {
             self.singles.retain(|file| !under(file, &song.path));
         }
@@ -562,21 +652,29 @@ impl Catalog {
     }
 
     pub fn queue_playlist_next(&mut self, ordered_ids: &[String]) -> usize {
+        self.queue_playlist(ordered_ids, true)
+    }
+
+    fn queue_playlist(&mut self, ordered_ids: &[String], next: bool) -> usize {
         let mut seen = HashSet::new();
-        let songs: Vec<_> = ordered_ids
+        let requests: Vec<_> = ordered_ids
             .iter()
             .filter(|id| self.playable(id).is_some() && seen.insert(id.as_str()))
-            .cloned()
+            .map(|id| Request {
+                id: id.clone(),
+                next,
+                waited: 0,
+            })
             .collect();
         self.requests
             .retain(|item| !seen.contains(item.id.as_str()));
-        let count = songs.len();
-        for id in songs.into_iter().rev() {
-            self.requests.push_front(Request {
-                id,
-                next: true,
-                waited: 0,
-            });
+        let count = requests.len();
+        if next {
+            for request in requests.into_iter().rev() {
+                self.requests.push_front(request);
+            }
+        } else {
+            self.requests.extend(requests);
         }
         count
     }
@@ -738,6 +836,145 @@ mod tests {
             title: id.into(),
             ..Track::default()
         }
+    }
+
+    #[test]
+    fn saved_playlist_keeps_order_and_promotes_discovered_tracks() {
+        let mut db = Catalog::default();
+        let online = link();
+        db.add_discovered(vec![online.clone()], None);
+        db.merge(vec![local("second", "D:/second.flac")]);
+        let order = vec![online.id.clone(), "second".into()];
+        db.save_playlist(
+            "playlist-a".into(),
+            "Mix".into(),
+            [order.clone(), vec![online.id.clone(), "missing".into()]].concat(),
+        );
+        assert_eq!(db.playlists[0].track_ids, order);
+        let bytes = serde_json::to_vec(db.snapshot_for_storage().as_ref()).unwrap();
+        let mut restored: Catalog = serde_json::from_slice(&bytes).unwrap();
+        restored.refresh();
+        assert_eq!(restored.playlists[0].track_ids, order);
+        assert!(restored.find(&online.id).is_some());
+        restored.save_playlist("playlist-a".into(), "New mix".into(), vec!["second".into()]);
+        assert_eq!(restored.playlists.len(), 1);
+        assert_eq!(restored.playlists[0].title, "New mix");
+        assert_eq!(restored.playlists[0].track_ids, ["second"]);
+    }
+
+    #[test]
+    fn playlist_batch_queues_only_eligible_members_with_existing_priorities() {
+        let mut db = library();
+        db.merge(vec![local("outside", "D:/outside.flac")]);
+        db.save_playlist(
+            "playlist-a".into(),
+            "Mix".into(),
+            ["c", "b", "a"].map(String::from).to_vec(),
+        );
+        db.set_disliked("b", true);
+        db.queue("outside".into(), true);
+        let selection = ["outside", "a", "a", "b", "c"].map(String::from);
+        assert_eq!(
+            db.apply_playlist_selection("playlist-a", &selection, PlaylistAction::QueueNext),
+            2
+        );
+        let queue = |db: &Catalog| {
+            db.requests
+                .iter()
+                .map(|r| (r.id.clone(), r.next))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            queue(&db),
+            [
+                ("c".into(), true),
+                ("a".into(), true),
+                ("outside".into(), true)
+            ]
+        );
+        assert_eq!(
+            db.apply_playlist_selection("playlist-a", &selection, PlaylistAction::QueueAdaptive),
+            2
+        );
+        assert_eq!(
+            queue(&db),
+            [
+                ("outside".into(), true),
+                ("c".into(), false),
+                ("a".into(), false)
+            ]
+        );
+        db.liked_only = true;
+        db.refresh();
+        assert_eq!(
+            db.apply_playlist_selection("playlist-a", &selection, PlaylistAction::QueueNext),
+            0
+        );
+        assert_eq!(
+            db.apply_playlist_selection("playlist-a", &selection, PlaylistAction::Like),
+            2
+        );
+        assert_eq!(
+            db.apply_playlist_selection("playlist-a", &selection, PlaylistAction::QueueNext),
+            2
+        );
+        assert_eq!(db.playlists[0].track_ids, ["c", "b", "a"]);
+    }
+
+    #[test]
+    fn bulk_reactions_cover_a_thousand_tracks_and_remove_matching_requests() {
+        let tracks: Vec<_> = (0..1_000)
+            .map(|i| {
+                Track::from_link(
+                    &format!("https://youtu.be/b{i:010}"),
+                    &format!("Track {i}"),
+                    "Test artist",
+                    "Pop",
+                    1,
+                )
+                .unwrap()
+            })
+            .collect();
+        let ids: Vec<_> = tracks.iter().map(|track| track.id.clone()).collect();
+        let equivalent = Track {
+            id: tagged_id(&tracks[0].artist, &tracks[0].title).unwrap(),
+            title: tracks[0].title.clone(),
+            artist: tracks[0].artist.clone(),
+            path: "D:/equivalent.flac".into(),
+            ..Track::default()
+        };
+        let mut db = Catalog::default();
+        db.merge(tracks);
+        db.merge(vec![equivalent.clone()]);
+        db.save_playlist("playlist-a".into(), "Mix".into(), ids.clone());
+        db.set_mode(SourceMode::Personal);
+        db.liked_only = true;
+        db.refresh();
+        assert_eq!(
+            db.apply_playlist_selection("playlist-a", &ids, PlaylistAction::Like),
+            1_000
+        );
+        assert!(db.is_liked(&equivalent));
+        db.set_mode(SourceMode::Both);
+        assert_eq!(
+            db.apply_playlist_selection("playlist-a", &ids, PlaylistAction::QueueNext),
+            1_000
+        );
+        db.queue(equivalent.id.clone(), false);
+        assert_eq!(
+            db.apply_playlist_selection("playlist-a", &ids, PlaylistAction::Dislike),
+            1_000
+        );
+        assert!(db.requests.is_empty());
+        assert!(db.liked.is_empty());
+        assert!(db.is_disliked(&equivalent));
+        assert_eq!(db.playlists[0].track_ids.len(), 1_000);
+        db.remove(&ids[0]);
+        let bytes = serde_json::to_vec(db.snapshot_for_storage().as_ref()).unwrap();
+        let mut restored: Catalog = serde_json::from_slice(&bytes).unwrap();
+        restored.refresh();
+        assert!(restored.find(&ids[0]).is_none());
+        assert!(restored.is_disliked(&equivalent));
     }
 
     #[test]

@@ -1,8 +1,8 @@
-//! Bardwidth 0.7.0 | Playback, game sensing and music selection.
+//! Bardwidth 0.8.0 | Playback, game sensing and playlist management.
 use crate::{
     audio::{OutputDevice, Player, output_devices},
     auto_cues,
-    catalog::{Catalog, MusicCategory, SourceMode, genres},
+    catalog::{Catalog, MusicCategory, PlaylistAction, SourceMode, genres},
     cue::{CueExample, CueModel, CueRegion, MAX_EXAMPLES},
     game::{GameSensor, Intensity, TargetMode, normalize_targets},
     game_text::Reader as TextReader,
@@ -134,6 +134,7 @@ pub enum PlaylistPlacement {
 }
 
 pub struct PlaylistImport {
+    id: String,
     token: Arc<AtomicBool>,
     placement: PlaylistPlacement,
     result: Result<youtube_playlist::Playlist, String>,
@@ -146,6 +147,7 @@ pub enum Command {
     Import(ScanResult),
     ImportPlaylist(String, PlaylistPlacement),
     PlaylistImported(PlaylistImport),
+    PlaylistBulk(String, Vec<String>, PlaylistAction),
     CancelPlaylistImport,
     Play(String),
     Toggle,
@@ -520,6 +522,7 @@ impl Session {
             .spawn(move || {
                 let result = youtube_playlist::load(&id, &worker_token);
                 let _ = tx.send(Command::PlaylistImported(PlaylistImport {
+                    id,
                     token: worker_token,
                     placement,
                     result,
@@ -582,6 +585,7 @@ impl Session {
                 format!("{available} available for adaptive picks")
             }
         };
+        catalog.save_playlist(import.id, list.title.clone(), ids);
         self.view.message = format!(
             "{} · {placement} · {added} new · {} unavailable",
             list.title, list.skipped
@@ -590,6 +594,25 @@ impl Session {
         if start_now {
             self.advance(0.);
         }
+    }
+
+    fn apply_playlist_selection(&mut self, id: &str, tracks: &[String], action: PlaylistAction) {
+        let count = Arc::make_mut(&mut self.view.db).apply_playlist_selection(id, tracks, action);
+        if count == 0 {
+            self.view.message = "No selected tracks are eligible for that action.".into();
+            return;
+        }
+        if matches!(action, PlaylistAction::Like | PlaylistAction::Dislike) {
+            self.apply_filters();
+        }
+        let verb = match action {
+            PlaylistAction::Like => "Liked",
+            PlaylistAction::Dislike => "Disliked",
+            PlaylistAction::QueueNext | PlaylistAction::QueueAdaptive => "Queued",
+        };
+        let noun = if count == 1 { "track" } else { "tracks" };
+        self.view.message = format!("{verb} {count} {noun}.");
+        self.changed();
     }
 
     fn begin_training(
@@ -1023,6 +1046,10 @@ impl Session {
     fn handle(&mut self, cmd: Command) {
         use Command::*;
         match cmd {
+            PlaylistBulk(id, tracks, action) => {
+                self.apply_playlist_selection(&id, &tracks, action);
+                return;
+            }
             Like(id, enabled) => {
                 Arc::make_mut(&mut self.view.db).set_liked(&id, enabled);
                 self.apply_filters();
@@ -1319,8 +1346,8 @@ impl Session {
                 return;
             }
             ClearNotice | Quit | Library(_) | AddCueFiles(..) | ImportPlaylist(..)
-            | PlaylistImported(_) | CancelPlaylistImport | RefreshOutputDevices
-            | SetOutputDevice(_) | Like(..) | Dislike(..) => return,
+            | PlaylistImported(_) | PlaylistBulk(..) | CancelPlaylistImport
+            | RefreshOutputDevices | SetOutputDevice(_) | Like(..) | Dislike(..) => return,
         }
         self.changed();
     }
@@ -1603,6 +1630,7 @@ mod tests {
         let token = Arc::new(AtomicBool::new(false));
         s.playlist_import = Some(token.clone());
         s.handle(Command::PlaylistImported(PlaylistImport {
+            id: "PL_example".into(),
             token,
             placement: PlaylistPlacement::Adaptive,
             result: Ok(youtube_playlist::Playlist {
@@ -1614,6 +1642,17 @@ mod tests {
         assert_eq!(s.view.db.find(&original.id).unwrap().title, "Edited title");
         assert_eq!(s.view.db.mode, SourceMode::Both);
         assert!(s.view.db.requests.is_empty());
+        assert_eq!(s.view.db.playlists[0].title, "Example");
+        assert_eq!(
+            s.view.db.playlists[0].track_ids.as_slice(),
+            std::slice::from_ref(&original.id)
+        );
+        s.handle(Command::PlaylistBulk(
+            "PL_example".into(),
+            vec![original.id.clone()],
+            PlaylistAction::Like,
+        ));
+        assert!(s.view.db.is_liked(&original));
     }
 
     #[test]
