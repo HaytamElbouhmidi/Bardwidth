@@ -1,4 +1,4 @@
-//! Bardwidth 0.1.0. Local playback with sample-clocked, equal-power crossfades.
+//! Bardwidth 0.2.0. Local playback with sample-clocked, equal-power crossfades.
 
 use rodio::{Decoder, OutputStream, OutputStreamBuilder, Source};
 use std::f32::consts::{FRAC_1_SQRT_2, FRAC_PI_2};
@@ -11,8 +11,21 @@ use std::time::Duration;
 
 #[derive(Default)]
 struct Master {
-    paused: AtomicBool,
+    // Publish direction and duration together so both decks read one coherent request.
+    pause_request: AtomicU32,
     volume: AtomicU32,
+}
+
+impl Master {
+    fn request_pause(&self, pause: bool, seconds: f32) {
+        let millis = (seconds.clamp(0.0, 30.0) * 1000.0).round() as u32;
+        self.pause_request
+            .store((millis << 1) | u32::from(pause), Relaxed);
+    }
+
+    fn wants_pause(&self) -> bool {
+        self.pause_request.load(Relaxed) & 1 != 0
+    }
 }
 
 #[derive(Default)]
@@ -60,11 +73,12 @@ struct Voice<S> {
     gain: f32,
     frame_volume: f32,
     channels_left: u16,
-    paused: bool,
+    pause_level: f64,
 }
 
 impl<S: Source> Voice<S> {
     fn new(input: S, master: Arc<Master>, controls: Arc<Controls>, attack_frames: u32) -> Self {
+        let pause_level = if master.wants_pause() { 0.0 } else { 1.0 };
         Self {
             input,
             master,
@@ -75,7 +89,25 @@ impl<S: Source> Voice<S> {
             gain: if attack_frames == 0 { 1.0 } else { 0.0 },
             frame_volume: 0.0,
             channels_left: 0,
-            paused: false,
+            pause_level,
+        }
+    }
+
+    fn advance_pause(&mut self) {
+        let request = self.master.pause_request.load(Relaxed);
+        let target = if request & 1 == 0 { 1.0 } else { 0.0 };
+        let distance = target - self.pause_level;
+        if distance == 0.0 {
+            return;
+        }
+        // Reverse from the exact current level when focus changes mid-fade.
+        let millis = request >> 1;
+        let frames = (f64::from(millis) * f64::from(self.input.sample_rate()) / 1000.0).round();
+        let step = 1.0 / frames.max(1.0);
+        if distance.abs() <= step + 1e-9 {
+            self.pause_level = target;
+        } else {
+            self.pause_level += step.copysign(distance);
         }
     }
 
@@ -84,8 +116,8 @@ impl<S: Source> Voice<S> {
             return None;
         }
         self.channels_left = self.input.channels();
-        self.paused = self.master.paused.load(Relaxed);
-        if self.paused {
+        self.advance_pause();
+        if self.pause_level == 0.0 {
             return Some(());
         }
 
@@ -105,7 +137,10 @@ impl<S: Source> Voice<S> {
 
         // Reserve 3 dB for coincident peaks at the midpoint of an overlap.
         let volume = f32::from_bits(self.master.volume.load(Relaxed));
-        self.frame_volume = self.gain * volume * FRAC_1_SQRT_2;
+        // A cubic envelope flattens at both ends to prevent clicks on pause and resume.
+        let level = self.pause_level as f32;
+        let attenuation = level * level * (3.0 - 2.0 * level);
+        self.frame_volume = self.gain * volume * attenuation * FRAC_1_SQRT_2;
         Some(())
     }
 }
@@ -118,7 +153,7 @@ impl<S: Source> Iterator for Voice<S> {
             self.begin_frame()?;
         }
         self.channels_left -= 1;
-        if self.paused {
+        if self.pause_level == 0.0 {
             return Some(0.0);
         }
         let sample = self.input.next()?;
@@ -201,7 +236,7 @@ impl Player {
         } else {
             fade = 0.0;
         }
-        if self.master.paused.load(Relaxed) {
+        if self.master.wants_pause() {
             fade = 0.0;
         }
 
@@ -255,7 +290,11 @@ impl Player {
     }
 
     pub fn set_paused(&self, paused: bool) {
-        self.master.paused.store(paused, Relaxed);
+        self.fade_pause(paused, 0.0);
+    }
+
+    pub fn fade_pause(&self, pause: bool, seconds: f32) {
+        self.master.request_pause(pause, seconds);
     }
 
     pub fn set_volume(&mut self, volume: f32) {
@@ -267,6 +306,16 @@ impl Player {
     pub fn stop(&mut self) {
         self.current = None;
         self.outgoing = None;
+    }
+
+    pub fn retain_outgoing(&mut self, allowed: impl Fn(&Path) -> bool) {
+        if self
+            .outgoing
+            .as_ref()
+            .is_some_and(|deck| !allowed(&deck.path))
+        {
+            self.outgoing = None;
+        }
     }
 
     pub fn cut(&mut self, path: &Path) {
@@ -333,15 +382,58 @@ mod tests {
         for _ in 0..100 {
             voice.next();
         }
-        voice.master.paused.store(true, Relaxed);
+        voice.master.request_pause(true, 0.0);
         assert!(voice.by_ref().take(200).all(|sample| sample == 0.0));
         assert_eq!(voice.controls.frames.load(Relaxed), 50);
-        voice.master.paused.store(false, Relaxed);
+        voice.master.request_pause(false, 0.0);
         assert!((voice.next().unwrap() - 0.5).abs() < 1.0e-6);
         voice.next();
-        voice.master.paused.store(true, Relaxed);
+        voice.master.request_pause(true, 0.0);
         voice.controls.stopped.store(true, Relaxed);
         assert_eq!(voice.next(), None);
+    }
+
+    #[test]
+    fn focus_fade_reverses_and_freezes_both_decks_when_silent() {
+        let mut old = test_voice(0);
+        let mut new = test_voice(1024);
+        old.controls.release_frames.store(1024, Relaxed);
+        new.master = old.master.clone();
+        let master = old.master.clone();
+        let power = |a: &mut Voice<SamplesBuffer>, b: &mut Voice<SamplesBuffer>| {
+            let x = a.next().unwrap();
+            let y = b.next().unwrap();
+            assert_eq!(a.next(), Some(x));
+            assert_eq!(b.next(), Some(y));
+            x * x + y * y
+        };
+        master.request_pause(true, 0.01);
+        let mut before = 0.5;
+        for _ in 0..240 {
+            let now = power(&mut old, &mut new);
+            assert!(now <= before);
+            before = now;
+        }
+        assert!((before - 0.125).abs() < 1e-5);
+        master.request_pause(false, 0.01);
+        let reversed = power(&mut old, &mut new);
+        assert!(reversed > before && reversed - before < 0.005);
+        master.request_pause(true, 0.01);
+        for _ in 0..241 {
+            power(&mut old, &mut new);
+        }
+        let paused_at = old.frames;
+        for _ in 0..100 {
+            assert_eq!(power(&mut old, &mut new), 0.0);
+        }
+        assert_eq!((old.frames, new.frames), (paused_at, paused_at));
+        master.request_pause(false, 0.01);
+        for _ in 0..480 {
+            let now = power(&mut old, &mut new);
+            assert!(now <= 0.500001);
+        }
+        assert_eq!(new.pause_level, 1.0);
+        assert_eq!(new.frames, paused_at + 480);
     }
 
     #[test]

@@ -1,14 +1,16 @@
-//! Bardwidth v0.1.0 | Local track metadata and library import.
+//! Bardwidth v0.2.0 | Local track metadata and library import.
 
 use std::collections::HashSet;
 use std::fs::{self, File};
 use std::io::{self, Read, Seek, SeekFrom};
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use lofty::config::ParseOptions;
+use lofty::error::{ErrorKind, LoftyError};
 use lofty::file::{AudioFile, FileType, TaggedFileExt};
 use lofty::prelude::{Accessor, ItemKey};
 use lofty::probe::Probe;
+use lofty::tag::Tag;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -17,9 +19,17 @@ pub struct Track {
     pub path: PathBuf,
     pub title: String,
     pub artist: String,
+    #[serde(default)]
+    pub album: String,
     pub genre: String,
     pub duration_secs: f32,
     pub energy: u8,
+    #[serde(default)]
+    pub bpm: Option<f32>,
+    #[serde(default)]
+    pub bpm_override: bool,
+    #[serde(default)]
+    pub edited: bool,
 }
 
 #[derive(Default)]
@@ -28,44 +38,130 @@ pub struct ScanResult {
     pub skipped: usize,
 }
 
-/// Run on the import worker. A bad file or inaccessible folder only skips that entry.
-pub fn scan(mut paths: Vec<PathBuf>) -> ScanResult {
-    let mut result = ScanResult::default();
+#[derive(Debug, Default)]
+pub struct LibraryScan {
+    pub tracks: Vec<Track>,
+    pub skipped: usize,
+    /// Retain existing tracks below any location that could not be read this time.
+    pub unavailable: Vec<PathBuf>,
+}
+
+/// Compare saved paths even when a removable drive is currently disconnected.
+pub(crate) fn path_key(path: &Path) -> PathBuf {
+    let mut text = path.to_string_lossy().replace('\\', "/").to_lowercase();
+    if text.starts_with("//?/unc/") {
+        text.replace_range(..8, "//");
+    } else if text.starts_with("//?/") {
+        text.replace_range(..4, "");
+    }
+    let mut key = PathBuf::new();
+    for component in Path::new(&text).components() {
+        match component {
+            Component::CurDir => {}
+            Component::ParentDir if key.file_name().is_some() => {
+                key.pop();
+            }
+            _ => key.push(component),
+        }
+    }
+    key
+}
+
+/// A file is also considered to be under its own explicitly selected path.
+pub fn under(path: &Path, root: &Path) -> bool {
+    let root = path_key(root);
+    !root.as_os_str().is_empty() && path_key(path).starts_with(root)
+}
+
+/// Keep the first spelling and order of each selection, including nested folders.
+pub fn unique_paths(paths: Vec<PathBuf>) -> Vec<PathBuf> {
+    let mut seen = HashSet::new();
+    paths
+        .into_iter()
+        .filter(|path| !path.as_os_str().is_empty() && seen.insert(path_key(path)))
+        .collect()
+}
+
+#[cfg(test)]
+pub fn scan(paths: Vec<PathBuf>) -> ScanResult {
+    let result = scan_paths(paths);
+    ScanResult {
+        tracks: result.tracks,
+        skipped: result.skipped,
+    }
+}
+
+/// Prefer explicitly linked files, then the first available copy in folder order.
+pub fn scan_library(folders: &[PathBuf], singles: &[PathBuf]) -> LibraryScan {
+    scan_paths(singles.iter().chain(folders).cloned().collect())
+}
+
+fn scan_paths(paths: Vec<PathBuf>) -> LibraryScan {
+    let mut result = LibraryScan::default();
+    let mut paths = unique_paths(paths);
+    let explicit: HashSet<_> = paths.iter().map(|path| path_key(path)).collect();
+    paths.reverse();
     let mut directories = HashSet::new();
     let mut track_ids = HashSet::new();
 
     while let Some(path) = paths.pop() {
-        let Ok(metadata) = fs::symlink_metadata(&path) else {
+        let Ok(metadata) = fs::metadata(&path) else {
             result.skipped += 1;
+            result.unavailable.push(path);
             continue;
         };
-        if metadata.is_symlink() {
-            continue;
-        }
         if metadata.is_dir() {
             // Avoid loops through Windows junctions and overlapping folder selections.
             let Ok(folder) = fs::canonicalize(&path) else {
                 result.skipped += 1;
+                result.unavailable.push(path);
                 continue;
             };
             if !directories.insert(folder) {
                 continue;
             }
-            let Ok(entries) = fs::read_dir(path) else {
+            let Ok(entries) = fs::read_dir(&path) else {
                 result.skipped += 1;
+                result.unavailable.push(path);
                 continue;
             };
+            let mut partial = false;
+            let mut children = Vec::new();
             for entry in entries {
-                match entry {
-                    Ok(file) => paths.push(file.path()),
-                    Err(_) => result.skipped += 1,
+                let Ok(entry) = entry else {
+                    partial = true;
+                    result.skipped += 1;
+                    continue;
+                };
+                let child = entry.path();
+                if entry.file_type().is_ok_and(|kind| kind.is_symlink())
+                    || explicit.contains(&path_key(&child))
+                {
+                    continue;
                 }
+                children.push(child);
             }
+            if partial {
+                result.unavailable.push(path);
+            }
+            children.sort_unstable();
+            paths.extend(children.into_iter().rev());
         } else if metadata.is_file() && supported(&path) {
-            match read_track(path) {
-                Some(track) if track_ids.insert(track.id.clone()) => result.tracks.push(track),
-                Some(_) => {}
-                None => result.skipped += 1,
+            match read_track(&path) {
+                Ok(Some(track)) if track_ids.insert(track.id.clone()) => result.tracks.push(track),
+                Ok(Some(_)) => {}
+                Ok(None) => result.skipped += 1,
+                Err(error) => {
+                    result.skipped += 1;
+                    if let ErrorKind::Io(cause) = error.kind()
+                        && !matches!(
+                            cause.kind(),
+                            io::ErrorKind::UnexpectedEof | io::ErrorKind::InvalidData
+                        )
+                    {
+                        result.unavailable.push(path);
+                    }
+                }
             }
         }
     }
@@ -85,25 +181,25 @@ fn supported(path: &Path) -> bool {
     )
 }
 
-fn read_track(path: PathBuf) -> Option<Track> {
-    let probe = Probe::open(&path)
-        .ok()?
+fn read_track(path: &Path) -> Result<Option<Track>, LoftyError> {
+    let probe = Probe::open(path)?
         .options(ParseOptions::new().read_cover_art(false))
-        .guess_file_type()
-        .ok()?;
+        .guess_file_type()?;
     // Ogg containers can also carry codecs the playback engine cannot decode.
     if !matches!(
-        probe.file_type()?,
-        FileType::Mpeg
-            | FileType::Flac
-            | FileType::Vorbis
-            | FileType::Wav
-            | FileType::Mp4
-            | FileType::Aac
+        probe.file_type(),
+        Some(
+            FileType::Mpeg
+                | FileType::Flac
+                | FileType::Vorbis
+                | FileType::Wav
+                | FileType::Mp4
+                | FileType::Aac
+        )
     ) {
-        return None;
+        return Ok(None);
     }
-    let audio = probe.read().ok()?;
+    let audio = probe.read()?;
     let tag = audio.primary_tag().or_else(|| audio.first_tag());
     let title = tag
         .and_then(|t| t.title())
@@ -115,33 +211,40 @@ fn read_track(path: PathBuf) -> Option<Track> {
         .unwrap_or_default()
         .trim()
         .to_owned();
+    let album = tag
+        .and_then(|t| t.album())
+        .unwrap_or_default()
+        .trim()
+        .to_owned();
     let genre = tag
         .map(|t| genres(t.get_strings(&ItemKey::Genre)))
         .unwrap_or_default();
-    let bpm = tag
-        .and_then(|t| {
-            t.get_string(&ItemKey::Bpm)
-                .or_else(|| t.get_string(&ItemKey::IntegerBpm))
-        })
-        .and_then(|text| text.trim().parse::<f32>().ok());
+    let (bpm, energy) = tagged_features(tag, &genre);
     let id = match tagged_id(&artist, &title) {
         Some(id) => id,
-        None => content_id(File::open(&path).ok()?).ok()?,
+        None => content_id(File::open(path)?)?,
     };
     let title = if title.is_empty() {
-        path.file_stem()?.to_string_lossy().into_owned()
+        path.file_stem()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned()
     } else {
         title
     };
-    Some(Track {
+    Ok(Some(Track {
         id,
-        path,
+        path: path.to_owned(),
         title,
         artist,
-        energy: estimate_energy(bpm, &genre),
+        album,
+        energy,
+        bpm,
+        bpm_override: false,
+        edited: false,
         genre,
         duration_secs: audio.properties().duration().as_secs_f32(),
-    })
+    }))
 }
 
 fn genres<'a>(values: impl Iterator<Item = &'a str>) -> String {
@@ -197,6 +300,37 @@ fn content_id(mut file: impl Read + Seek) -> io::Result<String> {
     Ok(digest.finalize().to_hex().to_string())
 }
 
+fn tagged_features(tag: Option<&Tag>, genre: &str) -> (Option<f32>, u8) {
+    let bpm = tag.and_then(|tag| {
+        [ItemKey::Bpm, ItemKey::IntegerBpm].iter().find_map(|key| {
+            let value = tag.get_string(key)?.trim().parse::<f32>().ok()?;
+            (value.is_finite() && value > 0.0).then_some(value)
+        })
+    });
+    let energy = tag
+        .and_then(tagged_mood)
+        .unwrap_or_else(|| estimate_energy(bpm, genre));
+    (bpm, energy)
+}
+
+fn tagged_mood(tag: &Tag) -> Option<u8> {
+    for mood in tag
+        .get_strings(&ItemKey::Mood)
+        .flat_map(|m| m.split([',', ';', '|', '/', '\0']))
+    {
+        match mood.trim().to_lowercase().as_str() {
+            "calm" | "peaceful" | "relaxing" | "relaxed" | "serene" | "soothing" | "mellow"
+            | "low energy" => return Some(0),
+            "balanced" | "steady" | "moderate" | "medium energy" => return Some(1),
+            "energetic" | "intense" | "aggressive" | "powerful" | "high energy" | "excited" => {
+                return Some(2);
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
 fn estimate_energy(bpm: Option<f32>, genre: &str) -> u8 {
     if let Some(tempo) = bpm.filter(|tempo| (30.0..=300.0).contains(tempo)) {
         return if tempo < 90.0 {
@@ -224,7 +358,15 @@ fn estimate_energy(bpm: Option<f32>, genre: &str) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use lofty::tag::TagType;
     use std::io::Cursor;
+
+    fn silence() -> Vec<u8> {
+        // One second of 8 kHz, 16-bit mono silence.
+        let mut wav = b"RIFF\xa4\x3e\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1f\0\0\x80\x3e\0\0\x02\0\x10\0data\x80\x3e\0\0".to_vec();
+        wav.resize(44 + 16_000, 0);
+        wav
+    }
 
     #[test]
     fn folder_scan_handles_duplicates_invalid_files_and_renames() {
@@ -232,11 +374,8 @@ mod tests {
         fs::create_dir(&root).unwrap();
         let folder = root.join("nested");
         fs::create_dir(&folder).unwrap();
-        // One second of 8 kHz, 16-bit mono silence.
-        let mut wav = b"RIFF\xa4\x3e\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1f\0\0\x80\x3e\0\0\x02\0\x10\0data\x80\x3e\0\0".to_vec();
-        wav.resize(44 + 16_000, 0);
         let path = folder.join("sample.WAV");
-        fs::write(&path, wav).unwrap();
+        fs::write(&path, silence()).unwrap();
         fs::write(root.join("bad.wav"), b"invalid").unwrap();
         fs::write(root.join("notes.txt"), b"ignored").unwrap();
         let first = scan(vec![root.clone(), folder.clone(), path.clone()]);
@@ -249,6 +388,86 @@ mod tests {
         assert_eq!(first.tracks[0].title, "sample");
         assert_eq!(first.tracks[0].duration_secs, 1.0);
         assert_eq!(first.tracks[0].id, second.tracks[0].id);
+    }
+
+    #[test]
+    fn linked_roots_prefer_explicit_files_and_report_offline_locations() {
+        let root = std::env::temp_dir().join(format!("bardwidth-linked-{}", std::process::id()));
+        fs::create_dir(&root).unwrap();
+        let first = root.join("A");
+        let second = root.join("B");
+        fs::create_dir(&first).unwrap();
+        fs::create_dir(&second).unwrap();
+        let original = first.join("calm 150 bpm.wav");
+        let explicit = second.join("energetic.wav");
+        fs::write(&original, silence()).unwrap();
+        fs::copy(&original, &explicit).unwrap();
+        let offline = root.join("offline");
+        let missing = root.join("missing.wav");
+        let folders = [first.clone(), second, first, offline.clone()];
+        let selected = scan_library(&folders, &[explicit.clone(), missing.clone()]);
+        let refreshed = scan_library(&folders, &[]);
+        fs::remove_dir_all(root).unwrap();
+        assert_eq!(selected.unavailable, vec![missing, offline]);
+        assert_eq!(selected.skipped, 2);
+        assert_eq!(selected.tracks.len(), 1);
+        assert_eq!(selected.tracks[0].path, explicit);
+        assert_eq!(selected.tracks[0].energy, 1);
+        assert_eq!(refreshed.tracks.len(), 1);
+        assert_eq!(refreshed.tracks[0].path, original);
+        assert_eq!(refreshed.tracks[0].energy, 1);
+        assert!(refreshed.tracks[0].album.is_empty());
+        assert_eq!(refreshed.tracks[0].bpm, None);
+        assert!(!refreshed.tracks[0].bpm_override);
+        assert!(!refreshed.tracks[0].edited);
+        assert_eq!(refreshed.tracks[0].id, selected.tracks[0].id);
+    }
+
+    #[test]
+    fn windows_paths_preserve_nested_choices_and_compare_whole_components() {
+        let root = Path::new(r"C:\Music");
+        let child = Path::new("c:/music/Subfolder");
+        assert!(under(root, root));
+        assert!(under(child, root));
+        assert!(under(Path::new(r"\\?\C:\MUSIC\track.wav"), root));
+        assert!(under(
+            Path::new(r"\\?\UNC\server\Share\song"),
+            Path::new(r"\\SERVER\share")
+        ));
+        assert!(!under(Path::new(r"C:\Music Mix\song.wav"), root));
+        assert!(!under(Path::new(r"C:\Music\..\Elsewhere\song.wav"), root));
+        assert!(!under(Path::new(r"D:\Music\song.wav"), root));
+        assert!(!under(root, Path::new("")));
+        assert_eq!(
+            unique_paths(vec![root.to_owned(), "c:/MUSIC/".into(), child.to_owned()]),
+            [root.to_owned(), child.to_owned()]
+        );
+    }
+
+    #[test]
+    fn recognized_mood_tags_override_tempo_and_unknown_moods_fall_back() {
+        let mut tag = Tag::new(TagType::Id3v2);
+        tag.insert_text(ItemKey::IntegerBpm, "136".into());
+        tag.insert_text(ItemKey::Mood, "Calm".into());
+        assert_eq!(tagged_features(Some(&tag), "Metal"), (Some(136.0), 0));
+        tag.insert_text(ItemKey::Mood, "Unclassified".into());
+        assert_eq!(tagged_features(Some(&tag), "Ambient"), (Some(136.0), 2));
+        tag.insert_text(ItemKey::IntegerBpm, "86".into());
+        tag.insert_text(ItemKey::Mood, "Unclassified; High Energy".into());
+        assert_eq!(tagged_features(Some(&tag), ""), (Some(86.0), 2));
+    }
+
+    #[test]
+    fn tempo_is_optional_and_preserves_fractional_bpm() {
+        let mut tag = Tag::new(TagType::VorbisComments);
+        assert_eq!(tagged_features(None, "Ambient"), (None, 0));
+        assert_eq!(tagged_features(Some(&tag), ""), (None, 1));
+        tag.insert_text(ItemKey::Bpm, " 129.75 ".into());
+        assert_eq!(tagged_features(Some(&tag), ""), (Some(129.75), 1));
+        for invalid in ["0", "-5", "NaN", "inf", "unknown"] {
+            tag.insert_text(ItemKey::Bpm, invalid.into());
+            assert_eq!(tagged_features(Some(&tag), ""), (None, 1));
+        }
     }
 
     #[test]

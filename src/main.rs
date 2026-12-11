@@ -1,7 +1,8 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
-//! Bardwidth 0.1.0 | Haytam Elbouhmidi
+//! Bardwidth 0.2.0 | Haytam Elbouhmidi
 mod audio;
 mod catalog;
+mod covers;
 mod engine;
 mod game;
 mod import;

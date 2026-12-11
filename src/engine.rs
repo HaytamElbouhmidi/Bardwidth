@@ -1,9 +1,9 @@
-//! Bardwidth 0.1.0 | Playback and game sensing run independently of the window.
+//! Bardwidth 0.2.0 | Playback and game sensing run independently of the window.
 use crate::{
     audio::Player,
-    catalog::{Catalog, genres},
-    game::{GameSensor, Intensity},
-    import::{ScanResult, Track},
+    catalog::{Catalog, SourceMode, genres},
+    game::{GameSensor, Intensity, TargetMode, normalize_targets},
+    import::{self, LibraryScan, ScanResult, Track},
 };
 use std::{
     collections::{BTreeSet, VecDeque},
@@ -18,7 +18,32 @@ use std::{
     time::{Duration, Instant},
 };
 
+const FOCUS_FADE_SECONDS: f32 = 0.65;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum AwayMode {
+    Pause,
+    #[default]
+    Continue,
+    Follow,
+}
+
+pub enum LibraryAction {
+    Add(Vec<PathBuf>),
+    Unlink(PathBuf),
+    Refresh,
+}
+
+pub struct Inventory {
+    roots: Vec<PathBuf>,
+    singles: Vec<PathBuf>,
+    scan: LibraryScan,
+}
+
 pub enum Command {
+    Mode(SourceMode),
+    Library(LibraryAction),
+    Scanned(Inventory),
     Import(ScanResult),
     Play(String),
     Toggle,
@@ -29,12 +54,13 @@ pub enum Command {
     Fade(f32),
     Queue(String, bool),
     Unqueue(String),
-    Edit(String, String, u8),
+    Edit(String, String, u8, Option<f32>),
     Remove(String),
     Dislike(String, bool),
     Block(String, bool),
     Adaptive(bool),
-    Target(String),
+    Target(TargetMode, Vec<String>),
+    Away(AwayMode),
     Level(u8),
     ClearNotice,
     Quit,
@@ -46,6 +72,9 @@ pub struct View {
     pub current: Option<String>,
     pub next: Option<String>,
     pub paused: bool,
+    pub away_paused: bool,
+    pub away: bool,
+    pub targets: Arc<Vec<String>>,
     pub elapsed: f32,
     pub length: f32,
     pub energy: u8,
@@ -53,6 +82,8 @@ pub struct View {
     pub game: Option<String>,
     pub message: String,
     pub storage_error: String,
+    pub scanning: bool,
+    pub unavailable_paths: Arc<Vec<PathBuf>>,
 }
 
 impl View {
@@ -72,6 +103,7 @@ impl Engine {
         let (tx, rx) = mpsc::channel();
         let view = Arc::new(Mutex::new(View::default()));
         let published = view.clone();
+        let scanner_tx = tx.clone();
         let worker = thread::spawn(move || {
             let path = state_path();
             // Hold the write lock for the lifetime of this worker so a second
@@ -83,8 +115,13 @@ impl Engine {
                 session.view.storage_error =
                     format!("Changes are temporary. Could not lock the library. {e}");
             }
+            let mut needs_scan = !session.view.db.folders.is_empty();
             let mut refresh = true;
             loop {
+                if needs_scan && session.view.db.mode != SourceMode::YouTube {
+                    session.begin_scan(LibraryAction::Refresh, scanner_tx.clone());
+                    needs_scan = false;
+                }
                 session.tick();
                 if session.reselect {
                     session.view.next = session.pick().map(|track| track.id.clone());
@@ -109,6 +146,11 @@ impl Engine {
                 refresh = false;
                 match rx.recv_timeout(Duration::from_millis(delay)) {
                     Ok(Command::Quit) | Err(RecvTimeoutError::Disconnected) => break,
+                    Ok(Command::Library(action)) => {
+                        session.begin_scan(action, scanner_tx.clone());
+                        needs_scan = false;
+                        refresh = true;
+                    }
                     Ok(cmd) => {
                         session.handle(cmd);
                         refresh = true;
@@ -172,6 +214,7 @@ struct Session {
     view: View,
     audio: Option<Player>,
     sensor: GameSensor,
+    seen_target: bool,
     history: VecDeque<String>,
     unavailable: BTreeSet<String>,
     level_since: Instant,
@@ -203,6 +246,18 @@ impl Session {
         for song in Arc::make_mut(&mut db.songs) {
             song.energy = song.energy.min(2);
         }
+        view.targets = Arc::new(normalize_targets(&db.game));
+        // Preserve the single executable or all-window mode saved in 0.1.0.
+        if db.target_mode.is_none() {
+            db.target_mode = Some(if !view.targets.is_empty() {
+                TargetMode::Selected
+            } else if db.adaptive {
+                TargetMode::Any
+            } else {
+                TargetMode::Fullscreen
+            });
+        }
+        db.migrate_paths();
         db.refresh();
         view.energy = db.manual;
         view.db = Arc::new(db);
@@ -211,6 +266,7 @@ impl Session {
             view,
             audio: None,
             sensor: GameSensor::default(),
+            seen_target: false,
             history: VecDeque::new(),
             unavailable: BTreeSet::new(),
             level_since: Instant::now(),
@@ -220,6 +276,42 @@ impl Session {
             save_after: None,
         }
     }
+    fn begin_scan(&mut self, action: LibraryAction, tx: Sender<Command>) {
+        if self.view.scanning {
+            self.view.message = "A music scan is already in progress.".into();
+            return;
+        }
+        self.view.scanning = true;
+        self.view.message.clear();
+        let mut roots = self.view.db.folders.clone();
+        let mut singles = self.view.db.singles.clone();
+        // Enumerate only on startup or request. Metadata and directory reads stay
+        // off the playback loop, including when a removable drive is unavailable.
+        thread::spawn(move || {
+            match action {
+                LibraryAction::Add(paths) => {
+                    for path in paths {
+                        if path.is_dir() {
+                            roots.push(path);
+                        } else {
+                            singles.push(path);
+                        }
+                    }
+                }
+                LibraryAction::Unlink(path) => roots.retain(|root| *root != path),
+                LibraryAction::Refresh => {}
+            }
+            let roots = import::unique_paths(roots);
+            let singles = import::unique_paths(singles);
+            let scan = import::scan_library(&roots, &singles);
+            let _ = tx.send(Command::Scanned(Inventory {
+                roots,
+                singles,
+                scan,
+            }));
+        });
+    }
+
     fn save(&mut self, path: &Path) {
         self.save_after = None;
         if self.read_only {
@@ -239,7 +331,7 @@ impl Session {
         self.tried_level = false;
     }
     fn running(&self) -> bool {
-        self.view.current.is_some() && !self.view.paused
+        self.view.current.is_some() && !self.view.paused && !self.view.away_paused
     }
     fn pick(&self) -> Option<&Track> {
         self.view
@@ -252,6 +344,7 @@ impl Session {
         self.view.elapsed = 0.;
         self.view.length = 0.;
         self.view.paused = false;
+        self.view.away_paused = false;
     }
     fn start_track(&mut self, song: &Track, requested: bool, fade: f32) -> Result<(), String> {
         let link = song.link().is_some();
@@ -270,6 +363,7 @@ impl Session {
         self.history.truncate(12);
         self.view.current = Some(song.id.clone());
         self.view.paused = link;
+        self.view.away_paused = false;
         self.view.elapsed = 0.;
         self.view.length = song.duration_secs;
         self.requested = requested;
@@ -341,6 +435,34 @@ impl Session {
         let db = &mut self.view.db;
         self.view.message.clear();
         match cmd {
+            Mode(mode) => {
+                Arc::make_mut(db).set_mode(mode);
+                self.apply_filters();
+            }
+            Scanned(Inventory {
+                roots,
+                singles,
+                scan,
+            }) => {
+                self.view.scanning = false;
+                let skipped = scan.skipped;
+                let offline = scan.unavailable.len();
+                let found = scan.tracks.len();
+                self.view.unavailable_paths = Arc::new(scan.unavailable.clone());
+                self.unavailable.clear();
+                Arc::make_mut(db).sync_library(roots, singles, scan);
+                if let Some(player) = self.audio.as_mut() {
+                    player.retain_outgoing(|path| {
+                        db.songs
+                            .iter()
+                            .any(|song| song.path == path && db.allowed(song))
+                    });
+                }
+                self.apply_filters();
+                self.view.message = format!(
+                    "Personal music  ·  {found} found  ·  {skipped} skipped  ·  {offline} unavailable"
+                );
+            }
             Import(result) => {
                 self.unavailable.clear();
                 let count = Arc::make_mut(db).merge(result.tracks);
@@ -352,17 +474,21 @@ impl Session {
             }
             Queue(id, next) => Arc::make_mut(db).queue(id, next),
             Unqueue(id) => Arc::make_mut(db).requests.retain(|r| r.id != id),
-            Edit(id, genre, energy) => {
-                Arc::make_mut(db).edit(&id, genre, energy);
+            Edit(id, genre, energy, bpm) => {
+                Arc::make_mut(db).edit(&id, genre, energy, bpm);
                 self.apply_filters();
             }
             Remove(id) => {
+                if self.view.scanning {
+                    self.view.message = "Wait for the scan to finish before removing songs.".into();
+                    return;
+                }
                 if let Some(song) = db.find(&id)
                     && let Some(p) = &mut self.audio
                 {
                     p.cut(&song.path);
                 }
-                Arc::make_mut(&mut Arc::make_mut(db).songs).retain(|s| s.id != id);
+                Arc::make_mut(db).remove(&id);
                 self.apply_filters();
             }
             Dislike(id, enabled) => {
@@ -392,7 +518,16 @@ impl Session {
                     self.set_energy(manual);
                 }
             }
-            Target(name) => Arc::make_mut(db).game = name.trim().to_owned(),
+            Target(mode, targets) => {
+                let targets = normalize_targets(&targets.join(";"));
+                let settings = Arc::make_mut(db);
+                settings.target_mode = Some(mode);
+                settings.game = targets.join(";");
+                self.view.targets = Arc::new(targets);
+                self.sensor = GameSensor::default();
+                self.seen_target = false;
+            }
+            Away(mode) => Arc::make_mut(db).away = mode,
             Level(level) => {
                 let settings = Arc::make_mut(db);
                 settings.manual = level.min(2);
@@ -407,6 +542,7 @@ impl Session {
             }
             Fade(secs) => Arc::make_mut(db).fade = secs.clamp(0.5, 12.),
             Play(id) => {
+                self.seen_target = false;
                 self.unavailable.remove(&id);
                 if let Some(song) = db.playable(&id).cloned() {
                     let fade = db.fade;
@@ -418,17 +554,25 @@ impl Session {
                 return;
             }
             Next => {
+                self.seen_target = false;
                 let fade = db.fade;
                 self.advance(fade);
                 return;
             }
             Toggle => {
                 if self.view.current.is_none() {
+                    self.seen_target = false;
                     self.unavailable.clear();
                     self.advance(0.);
                 } else if let Some(p) = self.audio.as_ref() {
-                    self.view.paused = !self.view.paused;
-                    p.set_paused(self.view.paused);
+                    if self.view.away_paused {
+                        self.seen_target = false;
+                        self.view.away_paused = false;
+                        self.view.paused = false;
+                    } else {
+                        self.view.paused = !self.view.paused;
+                    }
+                    p.fade_pause(self.view.paused, FOCUS_FADE_SECONDS);
                 }
                 return;
             }
@@ -444,15 +588,35 @@ impl Session {
                 self.stop();
                 return;
             }
-            ClearNotice | Quit => return,
+            ClearNotice | Quit | Library(_) => return,
         }
         self.changed();
     }
 
+    // A foreground change only owns the pause it initiated. A manual pause
+    // remains in effect even if the player switches back to the game.
+    fn focus_changed(&mut self, on_target: bool) {
+        let active = self.view.db.adaptive;
+        self.seen_target = active && (on_target || self.seen_target);
+        self.view.away = self.seen_target && !on_target;
+        let pause = self.view.away
+            && self.view.db.away == AwayMode::Pause
+            && !self.view.paused
+            && self.view.current.is_some();
+        if self.view.away_paused != pause {
+            self.view.away_paused = pause;
+            if let Some(player) = &self.audio {
+                player.fade_pause(self.view.paused || pause, FOCUS_FADE_SECONDS);
+            }
+        }
+    }
+
     fn tick(&mut self) {
         let active = self.view.db.adaptive;
-        self.sensor.set_target(&self.view.db.game);
-        let intensity = self.sensor.poll(active);
+        let follow = self.seen_target && self.view.db.away == AwayMode::Follow;
+        let mode = self.view.db.target_mode.unwrap_or_default();
+        let intensity = self.sensor.poll(active, mode, &self.view.targets, follow);
+        self.focus_changed(self.sensor.on_target());
         self.view.game = self.sensor.foreground().map(str::to_owned);
         self.view.motion = intensity.map(|_| self.sensor.activity());
         if let Some(level) = intensity {
@@ -477,13 +641,7 @@ impl Session {
         let overlap = fade.min(length * 0.4);
         if player.ended() || (length > 0. && self.view.elapsed >= length - overlap) {
             // Let the local track finish before waiting for a browser handoff.
-            if !player.ended()
-                && self
-                    .view
-                    .next
-                    .as_deref()
-                    .is_some_and(|id| id.starts_with("yt:"))
-            {
+            if !player.ended() && self.pick().is_some_and(|song| song.id.starts_with("yt:")) {
                 return;
             }
             self.advance(overlap);
@@ -492,7 +650,12 @@ impl Session {
         if self.requested
             || self.tried_level
             || intensity.is_none()
-            || self.view.db.requests.front().is_some_and(|r| r.next)
+            || self
+                .view
+                .db
+                .active_requests()
+                .find(|request| !self.unavailable.contains(&request.id))
+                .is_some_and(|r| r.next)
         {
             return;
         }
@@ -519,6 +682,57 @@ impl Session {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn focus_pauses_only_after_playing_a_game_and_respects_manual_pause() {
+        let mut s = Session::load(Path::new("no-saved-bardwidth-state.json"));
+        s.view.current = Some("file".into());
+        s.handle(Command::Adaptive(true));
+        s.handle(Command::Away(AwayMode::Pause));
+        s.focus_changed(false);
+        assert!(s.running());
+        s.focus_changed(true);
+        s.focus_changed(false);
+        assert!(s.view.away_paused && !s.running());
+        s.focus_changed(true);
+        assert!(s.running());
+        s.view.paused = true;
+        s.focus_changed(false);
+        s.focus_changed(true);
+        assert!(s.view.paused && !s.running());
+        s.view.paused = false;
+        for behavior in [AwayMode::Continue, AwayMode::Follow] {
+            s.handle(Command::Away(behavior));
+            s.focus_changed(false);
+            assert!(s.view.away && s.running());
+            s.focus_changed(true);
+        }
+        s.handle(Command::Away(AwayMode::Pause));
+        s.focus_changed(false);
+        s.handle(Command::Adaptive(false));
+        s.focus_changed(false);
+        assert!(s.running() && !s.view.away);
+    }
+
+    #[test]
+    fn old_game_profile_upgrades_and_roundtrips_multiple_executables() {
+        let path =
+            std::env::temp_dir().join(format!("bardwidth-game-test-{}.json", std::process::id()));
+        fs::write(&path, r#"{"game":"First.exe","adaptive":true}"#).unwrap();
+        let mut s = Session::load(&path);
+        assert_eq!(s.view.db.target_mode, Some(TargetMode::Selected));
+        assert_eq!(&*s.view.targets, &["first.exe"]);
+        s.handle(Command::Target(
+            TargetMode::Selected,
+            vec!["First.exe".into(), "Second.exe".into(), "FIRST.EXE".into()],
+        ));
+        s.handle(Command::Away(AwayMode::Follow));
+        s.save(&path);
+        let restored = Session::load(&path);
+        assert_eq!(restored.view.db.away, AwayMode::Follow);
+        assert_eq!(&*restored.view.targets, &["first.exe", "second.exe"]);
+        fs::remove_file(path).unwrap();
+    }
+
     #[test]
     fn second_instance_cannot_overwrite_the_active_library() {
         let path = std::env::temp_dir().join(format!(

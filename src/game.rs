@@ -1,4 +1,4 @@
-//! Bardwidth 0.1.0 · Foreground motion, sampled at most four times a second.
+//! Bardwidth 0.2.0 · Foreground motion, sampled at most four times a second.
 
 use serde::{Deserialize, Serialize};
 use std::time::{Duration, Instant};
@@ -7,6 +7,52 @@ const INTERVAL: Duration = Duration::from_millis(250);
 const WIDTH: usize = 64;
 const HEIGHT: usize = 36;
 type Frame = [u8; WIDTH * HEIGHT];
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TargetMode {
+    #[default]
+    Fullscreen,
+    Selected,
+    Any,
+}
+
+/// Accept pasted paths and bare program names, preserving the user's order.
+pub fn normalize_targets(input: &str) -> Vec<String> {
+    let mut targets = Vec::new();
+    for item in input.split([';', ',', '\r', '\n']) {
+        let path = item.trim().trim_matches('"');
+        let name = path
+            .rsplit(['/', '\\'])
+            .next()
+            .unwrap_or_default()
+            .trim()
+            .to_lowercase();
+        let stem = name.strip_suffix(".exe").unwrap_or(&name).trim();
+        if stem.is_empty()
+            || stem.ends_with('.')
+            || stem.contains(['<', '>', ':', '"', '|', '?', '*'])
+        {
+            continue;
+        }
+        let exe = format!("{stem}.exe");
+        if !targets.contains(&exe) {
+            targets.push(exe);
+        }
+    }
+    targets
+}
+
+/// Use screen-space client bounds. A maximized window with a title bar or
+/// taskbar still has a gap, while a borderless game covers the whole monitor.
+#[cfg(any(windows, test))]
+fn covers_monitor(client: [i32; 4], monitor: [i32; 4], dpi: u32) -> bool {
+    let margin = (2 * dpi.clamp(96, 768)).div_ceil(96) as i32;
+    let [left, top, right, bottom] = monitor;
+    client[0] <= left + margin
+        && client[1] <= top + margin
+        && client[2] >= right - margin
+        && client[3] >= bottom - margin
+}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Intensity {
@@ -74,29 +120,18 @@ struct Window {
 
 #[derive(Default)]
 pub struct GameSensor {
-    target: String,
     window: Option<Window>,
     name: Option<String>,
+    name_key: Option<String>,
+    on_target: bool,
     last_poll: Option<Instant>,
     motion: Motion,
 }
 
-fn executable_stem(name: &str) -> &str {
-    let name = name.trim().rsplit(['/', '\\']).next().unwrap_or_default();
-    match name.rsplit_once('.') {
-        Some((stem, ext)) if ext.eq_ignore_ascii_case("exe") => stem,
-        _ => name,
-    }
-}
-
 impl GameSensor {
-    /// Leave blank to follow any eligible foreground application.
-    pub fn set_target(&mut self, name: &str) {
-        let target = executable_stem(name);
-        if !self.target.eq_ignore_ascii_case(target) {
-            self.target = target.to_owned();
-            self.reset();
-        }
+    /// The base selection applies even when Windows blocks pixel capture.
+    pub fn on_target(&self) -> bool {
+        self.on_target
     }
 
     pub fn foreground(&self) -> Option<&str> {
@@ -107,17 +142,54 @@ impl GameSensor {
         self.motion.activity
     }
 
-    fn reset(&mut self) {
-        self.window = None;
-        self.name = None;
+    fn focus(&mut self, window: Option<Window>, lookup: impl FnOnce(u32) -> Option<String>) {
+        if window == self.window {
+            return;
+        }
+        let pid = window.map(|w| w.pid);
+        if pid != self.window.map(|w| w.pid) {
+            self.name = pid.and_then(lookup);
+            self.name_key = self.name.as_ref().map(|name| name.to_lowercase());
+        }
+        self.window = window;
         self.motion = Motion::default();
     }
 
-    /// Returns no signal for an unreadable, unmatched or inactive window.
-    pub fn poll(&mut self, enabled: bool) -> Option<Intensity> {
+    fn select(
+        &mut self,
+        mode: TargetMode,
+        targets: &[String],
+        fullscreen: bool,
+        follow: bool,
+    ) -> bool {
+        self.on_target = self.window.is_some()
+            && match mode {
+                TargetMode::Fullscreen => fullscreen,
+                TargetMode::Selected => self.name_key.as_ref().is_some_and(|name| {
+                    targets
+                        .iter()
+                        .any(|target| name.eq_ignore_ascii_case(target))
+                }),
+                TargetMode::Any => true,
+            };
+        let sample = self.on_target || (follow && self.window.is_some());
+        if !sample {
+            self.motion = Motion::default();
+        }
+        sample
+    }
+
+    /// The playback worker enables follow after a target has been seen.
+    pub fn poll(
+        &mut self,
+        enabled: bool,
+        mode: TargetMode,
+        targets: &[String],
+        follow: bool,
+    ) -> Option<Intensity> {
         if !enabled {
-            if self.last_poll.take().is_some() {
-                self.reset();
+            if self.last_poll.is_some() {
+                *self = Self::default();
             }
             return None;
         }
@@ -128,23 +200,18 @@ impl GameSensor {
                 return self.motion.previous.as_ref().map(|_| self.motion.level);
             }
             if gap > Duration::from_secs(2) {
-                self.reset();
+                *self = Self::default();
             }
         }
         self.last_poll = Some(now);
 
-        let current = platform::foreground();
-        if self.window != current {
-            self.reset();
-            self.window = current;
-            self.name = current.and_then(|window| platform::executable(window.pid));
-        }
-        let window = current?;
-        let name = self.name.as_deref()?;
-        if !self.target.is_empty() && !self.target.eq_ignore_ascii_case(executable_stem(name)) {
+        self.focus(platform::foreground(), platform::executable);
+        let fullscreen =
+            mode == TargetMode::Fullscreen && self.window.is_some_and(platform::fullscreen);
+        if !self.select(mode, targets, fullscreen, follow) {
             return None;
         }
-        let Some(frame) = platform::capture(window) else {
+        let Some(frame) = platform::capture(self.window?) else {
             self.motion = Motion::default();
             return None;
         };
@@ -154,17 +221,22 @@ impl GameSensor {
 
 #[cfg(windows)]
 mod platform {
-    use super::{Frame, HEIGHT, WIDTH, Window};
+    use super::{Frame, HEIGHT, WIDTH, Window, covers_monitor};
     use std::{mem, ptr};
     use windows_sys::Win32::{
-        Foundation::{CloseHandle, HWND, RECT},
+        Foundation::{CloseHandle, HWND, POINT, RECT},
         Graphics::Gdi::{
-            BI_RGB, BITMAPINFO, BITMAPINFOHEADER, COLORONCOLOR, CreateCompatibleDC,
-            CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, GdiFlush, GetDC, ReleaseDC,
+            BI_RGB, BITMAPINFO, BITMAPINFOHEADER, COLORONCOLOR, ClientToScreen, CreateCompatibleDC,
+            CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, GdiFlush, GetDC,
+            GetMonitorInfoW, MONITOR_DEFAULTTONULL, MONITORINFO, MonitorFromWindow, ReleaseDC,
             SRCCOPY, SelectObject, SetStretchBltMode, StretchBlt,
         },
         System::Threading::{
             OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
+        },
+        UI::HiDpi::{
+            DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForWindow,
+            SetThreadDpiAwarenessContext,
         },
         UI::WindowsAndMessaging::{
             GetClientRect, GetDesktopWindow, GetForegroundWindow, GetShellWindow,
@@ -193,6 +265,56 @@ mod platform {
                 handle: hwnd as usize,
                 pid,
             })
+        }
+    }
+
+    pub(super) fn fullscreen(window: Window) -> bool {
+        // Query both rectangles in the same coordinate space, including
+        // on secondary monitors that use a different scale factor.
+        unsafe {
+            let previous = SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+            let result = covers_current_monitor(window.handle as HWND);
+            if !previous.is_null() {
+                SetThreadDpiAwarenessContext(previous);
+            }
+            result
+        }
+    }
+
+    fn covers_current_monitor(hwnd: HWND) -> bool {
+        unsafe {
+            let monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONULL);
+            let mut info: MONITORINFO = mem::zeroed();
+            info.cbSize = mem::size_of::<MONITORINFO>() as u32;
+            let mut client: RECT = mem::zeroed();
+            if monitor.is_null()
+                || GetMonitorInfoW(monitor, &mut info) == 0
+                || GetClientRect(hwnd, &mut client) == 0
+            {
+                return false;
+            }
+            let mut start = POINT {
+                x: client.left,
+                y: client.top,
+            };
+            let mut end = POINT {
+                x: client.right,
+                y: client.bottom,
+            };
+            if ClientToScreen(hwnd, &mut start) == 0 || ClientToScreen(hwnd, &mut end) == 0 {
+                return false;
+            }
+            let bounds = info.rcMonitor;
+            covers_monitor(
+                [
+                    start.x.min(end.x),
+                    start.y.min(end.y),
+                    start.x.max(end.x),
+                    start.y.max(end.y),
+                ],
+                [bounds.left, bounds.top, bounds.right, bounds.bottom],
+                GetDpiForWindow(hwnd),
+            )
         }
     }
 
@@ -299,6 +421,9 @@ mod platform {
     pub(super) fn executable(_: u32) -> Option<String> {
         None
     }
+    pub(super) fn fullscreen(_: Window) -> bool {
+        false
+    }
     pub(super) fn capture(_: Window) -> Option<Frame> {
         None
     }
@@ -345,17 +470,80 @@ mod tests {
     }
 
     #[test]
-    fn changing_targets_or_disabling_discards_the_previous_frame() {
+    fn normalizes_lists_paths_and_quoted_executable_names() {
+        let input = r#""C:\Games\Racer.EXE"; racer, Arena 2
+            D:/Games/Arena 2.EXE
+            Test.Win64-Shipping.exe, .exe; ; "C:\Empty\", *.exe
+            "ßeta.EXE"; ßETA"#;
+        assert_eq!(
+            normalize_targets(input),
+            [
+                "racer.exe",
+                "arena 2.exe",
+                "test.win64-shipping.exe",
+                "ßeta.exe"
+            ]
+        );
+    }
+
+    #[test]
+    fn fullscreen_requires_client_coverage_on_each_edge_at_monitor_scale() {
+        let left = [-2560, -360, 0, 1080];
+        assert!(covers_monitor(left, left, 96));
+        assert!(covers_monitor([-2561, -361, 1, 1081], left, 96));
+        assert!(covers_monitor([-2557, -357, -3, 1077], left, 144));
+        assert!(!covers_monitor([-2557, -357, -3, 1077], left, 96));
+        assert!(!covers_monitor([-2560, -330, 0, 1080], left, 144));
+        assert!(!covers_monitor([-2560, -360, 0, 1032], left, 144));
+        assert!(!covers_monitor([0, 0, 1920, 1080], left, 144));
+    }
+
+    #[test]
+    fn base_focus_is_separate_from_capture_and_following_another_app() {
         let mut sensor = GameSensor::default();
-        sensor.set_target(r"C:\Games\Racer.EXE");
-        sensor.motion.observe(solid(40));
-        sensor.set_target("racer");
-        assert!(sensor.motion.previous.is_some());
-        sensor.set_target("other.exe");
+        let game = Window { handle: 1, pid: 8 };
+        let targets = normalize_targets("Racer; Other");
+        sensor.focus(Some(game), |_| Some("Racer.EXE".into()));
+        assert!(sensor.select(TargetMode::Selected, &targets, false, false));
+        assert!(sensor.on_target());
         assert!(sensor.motion.previous.is_none());
+        sensor.motion.observe(solid(40));
+        sensor.focus(Some(game), |_| panic!("duplicate image query"));
+        assert!(sensor.motion.previous.is_some());
+        sensor.focus(Some(Window { handle: 2, ..game }), |_| {
+            panic!("same process")
+        });
+        assert!(sensor.motion.previous.is_none());
+        sensor.focus(Some(Window { handle: 3, pid: 9 }), |_| {
+            Some("Browser.exe".into())
+        });
+        assert!(sensor.select(TargetMode::Selected, &targets, false, true));
+        assert!(!sensor.on_target());
+        assert_eq!(sensor.foreground(), Some("Browser.exe"));
+        assert!(!sensor.select(TargetMode::Selected, &targets, false, false));
+        assert!(sensor.select(TargetMode::Any, &[], false, false));
+        sensor.focus(None, |_| unreachable!());
+        assert!(!sensor.select(TargetMode::Any, &[], false, true));
+        assert!(!sensor.on_target());
+        assert_eq!(sensor.foreground(), None);
+    }
+
+    #[test]
+    fn leaving_fullscreen_and_disabling_reset_motion() {
+        let mut sensor = GameSensor::default();
+        sensor.focus(Some(Window { handle: 1, pid: 1 }), |_| None);
+        assert!(sensor.select(TargetMode::Fullscreen, &[], true, false));
+        assert!(sensor.on_target());
+        sensor.motion.observe(solid(40));
+        assert!(!sensor.select(TargetMode::Fullscreen, &[], false, false));
+        assert!(!sensor.on_target());
+        assert!(sensor.motion.previous.is_none());
+        assert!(!sensor.select(TargetMode::Selected, &[], true, false));
+        assert!(sensor.select(TargetMode::Any, &[], false, false));
         sensor.motion.observe(solid(40));
         sensor.last_poll = Some(Instant::now());
-        assert_eq!(sensor.poll(false), None);
+        assert_eq!(sensor.poll(false, TargetMode::Any, &[], true), None);
         assert!(sensor.motion.previous.is_none());
+        assert!(!sensor.on_target());
     }
 }

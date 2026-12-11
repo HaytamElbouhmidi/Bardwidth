@@ -1,4 +1,4 @@
-# Bardwidth v0.1.0
+# Bardwidth v0.2.0
 name: Windows build
 on:
   push:
@@ -29,8 +29,48 @@ jobs:
           Copy-Item target/release/bardwidth.exe dist/Bardwidth.exe
           Copy-Item README.md dist
           Copy-Item -Recurse docs dist
+          $project = cargo metadata --locked --no-deps --format-version 1 | ConvertFrom-Json
+          $project.packages[0].version | Set-Content -Encoding ascii dist/version.txt
       - uses: actions/upload-artifact@v4
         with:
           name: Bardwidth-Windows-x64
           path: dist/
           if-no-files-found: error
+
+  release:
+    needs: windows
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release Bardwidth v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Bardwidth-Windows-x64
+          path: dist
+      - name: Publish and verify the portable Windows download
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SUBJECT: ${{ github.event.head_commit.message }}
+        run: |
+          set -euo pipefail
+          tag="v$(tr -d '\r\n' < version.txt)"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$SUBJECT" == "Release Bardwidth $tag" ]]
+          test -s Bardwidth.exe
+          file=Bardwidth-Windows-x64.zip
+          zip -qr "../$file" Bardwidth.exe README.md docs
+          if gh release view "$tag" >/dev/null 2>&1
+          then
+            [[ "$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)" == "$GITHUB_SHA" ]]
+          else
+            gh release create "$tag" "../$file" --target "$GITHUB_SHA" --latest \
+              --title "Bardwidth $tag" \
+              --notes "Extract the ZIP and open Bardwidth.exe. Includes personal music folders, game selection, Alt+Tab fades and queue details. YouTube Music links open in the browser."
+          fi
+          gh release download "$tag" --pattern "$file" --output ../verified.zip
+          unzip -p ../verified.zip Bardwidth.exe | cmp Bardwidth.exe -
+          gh release view "$tag" --json url,assets --jq '[.url, .assets[].url][]'
+          sha256sum ../verified.zip
