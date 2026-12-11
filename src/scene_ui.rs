@@ -1,4 +1,4 @@
-//! Bardwidth 0.4.0 | Game profiles and visual training controls.
+//! Bardwidth 0.5.0 | Optional game profiles and visual cue tuning.
 
 use crate::{
     catalog::ENERGY,
@@ -32,6 +32,7 @@ enum Page {
 pub struct ProfileEditor {
     page: Page,
     selected: String,
+    recent_game: Option<String>,
     typed_exe: String,
     typed_title: String,
     invalid_game: bool,
@@ -46,6 +47,7 @@ impl Default for ProfileEditor {
         Self {
             page: Page::Rules,
             selected: String::new(),
+            recent_game: None,
             typed_exe: String::new(),
             typed_title: String::new(),
             invalid_game: false,
@@ -68,54 +70,36 @@ impl ProfileEditor {
 
     fn show_profile(&mut self, ui: &mut Ui, view: &View) -> Option<Command> {
         ui.label(RichText::new("Game profiles").strong().size(20.));
-        ui.label(
-            RichText::new("Set the music for each situation and teach the cues your game shows.")
-                .color(NAVY),
-        );
-        self.choose_game(ui, view);
-
-        let exe = self.selected.clone();
+        ui.label(small(
+            "Bardwidth chooses soundtrack rules automatically. You can adjust them for each game.",
+        ));
+        let exe = self.choose_game(ui, view)?;
         let base_exe = profile_exe(&exe);
         let preset = SceneSettings::default();
         let settings = view.db.profiles.get(&exe).unwrap_or(&preset);
         if view.db.target_mode == Some(TargetMode::Selected)
             && !view.targets.iter().any(|target| target == base_exe)
+            && ui
+                .add(action("Watch this game"))
+                .on_hover_text("Add this game to your watched list")
+                .clicked()
         {
-            let watch = ui
-                .horizontal(|ui| {
-                    ui.label(small("Add this executable to your watched games."));
-                    ui.add(action("Watch this game")).clicked()
-                })
-                .inner;
-            if watch {
-                let mut targets = view.targets.as_ref().clone();
-                targets.push(base_exe.to_owned());
-                return Some(Command::Target(TargetMode::Selected, targets));
-            }
+            let mut targets = view.targets.as_ref().clone();
+            targets.push(base_exe.to_owned());
+            return Some(Command::Target(TargetMode::Selected, targets));
         }
         if let Some(command) = self.choose_genre(ui, &exe, settings) {
             return Some(command);
         }
-
-        if base_exe == LEAGUE_EXE {
-            let mut health_enabled = settings.league_health;
-            if ui
-                .checkbox(&mut health_enabled, "Use League health for music")
-                .on_hover_text("Bardwidth reads your own health from the local League game client.")
-                .changed()
-            {
-                return Some(Command::LeagueHealth(exe, health_enabled));
-            }
-            ui.label(small(
-                "Low health can change the music even when the camera is still.",
-            ));
+        if let Some(command) = self.choose_intensity(ui, &exe, settings.fixed_intensity) {
+            return Some(command);
         }
 
         ui.separator();
         ui.horizontal(|ui| {
             for (page, label) in [
                 (Page::Rules, "Soundtrack rules"),
-                (Page::Cues, "Teach visual cues"),
+                (Page::Cues, "Visual cue tuning"),
             ] {
                 let button = if self.page == page {
                     primary(label)
@@ -127,49 +111,62 @@ impl ProfileEditor {
                 }
             }
         });
-        match self.page {
+        let command = match self.page {
             Page::Rules => self.show_rules(ui, &exe, settings),
             Page::Cues => self.show_cues(ui, &exe, settings, view.teaching),
+        };
+        if command.is_some() || base_exe != LEAGUE_EXE {
+            return command;
         }
+
+        ui.collapsing("Optional League settings", |ui| {
+            let mut health_enabled = settings.league_health;
+            ui.checkbox(&mut health_enabled, "Use League client health")
+                .on_hover_text(
+                    "Use your own health from the local League game client as a music cue.",
+                )
+                .changed()
+                .then_some(Command::LeagueHealth(exe, health_enabled))
+        })
+        .body_returned
+        .flatten()
     }
 
-    fn choose_game(&mut self, ui: &mut Ui, view: &View) {
+    fn choose_game(&mut self, ui: &mut Ui, view: &View) -> Option<String> {
         let running = view
             .game
             .as_deref()
             .and_then(executable)
             .filter(|exe| exe != "bardwidth.exe");
-        if self.selected.is_empty() {
-            self.selected = view
-                .targets
-                .first()
-                .cloned()
-                .or_else(|| view.db.profiles.keys().next().cloned())
-                .or_else(|| {
-                    running
-                        .clone()
-                        .filter(|name| GameGenre::infer(name) != GameGenre::Auto)
-                })
-                .unwrap_or_else(|| LEAGUE_EXE.into());
+        if let Some(exe) = &running {
+            self.recent_game = Some(exe.clone());
         }
         let games: BTreeSet<_> = view
             .db
             .profiles
             .keys()
             .chain(view.targets.iter())
+            .chain(self.recent_game.iter())
             .cloned()
-            .chain(running)
-            .chain([LEAGUE_EXE.to_owned(), self.selected.clone()])
+            .chain((!self.selected.is_empty()).then(|| self.selected.clone()))
             .collect();
 
         ui.horizontal_wrapped(|ui| {
             ui.label("Game profile");
             let previous = self.selected.clone();
+            let label = if self.selected.is_empty() {
+                running
+                    .as_deref()
+                    .map_or_else(|| "No game in focus".to_owned(), game_name)
+            } else {
+                game_name(&self.selected)
+            };
             ComboBox::from_id_salt("profile-exe")
-                .selected_text(game_name(&self.selected))
+                .selected_text(label)
                 .width(280.)
                 .truncate()
                 .show_ui(ui, |ui| {
+                    ui.selectable_value(&mut self.selected, String::new(), "Follow focused game");
                     for game in games {
                         let label = game_name(&game);
                         ui.selectable_value(&mut self.selected, game, label);
@@ -180,41 +177,54 @@ impl ProfileEditor {
                 self.invalid_game = false;
             }
         });
-        ui.horizontal_wrapped(|ui| {
-            let exe_field = ui.add(
-                TextEdit::singleline(&mut self.typed_exe)
-                    .hint_text("Another game.exe")
-                    .desired_width(150.),
-            );
-            let title_field = ui.add(
-                TextEdit::singleline(&mut self.typed_title)
-                    .hint_text("Window title contains (optional)")
-                    .desired_width(230.),
-            );
-            let enter = (exe_field.lost_focus() || title_field.lost_focus())
-                && ui.input(|input| input.key_pressed(Key::Enter));
-            if enter || ui.add(action("Select profile")).clicked() {
-                self.select_profile();
-            }
-            if cfg!(windows)
-                && ui.add(action("Browse .exe")).clicked()
-                && let Some(exe) = choose_executable()
-            {
-                self.typed_exe = exe;
-                self.select_profile();
+        ui.collapsing("Select another game", |ui| {
+            let current = if self.selected.is_empty() {
+                running.as_deref().unwrap_or_default()
+            } else {
+                &self.selected
+            };
+            let current = profile_exe(current).to_owned();
+            ui.horizontal_wrapped(|ui| {
+                let exe_field = ui.add(
+                    TextEdit::singleline(&mut self.typed_exe)
+                        .hint_text("Game executable (.exe)")
+                        .desired_width(166.),
+                );
+                let title_field = ui.add(
+                    TextEdit::singleline(&mut self.typed_title)
+                        .hint_text("Window title contains (optional)")
+                        .desired_width(230.),
+                );
+                let enter = (exe_field.lost_focus() || title_field.lost_focus())
+                    && ui.input(|input| input.key_pressed(Key::Enter));
+                if enter || ui.add(action("Select profile")).clicked() {
+                    self.select_profile(&current);
+                }
+                if cfg!(windows)
+                    && ui.add(action("Browse .exe")).clicked()
+                    && let Some(exe) = choose_executable()
+                {
+                    self.typed_exe = exe;
+                    self.select_profile(&current);
+                }
+            });
+            ui.label(small(
+                "Use part of the window title for games that share an executable, such as an emulator.",
+            ));
+            if self.invalid_game {
+                ui.label(small("Enter one .exe name and a short title fragment."));
             }
         });
-        ui.label(small(
-            "Use part of the window title for different games that share an executable, such as an emulator.",
-        ));
-        if self.invalid_game {
-            ui.label(small("Enter one .exe name and a short title fragment."));
+        if self.selected.is_empty() {
+            running
+        } else {
+            Some(self.selected.clone())
         }
     }
 
-    fn select_profile(&mut self) {
+    fn select_profile(&mut self, current: &str) {
         let exe = if self.typed_exe.trim().is_empty() {
-            Some(profile_exe(&self.selected).to_owned())
+            (!current.is_empty()).then(|| current.to_owned())
         } else {
             executable(&self.typed_exe)
         };
@@ -261,11 +271,27 @@ impl ProfileEditor {
         (genre != settings.profile.genre).then(|| Command::GameGenre(exe.to_owned(), genre))
     }
 
+    fn choose_intensity(&self, ui: &mut Ui, exe: &str, fixed: Option<u8>) -> Option<Command> {
+        let mut selected = fixed.map(|level| level.min(2));
+        ui.horizontal_wrapped(|ui| {
+            ui.label("Game intensity");
+            ComboBox::from_id_salt(("profile-intensity", exe))
+                .selected_text(selected.map_or("Automatic", |level| ENERGY[usize::from(level)]))
+                .width(152.)
+                .show_ui(ui, |ui| {
+                    ui.selectable_value(&mut selected, None, "Automatic");
+                    for (level, label) in ENERGY.iter().enumerate() {
+                        ui.selectable_value(&mut selected, Some(level as u8), *label);
+                    }
+                })
+                .response
+                .on_hover_text("A fixed intensity applies only to this game profile.");
+        });
+        (selected != fixed).then(|| Command::FixedIntensity(exe.to_owned(), selected))
+    }
+
     fn show_rules(&self, ui: &mut Ui, exe: &str, settings: &SceneSettings) -> Option<Command> {
         let mut command = None;
-        ui.label(small(
-            "Set the energy and mood for each cue. A boss can stay Intense through a slow phase.",
-        ));
         Grid::new(("profile-rules", exe))
             .num_columns(4)
             .striped(true)
@@ -324,10 +350,7 @@ impl ProfileEditor {
         teaching: bool,
     ) -> Option<Command> {
         ui.label(small(
-            "Import screenshots of the whole game window. Pick the part of the screen that shows the cue.",
-        ));
-        ui.label(small(
-            "Add a few examples from different moments. Add normal views in the same region to help avoid false matches.",
+            "Automatic cues work without examples. Add examples only to tune a specific cue.",
         ));
 
         ui.horizontal_wrapped(|ui| {
@@ -382,6 +405,7 @@ impl ProfileEditor {
                     "Add screenshots"
                 }),
             )
+            .on_hover_text("Choose full game-window screenshots. A normal view in the same region can help prevent false matches.")
             .clicked()
         {
             let paths = choose_examples();
@@ -395,7 +419,7 @@ impl ProfileEditor {
             }
         }
 
-        if samples.is_empty() {
+        if settings.cues.is_empty() {
             self.clear_confirmation = false;
             ui.label(small("No examples saved for this game."));
             return None;

@@ -1,6 +1,6 @@
-//! Bardwidth 0.4.0 | Situation recognition and stability.
+//! Bardwidth 0.5.0 | Situation recognition and stability.
 
-use crate::{cue::CueMatch, profile::Situation};
+use crate::profile::Situation;
 use std::time::{Duration, Instant};
 
 const HOLD_CUE: Duration = Duration::from_millis(2500);
@@ -54,6 +54,9 @@ pub fn matching_profile<'a>(
 pub enum Evidence {
     Health,
     Visual,
+    Hud,
+    Text,
+    Fixed,
     Motion,
 }
 
@@ -61,13 +64,16 @@ impl Evidence {
     pub fn label(self) -> &'static str {
         match self {
             Self::Health => "Player health",
-            Self::Visual => "Trained visual cue",
+            Self::Visual => "Custom visual cue",
+            Self::Hud => "On-screen HUD cue",
+            Self::Text => "On-screen text",
+            Self::Fixed => "Fixed intensity for this game",
             Self::Motion => "Motion estimate",
         }
     }
 
     pub fn confirmed(self) -> bool {
-        self != Self::Motion
+        !matches!(self, Self::Motion | Self::Fixed)
     }
 }
 
@@ -80,31 +86,46 @@ pub struct Detection {
 #[derive(Default)]
 pub struct Tracker {
     low_health: bool,
-    visual: Option<(Situation, Instant)>,
-    candidate: Option<Situation>,
+    visual: Option<(Detection, Instant)>,
+    candidate: Option<Detection>,
+    text: Option<(Situation, Instant)>,
 }
 
 impl Tracker {
+    pub fn observe_text(&mut self, now: Instant, label: Option<Situation>) {
+        if let Some(situation) = label {
+            self.text = Some((situation, now + Duration::from_secs(8)));
+        }
+    }
+
     pub fn update(
         &mut self,
         now: Instant,
         health: Option<f32>,
-        visual_sample: Option<Option<CueMatch>>,
+        visual_sample: Option<Option<Detection>>,
         fallback: Option<Situation>,
     ) -> Option<Detection> {
         if let Some(sample) = visual_sample {
-            let label = sample.map(|matched| matched.situation);
             // Let two fresh frames confirm a new cue. Keep it through short occlusions.
-            if let Some(situation) = label
-                && self.candidate == label
+            if let Some(detection) = sample
+                && self.candidate == sample
             {
-                self.visual = Some((situation, now + HOLD_CUE));
+                self.visual = Some((detection, now + HOLD_CUE));
             }
-            self.candidate = label;
+            self.candidate = sample;
         }
         if self.visual.is_some_and(|(_, until)| now >= until) {
             self.visual = None;
             self.candidate = None;
+        }
+        if self.text.is_some_and(|(_, until)| now >= until) {
+            self.text = None;
+        }
+        if let Some((situation @ (Situation::Victory | Situation::Recovery), _)) = self.text {
+            return Some(Detection {
+                situation,
+                evidence: Evidence::Text,
+            });
         }
         let health = health.filter(|value| (0.0..=1.0).contains(value));
         self.low_health = health.is_some_and(|value| {
@@ -128,11 +149,19 @@ impl Tracker {
                 evidence: Evidence::Health,
             });
         }
-        if let Some((situation, _)) = self.visual {
+        if let Some((detection, _)) = self.visual
+            && detection.evidence == Evidence::Visual
+        {
+            return Some(detection);
+        }
+        if let Some((situation, _)) = self.text {
             return Some(Detection {
                 situation,
-                evidence: Evidence::Visual,
+                evidence: Evidence::Text,
             });
+        }
+        if let Some((detection, _)) = self.visual {
+            return Some(detection);
         }
         fallback.map(|situation| Detection {
             situation,
@@ -190,9 +219,9 @@ mod tests {
         let mut tracker = Tracker::default();
         let now = Instant::now();
         let visual = || {
-            Some(Some(CueMatch {
+            Some(Some(Detection {
                 situation: Situation::Boss,
-                score: 100,
+                evidence: Evidence::Hud,
             }))
         };
         let fallback = Some(Situation::Exploration);
@@ -208,7 +237,7 @@ mod tests {
                 .update(now + Duration::from_millis(250), None, visual(), fallback)
                 .unwrap()
                 .evidence,
-            Evidence::Visual
+            Evidence::Hud
         );
         assert_eq!(
             tracker

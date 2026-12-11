@@ -1,4 +1,4 @@
-//! Bardwidth 0.4.0 | Library, source selection, exclusions and queue priority.
+//! Bardwidth 0.5.0 | Library, source selection, exclusions and queue priority.
 use crate::{
     engine::SceneSettings,
     import::{LibraryScan, Track, path_key, tagged_id, under, unique_paths},
@@ -55,6 +55,7 @@ pub struct Catalog {
     pub fade: f32,
     pub adaptive: bool,
     pub game: String,
+    #[serde(default)]
     pub target_mode: Option<crate::game::TargetMode>,
     pub away: crate::engine::AwayMode,
     pub manual: u8,
@@ -80,9 +81,9 @@ impl Default for Catalog {
             genres: BTreeSet::new(),
             volume: 0.65,
             fade: 4.0,
-            adaptive: false,
+            adaptive: true,
             game: String::new(),
-            target_mode: None,
+            target_mode: Some(crate::game::TargetMode::Automatic),
             away: crate::engine::AwayMode::Continue,
             manual: 1,
             profiles: Arc::default(),
@@ -401,6 +402,26 @@ impl Catalog {
         }
     }
 
+    pub fn queue_playlist_next(&mut self, ordered_ids: &[String]) -> usize {
+        let mut seen = HashSet::new();
+        let songs: Vec<_> = ordered_ids
+            .iter()
+            .filter(|id| self.playable(id).is_some() && seen.insert(id.as_str()))
+            .cloned()
+            .collect();
+        self.requests
+            .retain(|item| !seen.contains(item.id.as_str()));
+        let count = songs.len();
+        for id in songs.into_iter().rev() {
+            self.requests.push_front(Request {
+                id,
+                next: true,
+                waited: 0,
+            });
+        }
+        count
+    }
+
     pub fn played(&mut self, id: &str) {
         self.requests.retain(|r| r.id != id);
         for pending in &mut self.requests {
@@ -570,6 +591,25 @@ mod tests {
             db.pick_matching(rule, &history, &unavailable).unwrap().id,
             "epic"
         );
+    }
+
+    #[test]
+    fn ordered_playlist_keeps_its_order_and_filters_exclusions() {
+        let mut db = library();
+        db.queue("c".into(), false);
+        db.disliked.insert("b".into());
+        db.refresh();
+        assert_eq!(
+            db.queue_playlist_next(&["a".into(), "b".into(), "c".into(), "a".into()]),
+            2
+        );
+        assert_eq!(
+            db.active_requests()
+                .map(|request| request.id.as_str())
+                .collect::<Vec<_>>(),
+            ["a", "c"]
+        );
+        assert!(db.active_requests().all(|request| request.next));
     }
 
     #[test]

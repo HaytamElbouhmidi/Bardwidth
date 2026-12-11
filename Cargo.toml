@@ -1,22 +1,26 @@
 [package]
 name = "bardwidth"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2024"
 authors = ["Haytam Elbouhmidi"]
 description = "A lightweight adaptive Windows music player for gaming"
 publish = false
+license = "GPL-3.0-only"
 
 [dependencies]
 blake3 = { version = "1.8", features = ["pure"] }
 eframe = { version = "0.31.1", default-features = false, features = ["default_fonts", "glow", "x11"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 lofty = "0.22.4"
+ocrs = { version = "0.14.0", default-features = false, features = ["onnx"] }
+rten = { version = "0.28.0", default-features = false, features = ["onnx_format"] }
 rodio = { version = "0.21.1", default-features = false, features = ["playback", "symphonia-all"] }
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = "1"
 url = "2"
 
 [target.'cfg(windows)'.dependencies]
+sha2 = "0.10"
 ureq = { version = "3.6", default-features = false, features = ["native-tls"] }
 rfd = { version = "0.15", default-features = false }
 windows-sys = { version = "0.59.0", features = [

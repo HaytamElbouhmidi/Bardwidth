@@ -1,4 +1,4 @@
-//! Bardwidth 0.4.0 | Game profiles and music preferences by situation.
+//! Bardwidth 0.5.0 | Game profiles and music preferences by situation.
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -111,6 +111,20 @@ impl GameGenre {
         }
     }
 
+    /// Use an explicit game title when a host process can run several games.
+    pub fn infer_title(title: &str) -> Self {
+        let title = normalize_title(title);
+        TITLE_PRESETS
+            .iter()
+            .find_map(|(genre, names)| {
+                names
+                    .iter()
+                    .any(|name| contains_words(&title, name))
+                    .then_some(*genre)
+            })
+            .unwrap_or_default()
+    }
+
     /// Pick a conservative default while no game event or visual cue has matched.
     pub fn fallback(self, motion: u8) -> Situation {
         match (self, motion.min(2)) {
@@ -131,6 +145,150 @@ impl GameGenre {
             (_, _) => Situation::Combat,
         }
     }
+}
+
+// Match games with specific genres before broader franchise names.
+const TITLE_PRESETS: &[(GameGenre, &[&str])] = &[
+    (
+        GameGenre::Racing,
+        &[
+            "assetto corsa",
+            "forza",
+            "gran turismo",
+            "iracing",
+            "mario kart",
+            "need for speed",
+            "sonic racing",
+            "sonic riders",
+            "f1 23",
+            "f1 24",
+            "f1 25",
+            "f1 26",
+        ],
+    ),
+    (
+        GameGenre::Sports,
+        &[
+            "mario tennis",
+            "mario golf",
+            "rocket league",
+            "ea sports fc",
+            "nba 2k",
+        ],
+    ),
+    (
+        GameGenre::Moba,
+        &[
+            "league of legends",
+            "dota 2",
+            "dota2",
+            "pokemon unite",
+            "heroes of the storm",
+            "smite",
+        ],
+    ),
+    (
+        GameGenre::Shooter,
+        &[
+            "counter strike 2",
+            "cs2",
+            "fortnite",
+            "apex legends",
+            "call of duty",
+            "overwatch",
+            "valorant",
+        ],
+    ),
+    (
+        GameGenre::ActionRpg,
+        &[
+            "pokemon legends z a",
+            "the legend of zelda",
+            "zelda",
+            "elden ring",
+            "dark souls",
+            "skyrim",
+            "the witcher",
+            "monster hunter",
+            "cyberpunk 2077",
+            "diablo",
+        ],
+    ),
+    (
+        GameGenre::TurnBased,
+        &[
+            "pokemon",
+            "super mario rpg",
+            "paper mario",
+            "mario luigi",
+            "persona 5",
+            "baldur s gate 3",
+        ],
+    ),
+    (
+        GameGenre::Platformer,
+        &[
+            "sonic",
+            "super mario",
+            "hollow knight",
+            "celeste",
+            "cuphead",
+            "mega man",
+        ],
+    ),
+    (
+        GameGenre::Strategy,
+        &[
+            "age of empires",
+            "starcraft",
+            "civilization",
+            "teamfight tactics",
+        ],
+    ),
+    (
+        GameGenre::Survival,
+        &[
+            "dayz",
+            "7 days to die",
+            "sons of the forest",
+            "palworld",
+            "subnautica",
+            "the long dark",
+        ],
+    ),
+    (
+        GameGenre::Sandbox,
+        &[
+            "minecraft",
+            "terraria",
+            "stardew valley",
+            "factorio",
+            "no man s sky",
+            "satisfactory",
+        ],
+    ),
+];
+
+fn normalize_title(title: &str) -> String {
+    let mut normalized = String::with_capacity(title.len());
+    for value in title.chars().flat_map(char::to_lowercase) {
+        match value {
+            'é' => normalized.push('e'),
+            '\u{0300}'..='\u{036f}' => {}
+            word if word.is_alphanumeric() => normalized.push(word),
+            _ if !normalized.is_empty() && !normalized.ends_with(' ') => normalized.push(' '),
+            _ => {}
+        }
+    }
+    normalized
+}
+
+fn contains_words(title: &str, needle: &str) -> bool {
+    let bytes = title.as_bytes();
+    title.match_indices(needle).any(|(start, matched)| {
+        let end = start + matched.len();
+        (start == 0 || bytes[start - 1] == b' ') && (end == bytes.len() || bytes[end] == b' ')
+    })
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -317,6 +475,53 @@ impl GameProfile {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn title_inference_recognizes_games_in_emulators() {
+        for (title, expected) in [
+            ("POKÉMON Black Version – melonDS", GameGenre::TurnBased),
+            ("Citra | Poke\u{301}mon X", GameGenre::TurnBased),
+            ("RPCS3 0.0.41 | Gran Turismo 6", GameGenre::Racing),
+            ("Mario Kart 8 Deluxe — Game", GameGenre::Racing),
+            ("Dolphin | Super Mario Galaxy", GameGenre::Platformer),
+            (
+                "Dolphin | The Legend of Zelda: The Wind Waker",
+                GameGenre::ActionRpg,
+            ),
+            ("Elden Ring", GameGenre::ActionRpg),
+            ("Forza Horizon 5", GameGenre::Racing),
+            ("Sonic Racing: CrossWorlds", GameGenre::Racing),
+            ("Sonic Mania", GameGenre::Platformer),
+            ("Counter–Strike 2", GameGenre::Shooter),
+            ("Fortnite", GameGenre::Shooter),
+            ("League of Legends", GameGenre::Moba),
+        ] {
+            assert_eq!(GameGenre::infer_title(title), expected, "{title}");
+        }
+    }
+
+    #[test]
+    fn title_inference_prefers_specific_games_and_complete_words() {
+        assert_eq!(GameGenre::infer_title("Pokémon UNITE"), GameGenre::Moba);
+        assert_eq!(
+            GameGenre::infer_title("Super Mario RPG"),
+            GameGenre::TurnBased
+        );
+        assert_eq!(
+            GameGenre::infer_title("Pokémon Legends: Z-A"),
+            GameGenre::ActionRpg
+        );
+        for title in [
+            "Supersonic",
+            "Pokémonology",
+            "forza23",
+            "XCS2",
+            "Dolphin",
+            "未知",
+        ] {
+            assert_eq!(GameGenre::infer_title(title), GameGenre::Auto, "{title}");
+        }
+    }
 
     #[test]
     fn league_idles_at_steady_with_genre_specific_training_defaults() {

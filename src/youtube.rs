@@ -1,10 +1,9 @@
-//! Bardwidth v0.4.0 | Native audio from the user's installed yt-dlp helper.
+//! Bardwidth v0.5.0 | Native audio through the managed YouTube runtime.
 
+use crate::youtube_runtime;
 use rodio::Decoder;
 use std::{
-    env,
     io::{Cursor, Read},
-    path::PathBuf,
     process::{Child, Command, Stdio},
     sync::{
         atomic::{AtomicBool, Ordering},
@@ -21,22 +20,25 @@ const STARTUP_BUDGET: Duration = Duration::from_secs(30);
 const POLL: Duration = Duration::from_millis(25);
 const CANCELLED: &str = "YouTube loading was canceled.";
 const UNAVAILABLE: &str =
-    "This video has no available compatible audio. Try another video or check for a yt-dlp update.";
-
-#[cfg(windows)]
-const HELPER: &str = "yt-dlp.exe";
-#[cfg(not(windows))]
-const HELPER: &str = "yt-dlp";
+    "This video has no available compatible audio. Try another video or update Bardwidth.";
 
 pub fn load(id: &str, cancel: &AtomicBool) -> Result<Clip, String> {
     let url = video_url(id).ok_or("This YouTube video ID is invalid.")?;
     if cancel.load(Ordering::Relaxed) {
         return Err(CANCELLED.into());
     }
-    let helper = helper_path().ok_or_else(|| {
-        format!("Install yt-dlp and place {HELPER} beside Bardwidth or add it to PATH to play YouTube audio.")
-    })?;
-    let mut command = Command::new(helper);
+    let runtime = youtube_runtime::prepare(cancel)?;
+    if cancel.load(Ordering::Relaxed) {
+        return Err(CANCELLED.into());
+    }
+    let mut command = Command::new(runtime.helper);
+    if let Some(node) = runtime.node {
+        let mut argument = std::ffi::OsString::from("node:");
+        argument.push(node);
+        command
+            .args(["--no-js-runtimes", "--js-runtimes"])
+            .arg(argument);
+    }
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -72,7 +74,7 @@ pub fn load(id: &str, cancel: &AtomicBool) -> Result<Clip, String> {
             "--max-filesize",
             "24M",
             "--format",
-            "bestaudio[ext=m4a][acodec^=mp4a][protocol=https]",
+            "140[protocol=https]/bestaudio[ext=m4a][acodec^=mp4a][protocol=https]",
             "--output",
             "-",
             "--",
@@ -86,6 +88,8 @@ pub fn load(id: &str, cancel: &AtomicBool) -> Result<Clip, String> {
     if cancel.load(Ordering::Relaxed) {
         return Err(CANCELLED.into());
     }
+    // The adapted ytm-rs AAC remuxer restores sample tables and duration.
+    let data = crate::ytm_mp4::unfragment(&data).unwrap_or(data);
     let len = data.len() as u64;
     Clip::builder()
         .with_data(Cursor::new(data))
@@ -101,19 +105,6 @@ fn video_url(id: &str) -> Option<String> {
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-')))
     .then(|| format!("https://www.youtube.com/watch?v={id}"))
-}
-
-fn helper_path() -> Option<PathBuf> {
-    let sibling = env::current_exe()
-        .ok()
-        .and_then(|app| app.parent().map(|directory| directory.join(HELPER)));
-    if let Some(helper) = sibling.filter(|path| path.is_file()) {
-        return Some(helper);
-    }
-    env::split_paths(&env::var_os("PATH")?)
-        .filter(|directory| directory.is_absolute())
-        .map(|directory| directory.join(HELPER))
-        .find(|path| path.is_file())
 }
 
 struct Running(Child);

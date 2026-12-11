@@ -1,10 +1,13 @@
-//! Bardwidth 0.4.0 · Foreground motion and optional visual samples.
+//! Bardwidth 0.5.0 · Foreground motion and optional visual samples.
 
+use crate::profile::GameGenre;
 use image::RgbImage;
 use serde::{Deserialize, Serialize};
 use std::time::{Duration, Instant};
 
 const INTERVAL: Duration = Duration::from_millis(250);
+const TEXT_INTERVAL: Duration = Duration::from_millis(1_250);
+const TITLE_INTERVAL: Duration = Duration::from_secs(1);
 const WIDTH: usize = 64;
 const HEIGHT: usize = 36;
 type Frame = [u8; WIDTH * HEIGHT];
@@ -12,6 +15,7 @@ type Frame = [u8; WIDTH * HEIGHT];
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum TargetMode {
     #[default]
+    Automatic,
     Fullscreen,
     Selected,
     Any,
@@ -124,8 +128,13 @@ pub struct GameSensor {
     window: Option<Window>,
     name: Option<String>,
     name_key: Option<String>,
+    executable_genre: GameGenre,
+    title_genre: GameGenre,
+    last_title_poll: Option<Instant>,
     on_target: bool,
+    sampling_allowed: bool,
     last_poll: Option<Instant>,
+    last_text_capture: Option<Instant>,
     motion: Motion,
     capture: platform::Capture,
     visual_sampling: bool,
@@ -145,6 +154,10 @@ impl GameSensor {
     /// Read the current title on demand for profiles that share an executable.
     pub fn foreground_title(&self) -> Option<String> {
         platform::title(self.window?)
+    }
+
+    pub fn title_genre(&self) -> GameGenre {
+        self.title_genre
     }
 
     pub fn activity(&self) -> f32 {
@@ -167,6 +180,23 @@ impl GameSensor {
         self.visual_sample.take()
     }
 
+    /// Capture a larger client-area sample for text recognition after an eligible poll.
+    pub fn capture_text_sample(&mut self) -> Option<RgbImage> {
+        if !self.sampling_allowed {
+            return None;
+        }
+        let window = self.window?;
+        let now = Instant::now();
+        if self
+            .last_text_capture
+            .is_some_and(|last| now.saturating_duration_since(last) < TEXT_INTERVAL)
+        {
+            return None;
+        }
+        self.last_text_capture = Some(now);
+        self.capture.text_sample(window)
+    }
+
     fn focus(&mut self, window: Option<Window>, lookup: impl FnOnce(u32) -> Option<String>) {
         if window == self.window {
             return;
@@ -175,9 +205,31 @@ impl GameSensor {
         if pid != self.window.map(|w| w.pid) {
             self.name = pid.and_then(lookup);
             self.name_key = self.name.as_ref().map(|name| name.to_lowercase());
+            self.executable_genre = self
+                .name
+                .as_deref()
+                .map_or(GameGenre::Auto, GameGenre::infer);
         }
         self.window = window;
+        self.title_genre = GameGenre::Auto;
+        self.last_title_poll = None;
         self.motion = Motion::default();
+    }
+
+    fn refresh_title_genre(&mut self, now: Instant) {
+        if self.window.is_none()
+            || self.executable_genre != GameGenre::Auto
+            || self
+                .last_title_poll
+                .is_some_and(|last| now.saturating_duration_since(last) < TITLE_INTERVAL)
+        {
+            return;
+        }
+        self.last_title_poll = Some(now);
+        self.title_genre = self
+            .foreground_title()
+            .as_deref()
+            .map_or(GameGenre::Auto, GameGenre::infer_title);
     }
 
     fn select(
@@ -187,21 +239,30 @@ impl GameSensor {
         fullscreen: bool,
         follow: bool,
     ) -> bool {
+        let listed = || {
+            self.name_key.as_ref().is_some_and(|name| {
+                targets
+                    .iter()
+                    .any(|target| name.eq_ignore_ascii_case(target))
+            })
+        };
         self.on_target = self.window.is_some()
             && match mode {
+                TargetMode::Automatic => {
+                    fullscreen
+                        || listed()
+                        || self.executable_genre != GameGenre::Auto
+                        || self.title_genre != GameGenre::Auto
+                }
                 TargetMode::Fullscreen => fullscreen,
-                TargetMode::Selected => self.name_key.as_ref().is_some_and(|name| {
-                    targets
-                        .iter()
-                        .any(|target| name.eq_ignore_ascii_case(target))
-                }),
+                TargetMode::Selected => listed(),
                 TargetMode::Any => true,
             };
-        let sample = self.on_target || (follow && self.window.is_some());
-        if !sample {
+        self.sampling_allowed = self.on_target || (follow && self.window.is_some());
+        if !self.sampling_allowed {
             self.motion = Motion::default();
         }
-        sample
+        self.sampling_allowed
     }
 
     /// The playback worker enables follow after a target has been seen.
@@ -235,10 +296,16 @@ impl GameSensor {
         self.last_poll = Some(now);
 
         self.focus(platform::foreground(), platform::executable);
-        let fullscreen =
-            mode == TargetMode::Fullscreen && self.window.is_some_and(platform::fullscreen);
+        if mode == TargetMode::Automatic {
+            self.refresh_title_genre(now);
+        }
+        let fullscreen = matches!(mode, TargetMode::Automatic | TargetMode::Fullscreen)
+            && self.window.is_some_and(platform::fullscreen);
         if !self.select(mode, targets, fullscreen, follow) {
             return None;
+        }
+        if mode != TargetMode::Automatic {
+            self.refresh_title_genre(now);
         }
         let (frame, visual) = self.capture.sample(self.window?, self.visual_sampling);
         self.visual_sample = visual;
@@ -278,6 +345,9 @@ mod platform {
             GetWindowThreadProcessId, IsIconic, IsWindowVisible,
         },
     };
+
+    const TEXT_WIDTH: u32 = 384;
+    const TEXT_HEIGHT: u32 = 216;
 
     pub(super) fn foreground() -> Option<Window> {
         // These borrowed handles are validated again at the sampling boundary.
@@ -517,6 +587,7 @@ mod platform {
         window: Option<Window>,
         motion: Option<Surface>,
         visual: Option<Surface>,
+        text: Option<Surface>,
     }
 
     impl Capture {
@@ -530,27 +601,18 @@ mod platform {
             visual_sampling: bool,
         ) -> (Option<Frame>, Option<RgbImage>) {
             let hwnd = window.handle as HWND;
-            // Recreate the buffers when a different window comes to the foreground.
-            if self.window != Some(window) {
-                *self = Self {
-                    window: Some(window),
-                    ..Self::default()
-                };
-            }
-            let mut rect: RECT = unsafe { mem::zeroed() };
-            let visible =
-                unsafe { GetForegroundWindow() == hwnd && GetClientRect(hwnd, &mut rect) != 0 };
-            if !visible || rect.right < 320 || rect.bottom < 180 {
+            self.focus(window);
+            let Some([client_width, client_height]) = Self::client_size(hwnd) else {
                 return (None, None);
-            }
+            };
             let Some(src) = ClientDc::open(hwnd) else {
                 return (None, None);
             };
-            let width = (rect.right / 2).min(640);
-            let height = (rect.bottom / 2).min(360);
+            let width = (client_width / 2).min(640);
+            let height = (client_height / 2).min(360);
             let center = [
-                (rect.right - width) / 2,
-                (rect.bottom - height) / 2,
+                (client_width - width) / 2,
+                (client_height - height) / 2,
                 width,
                 height,
             ];
@@ -571,24 +633,13 @@ mod platform {
             // Some exclusive fullscreen surfaces return only black.
             .filter(|gray: &Frame| gray.iter().any(|&pixel| pixel > 3));
             let visual = if visual_sampling {
-                let full = [0, 0, rect.right, rect.bottom];
-                Self::pixels(
+                Self::rgb(
                     &mut self.visual,
                     src.handle,
                     FRAME_WIDTH,
                     FRAME_HEIGHT,
-                    true,
-                    full,
+                    [client_width, client_height],
                 )
-                .filter(|pixels| pixels.iter().any(|&pixel| pixel & 0x00fc_fcfc != 0))
-                .and_then(|pixels| {
-                    let mut rgb = Vec::with_capacity(pixels.len() * 3);
-                    for &pixel in pixels {
-                        let [b, g, r, _] = pixel.to_le_bytes();
-                        rgb.extend_from_slice(&[r, g, b]);
-                    }
-                    RgbImage::from_raw(FRAME_WIDTH, FRAME_HEIGHT, rgb)
-                })
             } else {
                 None
             };
@@ -597,6 +648,52 @@ mod platform {
                 return (None, None);
             }
             (motion, visual)
+        }
+
+        pub(super) fn text_sample(&mut self, window: Window) -> Option<RgbImage> {
+            let hwnd = window.handle as HWND;
+            self.focus(window);
+            let bounds = Self::client_size(hwnd)?;
+            let src = ClientDc::open(hwnd)?;
+            let image = Self::rgb(&mut self.text, src.handle, TEXT_WIDTH, TEXT_HEIGHT, bounds)?;
+            (unsafe { GetForegroundWindow() } == hwnd).then_some(image)
+        }
+
+        fn focus(&mut self, window: Window) {
+            // Recreate the buffers when a different window comes to the foreground.
+            if self.window != Some(window) {
+                *self = Self {
+                    window: Some(window),
+                    ..Self::default()
+                };
+            }
+        }
+
+        fn client_size(hwnd: HWND) -> Option<[i32; 2]> {
+            let mut rect: RECT = unsafe { mem::zeroed() };
+            let visible =
+                unsafe { GetForegroundWindow() == hwnd && GetClientRect(hwnd, &mut rect) != 0 };
+            (visible && rect.right >= 320 && rect.bottom >= 180)
+                .then_some([rect.right, rect.bottom])
+        }
+
+        fn rgb(
+            surface: &mut Option<Surface>,
+            src: HDC,
+            width: u32,
+            height: u32,
+            client_size: [i32; 2],
+        ) -> Option<RgbImage> {
+            let [client_width, client_height] = client_size;
+            let bounds = [0, 0, client_width, client_height];
+            let pixels = Self::pixels(surface, src, width, height, true, bounds)
+                .filter(|pixels| pixels.iter().any(|&pixel| pixel & 0x00fc_fcfc != 0))?;
+            let mut rgb = Vec::with_capacity(pixels.len() * 3);
+            for &pixel in pixels {
+                let [b, g, r, _] = pixel.to_le_bytes();
+                rgb.extend_from_slice(&[r, g, b]);
+            }
+            RgbImage::from_raw(width, height, rgb)
         }
 
         fn pixels(
@@ -639,6 +736,10 @@ mod platform {
 
         pub(super) fn sample(&mut self, _: Window, _: bool) -> (Option<Frame>, Option<RgbImage>) {
             (None, None)
+        }
+
+        pub(super) fn text_sample(&mut self, _: Window) -> Option<RgbImage> {
+            None
         }
     }
 }
@@ -778,5 +879,45 @@ mod tests {
         sensor.visual_sample = Some(RgbImage::new(1, 1));
         sensor.set_visual_sampling(false);
         assert!(sensor.take_visual_sample().is_none());
+    }
+
+    #[test]
+    fn automatic_selects_known_games_and_resets_title_detection_with_focus() {
+        let mut sensor = GameSensor::default();
+        let mode = TargetMode::default();
+        assert_eq!(mode, TargetMode::Automatic);
+        let game = Window { handle: 1, pid: 7 };
+        sensor.focus(Some(game), |_| Some("League of Legends.exe".into()));
+        assert!(sensor.select(mode, &[], false, false));
+        let emulator = Window { handle: 2, pid: 8 };
+        sensor.focus(Some(emulator), |_| Some("Emulator.exe".into()));
+        assert!(!sensor.select(mode, &[], false, false));
+        sensor.title_genre = GameGenre::TurnBased;
+        assert!(sensor.select(mode, &[], false, false));
+        sensor.focus(
+            Some(Window {
+                handle: 3,
+                ..emulator
+            }),
+            |_| unreachable!(),
+        );
+        assert_eq!(sensor.title_genre(), GameGenre::Auto);
+        assert!(!sensor.select(mode, &[], false, false));
+        assert!(sensor.select(mode, &["emulator.exe".to_owned()], false, false));
+        assert!(sensor.select(mode, &[], true, false));
+    }
+
+    #[test]
+    fn text_capture_is_on_demand_and_rate_limited() {
+        let mut sensor = GameSensor::default();
+        let game = Window { handle: 1, pid: 7 };
+        sensor.focus(Some(game), |_| Some("Game.exe".into()));
+        assert!(sensor.capture_text_sample().is_none());
+        assert!(sensor.last_text_capture.is_none());
+        sensor.select(TargetMode::Selected, &[], false, true);
+        let _ = sensor.capture_text_sample();
+        let submitted = sensor.last_text_capture.unwrap();
+        assert!(sensor.capture_text_sample().is_none());
+        assert_eq!(sensor.last_text_capture, Some(submitted));
     }
 }

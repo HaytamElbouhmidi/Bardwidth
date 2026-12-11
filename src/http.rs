@@ -1,4 +1,4 @@
-//! Bardwidth v0.4.0 | Windows transport for public YouTube thumbnails.
+//! Bardwidth v0.5.0 | Windows transport for public YouTube thumbnails.
 
 #[cfg(any(windows, test))]
 fn thumbnail_path(video_id: &str) -> Option<String> {
@@ -108,7 +108,7 @@ mod win {
         // All input strings are null terminated. Parent handles outlive their children.
         let session = Handle::new(unsafe {
             WinHttpOpen(
-                w!("Bardwidth/0.3.0"),
+                w!("Bardwidth/0.5.0"),
                 WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
                 null(),
                 null(),

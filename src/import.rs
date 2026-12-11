@@ -1,4 +1,4 @@
-//! Bardwidth v0.4.0 | Local track metadata and library import.
+//! Bardwidth v0.5.0 | Local track metadata and library import.
 
 use crate::profile::Mood;
 use std::collections::HashSet;

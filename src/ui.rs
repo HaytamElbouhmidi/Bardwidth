@@ -1,8 +1,8 @@
-//! Bardwidth 0.4.0 | Native player and music library.
+//! Bardwidth 0.5.0 | Native player and music library.
 use crate::{
     catalog::{Catalog, ENERGY, SourceMode, genres},
     covers::Covers,
-    engine::{AwayMode, Command, Engine, LibraryAction, View},
+    engine::{AwayMode, Command, Engine, LibraryAction, PlaylistPlacement, View},
     game::{TargetMode, normalize_targets},
     import::{self, ScanResult, Track},
     profile::Mood,
@@ -141,6 +141,11 @@ enum Dialog {
     Link {
         url: String,
         track: Track,
+        invalid: bool,
+    },
+    Playlist {
+        url: String,
+        placement: PlaylistPlacement,
         invalid: bool,
     },
     Edit(Track),
@@ -306,6 +311,16 @@ impl App {
                             self.draft = None;
                             self.dialog = Some(Dialog::Add);
                         }
+                        let list = Button::new(RichText::new("+  Playlist").color(WHITE))
+                            .fill(DARK)
+                            .stroke(Stroke::new(1_f32, MUTED));
+                        if ui.add_enabled(!v.importing_playlist, list).clicked() {
+                            self.dialog = Some(Dialog::Playlist {
+                                url: String::new(),
+                                placement: PlaylistPlacement::Adaptive,
+                                invalid: false,
+                            });
+                        }
                         let link = Button::new(RichText::new("+  YouTube link").color(WHITE))
                             .fill(DARK)
                             .stroke(Stroke::new(1_f32, MUTED));
@@ -371,11 +386,15 @@ impl App {
                             line(ui, RichText::new(scene.label()).strong().size(15.).color(HOVER));
                             line(ui, RichText::new(format!("{}  ·  {}", v.scene_reason, v.mood.label())).size(13.).color(NAVY));
                         }
+                        if v.scene.is_none() && !v.scene_reason.is_empty() {
+                            ui.label(RichText::new(v.scene_reason).size(13.).color(NAVY));
+                        }
                         if v.league_signal_ready == Some(false) {
                             ui.label(RichText::new("League health feed unavailable").size(13.).color(NAVY))
                                 .on_hover_text("Check that you are in an active match. Trained visual cues still apply.");
                         }
                         let scope = match v.db.target_mode.unwrap_or_default() {
+                            TargetMode::Automatic => "Automatic game detection".to_owned(),
                             TargetMode::Selected => format!("{} selected apps", v.targets.len()),
                             TargetMode::Fullscreen => "Fullscreen apps".to_owned(),
                             TargetMode::Any => "Any window".to_owned(),
@@ -519,6 +538,15 @@ impl App {
             }
         });
         ui.add_space(8.);
+        if v.importing_playlist {
+            ui.horizontal(|ui| {
+                ui.spinner();
+                ui.label("Importing YouTube playlist");
+                if ui.add(action("Cancel")).clicked() {
+                    self.send(Command::CancelPlaylistImport);
+                }
+            });
+        }
         if !v.storage_error.is_empty() {
             ui.colored_label(RED, &v.storage_error);
         }
@@ -932,6 +960,7 @@ impl App {
         let selected = v.db.target_mode.unwrap_or_default();
         ui.horizontal_wrapped(|ui| {
             for (mode, label) in [
+                (TargetMode::Automatic, "Automatic"),
                 (TargetMode::Fullscreen, "Any fullscreen app"),
                 (TargetMode::Selected, "Selected games"),
                 (TargetMode::Any, "Any active window"),
@@ -948,6 +977,9 @@ impl App {
         });
         ui.add_space(4.);
         match selected {
+            TargetMode::Automatic => {
+                ui.label("Recognize game windows and follow fullscreen apps automatically.");
+            }
             TargetMode::Fullscreen => {
                 ui.label("Follow the focused app when it fills a monitor, including borderless fullscreen games.");
             }
@@ -1275,7 +1307,9 @@ impl App {
                         |ui| {
                             ui.set_width(width);
                             ui.spacing_mut().item_spacing.y = 3.;
-                            let state = if v.loading.is_some() {
+                            let state = if v.loading.is_some() && v.youtube_setup {
+                                "PREPARING YOUTUBE"
+                            } else if v.loading.is_some() {
                                 "BUFFERING YOUTUBE"
                             } else if v.away_paused {
                                 "PAUSED ON ALT+TAB"
@@ -1405,6 +1439,7 @@ impl App {
         let title = match dialog {
             Dialog::Add => "Add local music",
             Dialog::Link { .. } => "Add a YouTube Music link",
+            Dialog::Playlist { .. } => "Import a YouTube playlist",
             Dialog::Edit(_) => "Edit song",
         };
         let mut open = true;
@@ -1427,6 +1462,43 @@ impl App {
                     track,
                     invalid,
                 } => self.add_link(ui, url, track, invalid),
+                Dialog::Playlist {
+                    url,
+                    placement,
+                    invalid,
+                } => {
+                    field(ui, "YouTube playlist link", url);
+                    ui.add_space(4.);
+                    ui.radio_value(placement, PlaylistPlacement::Next, "Play playlist next");
+                    ui.label(
+                        RichText::new("Play its songs in order after the current track.")
+                            .color(NAVY)
+                            .size(13.),
+                    );
+                    ui.radio_value(placement, PlaylistPlacement::Adaptive, "Mix by situation");
+                    ui.label(
+                        RichText::new("Add its songs to adaptive playback.")
+                            .color(NAVY)
+                            .size(13.),
+                    );
+                    ui.add_space(4.);
+                    if *invalid {
+                        ui.colored_label(RED, "Paste a valid YouTube playlist link.");
+                    }
+                    let submit = ui.add(primary("Import playlist")).clicked();
+                    if submit && crate::youtube_playlist::playlist_id(url).is_some() {
+                        self.send(Command::ImportPlaylist(url.trim().to_owned(), *placement));
+                        self.tab = if *placement == PlaylistPlacement::Next {
+                            Tab::Queue
+                        } else {
+                            Tab::Library
+                        };
+                        true
+                    } else {
+                        *invalid |= submit;
+                        false
+                    }
+                }
                 Dialog::Edit(track) => {
                     line(ui, RichText::new(&track.title).size(18.).strong());
                     if !track.path.as_os_str().is_empty() {
@@ -1512,7 +1584,7 @@ impl App {
         track: &mut Track,
         invalid: &mut bool,
     ) -> bool {
-        ui.label("Paste a song link to play in Bardwidth. YouTube playback requires yt-dlp.");
+        ui.label("Paste a song link to play in Bardwidth. First playback prepares YouTube automatically.");
         field(ui, "Song URL", url);
         field(ui, "Title", &mut track.title);
         field(ui, "Artist", &mut track.artist);

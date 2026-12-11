@@ -1,14 +1,18 @@
-//! Bardwidth 0.4.0 | Playback and game sensing run independently of the window.
+//! Bardwidth 0.5.0 | Playback and game sensing run independently of the window.
 use crate::{
     audio::Player,
+    auto_cues,
     catalog::{Catalog, SourceMode, genres},
     cue::{CueExample, CueModel, CueRegion, MAX_EXAMPLES},
     game::{GameSensor, Intensity, TargetMode, normalize_targets},
+    game_text::Reader as TextReader,
     import::{self, LibraryScan, ScanResult, Track},
     league::LeagueHealth,
     profile::{GameGenre, GameProfile, Mood, Situation, SituationRule},
-    scenes::{Detection, Tracker, matching_profile, profile_exe, profile_key, profile_title},
-    youtube,
+    scenes::{
+        Detection, Evidence, Tracker, matching_profile, profile_exe, profile_key, profile_title,
+    },
+    youtube, youtube_playlist, youtube_runtime,
 };
 use std::{
     collections::{BTreeSet, VecDeque},
@@ -79,6 +83,7 @@ pub struct SceneSettings {
     pub profile: GameProfile,
     pub cues: CueModel,
     pub league_health: bool,
+    pub fixed_intensity: Option<u8>,
 }
 
 pub struct CueTraining {
@@ -88,11 +93,27 @@ pub struct CueTraining {
     first_error: Option<String>,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PlaylistPlacement {
+    Next,
+    #[default]
+    Adaptive,
+}
+
+pub struct PlaylistImport {
+    token: Arc<AtomicBool>,
+    placement: PlaylistPlacement,
+    result: Result<youtube_playlist::Playlist, String>,
+}
+
 pub enum Command {
     Mode(SourceMode),
     Library(LibraryAction),
     Scanned(Inventory),
     Import(ScanResult),
+    ImportPlaylist(String, PlaylistPlacement),
+    PlaylistImported(PlaylistImport),
+    CancelPlaylistImport,
     Play(String),
     Toggle,
     Next,
@@ -110,6 +131,7 @@ pub enum Command {
     Target(TargetMode, Vec<String>),
     Away(AwayMode),
     GameGenre(String, GameGenre),
+    FixedIntensity(String, Option<u8>),
     SceneRule(String, Situation, Option<SituationRule>),
     ResetSceneRules(String),
     LeagueHealth(String, bool),
@@ -127,6 +149,8 @@ pub struct View {
     pub db: Arc<Catalog>,
     pub current: Option<String>,
     pub loading: Option<String>,
+    pub youtube_setup: bool,
+    pub importing_playlist: bool,
     pub seekable: bool,
     pub next: Option<String>,
     pub paused: bool,
@@ -221,6 +245,10 @@ impl Engine {
                         needs_scan = false;
                         refresh = true;
                     }
+                    Ok(Command::ImportPlaylist(url, placement)) => {
+                        session.begin_playlist(&url, placement, scanner_tx.clone());
+                        refresh = true;
+                    }
                     Ok(Command::AddCueFiles(exe, region, label, paths)) => {
                         session.begin_training(exe, region, label, paths, scanner_tx.clone());
                         refresh = true;
@@ -232,6 +260,7 @@ impl Engine {
                     Err(RecvTimeoutError::Timeout) => (),
                 }
             }
+            session.cancel_playlist();
             if session.save_after.is_some() {
                 session.save(&path);
             }
@@ -284,11 +313,25 @@ fn store(db: &Catalog, path: &Path) -> io::Result<()> {
     fs::rename(staging, path)
 }
 
+fn automatic_targets(selected: &[String], catalog: &Catalog) -> Vec<String> {
+    let mut known: BTreeSet<_> = selected.iter().cloned().collect();
+    known.extend(
+        catalog
+            .profiles
+            .keys()
+            .map(|key| profile_exe(key).to_owned()),
+    );
+    known.into_iter().collect()
+}
+
 struct Session {
     view: View,
     audio: Option<Player>,
     online: Option<Online>,
+    playlist_import: Option<Arc<AtomicBool>>,
     sensor: GameSensor,
+    text_reader: TextReader,
+    automatic_targets: Vec<String>,
     health: LeagueHealth,
     scene_tracker: Tracker,
     scene_exe: Option<String>,
@@ -339,13 +382,17 @@ impl Session {
         db.migrate_paths();
         db.refresh();
         view.energy = db.manual;
+        let automatic_targets = automatic_targets(&view.targets, &db);
         view.db = Arc::new(db);
         Self {
             read_only: !view.storage_error.is_empty(),
             view,
             audio: None,
             online: None,
+            playlist_import: None,
             sensor: GameSensor::default(),
+            text_reader: TextReader::default(),
+            automatic_targets,
             health: LeagueHealth::default(),
             scene_tracker: Tracker::default(),
             scene_exe: None,
@@ -394,6 +441,93 @@ impl Session {
                 scan,
             }));
         });
+    }
+
+    fn begin_playlist(&mut self, raw: &str, placement: PlaylistPlacement, tx: Sender<Command>) {
+        let Some(id) = youtube_playlist::playlist_id(raw) else {
+            self.view.message = "Paste a valid YouTube playlist link.".into();
+            return;
+        };
+        self.cancel_playlist();
+        self.view.importing_playlist = true;
+        self.view.message.clear();
+        let token = Arc::new(AtomicBool::new(false));
+        let worker_token = token.clone();
+        let spawned = thread::Builder::new()
+            .name("bardwidth-youtube-playlist".into())
+            .spawn(move || {
+                let result = youtube_playlist::load(&id, &worker_token);
+                let _ = tx.send(Command::PlaylistImported(PlaylistImport {
+                    token: worker_token,
+                    placement,
+                    result,
+                }));
+            });
+        if let Err(error) = spawned {
+            self.view.importing_playlist = false;
+            self.view.message = format!("Could not start the playlist import. {error}");
+        } else {
+            self.playlist_import = Some(token);
+        }
+    }
+
+    fn cancel_playlist(&mut self) {
+        if let Some(token) = self.playlist_import.take() {
+            token.store(true, Ordering::Relaxed);
+        }
+        self.view.importing_playlist = false;
+    }
+
+    fn apply_playlist(&mut self, import: PlaylistImport) {
+        if !self
+            .playlist_import
+            .as_ref()
+            .is_some_and(|t| Arc::ptr_eq(t, &import.token))
+        {
+            return;
+        }
+        self.cancel_playlist();
+        let list = match import.result {
+            Ok(list) => list,
+            Err(error) => {
+                self.view.message = error;
+                return;
+            }
+        };
+        let catalog = Arc::make_mut(&mut self.view.db);
+        if catalog.mode == SourceMode::Personal && !list.tracks.is_empty() {
+            catalog.set_mode(SourceMode::Both);
+        }
+        let ids: Vec<_> = list.tracks.iter().map(|song| song.id.clone()).collect();
+        let new_tracks: Vec<_> = list
+            .tracks
+            .into_iter()
+            .filter(|song| catalog.find(&song.id).is_none())
+            .collect();
+        let added = catalog.merge(new_tracks);
+        let mut start_now = false;
+        let placement = match import.placement {
+            PlaylistPlacement::Next => {
+                let queued = catalog.queue_playlist_next(&ids);
+                start_now = queued != 0 && self.view.current.is_none() && self.online.is_none();
+                format!("{queued} queued in playlist order")
+            }
+            PlaylistPlacement::Adaptive => {
+                let available = ids
+                    .iter()
+                    .filter(|id| catalog.playable(id).is_some())
+                    .count();
+                format!("{available} available for adaptive picks")
+            }
+        };
+        self.view.message = format!(
+            "{} · {placement} · {added} new · {} unavailable",
+            list.title, list.skipped
+        );
+        self.changed();
+        if start_now {
+            self.advance(0.);
+        }
     }
 
     fn begin_training(
@@ -465,6 +599,7 @@ impl Session {
         };
     }
     fn changed(&mut self) {
+        self.automatic_targets = automatic_targets(&self.view.targets, &self.view.db);
         self.title_profile = None;
         self.save_after = Some(Instant::now() + Duration::from_millis(350));
         self.reselect = true;
@@ -487,6 +622,7 @@ impl Session {
     fn cancel_online(&mut self) {
         self.online = None;
         self.view.loading = None;
+        self.view.youtube_setup = false;
     }
 
     fn stop(&mut self) {
@@ -526,6 +662,7 @@ impl Session {
                 preparing.fade = Some(fade);
                 if matches!(&preparing.state, OnlineState::Fetching(_)) {
                     self.view.loading = Some(song.title.clone());
+                    self.view.youtube_setup = youtube_runtime::setup_needed();
                 }
                 self.collect_online();
             }
@@ -549,6 +686,7 @@ impl Session {
             fade,
         });
         self.view.loading = fade.map(|_| song.title.clone());
+        self.view.youtube_setup = fade.is_some() && youtube_runtime::setup_needed();
         Ok(())
     }
 
@@ -572,6 +710,7 @@ impl Session {
         };
         if let Some(result) = result {
             self.view.loading = None;
+            self.view.youtube_setup = false;
             match result {
                 Ok(clip) => online.state = OnlineState::Ready(Some(Box::new(clip))),
                 Err(error) => {
@@ -686,6 +825,18 @@ impl Session {
     }
     fn handle(&mut self, cmd: Command) {
         use Command::*;
+        match cmd {
+            PlaylistImported(import) => {
+                self.apply_playlist(import);
+                return;
+            }
+            CancelPlaylistImport => {
+                self.cancel_playlist();
+                self.view.message.clear();
+                return;
+            }
+            _ => {}
+        }
         let db = &mut self.view.db;
         self.view.message.clear();
         match cmd {
@@ -793,6 +944,16 @@ impl Session {
                         .profile
                         .genre = genre;
                 }
+            }
+            FixedIntensity(exe, energy) => {
+                if let Some(exe) = profile_key(&exe) {
+                    Arc::make_mut(&mut Arc::make_mut(db).profiles)
+                        .entry(exe)
+                        .or_default()
+                        .fixed_intensity = energy.map(|level| level.min(2));
+                }
+                self.scene_tracker = Tracker::default();
+                self.text_reader.reset();
             }
             SceneRule(exe, scene, rule) => {
                 if let Some(exe) = profile_key(&exe) {
@@ -930,7 +1091,8 @@ impl Session {
                 self.stop();
                 return;
             }
-            ClearNotice | Quit | Library(_) | AddCueFiles(..) => return,
+            ClearNotice | Quit | Library(_) | AddCueFiles(..) | ImportPlaylist(..)
+            | PlaylistImported(_) | CancelPlaylistImport => return,
         }
         self.changed();
     }
@@ -973,17 +1135,22 @@ impl Session {
         key.unwrap_or(exe)
     }
 
-    fn detect_situation(&mut self) -> Option<Detection> {
+    fn detect_situation(&mut self) -> Option<Evidence> {
         let active = self.view.db.adaptive;
         let follow = self.seen_target && self.view.db.away == AwayMode::Follow;
         let mode = self.view.db.target_mode.unwrap_or_default();
-        let visual_enabled = self
+        let captures_visual = self
             .scene_exe
             .as_ref()
-            .and_then(|exe| self.view.db.profiles.get(exe))
-            .is_some_and(|settings| !settings.cues.is_empty());
-        self.sensor.set_visual_sampling(active && visual_enabled);
-        let intensity = self.sensor.poll(active, mode, &self.view.targets, follow);
+            .and_then(|key| self.view.db.profiles.get(key))
+            .is_none_or(|settings| settings.fixed_intensity.is_none());
+        self.sensor.set_visual_sampling(active && captures_visual);
+        let targets = if mode == TargetMode::Automatic {
+            self.automatic_targets.as_slice()
+        } else {
+            self.view.targets.as_slice()
+        };
+        let intensity = self.sensor.poll(active, mode, targets, follow);
         self.focus_changed(self.sensor.on_target());
         self.view.game = self.sensor.foreground().map(str::to_owned);
         self.view.motion = intensity.map(|_| self.sensor.activity());
@@ -998,23 +1165,53 @@ impl Session {
         if self.scene_exe != exe {
             self.scene_exe = exe;
             self.scene_tracker = Tracker::default();
+            self.text_reader.reset();
             self.health.update(false);
         }
         self.view.league_signal_ready = None;
         let current = self.scene_exe.as_deref()?;
         let settings = self.view.db.profiles.get(current);
+        if let Some(energy) = settings.and_then(|settings| settings.fixed_intensity) {
+            self.health.update(false);
+            self.view.scene = None;
+            self.view.scene_reason = Evidence::Fixed.label();
+            self.set_music(SituationRule {
+                energy,
+                mood: Mood::Any,
+            });
+            return Some(Evidence::Fixed);
+        }
         let exe = profile_exe(current);
         let health_enabled = exe == "league of legends.exe"
             && settings.is_some_and(|settings| settings.league_health);
         let health = self.health.update(health_enabled);
         self.view.league_signal_ready = health_enabled.then_some(health.is_some());
-        let snapshot = self.sensor.take_visual_sample();
-        let cue = settings
-            .filter(|s| !s.cues.is_empty())
-            .and_then(|settings| snapshot.map(|rgb| settings.cues.predict(&rgb)));
         let default_profile = GameProfile::default();
         let profile = settings.map_or(&default_profile, |settings| &settings.profile);
-        let genre = profile.effective_genre(exe);
+        let mut genre = profile.effective_genre(exe);
+        if genre == GameGenre::Auto {
+            genre = self.sensor.title_genre();
+        }
+        let cue = self.sensor.take_visual_sample().map(|rgb| {
+            if let Some(matched) = settings.and_then(|settings| settings.cues.predict(&rgb)) {
+                return Some(Detection {
+                    situation: matched.situation,
+                    evidence: Evidence::Visual,
+                });
+            }
+            auto_cues::detect(genre, &rgb).map(|situation| Detection {
+                situation,
+                evidence: Evidence::Hud,
+            })
+        });
+        if let Some(detection) = self.text_reader.take_result() {
+            self.scene_tracker.observe_text(Instant::now(), detection);
+        }
+        if self.text_reader.wants_sample()
+            && let Some(rgb) = self.sensor.capture_text_sample()
+        {
+            self.text_reader.submit(genre, rgb);
+        }
         let fallback = intensity.map(|motion| {
             genre.fallback(match motion {
                 Intensity::Low => 0,
@@ -1028,10 +1225,14 @@ impl Session {
         if let Some(detection) = decision {
             self.view.scene = Some(detection.situation);
             self.view.scene_reason = detection.evidence.label();
-            let rule = profile.rule(exe, detection.situation);
+            let rule = profile
+                .rules
+                .get(&detection.situation)
+                .copied()
+                .unwrap_or_else(|| detection.situation.default_rule(genre));
             self.set_music(rule);
         }
-        decision
+        decision.map(|decision| decision.evidence)
     }
 
     fn tick(&mut self) {
@@ -1093,7 +1294,7 @@ impl Session {
         }
         let rule = self.desired_music();
         let urgent = rule.energy == 2;
-        let recognized = detection.is_some_and(|item| item.evidence.confirmed());
+        let recognized = detection.is_some_and(Evidence::confirmed);
         let held = self.level_since.elapsed().as_secs_f32();
         let (minimum_play, minimum_hold) = match (urgent, recognized) {
             (true, true) => (3., 0.5),
@@ -1116,6 +1317,63 @@ impl Session {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn automatic_is_default_and_fixed_energy_is_specific_to_one_game() {
+        let path =
+            std::env::temp_dir().join(format!("bardwidth-fresh-{}.json", std::process::id()));
+        let mut s = Session::load(&path);
+        assert!(s.view.db.adaptive);
+        assert_eq!(s.view.db.target_mode, Some(TargetMode::Automatic));
+        s.handle(Command::FixedIntensity("RACER.EXE".into(), Some(2)));
+        assert!(s.view.db.adaptive);
+        assert_eq!(
+            s.view.db.profiles.get("racer.exe").unwrap().fixed_intensity,
+            Some(2)
+        );
+        assert!(s.view.db.profiles.get("platformer.exe").is_none());
+        s.handle(Command::FixedIntensity("racer.exe".into(), None));
+        assert!(
+            s.view
+                .db
+                .profiles
+                .get("racer.exe")
+                .unwrap()
+                .fixed_intensity
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn adaptive_playlist_keeps_existing_song_edits_and_does_not_pin_requests() {
+        let mut s = Session::load(Path::new("no-saved-bardwidth-playlist-state.json"));
+        let original = Track::from_link(
+            "https://youtu.be/Ab_cd-Ef123",
+            "Edited title",
+            "Artist",
+            "",
+            1,
+        )
+        .unwrap();
+        let mut imported = original.clone();
+        imported.title = "Public title".into();
+        Arc::make_mut(&mut s.view.db).merge(vec![original.clone()]);
+        s.handle(Command::Mode(SourceMode::Personal));
+        let token = Arc::new(AtomicBool::new(false));
+        s.playlist_import = Some(token.clone());
+        s.handle(Command::PlaylistImported(PlaylistImport {
+            token,
+            placement: PlaylistPlacement::Adaptive,
+            result: Ok(youtube_playlist::Playlist {
+                title: "Example".into(),
+                tracks: vec![imported],
+                skipped: 0,
+            }),
+        }));
+        assert_eq!(s.view.db.find(&original.id).unwrap().title, "Edited title");
+        assert_eq!(s.view.db.mode, SourceMode::Both);
+        assert!(s.view.db.requests.is_empty());
+    }
+
     #[test]
     fn focus_pauses_only_after_playing_a_game_and_respects_manual_pause() {
         let mut s = Session::load(Path::new("no-saved-bardwidth-state.json"));
@@ -1202,7 +1460,10 @@ mod tests {
         session.save(&state);
         let mut restored = Session::load(&state);
         let profile = restored.view.db.profiles.get(exe).unwrap();
-        let cue = profile.cues.predict(&frame).unwrap();
+        let cue = Detection {
+            situation: profile.cues.predict(&frame).unwrap().situation,
+            evidence: Evidence::Visual,
+        };
         let now = Instant::now();
         let fallback = Some(Situation::Traversal);
         restored

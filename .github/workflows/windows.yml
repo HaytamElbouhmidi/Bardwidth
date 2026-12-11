@@ -1,4 +1,4 @@
-# Bardwidth v0.4.0
+# Bardwidth v0.5.0
 name: Windows build
 on:
   push:
@@ -23,6 +23,9 @@ jobs:
       - name: Check public YouTube thumbnail access
         continue-on-error: true
         run: cargo test --locked windows_can_fetch_a_public_thumbnail -- --ignored
+      - name: Verify automatic YouTube setup
+        continue-on-error: true
+        run: cargo test --locked windows_can_prepare_youtube_runtime -- --ignored
       - name: Compile portable player
         run: cargo build --release --locked
       - name: Prepare Windows download
@@ -30,10 +33,33 @@ jobs:
         run: |
           New-Item -ItemType Directory -Path dist
           Copy-Item target/release/bardwidth.exe dist/Bardwidth.exe
-          Copy-Item README.md dist
+          Copy-Item README.md,LICENSE,THIRD-PARTY-NOTICES.md dist
           Copy-Item -Recurse docs dist
           $project = cargo metadata --locked --no-deps --format-version 1 | ConvertFrom-Json
           $project.packages[0].version | Set-Content -Encoding ascii dist/version.txt
+      - name: Add verified on-device recognition models
+        shell: pwsh
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          $vision = New-Item -ItemType Directory -Path dist/vision
+          $models = @{
+            'text-detection.onnx' = 'a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe'
+            'text-recognition.onnx' = '86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5'
+          }
+          foreach ($model in $models.GetEnumerator()) {
+            $path = Join-Path $vision.FullName $model.Key
+            $url = 'https://ocrs-models.s3-accelerate.amazonaws.com/' + $model.Key
+            Invoke-WebRequest -Uri $url -OutFile $path -TimeoutSec 120 -MaximumRetryCount 2 -RetryIntervalSec 2
+            if ((Get-FileHash -Path $path -Algorithm SHA256).Hash.ToLowerInvariant() -ne $model.Value) {
+              throw "OCR model checksum did not match for $($model.Key)"
+            }
+          }
+      - name: Test the packaged recognition models
+        shell: pwsh
+        run: |
+          $env:BARDWIDTH_TEST_VISION_DIR = (Resolve-Path dist/vision).Path
+          $env:RTEN_NUM_THREADS = '1'
+          cargo test --release --locked bundled_models_read_final_lap -- --ignored
       - uses: actions/upload-artifact@v4
         with:
           name: Bardwidth-Windows-x64
@@ -64,14 +90,14 @@ jobs:
           [[ "$SUBJECT" == "Release Bardwidth $tag" ]]
           test -s Bardwidth.exe
           file=Bardwidth-Windows-x64.zip
-          zip -qr "../$file" Bardwidth.exe README.md docs
+          zip -qr "../$file" Bardwidth.exe README.md LICENSE THIRD-PARTY-NOTICES.md docs vision
           if gh release view "$tag" >/dev/null 2>&1
           then
             [[ "$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)" == "$GITHUB_SHA" ]]
           else
             gh release create "$tag" "../$file" --target "$GITHUB_SHA" --latest \
               --title "Bardwidth $tag" \
-              --notes "Extract the ZIP and open Bardwidth.exe. Includes game genre presets, editable situation moods, trained visual cues and optional League health. See the README for setup."
+              --notes "Extract the ZIP and open Bardwidth.exe. Automatic game recognition, playlist import, per-game intensity and automatic YouTube setup. The Source code archive for this tag provides the corresponding GPLv3 source."
           fi
           gh release download "$tag" --pattern "$file" --output ../verified.zip
           unzip -p ../verified.zip Bardwidth.exe | cmp Bardwidth.exe -

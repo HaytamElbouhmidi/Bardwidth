@@ -1,4 +1,4 @@
-//! Bardwidth v0.4.0 | Local recognition of labeled visual cues.
+//! Bardwidth v0.5.0 | Local recognition of labeled visual cues.
 
 use crate::profile::Situation;
 use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader, Limits, RgbImage};
