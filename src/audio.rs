@@ -1,0 +1,359 @@
+//! Bardwidth 0.1.0. Local playback with sample-clocked, equal-power crossfades.
+
+use rodio::{Decoder, OutputStream, OutputStreamBuilder, Source};
+use std::f32::consts::{FRAC_1_SQRT_2, FRAC_PI_2};
+use std::fs::File;
+use std::io::BufReader;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering::Relaxed};
+use std::time::Duration;
+
+#[derive(Default)]
+struct Master {
+    paused: AtomicBool,
+    volume: AtomicU32,
+}
+
+#[derive(Default)]
+struct Controls {
+    frames: AtomicU64,
+    release_frames: AtomicU32,
+    stopped: AtomicBool,
+    finished: AtomicBool,
+}
+
+struct Deck {
+    path: PathBuf,
+    duration: Option<Duration>,
+    offset: Duration,
+    rate: u32,
+    controls: Arc<Controls>,
+}
+
+impl Deck {
+    fn position(&self) -> Duration {
+        let elapsed = self.controls.frames.load(Relaxed) as f64 / f64::from(self.rate);
+        self.offset + Duration::from_secs_f64(elapsed)
+    }
+
+    fn finished(&self) -> bool {
+        self.controls.finished.load(Relaxed)
+    }
+}
+
+impl Drop for Deck {
+    fn drop(&mut self) {
+        self.controls.stopped.store(true, Relaxed);
+    }
+}
+
+// One gain per audio frame keeps all channels in phase. The audio callback advances
+// both fades independently of the window's refresh rate, including when minimized.
+struct Voice<S> {
+    input: S,
+    master: Arc<Master>,
+    controls: Arc<Controls>,
+    frames: u64,
+    attack_frames: u32,
+    release_start: Option<(u64, f32)>,
+    gain: f32,
+    frame_volume: f32,
+    channels_left: u16,
+    paused: bool,
+}
+
+impl<S: Source> Voice<S> {
+    fn new(input: S, master: Arc<Master>, controls: Arc<Controls>, attack_frames: u32) -> Self {
+        Self {
+            input,
+            master,
+            controls,
+            frames: 0,
+            attack_frames,
+            release_start: None,
+            gain: if attack_frames == 0 { 1.0 } else { 0.0 },
+            frame_volume: 0.0,
+            channels_left: 0,
+            paused: false,
+        }
+    }
+
+    fn begin_frame(&mut self) -> Option<()> {
+        if self.controls.stopped.load(Relaxed) {
+            return None;
+        }
+        self.channels_left = self.input.channels();
+        self.paused = self.master.paused.load(Relaxed);
+        if self.paused {
+            return Some(());
+        }
+
+        let release = self.controls.release_frames.load(Relaxed);
+        if release != 0 {
+            let (start, level) = *self.release_start.get_or_insert((self.frames, self.gain));
+            let elapsed = self.frames - start;
+            if elapsed >= u64::from(release) {
+                return None;
+            }
+            self.gain = level * (FRAC_PI_2 * elapsed as f32 / release as f32).cos();
+        } else if self.frames < u64::from(self.attack_frames) {
+            self.gain = (FRAC_PI_2 * self.frames as f32 / self.attack_frames as f32).sin();
+        } else {
+            self.gain = 1.0;
+        }
+
+        // Reserve 3 dB for coincident peaks at the midpoint of an overlap.
+        let volume = f32::from_bits(self.master.volume.load(Relaxed));
+        self.frame_volume = self.gain * volume * FRAC_1_SQRT_2;
+        Some(())
+    }
+}
+
+impl<S: Source> Iterator for Voice<S> {
+    type Item = f32;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        if self.channels_left == 0 {
+            self.begin_frame()?;
+        }
+        self.channels_left -= 1;
+        if self.paused {
+            return Some(0.0);
+        }
+        let sample = self.input.next()?;
+        if self.channels_left == 0 {
+            self.frames += 1;
+            self.controls.frames.store(self.frames, Relaxed);
+        }
+        Some(sample * self.frame_volume)
+    }
+}
+
+impl<S: Source> Source for Voice<S> {
+    fn current_span_len(&self) -> Option<usize> {
+        self.input.current_span_len()
+    }
+
+    fn channels(&self) -> u16 {
+        self.input.channels()
+    }
+
+    fn sample_rate(&self) -> u32 {
+        self.input.sample_rate()
+    }
+
+    fn total_duration(&self) -> Option<Duration> {
+        self.input.total_duration()
+    }
+}
+
+impl<S> Drop for Voice<S> {
+    fn drop(&mut self) {
+        self.controls.finished.store(true, Relaxed);
+    }
+}
+
+pub struct Player {
+    stream: OutputStream,
+    master: Arc<Master>,
+    current: Option<Deck>,
+    outgoing: Option<Deck>,
+}
+
+impl Player {
+    pub fn new() -> Result<Self, String> {
+        let mut stream = OutputStreamBuilder::open_default_stream()
+            .map_err(|error| format!("Could not open the audio output. {error}"))?;
+        stream.log_on_drop(false);
+        let master = Arc::new(Master::default());
+        master.volume.store(1.0_f32.to_bits(), Relaxed);
+        Ok(Self {
+            stream,
+            master,
+            current: None,
+            outgoing: None,
+        })
+    }
+
+    fn open(path: &Path) -> Result<Decoder<BufReader<File>>, String> {
+        let file =
+            File::open(path).map_err(|error| format!("Could not open the track. {error}"))?;
+        let decoder = Decoder::try_from(file)
+            .map_err(|error| format!("Could not read this audio format. {error}"))?;
+        if decoder.channels() == 0 || decoder.sample_rate() == 0 {
+            return Err("The track has an invalid audio format.".into());
+        }
+        Ok(decoder)
+    }
+
+    pub fn play(&mut self, path: &Path, fade_secs: f32) -> Result<(), String> {
+        // Validate the file before changing either deck so a bad queue entry is recoverable.
+        let decoder = Self::open(path)?;
+        let mut fade = fade_secs.clamp(0.0, 30.0);
+        if let Some(total) = decoder.total_duration() {
+            fade = fade.min(total.as_secs_f32() * 0.5);
+        }
+        if let Some(deck) = self.current.as_ref().filter(|deck| !deck.finished()) {
+            if let Some(total) = deck.duration {
+                fade = fade.min(total.saturating_sub(deck.position()).as_secs_f32());
+            }
+        } else {
+            fade = 0.0;
+        }
+        if self.master.paused.load(Relaxed) {
+            fade = 0.0;
+        }
+
+        self.outgoing = self.current.take().filter(|_| fade > 0.0);
+        if let Some(deck) = &self.outgoing {
+            let frames = (fade * deck.rate as f32).round() as u32;
+            deck.controls.release_frames.store(frames.max(1), Relaxed);
+        }
+        self.set_paused(false);
+        self.start(path.to_owned(), decoder, Duration::ZERO, fade);
+        Ok(())
+    }
+
+    fn start(
+        &mut self,
+        path: PathBuf,
+        decoder: Decoder<BufReader<File>>,
+        offset: Duration,
+        fade: f32,
+    ) {
+        let controls = Arc::new(Controls::default());
+        let rate = decoder.sample_rate();
+        self.current = Some(Deck {
+            path,
+            duration: decoder.total_duration(),
+            rate,
+            controls: controls.clone(),
+            offset,
+        });
+        let attack_frames = (fade * rate as f32).round() as u32;
+        self.stream.mixer().add(Voice::new(
+            decoder,
+            self.master.clone(),
+            controls,
+            attack_frames,
+        ));
+    }
+
+    pub fn seek(&mut self, to: Duration) -> Result<(), String> {
+        let deck = self.current.as_ref().ok_or("Choose a track first.")?;
+        let path = deck.path.clone();
+        let to = deck.duration.map_or(to, |total| total.min(to));
+        // Seek off the audio callback. A failed seek leaves the original decoder playing.
+        let mut decoder = Self::open(&path)?;
+        decoder
+            .try_seek(to)
+            .map_err(|error| format!("Could not seek in this track. {error}"))?;
+        self.outgoing = None;
+        self.start(path, decoder, to, 0.0);
+        Ok(())
+    }
+
+    pub fn set_paused(&self, paused: bool) {
+        self.master.paused.store(paused, Relaxed);
+    }
+
+    pub fn set_volume(&mut self, volume: f32) {
+        self.master
+            .volume
+            .store(volume.clamp(0.0, 1.0).to_bits(), Relaxed);
+    }
+
+    pub fn stop(&mut self) {
+        self.current = None;
+        self.outgoing = None;
+    }
+
+    pub fn cut(&mut self, path: &Path) {
+        if self.current_path() == Some(path) {
+            self.stop();
+        } else if self.outgoing.as_ref().is_some_and(|deck| deck.path == path) {
+            self.outgoing = None;
+        }
+    }
+
+    pub fn current_path(&self) -> Option<&Path> {
+        self.current.as_ref().map(|deck| deck.path.as_path())
+    }
+
+    pub fn position(&self) -> Duration {
+        self.current.as_ref().map_or(Duration::ZERO, Deck::position)
+    }
+
+    pub fn duration(&self) -> Option<Duration> {
+        self.current.as_ref().and_then(|deck| deck.duration)
+    }
+
+    pub fn ended(&self) -> bool {
+        self.current.as_ref().is_some_and(Deck::finished)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rodio::buffer::SamplesBuffer;
+
+    fn test_voice(attack: u32) -> Voice<SamplesBuffer> {
+        let master = Arc::new(Master::default());
+        master.volume.store(1.0_f32.to_bits(), Relaxed);
+        Voice::new(
+            SamplesBuffer::new(2, 48_000, vec![1.0; 2048]),
+            master,
+            Arc::new(Controls::default()),
+            attack,
+        )
+    }
+
+    #[test]
+    fn overlap_preserves_power_and_stereo_balance_then_retires_the_old_voice() {
+        let mut old = test_voice(0);
+        let mut new = test_voice(480);
+        old.controls.release_frames.store(480, Relaxed);
+        for _ in 0..480 {
+            let a = old.next().unwrap();
+            let b = new.next().unwrap();
+            assert_eq!(old.next(), Some(a));
+            assert_eq!(new.next(), Some(b));
+            assert!((a * a + b * b - 0.5).abs() < 1.0e-6);
+            assert!(a + b <= 1.000001);
+        }
+        assert_eq!(old.next(), None);
+        assert_eq!(new.next(), Some(FRAC_1_SQRT_2));
+    }
+
+    #[test]
+    fn pause_freezes_fades_and_cut_works_during_pause() {
+        let mut voice = test_voice(100);
+        for _ in 0..100 {
+            voice.next();
+        }
+        voice.master.paused.store(true, Relaxed);
+        assert!(voice.by_ref().take(200).all(|sample| sample == 0.0));
+        assert_eq!(voice.controls.frames.load(Relaxed), 50);
+        voice.master.paused.store(false, Relaxed);
+        assert!((voice.next().unwrap() - 0.5).abs() < 1.0e-6);
+        voice.next();
+        voice.master.paused.store(true, Relaxed);
+        voice.controls.stopped.store(true, Relaxed);
+        assert_eq!(voice.next(), None);
+    }
+
+    #[test]
+    fn resampled_track_signals_natural_end_and_releases_decoder() {
+        let voice = test_voice(0);
+        let controls = voice.controls.clone();
+        let (mixer, mut output) = rodio::mixer::mixer(2, 44_100);
+        mixer.add(voice);
+        assert!(!controls.finished.load(Relaxed));
+        let samples = output.by_ref().take(4096).count();
+        assert!((1870..1900).contains(&samples));
+        assert_eq!(controls.frames.load(Relaxed), 1024);
+        assert!(controls.finished.load(Relaxed));
+    }
+}

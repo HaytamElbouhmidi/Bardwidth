@@ -1,0 +1,36 @@
+# Bardwidth v0.1.0
+name: Windows build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check formatting
+        run: cargo fmt --check
+      - name: Check Windows code
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Test
+        run: cargo test --locked
+      - name: Compile portable player
+        run: cargo build --release --locked
+      - name: Prepare Windows download
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist
+          Copy-Item target/release/bardwidth.exe dist/Bardwidth.exe
+          Copy-Item README.md dist
+          Copy-Item -Recurse docs dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bardwidth-Windows-x64
+          path: dist/
+          if-no-files-found: error
