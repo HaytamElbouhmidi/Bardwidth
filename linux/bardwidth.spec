@@ -1,4 +1,4 @@
-# Bardwidth 0.6.0 | Install the native Linux release and bundled vision models.
+# Bardwidth 0.8.1 | Install the native Linux release and bundled vision models.
 %global debug_package %{nil}
 
 Name:           bardwidth
@@ -50,7 +50,7 @@ chmod 0755 "%{buildroot}%{_bindir}/bardwidth"
 
 %files
 %license LICENSE
-%doc README.md THIRD-PARTY-NOTICES.md
+%doc README.md THIRD-PARTY-NOTICES.md docs
 %{_bindir}/bardwidth
 %{_datadir}/applications/bardwidth.desktop
 %{_libexecdir}/bardwidth/

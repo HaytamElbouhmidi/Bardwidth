@@ -1,4 +1,4 @@
-//! Bardwidth 0.8.0 | Native player and music library.
+//! Bardwidth 0.8.1 | Native player and music library.
 use crate::{
     catalog::{Catalog, ENERGY, MusicCategory, PlaylistAction, SourceMode, genres},
     covers::Covers,
@@ -799,10 +799,13 @@ impl App {
             self.dialog = Some(Dialog::Edit(song.clone()));
             ui.close_menu();
         }
-        if ui.button("Dislike song").clicked() {
-            self.send(Command::Dislike(song.id.clone(), true));
-            ui.close_menu();
-        }
+        ui.horizontal(|ui| {
+            ui.label("Rate song");
+            if let Some(command) = song_reactions(ui, song, &v.db) {
+                self.send(command);
+                ui.close_menu();
+            }
+        });
         for genre in genres(&song.genre) {
             if ui.button(format!("Block {genre}")).clicked() {
                 self.send(Command::Block(genre, true));
@@ -1742,15 +1745,10 @@ impl App {
                         );
                     }
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if let Some(song) = active {
-                            let disliked = v.db.is_disliked(song);
-                            if reaction(ui, false, disliked).clicked() {
-                                self.send(Command::Dislike(song.id.clone(), !disliked));
-                            }
-                            let liked = v.db.is_liked(song);
-                            if reaction(ui, true, liked).clicked() {
-                                self.send(Command::Like(song.id.clone(), !liked));
-                            }
+                        if let Some(song) = active
+                            && let Some(command) = song_reactions(ui, song, &v.db)
+                        {
+                            self.send(command);
                         }
                         {
                             let mut vol = v.db.volume;
@@ -2109,6 +2107,27 @@ enum Glyph {
     Cancel,
     Next,
     Stop,
+}
+
+fn song_reactions(ui: &mut Ui, song: &Track, db: &Catalog) -> Option<Command> {
+    let liked = db.is_liked(song);
+    let disliked = db.is_disliked(song);
+    let order = if ui.layout().prefer_right_to_left() {
+        [false, true]
+    } else {
+        [true, false]
+    };
+    let mut command = None;
+    for up in order {
+        if reaction(ui, up, if up { liked } else { disliked }).clicked() {
+            command = Some(if up {
+                Command::Like(song.id.clone(), !liked)
+            } else {
+                Command::Dislike(song.id.clone(), !disliked)
+            });
+        }
+    }
+    command
 }
 
 fn reaction(ui: &mut Ui, up: bool, selected: bool) -> Response {

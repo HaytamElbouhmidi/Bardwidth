@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Bardwidth 0.6.0 | Build a Debian package and sign its flat APT repository.
+# Bardwidth 0.8.1 | Build a Debian package and sign its flat APT repository.
 set -euo pipefail
 export LC_ALL=C
 
@@ -56,6 +56,8 @@ install -d "$stage/DEBIAN" "$stage/usr/bin" "$stage/usr/share/applications" "$li
 install -m 0755 "$portable/bardwidth-bin" "$portable/Bardwidth" "$libdir/"
 install -m 0644 "$portable/vision/text-detection.onnx" "$portable/vision/text-recognition.onnx" "$libdir/vision/"
 install -m 0644 "$portable/README.md" "$portable/THIRD-PARTY-NOTICES.md" "$docdir/"
+install -d "$docdir/docs"
+install -m 0644 "$portable"/docs/*.png "$docdir/docs/"
 install -m 0644 "$resources/bardwidth.desktop" "$stage/usr/share/applications/"
 {
     printf 'Bardwidth is licensed under GNU GPL version 3 only.\n'
