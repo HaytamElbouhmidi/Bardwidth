@@ -50,5 +50,3 @@ cargo build --release --locked
 The executable is at `target\release\bardwidth.exe`. The Windows build workflow also creates a portable ZIP in the run's **Artifacts** section.
 
 **Bardwidth v0.1.0**
-
-Haytam Elbouhmidi, Mechanical Engineer
