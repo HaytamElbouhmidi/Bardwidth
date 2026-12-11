@@ -1,4 +1,4 @@
-//! Bardwidth 0.8.0 | Library, playlists, music preferences and queue priority.
+//! Bardwidth 0.9.0 | Library, playlists, music preferences and queue priority.
 pub use crate::music_match::MusicCategory;
 use crate::{
     engine::SceneSettings,
@@ -274,11 +274,11 @@ impl Catalog {
             PlaylistAction::Like | PlaylistAction::Dislike => {}
         }
 
-        // Reactions respect permanent exclusions across all playback filters.
+        // Visible playlist members can be rated while playback filters are active.
         let reactions: Vec<_> = ordered_ids
             .into_iter()
             .filter_map(|id| {
-                let song = self.find(&id).filter(|song| self.allowed(song))?;
+                let song = self.find(&id).filter(|song| !self.is_disliked(song))?;
                 Some((id, tagged_id(&song.artist, &song.title)))
             })
             .collect();
@@ -777,6 +777,7 @@ impl Catalog {
         };
         let mut best = None;
         let mut score = None;
+        let requested: HashSet<_> = self.requests.iter().map(|item| item.id.as_str()).collect();
         let start = history
             .front()
             .and_then(|id| self.by_id.get(id))
@@ -784,7 +785,7 @@ impl Catalog {
         let split = self.visible.partition_point(|&i| i < start);
         for &i in self.visible[split..].iter().chain(&self.visible[..split]) {
             let song = &self.songs[i];
-            if unavailable.contains(&song.id) || self.requests.iter().any(|r| r.id == song.id) {
+            if unavailable.contains(&song.id) || requested.contains(song.id.as_str()) {
                 continue;
             }
             let rank = (
@@ -975,6 +976,33 @@ mod tests {
         restored.refresh();
         assert!(restored.find(&ids[0]).is_none());
         assert!(restored.is_disliked(&equivalent));
+    }
+
+    #[test]
+    fn genre_blocks_affect_playlist_queueing_and_leave_reactions_available() {
+        let mut db = Catalog::default();
+        let track = link();
+        let ids = vec![track.id.clone()];
+        db.merge(vec![track.clone()]);
+        db.save_playlist("playlist-a".into(), "Mix".into(), ids.clone());
+        db.genres.insert("dance".into());
+        db.refresh();
+
+        assert_eq!(
+            db.apply_playlist_selection("playlist-a", &ids, PlaylistAction::QueueNext),
+            0
+        );
+        assert_eq!(
+            db.apply_playlist_selection("playlist-a", &ids, PlaylistAction::Like),
+            1
+        );
+        assert!(db.is_liked(&track));
+        assert_eq!(
+            db.apply_playlist_selection("playlist-a", &ids, PlaylistAction::Dislike),
+            1
+        );
+        assert!(db.is_disliked(&track));
+        assert!(!db.is_liked(&track));
     }
 
     #[test]

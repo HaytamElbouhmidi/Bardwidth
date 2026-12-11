@@ -1,6 +1,6 @@
 [package]
 name = "bardwidth"
-version = "0.8.1"
+version = "0.9.0"
 edition = "2024"
 authors = ["Haytam Elbouhmidi"]
 description = "A lightweight adaptive music player for gaming"
@@ -19,7 +19,13 @@ serde = { version = "1", features = ["derive", "rc"] }
 serde_json = "1"
 url = "2"
 
+[dev-dependencies]
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2"] }
+tempfile = "3.27"
+
 [target.'cfg(windows)'.dependencies]
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2"] }
+tempfile = "3.27"
 sha2 = "0.10"
 ureq = { version = "3.6", default-features = false, features = ["native-tls"] }
 rfd = { version = "0.15", default-features = false }

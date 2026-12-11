@@ -1,10 +1,10 @@
-//! Bardwidth 0.8.0 | Playback, game sensing and playlist management.
+//! Bardwidth 0.9.0 | Playback, game sensing and playlist management.
 use crate::{
     audio::{OutputDevice, Player, output_devices},
     auto_cues,
     catalog::{Catalog, MusicCategory, PlaylistAction, SourceMode, genres},
     cue::{CueExample, CueModel, CueRegion, MAX_EXAMPLES},
-    game::{GameSensor, Intensity, TargetMode, normalize_targets},
+    game::{GameSensor, Intensity, TargetMode, Window, normalize_targets},
     game_text::Reader as TextReader,
     import::{self, LibraryScan, ScanResult, Track},
     league::LeagueHealth,
@@ -31,6 +31,7 @@ use std::{
 const FOCUS_FADE_SECONDS: f32 = 0.65;
 const PREFETCH_SECONDS: f32 = 24.;
 const DISCOVERY_INTERVAL: Duration = Duration::from_secs(120);
+const MAX_ORDERED_START_RETRIES: u8 = 2;
 
 struct Discovery {
     result: Receiver<Result<Vec<Track>, String>>,
@@ -77,11 +78,17 @@ enum OnlineState {
     Ready(Option<Box<youtube::Clip>>),
 }
 
+#[derive(Clone, Copy)]
+struct TrackStart {
+    fade: f32,
+    ordered_retries: u8,
+}
+
 struct Online {
     id: String,
     state: OnlineState,
     cancel: Arc<AtomicBool>,
-    fade: Option<f32>,
+    start: Option<TrackStart>,
 }
 
 impl Drop for Online {
@@ -395,8 +402,9 @@ struct Session {
     automatic_targets: Vec<String>,
     health: LeagueHealth,
     scene_tracker: Tracker,
-    scene_exe: Option<String>,
-    title_profile: Option<(String, Option<String>, Instant)>,
+    scene_window: Option<Window>,
+    scene_profile: Option<String>,
+    title_profile: Option<(Window, Option<String>, Instant)>,
     seen_target: bool,
     history: VecDeque<String>,
     unavailable: BTreeSet<String>,
@@ -459,7 +467,8 @@ impl Session {
             automatic_targets,
             health: LeagueHealth::default(),
             scene_tracker: Tracker::default(),
-            scene_exe: None,
+            scene_window: None,
+            scene_profile: None,
             title_profile: None,
             seen_target: false,
             history: VecDeque::new(),
@@ -560,9 +569,6 @@ impl Session {
             }
         };
         let catalog = Arc::make_mut(&mut self.view.db);
-        if catalog.mode == SourceMode::Personal && !list.tracks.is_empty() {
-            catalog.set_mode(SourceMode::Both);
-        }
         let ids: Vec<_> = list.tracks.iter().map(|song| song.id.clone()).collect();
         let new_tracks: Vec<_> = list
             .tracks
@@ -571,13 +577,16 @@ impl Session {
             .collect();
         let added = catalog.merge(new_tracks);
         let mut start_now = false;
-        let placement = match import.placement {
-            PlaylistPlacement::Next => {
+        let placement = match (catalog.mode, import.placement) {
+            (SourceMode::Personal, _) if !ids.is_empty() => {
+                "Saved to Playlists. Enable YouTube or Both to play this playlist.".to_owned()
+            }
+            (_, PlaylistPlacement::Next) => {
                 let queued = catalog.queue_playlist_next(&ids);
                 start_now = queued != 0 && self.view.current.is_none() && self.online.is_none();
                 format!("{queued} queued in playlist order")
             }
-            PlaylistPlacement::Adaptive => {
+            (_, PlaylistPlacement::Adaptive) => {
                 let available = ids
                     .iter()
                     .filter(|id| catalog.playable(id).is_some())
@@ -712,6 +721,16 @@ impl Session {
         (self.view.db.surprise_me || !self.view.db.music_categories.is_empty())
             && !self.view.db.liked_only
             && self.view.db.mode != SourceMode::Personal
+    }
+
+    fn should_seek_better_fit(&self, next: Option<&Track>) -> bool {
+        next.is_none_or(|song| {
+            let rule = self.desired_music();
+            let (energy, mood, _) = self.view.db.match_score(song, rule, self.view.scene);
+            energy != 0
+                || (self.view.db.surprise_me && mood != 0)
+                || Some(&song.id) == self.view.current.as_ref()
+        })
     }
 
     fn cancel_discovery(&mut self) {
@@ -859,21 +878,26 @@ impl Session {
         }
     }
 
-    fn start_track(&mut self, song: &Track, requested: bool, fade: f32) -> Result<(), String> {
+    fn start_track(
+        &mut self,
+        song: &Track,
+        requested: bool,
+        start: TrackStart,
+    ) -> Result<(), String> {
         if song.video_id().is_some() {
-            return self.fetch_online(song, Some(fade));
+            return self.fetch_online(song, Some(start));
         }
         self.cancel_online();
-        self.output()?.play(&song.path, fade)?;
+        self.output()?.play(&song.path, start.fade)?;
         self.track_started(song, requested);
         Ok(())
     }
 
-    fn fetch_online(&mut self, song: &Track, fade: Option<f32>) -> Result<(), String> {
+    fn fetch_online(&mut self, song: &Track, start: Option<TrackStart>) -> Result<(), String> {
         let id = song.video_id().ok_or("Invalid video ID.")?;
         if let Some(preparing) = self.online.as_mut().filter(|item| item.id == song.id) {
-            if let Some(fade) = fade {
-                preparing.fade = Some(fade);
+            if start.is_some() {
+                preparing.start = start;
                 if matches!(&preparing.state, OnlineState::Fetching(_)) {
                     self.view.loading = Some(song.title.clone());
                     self.view.youtube_setup = youtube_runtime::setup_needed();
@@ -897,11 +921,50 @@ impl Session {
             id: song.id.clone(),
             state: OnlineState::Fetching(state),
             cancel,
-            fade,
+            start,
         });
-        self.view.loading = fade.map(|_| song.title.clone());
-        self.view.youtube_setup = fade.is_some() && youtube_runtime::setup_needed();
+        self.view.loading = start.map(|_| song.title.clone());
+        self.view.youtube_setup = start.is_some() && youtube_runtime::setup_needed();
         Ok(())
+    }
+
+    fn record_online_failure(
+        &mut self,
+        song: &Track,
+        error: String,
+        start: Option<TrackStart>,
+    ) -> Option<(Track, TrackStart)> {
+        self.unavailable.insert(song.id.clone());
+        self.view.message = format!("{} · {error}", song.title);
+        self.cancel_online();
+        self.reselect = true;
+
+        let mut start = start?;
+        // An idle ordered queue can skip a failed entry and follow the remaining requests.
+        if start.ordered_retries == 0
+            || self.view.current.is_some()
+            || self.view.paused
+            || self.view.away_paused
+            || !self
+                .view
+                .db
+                .requests
+                .iter()
+                .any(|item| item.next && item.id == song.id)
+        {
+            return None;
+        }
+        start.ordered_retries -= 1;
+        let next = self
+            .view
+            .db
+            .active_requests()
+            .find(|item| item.next && !self.unavailable.contains(&item.id))?;
+        self.view
+            .db
+            .find(&next.id)
+            .cloned()
+            .map(|song| (song, start))
     }
 
     fn collect_online(&mut self) {
@@ -928,15 +991,19 @@ impl Session {
             match result {
                 Ok(clip) => online.state = OnlineState::Ready(Some(Box::new(clip))),
                 Err(error) => {
-                    self.unavailable.insert(song.id.clone());
-                    self.view.message = format!("{} · {error}", song.title);
-                    self.cancel_online();
-                    self.reselect = true;
+                    let start = online.start;
+                    let mut next = self.record_online_failure(&song, error, start);
+                    while let Some((queued, start)) = next {
+                        next = match self.start_track(&queued, true, start) {
+                            Ok(()) => return,
+                            Err(error) => self.record_online_failure(&queued, error, Some(start)),
+                        };
+                    }
                     return;
                 }
             }
         }
-        if let Some(fade) = online.fade
+        if let Some(start) = online.start
             && !self.view.away_paused
             && !self.view.paused
             && let OnlineState::Ready(clip) = &mut online.state
@@ -946,7 +1013,7 @@ impl Session {
             self.cancel_online();
             match self
                 .output()
-                .and_then(|player| player.play_clip(audio_key(&song), *clip, fade))
+                .and_then(|player| player.play_clip(audio_key(&song), *clip, start.fade))
             {
                 Ok(()) => self.track_started(&song, queued),
                 Err(error) => {
@@ -984,8 +1051,18 @@ impl Session {
     fn advance(&mut self, fade: f32) {
         // Quarantine unreadable files for this session, including failed requests.
         while let Some(song) = self.pick().cloned() {
-            let requested = self.view.db.requests.iter().any(|r| r.id == song.id);
-            match self.start_track(&song, requested, fade) {
+            let request = self.view.db.requests.iter().find(|r| r.id == song.id);
+            let ordered_retries = if self.view.current.is_none() && request.is_some_and(|r| r.next)
+            {
+                MAX_ORDERED_START_RETRIES
+            } else {
+                0
+            };
+            let start = TrackStart {
+                fade,
+                ordered_retries,
+            };
+            match self.start_track(&song, request.is_some(), start) {
                 Ok(()) => return,
                 Err(error) => {
                     self.view.message = format!("{} · {error}", song.title);
@@ -1298,7 +1375,11 @@ impl Session {
                     let fade = db.fade;
                     let queued = db.requests.iter().any(|r| r.id == id);
                     self.cancel_discovery();
-                    if let Err(e) = self.start_track(&song, queued, fade) {
+                    let start = TrackStart {
+                        fade,
+                        ordered_retries: 0,
+                    };
+                    if let Err(e) = self.start_track(&song, queued, start) {
                         self.view.message = e;
                     }
                 }
@@ -1370,10 +1451,10 @@ impl Session {
         }
     }
 
-    fn focused_profile(&mut self, exe: String) -> String {
+    fn focused_profile(&mut self, window: Window, exe: String) -> String {
         let now = Instant::now();
-        if let Some((previous_exe, key, until)) = &self.title_profile
-            && previous_exe == &exe
+        if let Some((previous_window, key, until)) = &self.title_profile
+            && *previous_window == window
             && now < *until
         {
             return key.clone().unwrap_or(exe);
@@ -1386,8 +1467,21 @@ impl Session {
             .then(|| self.sensor.foreground_title())
             .flatten()
             .and_then(|title| matching_profile(profiles.keys(), &exe, &title).map(str::to_owned));
-        self.title_profile = Some((exe.clone(), key.clone(), now + Duration::from_millis(500)));
+        self.title_profile = Some((window, key.clone(), now + Duration::from_millis(500)));
         key.unwrap_or(exe)
+    }
+
+    fn update_scene_focus(&mut self, window: Option<Window>, profile: Option<String>) {
+        if self.scene_window != window || self.scene_profile != profile {
+            self.scene_window = window;
+            self.scene_profile = profile;
+            self.scene_tracker = Tracker::default();
+            self.text_reader.reset();
+            self.health.update(false);
+            self.level_since = Instant::now();
+            self.tried_level = false;
+            self.reselect = true;
+        }
     }
 
     fn detect_situation(&mut self) -> Option<Evidence> {
@@ -1395,7 +1489,7 @@ impl Session {
         let follow = self.seen_target && self.view.db.away == AwayMode::Follow;
         let mode = self.view.db.target_mode.unwrap_or_default();
         let captures_visual = self
-            .scene_exe
+            .scene_profile
             .as_ref()
             .and_then(|key| self.view.db.profiles.get(key))
             .is_none_or(|settings| settings.fixed_intensity.is_none());
@@ -1407,25 +1501,22 @@ impl Session {
         };
         let intensity = self.sensor.poll(active, mode, targets, follow);
         self.focus_changed(self.sensor.on_target());
-        self.view.game = self.sensor.foreground().map(str::to_owned);
+        self.view.game = self.sensor.display_name().map(str::to_owned);
         self.view.motion = intensity.map(|_| self.sensor.activity());
-        let foreground = self
-            .view
-            .game
-            .as_deref()
-            .filter(|_| active && (self.sensor.on_target() || follow));
-        let exe = foreground
-            .map(str::to_lowercase)
-            .map(|exe| self.focused_profile(exe));
-        if self.scene_exe != exe {
-            self.scene_exe = exe;
-            self.scene_tracker = Tracker::default();
-            self.text_reader.reset();
-            self.health.update(false);
-        }
+        let window = self.sensor.sampled_window();
+        let profile = window.and_then(|window| {
+            let executable = self.sensor.executable()?.to_lowercase();
+            Some(self.focused_profile(window, executable))
+        });
+        self.update_scene_focus(window, profile);
+        self.resolve_scene(intensity)
+    }
+
+    fn resolve_scene(&mut self, intensity: Option<Intensity>) -> Option<Evidence> {
         self.view.league_signal_ready = None;
-        let current = self.scene_exe.as_deref()?;
-        let settings = self.view.db.profiles.get(current);
+        self.scene_window?;
+        let current = self.scene_profile.as_deref();
+        let settings = current.and_then(|key| self.view.db.profiles.get(key));
         if let Some(energy) = settings.and_then(|settings| settings.fixed_intensity) {
             self.health.update(false);
             self.view.scene = None;
@@ -1436,7 +1527,7 @@ impl Session {
             });
             return Some(Evidence::Fixed);
         }
-        let exe = profile_exe(current);
+        let exe = current.map_or("", profile_exe);
         let health_enabled = exe == "league of legends.exe"
             && settings.is_some_and(|settings| settings.league_health);
         let health = self.health.update(health_enabled);
@@ -1517,7 +1608,11 @@ impl Session {
         let length = self.view.length;
         let overlap = fade.min(length * 0.4);
         let ended = player.ended();
-        if self.online.as_ref().is_some_and(|item| item.fade.is_some()) {
+        if self
+            .online
+            .as_ref()
+            .is_some_and(|item| item.start.is_some())
+        {
             return;
         }
         if ended || (length > 0. && self.view.elapsed >= length - overlap) {
@@ -1534,9 +1629,7 @@ impl Session {
                     .and_then(|id| self.view.db.playable(id))
             };
             let candidate = next.filter(|song| song.video_id().is_some()).cloned();
-            let seek_better_fit = next.is_none_or(|song| {
-                song.energy != self.view.energy || Some(&song.id) == self.view.current.as_ref()
-            });
+            let seek_better_fit = self.should_seek_better_fit(next);
             if let Some(candidate) = candidate
                 && let Err(error) = self.fetch_online(&candidate, None)
             {
@@ -1613,7 +1706,7 @@ mod tests {
     }
 
     #[test]
-    fn adaptive_playlist_keeps_existing_song_edits_and_does_not_pin_requests() {
+    fn playlist_import_preserves_personal_source_and_existing_song_edits() {
         let mut s = Session::load(Path::new("no-saved-bardwidth-playlist-state.json"));
         let original = Track::from_link(
             "https://youtu.be/Ab_cd-Ef123",
@@ -1623,25 +1716,35 @@ mod tests {
             1,
         )
         .unwrap();
-        let mut imported = original.clone();
-        imported.title = "Public title".into();
-        Arc::make_mut(&mut s.view.db).merge(vec![original.clone()]);
+        let local = Track {
+            id: "local-song".into(),
+            ..Track::default()
+        };
+        Arc::make_mut(&mut s.view.db).merge(vec![original.clone(), local.clone()]);
         s.handle(Command::Mode(SourceMode::Personal));
-        let token = Arc::new(AtomicBool::new(false));
-        s.playlist_import = Some(token.clone());
-        s.handle(Command::PlaylistImported(PlaylistImport {
-            id: "PL_example".into(),
-            token,
-            placement: PlaylistPlacement::Adaptive,
-            result: Ok(youtube_playlist::Playlist {
-                title: "Example".into(),
-                tracks: vec![imported],
-                skipped: 0,
-            }),
-        }));
+        Arc::make_mut(&mut s.view.db).queue(local.id.clone(), true);
+        for placement in [PlaylistPlacement::Adaptive, PlaylistPlacement::Next] {
+            let token = Arc::new(AtomicBool::new(false));
+            s.playlist_import = Some(token.clone());
+            let mut imported = original.clone();
+            imported.title = "Public title".into();
+            s.handle(Command::PlaylistImported(PlaylistImport {
+                id: "PL_example".into(),
+                token,
+                placement,
+                result: Ok(youtube_playlist::Playlist {
+                    title: "Example".into(),
+                    tracks: vec![imported],
+                    skipped: 0,
+                }),
+            }));
+            assert!(s.view.message.contains("Enable YouTube or Both"));
+        }
         assert_eq!(s.view.db.find(&original.id).unwrap().title, "Edited title");
-        assert_eq!(s.view.db.mode, SourceMode::Both);
-        assert!(s.view.db.requests.is_empty());
+        assert_eq!(s.view.db.mode, SourceMode::Personal);
+        assert!(s.audio.is_none() && s.online.is_none());
+        assert_eq!(s.view.db.requests.len(), 1);
+        assert_eq!(s.view.db.requests[0].id, local.id);
         assert_eq!(s.view.db.playlists[0].title, "Example");
         assert_eq!(
             s.view.db.playlists[0].track_ids.as_slice(),
@@ -1653,6 +1756,93 @@ mod tests {
             PlaylistAction::Like,
         ));
         assert!(s.view.db.is_liked(&original));
+    }
+
+    #[test]
+    fn ordered_queue_retries_stay_within_the_queue_and_budget() {
+        let mut s = Session::load(Path::new("no-saved-bardwidth-state.json"));
+        let songs: Vec<_> = (0..4)
+            .map(|i| {
+                Track::from_link(
+                    &format!("https://youtu.be/a{i:010}"),
+                    &format!("Song {i}"),
+                    "Artist",
+                    "",
+                    1,
+                )
+                .unwrap()
+            })
+            .collect();
+        let ids: Vec<_> = songs.iter().map(|song| song.id.clone()).collect();
+        let db = Arc::make_mut(&mut s.view.db);
+        db.merge(songs.clone());
+        db.queue_playlist_next(&ids);
+
+        let start = TrackStart {
+            fade: 0.,
+            ordered_retries: MAX_ORDERED_START_RETRIES,
+        };
+        let (next, start) = s
+            .record_online_failure(&songs[0], "Unavailable".into(), Some(start))
+            .unwrap();
+        assert_eq!(next.id, songs[1].id);
+        assert!(s.unavailable.contains(&songs[0].id));
+        let (next, start) = s
+            .record_online_failure(&next, "Unavailable".into(), Some(start))
+            .unwrap();
+        assert_eq!(next.id, songs[2].id);
+        assert_eq!(start.ordered_retries, 0);
+        assert!(
+            s.record_online_failure(&next, "Unavailable".into(), Some(start))
+                .is_none()
+        );
+        assert!(!s.unavailable.contains(&songs[3].id));
+    }
+
+    #[test]
+    fn direct_track_failure_leaves_other_queue_items_ready_for_user() {
+        let mut s = Session::load(Path::new("no-saved-bardwidth-state.json"));
+        let track = Track::from_link("https://youtu.be/01234567890", "First", "", "", 1).unwrap();
+        let second = Track::from_link("https://youtu.be/01234567891", "Second", "", "", 1).unwrap();
+        let db = Arc::make_mut(&mut s.view.db);
+        db.merge(vec![track.clone(), second.clone()]);
+        db.queue_playlist_next(&[track.id.clone(), second.id]);
+
+        let (send, result) = mpsc::channel();
+        send.send(Err("Unavailable".into())).unwrap();
+        s.online = Some(Online {
+            id: track.id.clone(),
+            state: OnlineState::Fetching(result),
+            cancel: Arc::new(AtomicBool::new(false)),
+            start: Some(TrackStart {
+                fade: 0.,
+                ordered_retries: 0,
+            }),
+        });
+        s.collect_online();
+        assert!(s.unavailable.contains(&track.id));
+        assert_eq!(s.view.db.requests.len(), 2);
+        assert!(s.online.is_none() && s.audio.is_none());
+    }
+
+    #[test]
+    fn surprise_discovery_can_seek_a_better_mood_at_the_same_energy() {
+        let mut s = Session::load(Path::new("no-saved-bardwidth-state.json"));
+        s.view.energy = 1;
+        s.view.mood = Mood::Tense;
+        let mismatched = Track {
+            energy: 1,
+            tagged_mood: Mood::Ambient,
+            ..Track::default()
+        };
+        assert!(!s.should_seek_better_fit(Some(&mismatched)));
+        Arc::make_mut(&mut s.view.db).surprise_me = true;
+        assert!(s.should_seek_better_fit(Some(&mismatched)));
+        let matched = Track {
+            tagged_mood: Mood::Tense,
+            ..mismatched
+        };
+        assert!(!s.should_seek_better_fit(Some(&matched)));
     }
 
     #[test]
@@ -1684,6 +1874,34 @@ mod tests {
         s.handle(Command::Adaptive(false));
         s.focus_changed(false);
         assert!(s.running() && !s.view.away);
+    }
+
+    #[test]
+    fn unnamed_windows_participate_and_same_process_switches_drop_stale_cues() {
+        let mut session = Session::load(Path::new("no-saved-bardwidth-state.json"));
+        let first = Window { handle: 1, pid: 5 };
+        let second = Window { handle: 2, ..first };
+        session.update_scene_focus(Some(first), None);
+        assert_eq!(
+            session.resolve_scene(Some(Intensity::High)),
+            Some(Evidence::Motion)
+        );
+        assert_eq!(session.view.scene, Some(Situation::Combat));
+        session
+            .scene_tracker
+            .observe_text(Instant::now(), Some(Situation::Boss));
+        session.update_scene_focus(Some(first), None);
+        assert_eq!(
+            session.resolve_scene(Some(Intensity::Low)),
+            Some(Evidence::Text)
+        );
+        assert_eq!(session.view.scene, Some(Situation::Boss));
+        session.update_scene_focus(Some(second), None);
+        assert_eq!(
+            session.resolve_scene(Some(Intensity::Low)),
+            Some(Evidence::Motion)
+        );
+        assert_eq!(session.view.scene, Some(Situation::Exploration));
     }
 
     #[test]

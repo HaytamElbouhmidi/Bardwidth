@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Bardwidth 0.6.0 | Install and subscribe to package-manager updates.
+# Bardwidth 0.9.0 | Install and subscribe to package-manager updates.
 set -euo pipefail
 
 repository=https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/packages
@@ -8,6 +8,16 @@ fingerprint=7D3115D8C32C295E797A1089913D52A2451D1D12
 if [[ $(uname -m) != x86_64 ]]; then
     printf 'Bardwidth packages require a 64-bit Intel or AMD PC.\n' >&2
     exit 1
+fi
+
+glibc=$(getconf GNU_LIBC_VERSION 2>/dev/null || true)
+if [[ $glibc =~ ^glibc[[:space:]]+([0-9]+)\.([0-9]+) ]]; then
+    major=${BASH_REMATCH[1]}
+    minor=${BASH_REMATCH[2]}
+    if (( major < 2 || (major == 2 && minor < 35) )); then
+        printf 'Bardwidth requires glibc 2.35 or newer. This system has %s. No changes were made.\n' "$glibc" >&2
+        exit 1
+    fi
 fi
 
 # shellcheck disable=SC1091

@@ -1,4 +1,4 @@
-//! Bardwidth 0.8.1 | Native player and music library.
+//! Bardwidth 0.9.0 | Native player and music library.
 use crate::{
     catalog::{Catalog, ENERGY, MusicCategory, PlaylistAction, SourceMode, genres},
     covers::Covers,
@@ -222,6 +222,8 @@ impl Search {
 }
 
 pub struct App {
+    #[cfg(any(windows, test))]
+    updates: crate::update::Updates,
     engine: Engine,
     covers: Covers,
     profiles: ProfileEditor,
@@ -241,6 +243,8 @@ impl App {
     pub fn new(ctx: &Context) -> Self {
         style(ctx);
         Self {
+            #[cfg(any(windows, test))]
+            updates: crate::update::Updates::new(ctx),
             engine: Engine::start(ctx.clone()),
             covers: Covers::default(),
             profiles: ProfileEditor::default(),
@@ -583,6 +587,19 @@ impl App {
             }
         });
         ui.add_space(8.);
+        #[cfg(any(windows, test))]
+        if self.tab != Tab::Settings
+            && let crate::update::Status::Available(release) = &self.updates.status
+        {
+            let notice = format!("Bardwidth v{} is available.", release.version);
+            ui.horizontal_wrapped(|ui| {
+                ui.colored_label(HOVER, notice);
+                if ui.add(action("View update")).clicked() {
+                    self.tab = Tab::Settings;
+                    self.send(Command::RefreshOutputDevices);
+                }
+            });
+        }
         if v.importing_playlist {
             ui.horizontal(|ui| {
                 ui.spinner();
@@ -1184,7 +1201,85 @@ impl App {
         scroll.show(ui, |ui| self.game_controls(ui, v));
     }
 
-    fn settings(&self, ui: &mut Ui, v: &View) {
+    fn settings(&mut self, ui: &mut Ui, v: &View) {
+        ScrollArea::vertical()
+            .id_salt("bardwidth-settings")
+            .show(ui, |ui| {
+                self.output_settings(ui, v);
+                #[cfg(any(windows, test))]
+                self.update_settings(ui, v);
+            });
+    }
+
+    #[cfg(any(windows, test))]
+    fn update_settings(&mut self, ui: &mut Ui, v: &View) {
+        use crate::update::Status;
+        ui.add_space(12.);
+        ui.separator();
+        ui.add_space(8.);
+        ui.label(RichText::new("Windows updates").size(20.).strong());
+        ui.horizontal_wrapped(|ui| {
+            ui.label(concat!("Installed version  ", env!("CARGO_PKG_VERSION")));
+            if ui
+                .add_enabled(!self.updates.busy(), action("Check for updates"))
+                .clicked()
+            {
+                self.updates.check(ui.ctx());
+            }
+        });
+        let mut automatic = self.updates.automatic;
+        if ui
+            .checkbox(&mut automatic, "Check automatically when Bardwidth starts")
+            .changed()
+        {
+            self.updates.set_automatic(automatic);
+        }
+        ui.label(RichText::new("Bardwidth only downloads and installs an update when you choose Update and restart.").size(14.).color(NAVY));
+        if self.updates.preference_error {
+            ui.colored_label(
+                RED,
+                "Could not save your choice. The previous setting still applies.",
+            );
+        }
+        ui.add_space(4.);
+        match &self.updates.status {
+            Status::Idle => {}
+            Status::Checking => {
+                ui.label("Checking GitHub for updates…");
+            }
+            Status::Current => {
+                ui.colored_label(HOVER, "Bardwidth is up to date.");
+            }
+            Status::Available(release) => {
+                ui.colored_label(HOVER, format!("Version {} is available.", release.version));
+                ui.label("Playback will stop when the update is ready. Your library and settings will be kept.");
+                let ready = !v.scanning
+                    && !v.importing_playlist
+                    && !v.teaching
+                    && v.storage_error.is_empty();
+                if ui
+                    .add_enabled(ready, primary("Update and restart"))
+                    .clicked()
+                {
+                    self.updates.install(ui.ctx());
+                }
+                if !ready {
+                    ui.label("Finish any imports or resolve the library warning before updating.");
+                }
+            }
+            Status::Installing => {
+                ui.label("Downloading and checking the Windows update…");
+            }
+            Status::Restarting => {
+                ui.label("Restarting Bardwidth…");
+            }
+            Status::Error(error) => {
+                ui.colored_label(RED, error);
+            }
+        }
+    }
+
+    fn output_settings(&self, ui: &mut Ui, v: &View) {
         ui.label(RichText::new("Playback device").size(20.).strong());
         let preferred = v.db.output_device.as_deref();
         let preferred_device = v
@@ -1990,6 +2085,8 @@ impl App {
 }
 impl eframe::App for App {
     fn update(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
+        #[cfg(any(windows, test))]
+        self.updates.poll(ctx);
         let view = self.engine.view.lock().unwrap().clone();
         self.paint(ctx, &view);
         if (view.db.adaptive || (view.current.is_some() && !view.paused))

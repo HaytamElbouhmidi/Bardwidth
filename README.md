@@ -1,16 +1,29 @@
 # Bardwidth
 
-**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64.zip)** · **[Linux terminal install](#linux-setup)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.8.1
+**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64.zip)** · **[Linux terminal install](#linux-setup)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.9.0
 
 Bardwidth is a Rust music player that follows the pace of your game. A quiet stretch of exploration can bring in a slower song. When the action picks up, Bardwidth can crossfade to something faster.
 
-![Bardwidth showing the library and the thumbs-up and thumbs-down buttons beside the playing track](docs/reactions-v0.8.1.png)
+![Bardwidth showing the library and the thumbs-up and thumbs-down buttons beside the playing track](docs/reactions-v0.9.0.png)
 
-*Screenshots show Bardwidth v0.8.1 with sample track details, local cover art and YouTube thumbnails.*
+*Screenshots show Bardwidth v0.9.0 with sample track details, local cover art and YouTube thumbnails.*
 
 ## Windows setup
 
-Download the [Windows x64 ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64.zip), select **Extract All**, and open **Bardwidth.exe**. Keep the extracted files together. To update, extract a newer ZIP and open the new copy. Your music folders, queue and profiles are stored separately.
+Download the [Windows x64 ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64.zip), select **Extract All**, and open **Bardwidth.exe**. Pick a folder you can write to, such as a Bardwidth folder in Documents. Keep the extracted files together and leave the executable named **Bardwidth.exe**.
+
+If you have v0.8.1 or earlier, close that copy and download the ZIP once to get the updater. Your music folders, ratings, queue and profiles are stored separately.
+
+### Update on Windows
+
+1. Open **Settings** and select **Check for updates**.
+2. If a newer version is available, select **Update and restart** when you are ready to stop playback. Bardwidth downloads the Windows ZIP, verifies its SHA-256 checksum, replaces the app files and reopens.
+
+**Automatic checks are off by default.** Enable **Check automatically when Bardwidth starts** to check once at launch. You still choose when to download and install. Clear the checkbox to return to manual checks.
+
+![Windows update controls with startup checks turned off](docs/windows-update-v0.9.0.png)
+
+*The Windows update panel is shown in a preview build running on Linux.*
 
 ## Linux setup
 
@@ -50,7 +63,7 @@ Add personal music with **Add music** or link one or more folders. For YouTube, 
 
 Open **Settings → Playback device** to choose an available audio output. Bardwidth remembers your choice. **System default** uses the output configured in your operating system. Use **Refresh devices** after connecting a headset, speakers, or DAC. On Linux, some devices managed by PipeWire or PulseAudio appear only in the desktop sound settings. Choose **System default** to use that route.
 
-![The playback device selector in Bardwidth settings on Linux](docs/settings-v0.8.1.png)
+![The playback device selector in Bardwidth settings on Linux](docs/settings-v0.9.0.png)
 
 ## Choose your music
 
@@ -66,7 +79,7 @@ Open **Settings → Playback device** to choose an available audio output. Bardw
 2. Choose **YouTube** or **Both** and press Play. The first time you play YouTube, Bardwidth gets and verifies the required playback components automatically. Keep the app open while it shows **Preparing YouTube**.
 3. After setup, Bardwidth reuses the components and plays audio through its Rust mixer. Personal music works offline and leaves YouTube setup alone.
 
-![Adding a YouTube Music link with a title, artist, genre and energy level](docs/youtube-v0.8.1.png)
+![Adding a YouTube Music link with a title, artist, genre and energy level](docs/youtube-v0.9.0.png)
 
 Bardwidth stores its verified playback components in your user's application data. Windows uses `%LOCALAPPDATA%\Bardwidth\runtime`. Linux uses `$XDG_DATA_HOME/Bardwidth/runtime` or `~/.local/share/Bardwidth/runtime`. They run only when Bardwidth prepares a YouTube track. After first-time setup, allow up to 30 seconds to prepare a track. A track that loads in time can crossfade with the previous song. A slow request can leave a gap. Personal files work offline.
 
@@ -77,7 +90,7 @@ Use music you own or have permission to play and mix. Supported local formats in
 <details>
 <summary>See how to link multiple folders</summary>
 
-![The Folders tab with three music folders, Rescan and Unlink](docs/folders-v0.8.1.png)
+![The Folders tab with three music folders, Rescan and Unlink](docs/folders-v0.9.0.png)
 
 Linked folders include subfolders. Bardwidth checks them on startup when personal music is enabled. Use **Rescan** after adding or retagging songs. **Unlink** removes that folder from Bardwidth and leaves the files on disk.
 
@@ -93,7 +106,9 @@ Select **+ Playlist**, paste a public or unlisted playlist link, and pick how to
 | **Play playlist next** | Plays the eligible tracks in their playlist order after the current track. Starts right away when the player is idle. |
 | **Mix by situation** | Adds the tracks to the adaptive library. Bardwidth chooses songs based on the game and available track details. |
 
-![Playlist import with ordered playback and adaptive playback options](docs/playlist-v0.8.1.png)
+![Playlist import with ordered playback and adaptive playback options](docs/playlist-v0.9.0.png)
+
+Importing a playlist keeps your current source. In **Personal** mode, the playlist is saved without starting or queuing it. Switch to **YouTube** or **Both**, open **Playlists** and choose the tracks you want to queue.
 
 Imported energy and mood are estimates when the playlist has limited track details. Existing song edits, dislikes and genre filters still apply.
 
@@ -101,7 +116,7 @@ Imported energy and mood are estimates when the playlist has limited track detai
 
 Open **Playlists**, choose an imported playlist, and check individual tracks or use **Select all**. Choose **Like selected** or **Dislike selected** to rate them together. **Play next** queues the eligible selection in playlist order. **When it fits** lets Bardwidth schedule each selected song using the game situation.
 
-![An imported playlist with all seven tracks selected and bulk like, dislike and queue actions](docs/playlist-actions-v0.8.1.png)
+![An imported playlist with all seven tracks selected and bulk like, dislike and queue actions](docs/playlist-actions-v0.9.0.png)
 
 Bardwidth keeps the playlist and its track order after you close the app. If you imported a playlist before v0.8.0, import its link again to manage it in **Playlists**.
 
@@ -119,11 +134,11 @@ Use the thumbs beside the volume slider to rate the current song. To rate a song
 
 Music categories and Surprise me can search YouTube Music for a few candidates when YouTube is enabled and the library has no good fit. It uses generic situation terms such as *tense stealth music*. Local lyrics from audio tags or a same-name `.lrc` file can help match a song’s theme. Bardwidth keeps the lyric text on your PC and uses the available song details when tags are sparse.
 
-![Music categories and liked-only filters in Bardwidth](docs/selection-v0.8.1.png)
+![Music categories and liked-only filters in Bardwidth](docs/selection-v0.9.0.png)
 
 ## Automatic game music
 
-Bardwidth uses the active game's genre, visible HUD cues and on-screen text to choose a soundtrack. It favors cues with a clear match. When a cue is unclear or absent, the game genre and motion provide a baseline. Recognition runs locally using the models included in the download.
+Bardwidth uses the active game's genre, visible HUD cues and on-screen text to choose a soundtrack. It favors cues with a clear match. When a cue is unclear or absent, the game genre and motion provide a baseline. The included models read on-screen text locally. Recognition starts without training or setup. Some games hide the HUD or use layouts and languages Bardwidth cannot recognize, so it can miss a situation.
 
 | Genre | Example cues |
 | --- | --- |
@@ -138,13 +153,13 @@ A visible boss health bar can keep the music Intense through slow phases. Racing
 
 For a specific game, open **Profiles** and select its executable. Leave **Intensity** on **Automatic** or override it with **Calm**, **Steady** or **Intense**. Other games retain their own settings.
 
-![Optional game intensity override and soundtrack rules](docs/profiles-v0.8.1.png)
+![Optional game intensity override and soundtrack rules](docs/profiles-v0.9.0.png)
 
 ## Choose what happens when you Alt+Tab
 
 **Automatic** follows detected games and fullscreen apps. **Any fullscreen app** follows the focused app when it fills a monitor, including borderless games. **Selected games** lets you select several executable files at once or enter names separated by commas. It matches executable names in both fullscreen and windowed mode. **Any active window** also follows ordinary desktop apps.
 
-![Game settings with multiple selected executables and the three Alt+Tab options](docs/games-v0.8.1.png)
+![Game settings with multiple selected executables and the three Alt+Tab options](docs/games-v0.9.0.png)
 
 Once you leave a matching game for an app outside your selection, Bardwidth uses your Alt+Tab setting.
 
@@ -158,7 +173,7 @@ Switching between two matching apps keeps game sync active. Selecting **Calm**, 
 
 ## Build your queue
 
-![Queue with cover thumbnails, artist, energy, BPM, genre and request priority](docs/queue-v0.8.1.png)
+![Queue with cover thumbnails, artist, energy, BPM, genre and request priority](docs/queue-v0.9.0.png)
 
 - **Play next** reserves the next slot, even when a song has a different energy. Your newest Play next request goes first.
 - **When it fits** looks for matching energy and mood. After three other selections, the request takes priority over automatic picks. Play next still comes first.
@@ -170,9 +185,9 @@ Bardwidth uses a recognized mood tag first, then tempo, then genre. It defaults 
 <details>
 <summary>See the rating buttons and song editor</summary>
 
-![The More menu with thumbs up and thumbs down under Rate song, song details and a genre block](docs/menu-v0.8.1.png)
+![The More menu with thumbs up and thumbs down under Rate song, song details and a genre block](docs/menu-v0.9.0.png)
 
-![Edit song dialog with genre, tempo in BPM and three energy choices](docs/edit-v0.8.1.png)
+![Edit song dialog with genre, tempo in BPM and three energy choices](docs/edit-v0.9.0.png)
 
 </details>
 
@@ -185,7 +200,7 @@ Enter comma-separated genres in **Filters** or choose **More → Block** on a so
 <details>
 <summary>See genre exclusions and how to restore songs</summary>
 
-![Filters tab with excluded genres and restore buttons for disliked songs](docs/filters-v0.8.1.png)
+![Filters tab with excluded genres and restore buttons for disliked songs](docs/filters-v0.9.0.png)
 
 </details>
 

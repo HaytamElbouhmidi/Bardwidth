@@ -1,5 +1,5 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
-//! Bardwidth 0.5.0 | Haytam Elbouhmidi
+//! Bardwidth 0.9.0 | Haytam Elbouhmidi
 mod audio;
 mod auto_cues;
 mod catalog;
@@ -16,6 +16,8 @@ mod profile;
 mod scene_ui;
 mod scenes;
 mod ui;
+#[cfg(any(windows, test))]
+mod update;
 mod youtube;
 mod youtube_playlist;
 mod youtube_runtime;
@@ -24,6 +26,8 @@ mod ytm_mp4;
 use eframe::egui;
 
 fn main() -> eframe::Result<()> {
+    #[cfg(windows)]
+    update::finish_restart();
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([1160., 740.])
@@ -32,9 +36,27 @@ fn main() -> eframe::Result<()> {
         renderer: eframe::Renderer::Glow,
         ..Default::default()
     };
-    eframe::run_native(
+    let result = eframe::run_native(
         "Bardwidth",
         options,
         Box::new(|cc| Ok(Box::new(ui::App::new(&cc.egui_ctx)))),
-    )
+    );
+    #[cfg(windows)]
+    if let Err(error) = &result {
+        use windows_sys::{Win32::UI::WindowsAndMessaging::*, w};
+        let text: Vec<u16> = format!("Bardwidth could not open its window.\n\n{error}")
+            .encode_utf16()
+            .chain([0])
+            .collect();
+        // The strings remain valid until the native message box closes.
+        unsafe {
+            MessageBoxW(
+                std::ptr::null_mut(),
+                text.as_ptr(),
+                w!("Bardwidth"),
+                MB_OK | MB_ICONERROR,
+            );
+        }
+    }
+    result
 }

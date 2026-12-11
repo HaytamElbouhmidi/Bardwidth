@@ -1,4 +1,4 @@
-//! Bardwidth 0.6.0 | Foreground sensing on X11 and XWayland.
+//! Bardwidth 0.9.0 | Foreground sensing on X11 and XWayland.
 
 use super::{Frame, HEIGHT, RgbImage, WIDTH, Window, covers_monitor};
 use crate::cue::{FRAME_HEIGHT, FRAME_WIDTH};
@@ -746,6 +746,17 @@ mod tests {
             title(front).as_deref(),
             Some("Bardwidth X11 capture fixture")
         );
+        let mut sensor = crate::game::GameSensor::default();
+        sensor.set_visual_sampling(true);
+        assert!(
+            sensor
+                .poll(true, crate::game::TargetMode::Automatic, &[], false)
+                .is_some()
+        );
+        assert_eq!(sensor.sampled_window(), Some(front));
+        assert_eq!(sensor.executable(), None);
+        assert_eq!(sensor.display_name(), Some("Bardwidth X11 capture fixture"));
+        assert!(sensor.take_visual_sample().is_some());
         let mut capture = Capture::default();
         let (motion, visual) = capture.sample(front, true);
         assert_eq!(motion.unwrap()[WIDTH * HEIGHT / 2], 97);

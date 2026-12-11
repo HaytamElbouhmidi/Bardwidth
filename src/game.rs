@@ -1,4 +1,4 @@
-//! Bardwidth 0.6.0 · Foreground motion and optional visual samples.
+//! Bardwidth 0.9.0 | Foreground motion and optional visual samples.
 
 use crate::profile::GameGenre;
 use image::RgbImage;
@@ -120,10 +120,10 @@ impl Motion {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-struct Window {
-    handle: usize,
-    pid: u32,
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Window {
+    pub(crate) handle: usize,
+    pub(crate) pid: u32,
 }
 
 #[derive(Default)]
@@ -132,6 +132,7 @@ pub struct GameSensor {
     name: Option<String>,
     name_key: Option<String>,
     executable_genre: GameGenre,
+    title: Option<String>,
     title_genre: GameGenre,
     last_title_poll: Option<Instant>,
     on_target: bool,
@@ -150,8 +151,20 @@ impl GameSensor {
         self.on_target
     }
 
-    pub fn foreground(&self) -> Option<&str> {
+    pub fn executable(&self) -> Option<&str> {
         self.name.as_deref()
+    }
+
+    pub fn display_name(&self) -> Option<&str> {
+        self.name
+            .as_deref()
+            .or(self.title.as_deref())
+            .or(self.window.map(|_| "Active window"))
+    }
+
+    /// Keep a real window identity even when the operating system withholds its executable.
+    pub(crate) fn sampled_window(&self) -> Option<Window> {
+        self.window.filter(|_| self.sampling_allowed)
     }
 
     /// Read the current title on demand for profiles that share an executable.
@@ -214,9 +227,34 @@ impl GameSensor {
                 .map_or(GameGenre::Auto, GameGenre::infer);
         }
         self.window = window;
+        self.title = None;
         self.title_genre = GameGenre::Auto;
         self.last_title_poll = None;
+        self.last_text_capture = None;
         self.motion = Motion::default();
+    }
+
+    fn title_can_establish_game(&self) -> bool {
+        let Some(name) = self.name_key.as_deref() else {
+            return false;
+        };
+        let stem = name.strip_suffix(".exe").unwrap_or(name);
+        // Titles alone can be browser tabs or library pages. Standalone emulators
+        // are the windowed hosts where a title identifies the running game.
+        matches!(
+            stem,
+            "cemu"
+                | "citra"
+                | "citra-qt"
+                | "dolphin-emu"
+                | "melonds"
+                | "pcsx2"
+                | "pcsx2-qt"
+                | "retroarch"
+                | "rpcs3"
+                | "ryujinx"
+                | "yuzu"
+        ) || (cfg!(windows) && stem == "dolphin")
     }
 
     fn refresh_title_genre(&mut self, now: Instant) {
@@ -229,8 +267,11 @@ impl GameSensor {
             return;
         }
         self.last_title_poll = Some(now);
-        self.title_genre = self
+        self.title = self
             .foreground_title()
+            .filter(|title| !title.trim().is_empty());
+        self.title_genre = self
+            .title
             .as_deref()
             .map_or(GameGenre::Auto, GameGenre::infer_title);
     }
@@ -255,7 +296,7 @@ impl GameSensor {
                     fullscreen
                         || listed()
                         || self.executable_genre != GameGenre::Auto
-                        || self.title_genre != GameGenre::Auto
+                        || (self.title_can_establish_game() && self.title_genre != GameGenre::Auto)
                 }
                 TargetMode::Fullscreen => fullscreen,
                 TargetMode::Selected => listed(),
@@ -299,7 +340,7 @@ impl GameSensor {
         self.last_poll = Some(now);
 
         self.focus(platform::foreground(), platform::executable);
-        if mode == TargetMode::Automatic {
+        if mode == TargetMode::Automatic && self.title_can_establish_game() {
             self.refresh_title_genre(now);
         }
         let fullscreen = matches!(mode, TargetMode::Automatic | TargetMode::Fullscreen)
@@ -307,7 +348,7 @@ impl GameSensor {
         if !self.select(mode, targets, fullscreen, follow) {
             return None;
         }
-        if mode != TargetMode::Automatic {
+        if self.on_target || self.name.is_none() {
             self.refresh_title_genre(now);
         }
         let (frame, visual) = self.capture.sample(self.window?, self.visual_sampling);
@@ -852,24 +893,30 @@ mod tests {
         });
         assert!(sensor.select(TargetMode::Selected, &targets, false, true));
         assert!(!sensor.on_target());
-        assert_eq!(sensor.foreground(), Some("Browser.exe"));
+        assert_eq!(sensor.executable(), Some("Browser.exe"));
         assert!(!sensor.select(TargetMode::Selected, &targets, false, false));
         assert!(sensor.select(TargetMode::Any, &[], false, false));
         sensor.focus(None, |_| unreachable!());
         assert!(!sensor.select(TargetMode::Any, &[], false, true));
         assert!(!sensor.on_target());
-        assert_eq!(sensor.foreground(), None);
+        assert_eq!(sensor.sampled_window(), None);
+        assert_eq!(sensor.display_name(), None);
     }
 
     #[test]
     fn leaving_fullscreen_and_disabling_reset_motion() {
         let mut sensor = GameSensor::default();
-        sensor.focus(Some(Window { handle: 1, pid: 1 }), |_| None);
+        let window = Window { handle: 1, pid: 1 };
+        sensor.focus(Some(window), |_| None);
         assert!(sensor.select(TargetMode::Fullscreen, &[], true, false));
         assert!(sensor.on_target());
+        assert_eq!(sensor.sampled_window(), Some(window));
+        assert_eq!(sensor.executable(), None);
+        assert_eq!(sensor.display_name(), Some("Active window"));
         sensor.motion.observe(solid(40));
         assert!(!sensor.select(TargetMode::Fullscreen, &[], false, false));
         assert!(!sensor.on_target());
+        assert_eq!(sensor.sampled_window(), None);
         assert!(sensor.motion.previous.is_none());
         assert!(!sensor.select(TargetMode::Selected, &[], true, false));
         assert!(sensor.select(TargetMode::Any, &[], false, false));
@@ -908,7 +955,7 @@ mod tests {
         sensor.focus(Some(game), |_| Some("League of Legends.exe".into()));
         assert!(sensor.select(mode, &[], false, false));
         let emulator = Window { handle: 2, pid: 8 };
-        sensor.focus(Some(emulator), |_| Some("Emulator.exe".into()));
+        sensor.focus(Some(emulator), |_| Some("Ryujinx.exe".into()));
         assert!(!sensor.select(mode, &[], false, false));
         sensor.title_genre = GameGenre::TurnBased;
         assert!(sensor.select(mode, &[], false, false));
@@ -921,8 +968,32 @@ mod tests {
         );
         assert_eq!(sensor.title_genre(), GameGenre::Auto);
         assert!(!sensor.select(mode, &[], false, false));
-        assert!(sensor.select(mode, &["emulator.exe".to_owned()], false, false));
+        assert!(sensor.select(mode, &["ryujinx.exe".to_owned()], false, false));
         assert!(sensor.select(mode, &[], true, false));
+    }
+
+    #[test]
+    fn game_titles_do_not_make_desktop_apps_automatic_targets() {
+        let mut sensor = GameSensor::default();
+        let mode = TargetMode::Automatic;
+        for (index, executable) in ["chrome.exe", "Discord.exe", "steamwebhelper"]
+            .into_iter()
+            .enumerate()
+        {
+            sensor.focus(
+                Some(Window {
+                    handle: index + 1,
+                    pid: index as u32 + 1,
+                }),
+                |_| Some(executable.into()),
+            );
+            sensor.title_genre = GameGenre::infer_title("Sonic Racing CrossWorlds");
+            assert_eq!(sensor.title_genre(), GameGenre::Racing);
+            assert!(!sensor.select(mode, &[], false, false));
+            assert!(sensor.select(mode, &[], false, true));
+            assert!(!sensor.on_target());
+            assert!(sensor.select(mode, &[executable.to_lowercase()], false, false));
+        }
     }
 
     #[test]

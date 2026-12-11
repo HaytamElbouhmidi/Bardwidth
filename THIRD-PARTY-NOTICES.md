@@ -16,7 +16,7 @@ On first YouTube playback, Bardwidth obtains unmodified official yt-dlp and Node
 
 ## On-device text recognition
 
-The Windows ZIP includes unmodified OCR model weights from [ocrs by Robert Knight](https://huggingface.co/robertknight/ocrs), separately licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The workflow records the upstream files and their SHA-256 checksums. The [ocrs engine](https://github.com/robertknight/ocrs) uses the MIT or Apache-2.0 license.
+The Windows and Linux packages include unmodified OCR model weights from [ocrs by Robert Knight](https://huggingface.co/robertknight/ocrs), separately licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The workflow records the upstream files and their SHA-256 checksums. The [ocrs engine](https://github.com/robertknight/ocrs) uses the MIT or Apache-2.0 license.
 
 ## Other dependencies
 
