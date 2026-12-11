@@ -1,9 +1,10 @@
-//! Bardwidth 0.2.1 | Playback and game sensing run independently of the window.
+//! Bardwidth 0.3.0 | Playback and game sensing run independently of the window.
 use crate::{
     audio::Player,
     catalog::{Catalog, SourceMode, genres},
     game::{GameSensor, Intensity, TargetMode, normalize_targets},
     import::{self, LibraryScan, ScanResult, Track},
+    youtube,
 };
 use std::{
     collections::{BTreeSet, VecDeque},
@@ -12,13 +13,41 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         Arc, Mutex,
-        mpsc::{self, RecvTimeoutError, Sender},
+        atomic::{AtomicBool, Ordering},
+        mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError},
     },
     thread,
     time::{Duration, Instant},
 };
 
 const FOCUS_FADE_SECONDS: f32 = 0.65;
+const PREFETCH_SECONDS: f32 = 24.;
+
+fn audio_key(song: &Track) -> &Path {
+    if song.video_id().is_some() {
+        Path::new(&song.id)
+    } else {
+        &song.path
+    }
+}
+
+enum OnlineState {
+    Fetching(Receiver<Result<youtube::Clip, String>>),
+    Ready(Option<Box<youtube::Clip>>),
+}
+
+struct Online {
+    id: String,
+    state: OnlineState,
+    cancel: Arc<AtomicBool>,
+    fade: Option<f32>,
+}
+
+impl Drop for Online {
+    fn drop(&mut self) {
+        self.cancel.store(true, Ordering::Relaxed);
+    }
+}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum AwayMode {
@@ -70,6 +99,8 @@ pub enum Command {
 pub struct View {
     pub db: Arc<Catalog>,
     pub current: Option<String>,
+    pub loading: Option<String>,
+    pub seekable: bool,
     pub next: Option<String>,
     pub paused: bool,
     pub away_paused: bool,
@@ -118,6 +149,9 @@ impl Engine {
             let mut needs_scan = !session.view.db.folders.is_empty();
             let mut refresh = true;
             loop {
+                let old_loading = session.view.loading.clone();
+                let old_current = session.view.current.clone();
+                let old_unavailable = session.unavailable.len();
                 if needs_scan && session.view.db.mode != SourceMode::YouTube {
                     session.begin_scan(LibraryAction::Refresh, scanner_tx.clone());
                     needs_scan = false;
@@ -128,7 +162,11 @@ impl Engine {
                     session.reselect = false;
                 }
                 *published.lock().unwrap() = session.view.clone();
-                if refresh {
+                if refresh
+                    || old_loading != session.view.loading
+                    || old_current != session.view.current
+                    || old_unavailable != session.unavailable.len()
+                {
                     ctx.request_repaint();
                 }
                 if session.save_after.is_some_and(|t| t <= Instant::now()) {
@@ -136,7 +174,7 @@ impl Engine {
                     *published.lock().unwrap() = session.view.clone();
                     ctx.request_repaint();
                 }
-                let delay = if session.running() {
+                let delay = if session.running() || session.online.is_some() {
                     125
                 } else if session.view.db.adaptive || session.save_after.is_some() {
                     250
@@ -213,6 +251,7 @@ fn store(db: &Catalog, path: &Path) -> io::Result<()> {
 struct Session {
     view: View,
     audio: Option<Player>,
+    online: Option<Online>,
     sensor: GameSensor,
     seen_target: bool,
     history: VecDeque<String>,
@@ -265,6 +304,7 @@ impl Session {
             read_only: !view.storage_error.is_empty(),
             view,
             audio: None,
+            online: None,
             sensor: GameSensor::default(),
             seen_target: false,
             history: VecDeque::new(),
@@ -338,34 +378,141 @@ impl Session {
             .db
             .pick(self.view.energy, &self.history, &self.unavailable)
     }
+    fn cancel_online(&mut self) {
+        self.online = None;
+        self.view.loading = None;
+    }
+
     fn stop(&mut self) {
+        self.cancel_online();
         self.audio = None;
         self.view.current = None;
         self.view.elapsed = 0.;
         self.view.length = 0.;
         self.view.paused = false;
         self.view.away_paused = false;
+        self.view.seekable = false;
     }
-    fn start_track(&mut self, song: &Track, requested: bool, fade: f32) -> Result<(), String> {
-        let link = song.link().is_some();
-        if link {
-            self.stop();
-        } else {
-            if self.audio.is_none() {
-                self.audio = Some(Player::new()?);
-            }
-            let player = self.audio.as_mut().unwrap();
-            player.set_volume(self.view.db.volume);
-            player.play(&song.path, fade)?;
+
+    fn output(&mut self) -> Result<&mut Player, String> {
+        if self.audio.is_none() {
+            self.audio = Some(Player::new()?);
         }
+        let player = self.audio.as_mut().unwrap();
+        player.set_volume(self.view.db.volume);
+        Ok(player)
+    }
+
+    fn start_track(&mut self, song: &Track, requested: bool, fade: f32) -> Result<(), String> {
+        if song.video_id().is_some() {
+            return self.fetch_online(song, Some(fade));
+        }
+        self.cancel_online();
+        self.output()?.play(&song.path, fade)?;
+        self.track_started(song, requested);
+        Ok(())
+    }
+
+    fn fetch_online(&mut self, song: &Track, fade: Option<f32>) -> Result<(), String> {
+        let id = song.video_id().ok_or("Invalid video ID.")?;
+        if let Some(preparing) = self.online.as_mut().filter(|item| item.id == song.id) {
+            if let Some(fade) = fade {
+                preparing.fade = Some(fade);
+                if matches!(&preparing.state, OnlineState::Fetching(_)) {
+                    self.view.loading = Some(song.title.clone());
+                }
+                self.collect_online();
+            }
+            return Ok(());
+        }
+        self.cancel_online();
+        let id = id.to_owned();
+        let cancel = Arc::new(AtomicBool::new(false));
+        let cancellation = cancel.clone();
+        let (results, state) = mpsc::channel();
+        thread::Builder::new()
+            .name("bardwidth-online-track".into())
+            .spawn(move || {
+                let _ = results.send(youtube::load(&id, &cancellation));
+            })
+            .map_err(|error| format!("Could not start loading the online track. {error}"))?;
+        self.online = Some(Online {
+            id: song.id.clone(),
+            state: OnlineState::Fetching(state),
+            cancel,
+            fade,
+        });
+        self.view.loading = fade.map(|_| song.title.clone());
+        Ok(())
+    }
+
+    fn collect_online(&mut self) {
+        let Some(online) = self.online.as_mut() else {
+            return;
+        };
+        let Some(song) = self.view.db.playable(&online.id).cloned() else {
+            self.cancel_online();
+            return;
+        };
+        let result = match &online.state {
+            OnlineState::Fetching(receiver) => match receiver.try_recv() {
+                Ok(result) => Some(result),
+                Err(TryRecvError::Disconnected) => {
+                    Some(Err("The stream helper stopped.".to_owned()))
+                }
+                Err(TryRecvError::Empty) => None,
+            },
+            OnlineState::Ready(_) => None,
+        };
+        if let Some(result) = result {
+            self.view.loading = None;
+            match result {
+                Ok(clip) => online.state = OnlineState::Ready(Some(Box::new(clip))),
+                Err(error) => {
+                    self.unavailable.insert(song.id.clone());
+                    self.view.message = format!("{} · {error}", song.title);
+                    self.cancel_online();
+                    self.reselect = true;
+                    return;
+                }
+            }
+        }
+        if let Some(fade) = online.fade
+            && !self.view.away_paused
+            && !self.view.paused
+            && let OnlineState::Ready(clip) = &mut online.state
+            && let Some(clip) = clip.take()
+        {
+            let queued = self.view.db.requests.iter().any(|r| r.id == song.id);
+            self.cancel_online();
+            match self
+                .output()
+                .and_then(|player| player.play_clip(audio_key(&song), *clip, fade))
+            {
+                Ok(()) => self.track_started(&song, queued),
+                Err(error) => {
+                    self.unavailable.insert(song.id.clone());
+                    self.view.message = format!("{} · {error}", song.title);
+                    self.reselect = true;
+                }
+            }
+        }
+    }
+
+    fn track_started(&mut self, song: &Track, requested: bool) {
         self.history.retain(|k| k != &song.id);
         self.history.push_front(song.id.clone());
         self.history.truncate(12);
         self.view.current = Some(song.id.clone());
-        self.view.paused = link;
+        self.view.paused = false;
         self.view.away_paused = false;
         self.view.elapsed = 0.;
-        self.view.length = song.duration_secs;
+        self.view.length = self
+            .audio
+            .as_ref()
+            .and_then(Player::duration)
+            .map_or(song.duration_secs, |duration| duration.as_secs_f32());
+        self.view.seekable = self.audio.as_ref().is_some_and(Player::seekable);
         self.requested = requested;
         if !self.view.db.requests.is_empty() {
             Arc::make_mut(&mut self.view.db).played(&song.id);
@@ -374,7 +521,6 @@ impl Session {
         self.level_since = Instant::now();
         self.tried_level = false;
         self.reselect = true;
-        Ok(())
     }
     fn advance(&mut self, fade: f32) {
         // Quarantine unreadable files for this session, including failed requests.
@@ -416,9 +562,9 @@ impl Session {
                 .db
                 .songs
                 .iter()
-                .filter(|s| !self.view.db.allowed(s))
+                .filter(|s| !self.view.db.in_source(s) || !self.view.db.allowed(s))
             {
-                player.cut(&song.path);
+                player.cut(audio_key(song));
             }
         }
     }
@@ -453,9 +599,9 @@ impl Session {
                 Arc::make_mut(db).sync_library(roots, singles, scan);
                 if let Some(player) = self.audio.as_mut() {
                     player.retain_outgoing(|path| {
-                        db.songs
-                            .iter()
-                            .any(|song| song.path == path && db.allowed(song))
+                        db.songs.iter().any(|song| {
+                            audio_key(song) == path && db.in_source(song) && db.allowed(song)
+                        })
                     });
                 }
                 self.apply_filters();
@@ -486,7 +632,7 @@ impl Session {
                 if let Some(song) = db.find(&id)
                     && let Some(p) = &mut self.audio
                 {
-                    p.cut(&song.path);
+                    p.cut(audio_key(song));
                 }
                 Arc::make_mut(db).remove(&id);
                 self.apply_filters();
@@ -545,6 +691,8 @@ impl Session {
                 self.seen_target = false;
                 self.unavailable.remove(&id);
                 if let Some(song) = db.playable(&id).cloned() {
+                    self.view.paused = false;
+                    self.view.away_paused = false;
                     let fade = db.fade;
                     let queued = db.requests.iter().any(|r| r.id == id);
                     if let Err(e) = self.start_track(&song, queued, fade) {
@@ -556,11 +704,15 @@ impl Session {
             Next => {
                 self.seen_target = false;
                 let fade = db.fade;
+                self.view.paused = false;
+                self.view.away_paused = false;
                 self.advance(fade);
                 return;
             }
             Toggle => {
-                if self.view.current.is_none() {
+                if self.view.current.is_none() && self.online.is_some() {
+                    self.cancel_online();
+                } else if self.view.current.is_none() {
                     self.seen_target = false;
                     self.unavailable.clear();
                     self.advance(0.);
@@ -628,6 +780,7 @@ impl Session {
         } else {
             self.level_since = Instant::now();
         }
+        self.collect_online();
         let Some(player) = &self.audio else { return };
         self.view.elapsed = player.position().as_secs_f32();
         if let Some(length) = player.duration() {
@@ -639,13 +792,26 @@ impl Session {
         let fade = self.view.db.fade;
         let length = self.view.length;
         let overlap = fade.min(length * 0.4);
-        if player.ended() || (length > 0. && self.view.elapsed >= length - overlap) {
-            // Let the local track finish before waiting for a browser handoff.
-            if !player.ended() && self.pick().is_some_and(|song| song.id.starts_with("yt:")) {
-                return;
-            }
+        let ended = player.ended();
+        if self.online.as_ref().is_some_and(|item| item.fade.is_some()) {
+            return;
+        }
+        if ended || (length > 0. && self.view.elapsed >= length - overlap) {
             self.advance(overlap);
             return;
+        }
+        if length > 0. && self.view.elapsed >= length - overlap - PREFETCH_SECONDS {
+            let candidate = self
+                .pick()
+                .filter(|song| song.video_id().is_some())
+                .cloned();
+            if let Some(candidate) = candidate
+                && let Err(error) = self.fetch_online(&candidate, None)
+            {
+                self.unavailable.insert(candidate.id);
+                self.view.message = error;
+                self.reselect = true;
+            }
         }
         if self.requested
             || self.tried_level
@@ -671,7 +837,6 @@ impl Session {
             return;
         }
         if let Some(candidate) = self.pick()
-            && candidate.link().is_none()
             && candidate.energy == target
         {
             self.advance(if urgent { 0.75 } else { fade });
@@ -747,7 +912,7 @@ mod tests {
     }
 
     #[test]
-    fn queued_link_waits_for_user_and_survives_a_reload() {
+    fn queued_link_survives_a_reload_without_starting_the_helper() {
         let path = std::env::temp_dir().join(format!("bardwidth-test-{}.json", std::process::id()));
         let mut session = Session::load(&path);
         let song =
@@ -760,9 +925,8 @@ mod tests {
         session.save(&path);
         let mut next = Session::load(&path);
         assert_eq!(next.view.db.requests.len(), 1);
-        next.handle(Command::Toggle);
-        assert_eq!(next.view.current, Some(song.id.clone()));
-        assert!(next.view.paused && next.audio.is_none());
+        assert_eq!(next.pick().map(|item| &item.id), Some(&song.id));
+        assert!(next.online.is_none() && next.audio.is_none());
         next.handle(Command::Dislike(song.id, true));
         assert!(next.view.current.is_none());
         next.save(&path);

@@ -1,4 +1,4 @@
-//! Bardwidth v0.2.1 | On-demand local covers and YouTube video thumbnails.
+//! Bardwidth v0.3.0 | On-demand local covers and YouTube video thumbnails.
 
 use crate::{http, import::Track};
 use eframe::egui::{ColorImage, Context, TextureHandle, TextureId, TextureOptions};

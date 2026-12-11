@@ -1,5 +1,5 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
-//! Bardwidth 0.2.1 | Haytam Elbouhmidi
+//! Bardwidth 0.3.0 | Haytam Elbouhmidi
 mod audio;
 mod catalog;
 mod covers;
@@ -8,6 +8,7 @@ mod game;
 mod http;
 mod import;
 mod ui;
+mod youtube;
 
 use eframe::egui;
 

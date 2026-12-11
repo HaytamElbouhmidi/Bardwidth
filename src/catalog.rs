@@ -1,4 +1,4 @@
-//! Bardwidth 0.2.1 | Library, source selection, exclusions and queue priority.
+//! Bardwidth 0.3.0 | Library, source selection, exclusions and queue priority.
 use crate::import::{LibraryScan, Track, path_key, tagged_id, under, unique_paths};
 use serde::{Deserialize, Serialize};
 use std::{

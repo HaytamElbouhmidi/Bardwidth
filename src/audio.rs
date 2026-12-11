@@ -1,9 +1,9 @@
-//! Bardwidth 0.2.1. Local playback with sample-clocked, equal-power crossfades.
+//! Bardwidth 0.3.0. Local playback with sample-clocked, equal-power crossfades.
 
 use rodio::{Decoder, OutputStream, OutputStreamBuilder, Source};
 use std::f32::consts::{FRAC_1_SQRT_2, FRAC_PI_2};
 use std::fs::File;
-use std::io::BufReader;
+use std::io::{BufReader, Cursor};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering::Relaxed};
@@ -38,6 +38,7 @@ struct Controls {
 
 struct Deck {
     path: PathBuf,
+    seekable: bool,
     duration: Option<Duration>,
     offset: Duration,
     rate: u32,
@@ -225,8 +226,30 @@ impl Player {
     pub fn play(&mut self, path: &Path, fade_secs: f32) -> Result<(), String> {
         // Validate the file before changing either deck so a bad queue entry is recoverable.
         let decoder = Self::open(path)?;
+        self.play_source(path, decoder, fade_secs, true)
+    }
+
+    pub fn play_clip(
+        &mut self,
+        key: &Path,
+        decoder: Decoder<Cursor<Vec<u8>>>,
+        fade_secs: f32,
+    ) -> Result<(), String> {
+        self.play_source(key, decoder, fade_secs, false)
+    }
+
+    fn play_source(
+        &mut self,
+        key: &Path,
+        source: impl Source + Send + 'static,
+        fade_secs: f32,
+        seekable: bool,
+    ) -> Result<(), String> {
+        if source.channels() == 0 || source.sample_rate() == 0 {
+            return Err("The track has an invalid audio format.".into());
+        }
         let mut fade = fade_secs.clamp(0.0, 30.0);
-        if let Some(total) = decoder.total_duration() {
+        if let Some(total) = source.total_duration() {
             fade = fade.min(total.as_secs_f32() * 0.5);
         }
         if let Some(deck) = self.current.as_ref().filter(|deck| !deck.finished()) {
@@ -246,29 +269,36 @@ impl Player {
             deck.controls.release_frames.store(frames.max(1), Relaxed);
         }
         self.set_paused(false);
-        self.start(path.to_owned(), decoder, Duration::ZERO, fade);
+        let attack = if fade_secs > 0. && self.outgoing.is_none() {
+            fade_secs.min(0.25)
+        } else {
+            fade
+        };
+        self.start(key.to_owned(), source, Duration::ZERO, attack, seekable);
         Ok(())
     }
 
     fn start(
         &mut self,
         path: PathBuf,
-        decoder: Decoder<BufReader<File>>,
+        source: impl Source + Send + 'static,
         offset: Duration,
         fade: f32,
+        seekable: bool,
     ) {
         let controls = Arc::new(Controls::default());
-        let rate = decoder.sample_rate();
+        let rate = source.sample_rate();
         self.current = Some(Deck {
             path,
-            duration: decoder.total_duration(),
+            seekable,
+            duration: source.total_duration(),
             rate,
             controls: controls.clone(),
             offset,
         });
         let attack_frames = (fade * rate as f32).round() as u32;
         self.stream.mixer().add(Voice::new(
-            decoder,
+            source,
             self.master.clone(),
             controls,
             attack_frames,
@@ -277,6 +307,9 @@ impl Player {
 
     pub fn seek(&mut self, to: Duration) -> Result<(), String> {
         let deck = self.current.as_ref().ok_or("Choose a track first.")?;
+        if !deck.seekable {
+            return Err("Seeking is available for personal music.".into());
+        }
         let path = deck.path.clone();
         let to = deck.duration.map_or(to, |total| total.min(to));
         // Seek off the audio callback. A failed seek leaves the original decoder playing.
@@ -285,8 +318,12 @@ impl Player {
             .try_seek(to)
             .map_err(|error| format!("Could not seek in this track. {error}"))?;
         self.outgoing = None;
-        self.start(path, decoder, to, 0.0);
+        self.start(path, decoder, to, 0.0, true);
         Ok(())
+    }
+
+    pub fn seekable(&self) -> bool {
+        self.current.as_ref().is_some_and(|deck| deck.seekable)
     }
 
     pub fn set_paused(&self, paused: bool) {

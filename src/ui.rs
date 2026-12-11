@@ -1,4 +1,4 @@
-//! Bardwidth 0.2.1 | Native player and music library.
+//! Bardwidth 0.3.0 | Native player and music library.
 use crate::{
     catalog::{Catalog, ENERGY, SourceMode, genres},
     covers::Covers,
@@ -22,10 +22,6 @@ const TEAL: Color32 = Color32::from_rgb(22, 124, 128);
 const RED: Color32 = Color32::from_rgb(180, 35, 24);
 const WHITE: Color32 = Color32::WHITE;
 const HEADER: Color32 = Color32::from_rgb(23, 27, 25);
-
-// Google's account picker returns to YouTube Music in the user's browser.
-const YOUTUBE_SIGN_IN: &str =
-    "https://accounts.google.com/AccountChooser?continue=https%3A%2F%2Fmusic.youtube.com%2F";
 
 const BARS: [i32; 5] = [16, 30, 20, 38, 24];
 pub fn icon() -> IconData {
@@ -311,12 +307,6 @@ impl App {
                         if ui.add(link).clicked() {
                             self.link_dialog();
                         }
-                        let account = Button::new(RichText::new("YouTube sign-in").color(WHITE))
-                            .fill(DARK)
-                            .stroke(Stroke::new(1_f32, MUTED));
-                        if ui.add(account).on_hover_text("Sign in or switch Google accounts for YouTube Music in your default browser").clicked() {
-                            ctx.open_url(OpenUrl::new_tab(YOUTUBE_SIGN_IN));
-                        }
                     });
                 });
             });
@@ -524,7 +514,7 @@ impl App {
                         if ui.small_button("Dismiss").clicked() {
                             self.send(Command::ClearNotice);
                         }
-                        line(ui, RichText::new(&v.message).size(13.).color(HOVER));
+                        ui.label(RichText::new(&v.message).size(13.).color(HOVER));
                     });
                 });
         }
@@ -640,13 +630,9 @@ impl App {
                             .clicked()
                         {
                             if playing {
-                                if let Some(url) = song.link() {
-                                    ui.ctx().open_url(OpenUrl::new_tab(url));
-                                } else {
-                                    self.send(Command::Toggle);
-                                }
+                                self.send(Command::Toggle);
                             } else {
-                                self.play_selected(ui.ctx(), song);
+                                self.send(Command::Play(song.id.clone()));
                             }
                         }
                         self.thumbnail(ui, song, 42., true);
@@ -703,6 +689,12 @@ impl App {
             });
     }
     fn row_menu(&mut self, ui: &mut Ui, song: &Track, v: &View) {
+        if let Some(url) = song.link()
+            && ui.button("Copy YouTube link").clicked()
+        {
+            ui.ctx().copy_text(url);
+            ui.close_menu();
+        }
         if ui.button("Edit song details").clicked() {
             self.dialog = Some(Dialog::Edit(song.clone()));
             ui.close_menu();
@@ -738,23 +730,12 @@ impl App {
         } else {
             Vec2::splat(size)
         };
-        let (rect, response) = ui.allocate_exact_size(
-            box_size,
-            if video {
-                Sense::click()
-            } else {
-                Sense::hover()
-            },
-        );
+        let (rect, response) = ui.allocate_exact_size(box_size, Sense::hover());
         if !ui.is_rect_visible(rect) {
             return;
         }
-        if video
-            && response
-                .on_hover_text("Open this video in YouTube Music")
-                .clicked()
-        {
-            self.play_selected(ui.ctx(), song);
+        if video {
+            response.on_hover_text("YouTube video thumbnail");
         }
         if let Some((id, dimensions)) = self.covers.get(ui.ctx(), song) {
             let scaled = dimensions * (box_size.x / dimensions.x).min(box_size.y / dimensions.y);
@@ -988,7 +969,6 @@ impl App {
                 });
         }
         ui.add_space(4.);
-        ui.label(RichText::new("Focus fades control personal tracks. The official YouTube Music player controls its own audio.").color(NAVY).size(13.));
     }
 
     fn selected_games(&mut self, ui: &mut Ui, v: &View) {
@@ -1237,24 +1217,6 @@ impl App {
         });
     }
 
-    // Open a service link only for a direct user gesture. Automatic transitions
-    // wait for the Open button so no browser windows interrupt a game.
-    fn play_selected(&self, ctx: &Context, song: &Track) {
-        self.send(Command::Play(song.id.clone()));
-        if let Some(url) = song.link() {
-            ctx.open_url(OpenUrl::new_tab(url));
-        }
-    }
-    fn next_selection(&self, ctx: &Context, v: &View) {
-        if let Some(song) = v.next.as_deref().and_then(|id| v.db.playable(id))
-            && song.link().is_some()
-        {
-            self.play_selected(ctx, song);
-        } else {
-            self.send(Command::Next);
-        }
-    }
-
     fn player(&mut self, ctx: &Context, v: &View) {
         if v.current != self.last_id {
             self.last_id = v.current.clone();
@@ -1268,7 +1230,6 @@ impl App {
             )
             .show(ctx, |ui| {
                 let active = v.track();
-                let link = active.and_then(Track::link);
                 ui.horizontal(|ui| {
                     ui.set_height(66.);
                     let mut width = (ui.available_width() * 0.27).max(200.);
@@ -1286,8 +1247,8 @@ impl App {
                         |ui| {
                             ui.set_width(width);
                             ui.spacing_mut().item_spacing.y = 3.;
-                            let state = if link.is_some() {
-                                "YOUTUBE MUSIC"
+                            let state = if v.loading.is_some() {
+                                "BUFFERING YOUTUBE"
                             } else if v.away_paused {
                                 "PAUSED ON ALT+TAB"
                             } else if v.paused {
@@ -1300,28 +1261,19 @@ impl App {
                             ui.label(RichText::new(state).color(MUTED).size(11.).strong());
                             line(
                                 ui,
-                                RichText::new(active.map_or("Ready to play", |s| s.title.as_str()))
-                                    .size(18.)
-                                    .strong()
-                                    .color(WHITE),
+                                RichText::new(v.loading.as_deref().unwrap_or_else(|| {
+                                    active.map_or("Ready to play", |s| s.title.as_str())
+                                }))
+                                .size(18.)
+                                .strong()
+                                .color(WHITE),
                             );
                             if let Some(s) = active {
                                 line(ui, RichText::new(subtitle(s)).color(RULE).size(13.));
                             }
                         },
                     );
-                    if let Some(url) = link {
-                        if ui.add(primary("Open YouTube Music")).clicked() {
-                            ctx.open_url(OpenUrl::new_tab(url));
-                        }
-                        if transport(ui, Glyph::Next, 36., true)
-                            .on_hover_text("Next selection")
-                            .clicked()
-                        {
-                            self.next_selection(ctx, v);
-                        }
-                        ui.label(RichText::new("Playback in browser").color(WHITE).size(14.));
-                    } else {
+                    {
                         let symbol = if active.is_some() && !v.paused && !v.away_paused {
                             Glyph::Pause
                         } else {
@@ -1331,17 +1283,13 @@ impl App {
                             .on_hover_text("Play or pause")
                             .clicked()
                         {
-                            if active.is_none() && v.next.is_some() {
-                                self.next_selection(ctx, v);
-                            } else {
-                                self.send(Command::Toggle);
-                            }
+                            self.send(Command::Toggle);
                         }
                         if transport(ui, Glyph::Next, 36., true)
                             .on_hover_text("Skip")
                             .clicked()
                         {
-                            self.next_selection(ctx, v);
+                            self.send(Command::Next);
                         }
                         if transport(ui, Glyph::Stop, 28., true)
                             .on_hover_text("Stop playback")
@@ -1360,7 +1308,7 @@ impl App {
                                 ui.visuals_mut().widgets.inactive.bg_fill = MUTED;
                                 let mut pos = self.seek.unwrap_or(v.elapsed);
                                 let seek = ui.add_enabled(
-                                    v.length > 0.,
+                                    v.length > 0. && v.seekable,
                                     Slider::new(&mut pos, 0.0..=v.length.max(1.))
                                         .show_value(false)
                                         .trailing_fill(true),
@@ -1396,7 +1344,7 @@ impl App {
                         {
                             self.send(Command::Dislike(s.id.clone(), true));
                         }
-                        if active.is_none_or(|s| s.link().is_none()) {
+                        {
                             let mut vol = v.db.volume;
                             ui.spacing_mut().slider_width = 96.;
                             ui.visuals_mut().widgets.inactive.bg_fill = MUTED;
@@ -1535,7 +1483,7 @@ impl App {
         track: &mut Track,
         invalid: &mut bool,
     ) -> bool {
-        ui.label("Bardwidth loads the video thumbnail from YouTube. Open the song on YouTube Music when it comes up.");
+        ui.label("Paste a song link to play in Bardwidth. YouTube playback requires yt-dlp.");
         field(ui, "Song URL", url);
         field(ui, "Title", &mut track.title);
         field(ui, "Artist", &mut track.artist);

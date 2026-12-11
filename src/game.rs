@@ -1,4 +1,4 @@
-//! Bardwidth 0.2.1 · Foreground motion, sampled at most four times a second.
+//! Bardwidth 0.3.0 · Foreground motion, sampled at most four times a second.
 
 use serde::{Deserialize, Serialize};
 use std::time::{Duration, Instant};

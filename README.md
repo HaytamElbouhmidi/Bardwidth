@@ -1,6 +1,6 @@
 # Bardwidth
 
-**[Download Bardwidth for Windows x64](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64.zip)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.2.1
+**[Download Bardwidth for Windows x64](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64.zip)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.3.0
 
 Bardwidth is a Rust music player that follows the pace of your game. A quiet stretch of exploration can bring in a slower song. When the action picks up, Bardwidth can crossfade to something faster.
 
@@ -20,14 +20,20 @@ Bardwidth is a Rust music player that follows the pace of your game. A quiet str
 | Source | What plays |
 | --- | --- |
 | **Personal** | Your local files play automatically with crossfades, including when the game changes pace. |
-| **YouTube** | Choose from saved YouTube Music links. Select **+ YouTube link** to add a song and its details. |
+| **YouTube** | Play saved YouTube links through yt-dlp. Select **+ YouTube link** to add a song and its details. |
 | **Both** | Use one queue for personal tracks and saved links. Automatic picks favor a matching energy and alternate sources when equally suitable. |
 
-### Sign in to YouTube Music
+### Play YouTube audio in Bardwidth
 
-Click **YouTube sign-in** in the top bar. In your default browser, sign in or choose your Google account, then return to Bardwidth. Use the same browser profile when you open songs. Bardwidth saves the links you add. Your password, sign-in session and private playlists stay with Google.
+1. Download `yt-dlp.exe` from the [official yt-dlp release](https://github.com/yt-dlp/yt-dlp/releases/latest) and place it in the same folder as `Bardwidth.exe`. An existing installation on Windows PATH also works. YouTube may require the [Deno runtime](https://docs.deno.com/runtime/getting_started/installation/) that yt-dlp uses.
+2. Select **+ YouTube link** and save a video or YouTube Music URL. Choose its genre and energy and enter the BPM if you know it.
+3. Choose **YouTube** or **Both** and press Play. Bardwidth prepares the audio with yt-dlp and plays it through the same Rust mixer as personal tracks.
 
-YouTube Music plays in your default browser. Bardwidth can launch the browser if it is closed. Keep the song tab open while listening. Personal music works with the browser closed. If an automatic pick reaches a link, the current song finishes and Bardwidth waits for you to select **Open YouTube Music**. Stop the browser audio and press **Next** in Bardwidth to continue. Crossfades and automatic pause apply to personal tracks. Switching sources puts requests from the disabled source on hold.
+![Bardwidth playback controls while a YouTube track is selected](docs/youtube.png)
+
+The helper runs on demand and buffers up to 24 MiB per track in memory. Allow up to 30 seconds to prepare a track. A track that loads in time can crossfade with the previous song. A slow request can leave a gap. Personal files work offline.
+
+This version supports public videos that yt-dlp can access and decode. Account sign-in, Premium-only content and seeking within online tracks are unavailable. Update yt-dlp if YouTube changes its service. Switching sources puts requests from the disabled source on hold.
 
 Use music you own or have permission to play and mix. Supported local formats include MP3, FLAC, WAV, Ogg Vorbis, M4A and AAC. Playback depends on the codec inside the file.
 
@@ -65,7 +71,7 @@ Switching between two matching apps keeps game sync active. Selecting **Calm**, 
 - **Queue** lets you change a request's priority or remove it. The highlighted row is the next pick.
 - **More → Edit song details** lets you correct the genre, BPM and energy in Bardwidth. Your original file stays unchanged.
 
-Bardwidth uses a recognized mood tag first, then tempo, then genre. It defaults to Steady if it has too little information. BPM comes from file tags or your entry. Missing values show **BPM unknown**. Personal tracks show the JPEG or PNG cover embedded in the file. A record icon appears if the file has no usable artwork. YouTube links show the original video thumbnail. Click it to open the song in YouTube Music.
+Bardwidth uses a recognized mood tag first, then tempo, then genre. It defaults to Steady if it has too little information. BPM comes from file tags or your entry. Missing values show **BPM unknown**. Personal tracks show the JPEG or PNG cover embedded in the file. A record icon appears if the file has no usable artwork. YouTube links show the original video thumbnail.
 
 <details>
 <summary>See the song menu and tag editor</summary>
