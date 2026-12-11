@@ -1,6 +1,6 @@
 # Bardwidth
 
-**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64.zip)** · **[Linux terminal install](#linux-setup)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.9.0
+**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64.zip)** · **[Linux terminal install](#linux-setup)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.10.0
 
 Bardwidth is a Rust music player that follows the pace of your game. A quiet stretch of exploration can bring in a slower song. When the action picks up, Bardwidth can crossfade to something faster.
 
@@ -138,7 +138,7 @@ Music categories and Surprise me can search YouTube Music for a few candidates w
 
 ## Automatic game music
 
-Bardwidth uses the active game's genre, visible HUD cues and on-screen text to choose a soundtrack. It favors cues with a clear match. When a cue is unclear or absent, the game genre and motion provide a baseline. The included models read on-screen text locally. Recognition starts without training or setup. Some games hide the HUD or use layouts and languages Bardwidth cannot recognize, so it can miss a situation.
+Bardwidth uses the game genre, HUD shapes and on-screen text to choose music. Detection starts automatically. When a game is unfamiliar, the music starts steady and reacts as cues are confirmed. Motion can help choose the next song. Early crossfades require stronger evidence.
 
 | Genre | Example cues |
 | --- | --- |
@@ -149,9 +149,9 @@ Bardwidth uses the active game's genre, visible HUD cues and on-screen text to c
 | MOBA | Visible objective warnings, low-health cues or the match result |
 | Other genres | Recognized boss, combat, victory and recovery cues |
 
-A visible boss health bar can keep the music Intense through slow phases. Racing and platforming stay Steady during ordinary fast movement. The **Game sync** panel shows the current situation and what drove the music.
+A visible boss health bar can keep the music intense through slow phases. Ordinary movement in a race or platformer stays steady. When Bardwidth recognizes a pause menu or loading screen, it holds the current mix. If a track finishes loading after the moment that triggered it has passed, the player rechecks the situation before switching. The **Game sync** panel shows the situation and its source.
 
-For a specific game, open **Profiles** and select its executable. Leave **Intensity** on **Automatic** or override it with **Calm**, **Steady** or **Intense**. Other games retain their own settings.
+Games with a hidden HUD, blocked capture, or some localized and custom layouts can still have cues that go unrecognized. For a specific game, open **Profiles** and select its executable. Leave **Intensity** on **Automatic** or override it with **Calm**, **Steady** or **Intense**. Other games retain their own settings.
 
 ![Optional game intensity override and soundtrack rules](docs/profiles-v0.9.0.png)
 

@@ -1,4 +1,4 @@
-//! Bardwidth 0.9.0 | Native player and music library.
+//! Bardwidth 0.10.0 | Native player and music library.
 use crate::{
     catalog::{Catalog, ENERGY, MusicCategory, PlaylistAction, SourceMode, genres},
     covers::Covers,
@@ -425,6 +425,7 @@ impl App {
                             _ if v.away && v.db.away == AwayMode::Continue => {
                                 "Holding the last game energy".to_owned()
                             }
+                            (_, Some(name)) => name.clone(),
                             _ => "Waiting for a visible game".to_owned(),
                         };
                         line(ui, RichText::new(label).size(14.).color(NAVY));

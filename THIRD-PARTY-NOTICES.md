@@ -18,6 +18,20 @@ On first YouTube playback, Bardwidth obtains unmodified official yt-dlp and Node
 
 The Windows and Linux packages include unmodified OCR model weights from [ocrs by Robert Knight](https://huggingface.co/robertknight/ocrs), separately licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The workflow records the upstream files and their SHA-256 checksums. The [ocrs engine](https://github.com/robertknight/ocrs) uses the MIT or Apache-2.0 license.
 
+## Steam metadata
+
+The fallback game index is derived from the [Steam Games Dataset](https://huggingface.co/datasets/FronkonGames/steam-games-dataset/tree/3466fde01ee75553ad9cfa3f67a84f3969ae7694) by FronkonGames, which is distributed under the MIT License. The index uses Steam Store tag names and IDs.
+
+```text
+Copyright (c) 2022 Martin Bustos
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
 ## Other dependencies
 
 The Cargo manifest and lockfile identify the Rust dependencies. Each dependency retains its original license and notices. The Riot Games root certificate in `windows/riotgames.pem` comes from [Riot Games' developer documentation](https://developer.riotgames.com/docs/lol#root-certificatessl-errors) and is used only for the optional local health connection.

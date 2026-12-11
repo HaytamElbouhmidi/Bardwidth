@@ -1,5 +1,5 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
-//! Bardwidth 0.9.0 | Haytam Elbouhmidi
+//! Bardwidth 0.10.0 | Haytam Elbouhmidi
 mod audio;
 mod auto_cues;
 mod catalog;
@@ -15,6 +15,10 @@ mod music_match;
 mod profile;
 mod scene_ui;
 mod scenes;
+mod steam_appinfo;
+mod steam_catalog;
+mod steam_games;
+mod steam_tags;
 mod ui;
 #[cfg(any(windows, test))]
 mod update;

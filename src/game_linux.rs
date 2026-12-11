@@ -1,6 +1,9 @@
-//! Bardwidth 0.9.0 | Foreground sensing on X11 and XWayland.
+//! Bardwidth 0.10.0 | Foreground sensing on X11 and XWayland.
 
-use super::{Frame, HEIGHT, RgbImage, WIDTH, Window, covers_monitor};
+use super::{
+    Executable, Frame, HEIGHT, RgbImage, WIDTH, Window, covers_monitor, has_visible_pixels,
+    text_sample_size,
+};
 use crate::cue::{FRAME_HEIGHT, FRAME_WIDTH};
 use std::{
     cell::RefCell,
@@ -13,10 +16,10 @@ use x11rb::{
     connection::Connection,
     protocol::{
         randr::ConnectionExt as _,
-        render::{ConnectionExt as _, CreatePictureAux, PictOp, PictType, Transform},
+        render::{Color, ConnectionExt as _, CreatePictureAux, PictOp, PictType, Transform},
         xproto::{
             Atom, AtomEnum, ConnectionExt as _, ImageFormat, ImageOrder, InputFocus, MapState,
-            SubwindowMode,
+            Rectangle, SubwindowMode,
         },
     },
     rust_connection::RustConnection,
@@ -25,7 +28,13 @@ use x11rb::{
 const RECONNECT: Duration = Duration::from_secs(5);
 const MONITOR_REFRESH: Duration = Duration::from_secs(2);
 const MAX_PARENT_DEPTH: usize = 16;
-const TEXT_SIZE: [u16; 2] = [384, 216];
+
+#[derive(Clone, Copy)]
+enum Sample {
+    Motion,
+    Visual,
+    Text,
+}
 
 x11rb::atom_manager! {
     Atoms: AtomCookies {
@@ -34,6 +43,7 @@ x11rb::atom_manager! {
         _NET_WM_STATE,
         _NET_WM_STATE_FULLSCREEN,
         _NET_WM_NAME,
+        _STEAM_GAME,
         UTF8_STRING,
     }
 }
@@ -267,6 +277,14 @@ impl Display {
             return;
         }
         self.last_monitors = Some(now);
+        if let Some(g) = self
+            .conn
+            .get_geometry(self.root)
+            .ok()
+            .and_then(|r| r.reply().ok())
+        {
+            self.root_size = [i32::from(g.width), i32::from(g.height)];
+        }
         if let Some(reply) = self
             .conn
             .randr_get_monitors(self.root, true)
@@ -283,14 +301,6 @@ impl Display {
                 .collect();
         }
         if self.monitors.is_empty() {
-            if let Some(g) = self
-                .conn
-                .get_geometry(self.root)
-                .ok()
-                .and_then(|r| r.reply().ok())
-            {
-                self.root_size = [i32::from(g.width), i32::from(g.height)];
-            }
             self.monitors
                 .push([0, 0, self.root_size[0], self.root_size[1]]);
         }
@@ -341,7 +351,7 @@ impl Display {
         )
     }
 
-    fn capture(&mut self, window: Window, size: [u16; 2], center: bool) -> Option<RgbImage> {
+    fn capture(&mut self, window: Window, sample: Sample) -> Option<RgbImage> {
         let active = self.active.filter(|a| a.window == window)?;
         if !self.is_current(window) {
             return None;
@@ -351,21 +361,52 @@ impl Display {
             self.render = Painter::new(&self.conn, self.screen);
         }
         let handle = window.handle as u32;
-        let geometry = self.conn.get_geometry(handle).ok()?.reply().ok()?;
+        let geometry_request = self.conn.get_geometry(handle).ok()?;
+        let position_request = self
+            .conn
+            .translate_coordinates(handle, self.root, 0, 0)
+            .ok()?;
+        let geometry = geometry_request.reply().ok()?;
+        let position = position_request.reply().ok()?;
         if geometry.width < 320 || geometry.height < 180 {
             return None;
         }
         let [w, h] = [geometry.width, geometry.height];
-        let area = if center {
-            let [cw, ch] = [(w / 2).min(640), (h / 2).min(360)];
-            [(w - cw) / 2, (h - ch) / 2, cw, ch]
-        } else {
-            [0, 0, w, h]
+        self.update_monitors();
+        if !position.same_screen
+            || !mostly_on_screen(
+                [i32::from(position.dst_x), i32::from(position.dst_y)],
+                [i32::from(w), i32::from(h)],
+                self.root_size,
+            )
+        {
+            return None;
+        }
+        let (area, size) = match sample {
+            Sample::Motion => {
+                let [cw, ch] = [(w / 2).min(640), (h / 2).min(360)];
+                (
+                    [(w - cw) / 2, (h - ch) / 2, cw, ch],
+                    [WIDTH as u16, HEIGHT as u16],
+                )
+            }
+            Sample::Visual => ([0, 0, w, h], [FRAME_WIDTH as u16, FRAME_HEIGHT as u16]),
+            Sample::Text => ([0, 0, w, h], text_sample_size(w.into(), h.into())),
         };
         let painter = self.render.as_mut()?;
         let image = painter.copy(&self.conn, self.root, active, area, size)?;
         self.is_current(window).then_some(image)
     }
+}
+
+fn mostly_on_screen(origin: [i32; 2], size: [i32; 2], root: [i32; 2]) -> bool {
+    (0..2).all(|axis| {
+        let start = origin[axis].max(0);
+        let end = (origin[axis] + size[axis]).min(root[axis]);
+        // Small negative borders are common. Large clipped regions can hide
+        // the very HUD evidence that this capture is meant to provide.
+        (end - start) * 10 >= size[axis] * 9
+    })
 }
 
 pub(super) fn foreground() -> Option<Window> {
@@ -380,31 +421,39 @@ pub(super) fn fullscreen(window: Window) -> bool {
     display(false, |display| display.fullscreen(window)).unwrap_or(false)
 }
 
-pub(super) fn executable(pid: u32) -> Option<String> {
-    let path = PathBuf::from(format!("/proc/{pid}/exe"));
-    let exe = path.read_link().ok().and_then(|path| {
-        let mut name = path.file_name()?.to_string_lossy().into_owned();
-        if let Some(original) = name.strip_suffix(" (deleted)") {
-            name = original.to_owned();
-        }
-        Some(name)
-    });
-    if let Some(name) = exe {
+pub(super) fn steam_app_id(window: Window) -> Option<u32> {
+    let id = u32::try_from(window.handle).ok()?;
+    display(false, |display| {
+        display.property32(id, display.atoms._STEAM_GAME, AtomEnum::CARDINAL)
+    })
+    .filter(|app_id| *app_id != 0)
+}
+
+pub(super) fn executable(pid: u32) -> Option<Executable> {
+    if let Ok(path) = PathBuf::from(format!("/proc/{pid}/exe")).read_link()
+        && let Some(file) = path.file_name()
+    {
+        let file = file.to_string_lossy();
+        let name = file.strip_suffix(" (deleted)").unwrap_or(&file);
         let wine_loader = matches!(
-            name.as_str(),
+            name,
             "wine" | "wine64" | "wine-preloader" | "wine64-preloader" | "wine-pthread"
         );
         if !wine_loader {
-            return Some(name);
+            return Some(Executable {
+                name: name.to_owned(),
+                path: Some(path),
+            });
         }
         if let Some(game) = wine_target(pid) {
             return Some(game);
         }
     }
     display(false, |display| display.fallback_executable())
+        .map(|name| Executable { name, path: None })
 }
 
-fn wine_target(pid: u32) -> Option<String> {
+fn wine_target(pid: u32) -> Option<Executable> {
     let file = File::open(format!("/proc/{pid}/cmdline")).ok()?;
     let mut arguments = Vec::new();
     if file.take(4096).read_to_end(&mut arguments).ok()? == 0 {
@@ -413,9 +462,23 @@ fn wine_target(pid: u32) -> Option<String> {
     arguments.split(|&byte| byte == 0).find_map(|argument| {
         let path = std::str::from_utf8(argument).ok()?.trim_matches('"');
         let name = path.rsplit(['\\', '/']).next()?;
-        name.to_ascii_lowercase()
-            .ends_with(".exe")
-            .then(|| name.to_owned())
+        if !name.to_ascii_lowercase().ends_with(".exe") {
+            return None;
+        }
+        let unix = if path.starts_with('/') {
+            Some(PathBuf::from(path))
+        } else if let Some(rooted) = path.strip_prefix("Z:").or_else(|| path.strip_prefix("z:"))
+            && rooted.starts_with(['\\', '/'])
+        {
+            Some(PathBuf::from(rooted.replace('\\', "/")))
+        } else {
+            // The working directory can identify an installed game launched inside a prefix.
+            PathBuf::from(format!("/proc/{pid}/cwd")).read_link().ok()
+        };
+        Some(Executable {
+            name: name.to_owned(),
+            path: unix,
+        })
     })
 }
 
@@ -431,20 +494,21 @@ impl Capture {
         visual: bool,
     ) -> (Option<Frame>, Option<RgbImage>) {
         let Some((motion, visual)) = display(false, |display| {
-            let motion = display
-                .capture(window, [WIDTH as u16, HEIGHT as u16], true)
-                .map(|image| {
-                    std::array::from_fn(|i| {
-                        let [r, g, b] = image.as_raw()[i * 3..i * 3 + 3].try_into().unwrap();
-                        ((29 * u32::from(b) + 150 * u32::from(g) + 77 * u32::from(r)) >> 8) as u8
-                    })
-                });
-            let visual = if visual {
-                display.capture(window, [FRAME_WIDTH as u16, FRAME_HEIGHT as u16], false)
+            let motion = display.capture(window, Sample::Motion).map(|image| {
+                std::array::from_fn(|i| {
+                    let [r, g, b] = image.as_raw()[i * 3..i * 3 + 3].try_into().unwrap();
+                    ((29 * u32::from(b) + 150 * u32::from(g) + 77 * u32::from(r)) >> 8) as u8
+                })
+            });
+            let visual_frame = if visual {
+                display.capture(window, Sample::Visual)
             } else {
                 None
             };
-            (motion.is_some() || visual.is_some()).then_some((motion, visual))
+            if visual && motion.is_some() && visual_frame.is_none() && !display.is_current(window) {
+                return None;
+            }
+            (motion.is_some() || visual_frame.is_some()).then_some((motion, visual_frame))
         }) else {
             return (None, None);
         };
@@ -452,7 +516,7 @@ impl Capture {
     }
 
     pub(super) fn text_sample(&mut self, window: Window) -> Option<RgbImage> {
-        display(false, |display| display.capture(window, TEXT_SIZE, false))
+        display(false, |display| display.capture(window, Sample::Text))
     }
 }
 
@@ -590,45 +654,66 @@ impl Painter {
         let surface = self.surface(conn, root, size)?;
         let [left, top, sw, sh] = area;
         let [w, h] = size;
-        conn.render_set_picture_transform(
-            source,
-            Transform {
-                matrix11: fixed(f64::from(sw) / f64::from(w))?,
-                matrix12: 0,
-                matrix13: fixed(f64::from(left))?,
-                matrix21: 0,
-                matrix22: fixed(f64::from(sh) / f64::from(h))?,
-                matrix23: fixed(f64::from(top))?,
-                matrix31: 0,
-                matrix32: 0,
-                matrix33: 1 << 16,
-            },
-        )
-        .ok()?
-        .check()
-        .ok()?;
-        conn.render_composite(
-            PictOp::SRC,
-            source,
-            x11rb::NONE,
-            surface.picture,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            w,
-            h,
-        )
-        .ok()?
-        .check()
-        .ok()?;
+        // Send the fill and copy together. A clipped source must not leave
+        // pixels from the preceding sample in the reusable destination.
+        let clear = conn
+            .render_fill_rectangles(
+                PictOp::SRC,
+                surface.picture,
+                Color {
+                    red: 0,
+                    green: 0,
+                    blue: 0,
+                    alpha: u16::MAX,
+                },
+                &[Rectangle {
+                    x: 0,
+                    y: 0,
+                    width: w,
+                    height: h,
+                }],
+            )
+            .ok()?;
+        let transform = conn
+            .render_set_picture_transform(
+                source,
+                Transform {
+                    matrix11: fixed(f64::from(sw) / f64::from(w))?,
+                    matrix12: 0,
+                    matrix13: fixed(f64::from(left))?,
+                    matrix21: 0,
+                    matrix22: fixed(f64::from(sh) / f64::from(h))?,
+                    matrix23: fixed(f64::from(top))?,
+                    matrix31: 0,
+                    matrix32: 0,
+                    matrix33: 1 << 16,
+                },
+            )
+            .ok()?;
+        let composite = conn
+            .render_composite(
+                PictOp::SRC,
+                source,
+                x11rb::NONE,
+                surface.picture,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                w,
+                h,
+            )
+            .ok()?;
         let result = conn
             .get_image(ImageFormat::Z_PIXMAP, surface.pixmap, 0, 0, w, h, u32::MAX)
             .ok()?
             .reply()
             .ok()?;
+        clear.check().ok()?;
+        transform.check().ok()?;
+        composite.check().ok()?;
         let row_bytes = usize::from(w) * self.bytes_per_pixel;
         let stride = row_bytes.div_ceil(self.row_pad) * self.row_pad;
         if result.depth != 24 || result.data.len() < stride * usize::from(h) {
@@ -645,7 +730,13 @@ impl Painter {
                 }
             }
         }
-        if !rgb.iter().any(|&channel| channel > 3) {
+        if !has_visible_pixels(
+            rgb.len() / 3,
+            rgb.as_chunks::<3>()
+                .0
+                .iter()
+                .map(|pixel| pixel[0].max(pixel[1]).max(pixel[2])),
+        ) {
             return None;
         }
         RgbImage::from_raw(u32::from(w), u32::from(h), rgb)
@@ -656,9 +747,20 @@ impl Painter {
 mod tests {
     use super::*;
     use x11rb::{
-        protocol::xproto::{CreateGCAux, CreateWindowAux, Rectangle, WindowClass},
+        protocol::xproto::{
+            ChangeWindowAttributesAux, ConfigureWindowAux, CreateGCAux, CreateWindowAux,
+            WindowClass,
+        },
         wrapper::ConnectionExt as _,
     };
+
+    #[test]
+    fn cropped_windows_need_most_game_pixels_to_be_visible() {
+        assert!(mostly_on_screen([-4, -4], [1928, 1088], [1920, 1080]));
+        assert!(mostly_on_screen([540, 450], [640, 360], [1920, 1080]));
+        assert!(!mostly_on_screen([540, 900], [640, 360], [1920, 1080]));
+        assert!(!mostly_on_screen([-355, 0], [640, 360], [1920, 1080]));
+    }
 
     #[test]
     #[ignore = "requires a dedicated X11 server such as Xvfb"]
@@ -773,8 +875,44 @@ mod tests {
             [18, 183, 103],
         );
         let text = capture.text_sample(front).unwrap();
-        assert_eq!(text.dimensions(), (384, 216));
-        assert_eq!(text.get_pixel(340, 190).0, [18, 183, 103]);
+        let (w, h) = text.dimensions();
+        assert_eq!(
+            [w as u16, h as u16],
+            text_sample_size(info.width_in_pixels.into(), info.height_in_pixels.into(),)
+        );
+        assert_eq!(text.get_pixel(w * 9 / 10, h * 9 / 10).0, [18, 183, 103]);
+
+        // A 4:3 game retains native glyph proportions, even on a wide monitor.
+        conn.configure_window(handle, &ConfigureWindowAux::new().width(400).height(300))
+            .unwrap()
+            .check()
+            .unwrap();
+        assert_eq!(capture.text_sample(front).unwrap().dimensions(), (332, 248));
+
+        conn.configure_window(handle, &ConfigureWindowAux::new().x(-200))
+            .unwrap()
+            .check()
+            .unwrap();
+        assert_eq!(capture.sample(front, true), (None, None));
+        assert!(capture.text_sample(front).is_none());
+
+        conn.configure_window(handle, &ConfigureWindowAux::new().x(0))
+            .unwrap()
+            .check()
+            .unwrap();
+        conn.change_window_attributes(
+            handle,
+            &ChangeWindowAttributesAux::new().background_pixel(0),
+        )
+        .unwrap()
+        .check()
+        .unwrap();
+        conn.clear_area(false, handle, 0, 0, 0, 0)
+            .unwrap()
+            .check()
+            .unwrap();
+        assert_eq!(capture.sample(front, true), (None, None));
+        assert!(capture.text_sample(front).is_none());
 
         // Keep an old WM property to simulate a compositor giving focus to another desktop.
         conn.set_input_focus(

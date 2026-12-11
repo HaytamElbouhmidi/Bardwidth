@@ -1,4 +1,4 @@
-//! Bardwidth 0.5.0 | Game profiles and music preferences by situation.
+//! Bardwidth 0.10.0 | Game profiles and music preferences by situation.
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -82,13 +82,15 @@ impl GameGenre {
             | "acc"
             | "sonicracingcrossworlds"
             | "sonicracingcrossworldssteam"
-            | "sonicracingcrossworldsdemo" => Self::Racing,
+            | "sonicracingcrossworldsdemo"
+            | "supertuxkart" => Self::Racing,
             "sonicfrontiers"
             | "sonicmania"
             | "sonicgenerations"
             | "sonic_x_shadow_generations"
             | "sonic forces"
-            | "sonicsuperstars" => Self::Platformer,
+            | "sonicsuperstars"
+            | "supertux2" => Self::Platformer,
             "p5r" | "bg3" | "bg3_dx11" => Self::TurnBased,
             "starcraft ii" | "sc2_x64" | "aoe2de_s" | "civilizationvi" | "civilizationvii" => {
                 Self::Strategy
@@ -130,7 +132,8 @@ impl GameGenre {
         match (self, motion.min(2)) {
             (Self::Moba | Self::Shooter | Self::Survival, 2) => Situation::Combat,
             (
-                Self::Moba
+                Self::Auto
+                | Self::Moba
                 | Self::Shooter
                 | Self::Strategy
                 | Self::Racing
@@ -153,6 +156,7 @@ const TITLE_PRESETS: &[(GameGenre, &[&str])] = &[
         GameGenre::Racing,
         &[
             "assetto corsa",
+            "supertuxkart",
             "forza",
             "gran turismo",
             "iracing",
@@ -229,6 +233,7 @@ const TITLE_PRESETS: &[(GameGenre, &[&str])] = &[
         GameGenre::Platformer,
         &[
             "sonic",
+            "supertux",
             "super mario",
             "hollow knight",
             "celeste",
@@ -490,6 +495,7 @@ mod tests {
             ),
             ("Elden Ring", GameGenre::ActionRpg),
             ("Forza Horizon 5", GameGenre::Racing),
+            ("SuperTuxKart", GameGenre::Racing),
             ("Sonic Racing: CrossWorlds", GameGenre::Racing),
             ("Sonic Mania", GameGenre::Platformer),
             ("Counter–Strike 2", GameGenre::Shooter),
@@ -549,6 +555,8 @@ mod tests {
         let profile = GameProfile::default();
         for (exe, genre) in [
             ("ForzaHorizon5.exe", GameGenre::Racing),
+            ("supertuxkart", GameGenre::Racing),
+            ("supertux2", GameGenre::Platformer),
             ("SonicRacingCrossWorldsSteam.exe", GameGenre::Racing),
             ("Sonic Mania.exe", GameGenre::Auto),
             ("SonicMania.exe", GameGenre::Platformer),

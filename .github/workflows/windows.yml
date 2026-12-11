@@ -1,4 +1,4 @@
-# Bardwidth v0.6.0
+# Bardwidth v0.10.0
 name: Desktop builds
 on:
   push:
@@ -234,7 +234,8 @@ jobs:
           else
             gh release create "$tag" "../$file" "../linux-dist/$linux_file" --target "$GITHUB_SHA" --latest \
               --title "Bardwidth $tag" \
-              --notes "Adds saved playlists and bulk like, dislike and queue actions. Extract the Windows ZIP and open Bardwidth.exe. On Linux x64, use the terminal installer in the README or the portable archive. The source archive for this tag provides the corresponding GPLv3 source."
+              --generate-notes \
+              --notes "On Windows, check for updates in Bardwidth Settings or extract the ZIP and open Bardwidth.exe. See the README for Linux packages and portable setup. The source archive for this tag provides the corresponding GPLv3 source."
           fi
           gh release download "$tag" --pattern "$file" --output ../verified.zip
           unzip -p ../verified.zip Bardwidth.exe | cmp Bardwidth.exe -

@@ -1,13 +1,17 @@
-//! Bardwidth 0.9.0 | Foreground motion and optional visual samples.
+//! Bardwidth 0.10.0 | Foreground motion and optional visual samples.
 
-use crate::profile::GameGenre;
+use crate::{profile::GameGenre, steam_catalog, steam_games::SteamLibrary, steam_tags::TagProfile};
 use image::RgbImage;
 use serde::{Deserialize, Serialize};
-use std::time::{Duration, Instant};
+use std::{
+    path::PathBuf,
+    time::{Duration, Instant},
+};
 
 const INTERVAL: Duration = Duration::from_millis(250);
 const TEXT_INTERVAL: Duration = Duration::from_millis(1_250);
 const TITLE_INTERVAL: Duration = Duration::from_secs(1);
+const BRIEF_CAPTURE_GAP: Duration = Duration::from_millis(1_500);
 const WIDTH: usize = 64;
 const HEIGHT: usize = 36;
 type Frame = [u8; WIDTH * HEIGHT];
@@ -62,6 +66,37 @@ fn covers_monitor(client: [i32; 4], monitor: [i32; 4], dpi: u32) -> bool {
         && client[3] >= bottom - margin
 }
 
+/// Keep glyph proportions close to the game at a fixed OCR pixel budget.
+/// The fixed sizes also bound the capture surfaces cached by XRender.
+#[cfg(any(windows, target_os = "linux", test))]
+fn text_sample_size(width: u32, height: u32) -> [u16; 2] {
+    let (width, height) = (u64::from(width), u64::from(height));
+    if width * 4 < height * 3 {
+        [216, 384]
+    } else if width * 6 < height * 7 {
+        [288, 288]
+    } else if width * 2 < height * 3 {
+        [332, 248]
+    } else if width * 10 > height * 29 {
+        [544, 152]
+    } else if width * 10 > height * 21 {
+        [448, 184]
+    } else {
+        [384, 216]
+    }
+}
+
+/// Reject empty captures and sparse bright artifacts from unavailable surfaces.
+#[cfg(any(windows, target_os = "linux", test))]
+fn has_visible_pixels(pixel_count: usize, brightness: impl Iterator<Item = u8>) -> bool {
+    let required = (pixel_count / 512).max(4);
+    brightness
+        .filter(|&value| value >= 8)
+        .take(required)
+        .count()
+        == required
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Intensity {
     Low,
@@ -73,6 +108,7 @@ pub enum Intensity {
 #[derive(Default)]
 struct Motion {
     previous: Option<Frame>,
+    last_frame: Option<Instant>,
     activity: f32,
     level: Intensity,
     pending: Intensity,
@@ -80,16 +116,55 @@ struct Motion {
 }
 
 impl Motion {
+    fn sample(&mut self, now: Instant, frame: Option<Frame>) -> Option<Intensity> {
+        if self
+            .last_frame
+            .is_some_and(|last| now.duration_since(last) >= BRIEF_CAPTURE_GAP)
+        {
+            *self = Self::default();
+        }
+        if let Some(frame) = frame {
+            self.last_frame = Some(now);
+            return Some(self.observe(frame));
+        }
+        // Keep the prior level through a short interruption. Never compare
+        // pixels on opposite sides of a blackout or count it as quiet gameplay.
+        self.previous = None;
+        self.consecutive = 0;
+        None
+    }
+
     fn observe(&mut self, frame: Frame) -> Intensity {
         let Some(previous) = self.previous.replace(frame) else {
             return self.level;
         };
 
-        // Ignore slight changes in brightness and cap each pixel's influence.
+        // If most of the window brightens or darkens together, ignore the
+        // shared lighting change. Differences in moving objects still count.
+        let mut brighter = 0;
+        let mut darker = 0;
+        let mut total = 0;
+        for (&current, prior) in frame.iter().zip(previous) {
+            let delta = i32::from(current) - i32::from(prior);
+            brighter += usize::from(delta > 8);
+            darker += usize::from(delta < -8);
+            total += delta;
+        }
+        let lighting = if brighter.max(darker) >= frame.len() * 3 / 4 {
+            total / frame.len() as i32
+        } else {
+            0
+        };
+        // Ignore slight changes and cap each pixel's influence.
         let change: u32 = frame
             .iter()
             .zip(previous)
-            .map(|(a, b)| a.abs_diff(b).saturating_sub(8).min(32) as u32)
+            .map(|(&current, prior)| {
+                (i32::from(current) - i32::from(prior) - lighting)
+                    .unsigned_abs()
+                    .saturating_sub(8)
+                    .min(32)
+            })
             .sum();
         let raw = change as f32 / (frame.len() * 32) as f32;
         self.activity += 0.4 * (raw - self.activity);
@@ -126,11 +201,32 @@ pub(crate) struct Window {
     pub(crate) pid: u32,
 }
 
+struct Executable {
+    name: String,
+    path: Option<PathBuf>,
+}
+
+#[cfg(test)]
+impl From<&str> for Executable {
+    fn from(name: &str) -> Self {
+        Self {
+            name: name.into(),
+            path: None,
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct GameSensor {
     window: Option<Window>,
     name: Option<String>,
     name_key: Option<String>,
+    image_path: Option<PathBuf>,
+    steam: SteamLibrary,
+    steam_marker: Option<u32>,
+    steam_id: Option<u32>,
+    steam_tags: Option<TagProfile>,
+    steam_tags_current: bool,
     executable_genre: GameGenre,
     title: Option<String>,
     title_genre: GameGenre,
@@ -176,6 +272,10 @@ impl GameSensor {
         self.title_genre
     }
 
+    pub(crate) fn steam_tag_profile(&self) -> Option<TagProfile> {
+        self.steam_tags
+    }
+
     pub fn activity(&self) -> f32 {
         self.motion.activity
     }
@@ -213,13 +313,16 @@ impl GameSensor {
         self.capture.text_sample(window)
     }
 
-    fn focus(&mut self, window: Option<Window>, lookup: impl FnOnce(u32) -> Option<String>) {
+    fn focus(&mut self, window: Option<Window>, lookup: impl FnOnce(u32) -> Option<Executable>) {
         if window == self.window {
             return;
         }
         let pid = window.map(|w| w.pid);
         if pid != self.window.map(|w| w.pid) || (cfg!(target_os = "linux") && pid == Some(0)) {
-            self.name = pid.and_then(lookup);
+            let image = pid.and_then(lookup);
+            (self.name, self.image_path) = image
+                .map(|image| (Some(image.name), image.path))
+                .unwrap_or_default();
             self.name_key = self.name.as_ref().map(|name| name.to_lowercase());
             self.executable_genre = self
                 .name
@@ -227,6 +330,10 @@ impl GameSensor {
                 .map_or(GameGenre::Auto, GameGenre::infer);
         }
         self.window = window;
+        self.steam_marker = None;
+        self.steam_id = None;
+        self.steam_tags = None;
+        self.steam_tags_current = false;
         self.title = None;
         self.title_genre = GameGenre::Auto;
         self.last_title_poll = None;
@@ -276,6 +383,38 @@ impl GameSensor {
             .map_or(GameGenre::Auto, GameGenre::infer_title);
     }
 
+    fn refresh_steam(&mut self, changed: bool, fullscreen: bool) {
+        let index_updated = self.steam.poll();
+        let Some(window) = self.window else { return };
+        if changed || index_updated {
+            if changed {
+                self.steam_marker = platform::steam_app_id(window);
+            }
+            // Trusted process paths or an app ID can identify a windowed game. A
+            // window title alone is only an option when already in fullscreen.
+            let title = fullscreen.then(|| self.foreground_title()).flatten();
+            let id = self.steam.app_id(
+                self.image_path.as_deref(),
+                self.steam_marker,
+                title.as_deref(),
+            );
+            if id != self.steam_id {
+                self.steam_id = id;
+                self.steam_tags = id.and_then(steam_catalog::bundled_profile);
+                self.steam_tags_current = false;
+            }
+        }
+        if let Some(id) = self.steam_id
+            && (!self.steam_tags_current || index_updated)
+            && let Some(ids) = self.steam.tags_for(id)
+        {
+            if let Some(profile) = steam_catalog::profile(ids.iter().copied()) {
+                self.steam_tags = Some(profile);
+            }
+            self.steam_tags_current = true;
+        }
+    }
+
     fn select(
         &mut self,
         mode: TargetMode,
@@ -295,6 +434,7 @@ impl GameSensor {
                 TargetMode::Automatic => {
                     fullscreen
                         || listed()
+                        || self.steam_id.is_some()
                         || self.executable_genre != GameGenre::Auto
                         || (self.title_can_establish_game() && self.title_genre != GameGenre::Auto)
                 }
@@ -320,7 +460,10 @@ impl GameSensor {
         self.visual_sample = None;
         if !enabled {
             if self.last_poll.is_some() {
-                *self = Self::default();
+                *self = Self {
+                    steam: std::mem::take(&mut self.steam),
+                    ..Self::default()
+                };
             }
             return None;
         }
@@ -333,18 +476,22 @@ impl GameSensor {
             if gap > Duration::from_secs(2) {
                 *self = Self {
                     visual_sampling: self.visual_sampling,
+                    steam: std::mem::take(&mut self.steam),
                     ..Self::default()
                 };
             }
         }
         self.last_poll = Some(now);
 
-        self.focus(platform::foreground(), platform::executable);
+        let foreground = platform::foreground();
+        let changed = foreground != self.window;
+        self.focus(foreground, platform::executable);
         if mode == TargetMode::Automatic && self.title_can_establish_game() {
             self.refresh_title_genre(now);
         }
         let fullscreen = matches!(mode, TargetMode::Automatic | TargetMode::Fullscreen)
             && self.window.is_some_and(platform::fullscreen);
+        self.refresh_steam(changed, fullscreen);
         if !self.select(mode, targets, fullscreen, follow) {
             return None;
         }
@@ -353,29 +500,26 @@ impl GameSensor {
         }
         let (frame, visual) = self.capture.sample(self.window?, self.visual_sampling);
         self.visual_sample = visual;
-        match frame {
-            Some(frame) => Some(self.motion.observe(frame)),
-            None => {
-                self.motion = Motion::default();
-                None
-            }
-        }
+        self.motion.sample(now, frame)
     }
 }
 
 #[cfg(windows)]
 mod platform {
-    use super::{Frame, HEIGHT, RgbImage, WIDTH, Window, covers_monitor};
+    use super::{
+        Executable, Frame, HEIGHT, PathBuf, RgbImage, WIDTH, Window, covers_monitor,
+        has_visible_pixels, text_sample_size,
+    };
     use crate::cue::{FRAME_HEIGHT, FRAME_WIDTH};
     use std::{mem, ptr, ptr::NonNull};
     use windows_sys::Win32::{
         Foundation::{CloseHandle, HWND, POINT, RECT},
         Graphics::Gdi::{
-            BI_RGB, BITMAPINFO, BITMAPINFOHEADER, COLORONCOLOR, ClientToScreen, CreateCompatibleDC,
-            CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, GdiFlush, GetDC,
-            GetMonitorInfoW, HALFTONE, HBITMAP, HDC, HGDIOBJ, MONITOR_DEFAULTTONULL, MONITORINFO,
-            MonitorFromWindow, ReleaseDC, SRCCOPY, SelectObject, SetBrushOrgEx, SetStretchBltMode,
-            StretchBlt,
+            BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BLACKNESS, COLORONCOLOR, ClientToScreen,
+            CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, GdiFlush,
+            GetDC, GetMonitorInfoW, HALFTONE, HBITMAP, HDC, HGDIOBJ, MONITOR_DEFAULTTONULL,
+            MONITORINFO, MonitorFromWindow, PatBlt, ReleaseDC, SRCCOPY, SelectObject,
+            SetBrushOrgEx, SetStretchBltMode, StretchBlt,
         },
         System::Threading::{
             OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
@@ -389,9 +533,6 @@ mod platform {
             GetWindowThreadProcessId, IsIconic, IsWindowVisible,
         },
     };
-
-    const TEXT_WIDTH: u32 = 384;
-    const TEXT_HEIGHT: u32 = 216;
 
     pub(super) fn foreground() -> Option<Window> {
         // These borrowed handles are validated again at the sampling boundary.
@@ -484,7 +625,7 @@ mod platform {
         }
     }
 
-    pub(super) fn executable(pid: u32) -> Option<String> {
+    pub(super) fn executable(pid: u32) -> Option<Executable> {
         let mut path = vec![0u16; 32768];
         let mut len = path.len() as u32;
         // Query only the image name when focus changes.
@@ -499,8 +640,18 @@ mod platform {
                 return None;
             }
         }
-        let full = String::from_utf16_lossy(&path[..len as usize]);
-        full.rsplit('\\').next().map(str::to_owned)
+        use std::os::windows::ffi::OsStringExt;
+        let path = PathBuf::from(std::ffi::OsString::from_wide(&path[..len as usize]));
+        let name = path.file_name()?.to_string_lossy().into_owned();
+        Some(Executable {
+            name,
+            path: Some(path),
+        })
+    }
+
+    pub(super) fn steam_app_id(_window: Window) -> Option<u32> {
+        // Process images are matched against the user's installed Steam libraries.
+        None
     }
 
     struct ClientDc {
@@ -590,19 +741,28 @@ mod platform {
             // GdiFlush finishes the write to the selected top-down DIB before borrowing
             // its pixels. The mutable borrow prevents another write during the read.
             unsafe {
-                if StretchBlt(
+                // Clear any pixels the driver leaves untouched in a clipped copy.
+                if PatBlt(
                     self.dest,
                     0,
                     0,
                     self.width as i32,
                     self.height as i32,
-                    src,
-                    left,
-                    top,
-                    width,
-                    height,
-                    SRCCOPY,
+                    BLACKNESS,
                 ) == 0
+                    || StretchBlt(
+                        self.dest,
+                        0,
+                        0,
+                        self.width as i32,
+                        self.height as i32,
+                        src,
+                        left,
+                        top,
+                        width,
+                        height,
+                        SRCCOPY,
+                    ) == 0
                     || GdiFlush() == 0
                 {
                     return None;
@@ -646,7 +806,7 @@ mod platform {
         ) -> (Option<Frame>, Option<RgbImage>) {
             let hwnd = window.handle as HWND;
             self.focus(window);
-            let Some([client_width, client_height]) = Self::client_size(hwnd) else {
+            let Some([client_width, client_height]) = Self::client_size(window) else {
                 return (None, None);
             };
             let Some(src) = ClientDc::open(hwnd) else {
@@ -668,14 +828,13 @@ mod platform {
                 false,
                 center,
             )
+            .filter(|pixels| Self::has_content(pixels))
             .map(|pixels| {
                 std::array::from_fn(|i| {
                     let [b, g, r, _] = pixels[i].to_le_bytes();
                     ((29 * b as u32 + 150 * g as u32 + 77 * r as u32) >> 8) as u8
                 })
-            })
-            // Some exclusive fullscreen surfaces return only black.
-            .filter(|gray: &Frame| gray.iter().any(|&pixel| pixel > 3));
+            });
             let visual = if visual_sampling {
                 Self::rgb(
                     &mut self.visual,
@@ -687,8 +846,8 @@ mod platform {
             } else {
                 None
             };
-            // Discard a sample if the foreground changed while the copy was in progress.
-            if unsafe { GetForegroundWindow() } != hwnd {
+            // Discard both samples if focus or dimensions changed during the copy.
+            if Self::client_size(window) != Some([client_width, client_height]) {
                 return (None, None);
             }
             (motion, visual)
@@ -697,10 +856,17 @@ mod platform {
         pub(super) fn text_sample(&mut self, window: Window) -> Option<RgbImage> {
             let hwnd = window.handle as HWND;
             self.focus(window);
-            let bounds = Self::client_size(hwnd)?;
+            let bounds = Self::client_size(window)?;
+            let [width, height] = text_sample_size(bounds[0] as u32, bounds[1] as u32);
             let src = ClientDc::open(hwnd)?;
-            let image = Self::rgb(&mut self.text, src.handle, TEXT_WIDTH, TEXT_HEIGHT, bounds)?;
-            (unsafe { GetForegroundWindow() } == hwnd).then_some(image)
+            let image = Self::rgb(
+                &mut self.text,
+                src.handle,
+                width.into(),
+                height.into(),
+                bounds,
+            )?;
+            (Self::client_size(window) == Some(bounds)).then_some(image)
         }
 
         fn focus(&mut self, window: Window) {
@@ -713,10 +879,19 @@ mod platform {
             }
         }
 
-        fn client_size(hwnd: HWND) -> Option<[i32; 2]> {
+        fn client_size(window: Window) -> Option<[i32; 2]> {
+            let hwnd = window.handle as HWND;
             let mut rect: RECT = unsafe { mem::zeroed() };
-            let visible =
-                unsafe { GetForegroundWindow() == hwnd && GetClientRect(hwnd, &mut rect) != 0 };
+            let mut pid = 0;
+            // Check the process as well as the handle, which Windows can reuse.
+            let visible = unsafe {
+                GetForegroundWindow() == hwnd
+                    && IsWindowVisible(hwnd) != 0
+                    && IsIconic(hwnd) == 0
+                    && GetWindowThreadProcessId(hwnd, &mut pid) != 0
+                    && pid == window.pid
+                    && GetClientRect(hwnd, &mut rect) != 0
+            };
             (visible && rect.right >= 320 && rect.bottom >= 180)
                 .then_some([rect.right, rect.bottom])
         }
@@ -731,13 +906,23 @@ mod platform {
             let [client_width, client_height] = client_size;
             let bounds = [0, 0, client_width, client_height];
             let pixels = Self::pixels(surface, src, width, height, true, bounds)
-                .filter(|pixels| pixels.iter().any(|&pixel| pixel & 0x00fc_fcfc != 0))?;
+                .filter(|pixels| Self::has_content(pixels))?;
             let mut rgb = Vec::with_capacity(pixels.len() * 3);
             for &pixel in pixels {
                 let [b, g, r, _] = pixel.to_le_bytes();
                 rgb.extend_from_slice(&[r, g, b]);
             }
             RgbImage::from_raw(width, height, rgb)
+        }
+
+        fn has_content(pixels: &[u32]) -> bool {
+            has_visible_pixels(
+                pixels.len(),
+                pixels.iter().map(|pixel| {
+                    let [b, g, r, _] = pixel.to_le_bytes();
+                    r.max(g).max(b)
+                }),
+            )
         }
 
         fn pixels(
@@ -748,7 +933,10 @@ mod platform {
             average: bool,
             bounds: [i32; 4],
         ) -> Option<&[u32]> {
-            if surface.is_none() {
+            if surface
+                .as_ref()
+                .is_none_or(|buffer| buffer.width != width || buffer.height != height)
+            {
                 *surface = Surface::new(src, width, height, average);
             }
             surface.as_mut()?.read(src, bounds)
@@ -762,7 +950,7 @@ mod platform;
 
 #[cfg(not(any(windows, target_os = "linux")))]
 mod platform {
-    use super::{Frame, RgbImage, Window};
+    use super::{Executable, Frame, RgbImage, Window};
 
     #[derive(Default)]
     pub(super) struct Capture {}
@@ -773,7 +961,10 @@ mod platform {
     pub(super) fn title(_: Window) -> Option<String> {
         None
     }
-    pub(super) fn executable(_: u32) -> Option<String> {
+    pub(super) fn executable(_: u32) -> Option<Executable> {
+        None
+    }
+    pub(super) fn steam_app_id(_: Window) -> Option<u32> {
         None
     }
     pub(super) fn fullscreen(_: Window) -> bool {
@@ -800,6 +991,13 @@ mod tests {
         [level; WIDTH * HEIGHT]
     }
 
+    fn patterned(moved: bool) -> Frame {
+        std::array::from_fn(|i| {
+            let x = i % WIDTH;
+            if (x < WIDTH / 2) == moved { 170 } else { 40 }
+        })
+    }
+
     #[test]
     fn ignores_a_flash_but_reacts_to_sustained_movement() {
         let mut motion = Motion::default();
@@ -810,8 +1008,8 @@ mod tests {
         for level in [255, 20, 20, 20] {
             assert_eq!(motion.observe(solid(level)), Intensity::Low);
         }
-        for level in [170, 40, 170, 40] {
-            motion.observe(solid(level));
+        for moved in [true, false, true, false] {
+            motion.observe(patterned(moved));
         }
         assert_eq!(motion.level, Intensity::High);
         for _ in 0..8 {
@@ -827,9 +1025,71 @@ mod tests {
     fn moderate_movement_stays_balanced() {
         let mut motion = Motion::default();
         for i in 0..20 {
-            let frame = solid(if i % 2 == 0 { 60 } else { 74 });
+            let frame = patterned(i % 2 == 0).map(|pixel| if pixel == 40 { 60 } else { 74 });
             assert_eq!(motion.observe(frame), Intensity::Balanced);
         }
+    }
+
+    #[test]
+    fn global_lighting_does_not_look_like_camera_motion() {
+        let mut motion = Motion::default();
+        let base = patterned(true);
+        for i in 0..20 {
+            let brightness = if i % 2 == 0 { 36 } else { 0 };
+            assert_ne!(
+                motion.observe(base.map(|pixel| pixel + brightness)),
+                Intensity::High
+            );
+        }
+        assert_eq!(motion.activity, 0.);
+    }
+
+    #[test]
+    fn missing_frames_do_not_look_like_quiet_gameplay_or_motion() {
+        let now = Instant::now();
+        let mut motion = Motion::default();
+        for i in 0..5 {
+            motion.sample(now + INTERVAL * i, Some(patterned(i % 2 == 0)));
+        }
+        assert_eq!(motion.level, Intensity::High);
+        let activity = motion.activity;
+        assert_eq!(motion.sample(now + INTERVAL * 5, None), None);
+        assert_eq!(motion.level, Intensity::High);
+        assert!(motion.previous.is_none());
+        assert_eq!(
+            motion.sample(now + INTERVAL * 6, Some(solid(100))),
+            Some(Intensity::High)
+        );
+        assert_eq!(motion.activity, activity);
+        assert_eq!(motion.sample(now + INTERVAL * 13, None), None);
+        assert_eq!(motion.level, Intensity::Balanced);
+    }
+
+    #[test]
+    fn text_capture_preserves_proportions_with_bounded_buffers() {
+        for (width, height) in [
+            (1920, 1080),
+            (1440, 1080),
+            (3440, 1440),
+            (5120, 1440),
+            (1080, 1920),
+            (1440, 1440),
+        ] {
+            let [sample_width, sample_height] = text_sample_size(width, height);
+            assert!(u32::from(sample_width) * u32::from(sample_height) <= 384 * 216);
+            let aspect = width as f32 / height as f32;
+            let captured = f32::from(sample_width) / f32::from(sample_height);
+            assert!((1. - captured / aspect).abs() < 0.05);
+        }
+    }
+
+    #[test]
+    fn capture_gate_rejects_sparse_pixel_artifacts_and_keeps_a_dim_hud() {
+        let mut pixels = [1; WIDTH * HEIGHT];
+        pixels[5] = 255;
+        assert!(!has_visible_pixels(pixels.len(), pixels.into_iter()));
+        pixels[..10].fill(12);
+        assert!(has_visible_pixels(pixels.len(), pixels.into_iter()));
     }
 
     #[test]

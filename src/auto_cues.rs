@@ -1,16 +1,24 @@
-//! Bardwidth v0.5.0 | Built-in recognition for visible game cues.
+//! Bardwidth v0.10.0 | Built-in recognition for visible game cues.
 
 use crate::{
     cue::{FRAME_HEIGHT, FRAME_WIDTH},
     profile::{GameGenre, Situation},
 };
-use image::RgbImage;
+use image::{GenericImageView, Rgb, RgbImage};
 use std::borrow::Cow;
 
 /// Inspect the same small RGB frame used by game sync. The caller confirms
 /// detections across frames before using them to change the music.
 pub fn detect(genre: GameGenre, frame: &RgbImage) -> Option<Situation> {
-    if frame.width() < 64 || frame.height() < 36 {
+    let known_health_effect = matches!(
+        genre,
+        GameGenre::ActionRpg | GameGenre::Moba | GameGenre::Shooter | GameGenre::Survival
+    );
+    let boss_possible = matches!(
+        genre,
+        GameGenre::Auto | GameGenre::ActionRpg | GameGenre::Platformer | GameGenre::TurnBased
+    );
+    if !(known_health_effect || boss_possible) || frame.width() < 64 || frame.height() < 36 {
         return None;
     }
     let frame = if frame.dimensions() == (FRAME_WIDTH, FRAME_HEIGHT) {
@@ -18,25 +26,57 @@ pub fn detect(genre: GameGenre, frame: &RgbImage) -> Option<Situation> {
     } else {
         Cow::Owned(image::imageops::thumbnail(frame, FRAME_WIDTH, FRAME_HEIGHT))
     };
-    if matches!(
-        genre,
-        GameGenre::ActionRpg | GameGenre::Shooter | GameGenre::Survival
-    ) && red_edge_vignette(&frame)
+    let (x, y, width, height) = viewport(&frame);
+    if width < 64 || height < 36 {
+        return None;
+    }
+    let active = frame.view(x, y, width, height);
+    if (known_health_effect || genre == GameGenre::Auto)
+        && red_edge_vignette(&*active, !known_health_effect)
     {
         return Some(Situation::LowHealth);
     }
-    if matches!(
-        genre,
-        GameGenre::Auto | GameGenre::ActionRpg | GameGenre::Platformer | GameGenre::TurnBased
-    ) && boss_bar(&frame)
-    {
+    if boss_possible && boss_bar(&*active) {
         return Some(Situation::Boss);
     }
     None
 }
 
+/// Return the visible rectangle as x, y, width and height, ignoring matched near-black bars.
+pub(crate) fn viewport(frame: &RgbImage) -> (u32, u32, u32, u32) {
+    let (width, height) = frame.dimensions();
+    let matte = |x, y| frame.get_pixel(x, y).0.into_iter().all(|value| value <= 10);
+    let top = paired_matte(height, |y| (0..width).step_by(4).all(|x| matte(x, y)));
+    let left = paired_matte(width, |x| {
+        (top..height - top).step_by(3).all(|y| matte(x, y))
+    });
+    (left, top, width - left * 2, height - top * 2)
+}
+
+fn paired_matte(extent: u32, dark_line: impl Fn(u32) -> bool) -> u32 {
+    let limit = extent / 3;
+    let leading = (0..limit).take_while(|&line| dark_line(line)).count() as u32;
+    if !(3..limit).contains(&leading) {
+        return 0;
+    }
+    let trailing = (0..limit)
+        .take_while(|&line| dark_line(extent - 1 - line))
+        .count() as u32;
+    if trailing >= 3 && leading.abs_diff(trailing) <= 1 {
+        leading.min(trailing)
+    } else {
+        0
+    }
+}
+
 fn warm_fill([r, g, b]: [u8; 3]) -> bool {
     r >= 105 && r.saturating_sub(g) >= 25 && r.saturating_sub(b) >= 42
+}
+
+fn bar_fill([r, g, b]: [u8; 3]) -> bool {
+    warm_fill([r, g, b])
+        || (r >= 130 && r.saturating_sub(g) >= 12 && g.saturating_sub(b) >= 42)
+        || (r >= 83 && b >= 117 && r.min(b).saturating_sub(g) >= 30)
 }
 
 fn dark_track([r, g, b]: [u8; 3]) -> bool {
@@ -58,44 +98,52 @@ fn color_gap(left: [u8; 3], right: [u8; 3]) -> u8 {
         .unwrap_or_default()
 }
 
-fn boss_bar(frame: &RgbImage) -> bool {
+fn boss_bar(frame: &impl GenericImageView<Pixel = Rgb<u8>>) -> bool {
     let (width, height) = frame.dimensions();
     // Screen-aligned bars usually sit above the action or near the lower HUD.
-    [(height / 16, height / 4), (height * 5 / 8, height * 9 / 10)]
-        .into_iter()
-        .any(|(top, bottom)| {
-            (top..=bottom).any(|y| {
-                let mut x = width / 14;
-                while x < width * 13 / 14 {
-                    if !warm_fill(frame.get_pixel(x, y).0) {
-                        x += 1;
-                        continue;
-                    }
-                    let start = x;
+    [
+        (height / 24, height / 3),
+        (height * 3 / 5, height * 19 / 20),
+    ]
+    .into_iter()
+    .any(|(top, bottom)| {
+        (top..=bottom).any(|y| {
+            let mut x = width / 35;
+            while x < width * 34 / 35 {
+                if !bar_fill(frame.get_pixel(x, y).0) {
                     x += 1;
-                    while x < width
-                        && (warm_fill(frame.get_pixel(x, y).0)
-                            || (x > start + 3
-                                && x + 2 < width
-                                && warm_fill(frame.get_pixel(x + 1, y).0)
-                                && warm_fill(frame.get_pixel(x + 2, y).0)))
-                    {
-                        x += 1;
-                    }
-                    if x - start >= width * 8 / 100 && rectangular_bar(frame, y, start, x) {
-                        return true;
-                    }
+                    continue;
                 }
-                false
-            })
+                let start = x;
+                x += 1;
+                while x < width
+                    && (bar_fill(frame.get_pixel(x, y).0)
+                        || (x > start + 3
+                            && x + 2 < width
+                            && bar_fill(frame.get_pixel(x + 1, y).0)
+                            && bar_fill(frame.get_pixel(x + 2, y).0)))
+                {
+                    x += 1;
+                }
+                if x - start >= (width * 3 / 100).max(4) && rectangular_bar(frame, y, start, x) {
+                    return true;
+                }
+            }
+            false
         })
+    })
 }
 
-fn rectangular_bar(frame: &RgbImage, y: u32, start: u32, red_end: u32) -> bool {
+fn rectangular_bar(
+    frame: &impl GenericImageView<Pixel = Rgb<u8>>,
+    y: u32,
+    start: u32,
+    fill_end: u32,
+) -> bool {
     let (width, height) = frame.dimensions();
-    let mut end = red_end;
-    if red_end < width {
-        let track_color = frame.get_pixel(red_end, y).0;
+    let mut end = fill_end;
+    if fill_end < width {
+        let track_color = frame.get_pixel(fill_end, y).0;
         while end < width {
             let color = frame.get_pixel(end, y).0;
             if !dark_track(color) || color_gap(color, track_color) > 18 {
@@ -105,14 +153,14 @@ fn rectangular_bar(frame: &RgbImage, y: u32, start: u32, red_end: u32) -> bool {
         }
     }
     // A fully filled bar may have a short dark border or no empty portion.
-    let end = if centered_span(width, start, end) {
+    let end = if bar_span(width, start, end) {
         end
-    } else if centered_span(width, start, red_end) {
-        red_end
+    } else if bar_span(width, start, fill_end) {
+        fill_end
     } else {
         return false;
     };
-    let fill_width = red_end - start;
+    let fill_width = fill_end - start;
     let probes = [
         start + fill_width / 5,
         start + fill_width / 2,
@@ -121,7 +169,7 @@ fn rectangular_bar(frame: &RgbImage, y: u32, start: u32, red_end: u32) -> bool {
     let fill_at = |py| {
         probes
             .iter()
-            .filter(|&&px| warm_fill(frame.get_pixel(px, py).0))
+            .filter(|&&px| bar_fill(frame.get_pixel(px, py).0))
             .count()
             >= 2
     };
@@ -143,20 +191,51 @@ fn rectangular_bar(frame: &RgbImage, y: u32, start: u32, red_end: u32) -> bool {
         let fill = frame.get_pixel(px, y).0;
         let above = frame.get_pixel(px, top - 1).0;
         let below = frame.get_pixel(px, bottom + 1).0;
-        !warm_fill(above)
-            && !warm_fill(below)
+        !bar_fill(above)
+            && !bar_fill(below)
             && color_gap(fill, above) >= 27
             && color_gap(fill, below) >= 27
     });
-    if shape.count() < 2 {
+    let aligned_probes = shape.count();
+    if aligned_probes < 2 {
         return false;
     }
-    // RPG player health bars are commonly paired with a blue or green meter.
-    // A red strip with a name above it is a stronger boss signal.
+    let fill_reference = frame.get_pixel(probes[1], y).0;
+    let characteristic_bar = centered_span(width, start, end)
+        && fill_width >= width * 8 / 100
+        && probes.iter().all(|&x| {
+            let color = frame.get_pixel(x, y).0;
+            warm_fill(color) && color_gap(color, fill_reference) <= 48
+        });
+    // Small, offset or alternate-color bars need an outline and end caps.
+    let outlined = outlined_bar(frame, start, fill_end, end, top, bottom);
+    if !characteristic_bar && !outlined {
+        return false;
+    }
+    // Player health bars are commonly paired with a blue or green meter.
     if has_stacked_meter(frame, bottom, start, end) {
         return false;
     }
-    looks_like_label(frame, top, start, end)
+    // A light outline can also show through scaling. Require intact ends and a dark empty track.
+    let framed = outlined
+        || (characteristic_bar
+            && aligned_probes == 3
+            && end - fill_end >= width / 12
+            && color_gap(
+                frame.get_pixel(start - 1, y).0,
+                frame.get_pixel(start.saturating_sub(3), y).0,
+            ) >= 25
+            && color_gap(frame.get_pixel(end - 1, y).0, frame.get_pixel(end, y).0) >= 25);
+    looks_like_label(frame, top, start, end, framed)
+}
+
+fn bar_span(width: u32, start: u32, end: u32) -> bool {
+    let span = end - start;
+    span >= width * 18 / 100
+        && span <= width * 83 / 100
+        && (start + end).abs_diff(width) <= width * 46 / 100
+        && start >= width / 32
+        && end <= width * 31 / 32
 }
 
 fn centered_span(width: u32, start: u32, end: u32) -> bool {
@@ -168,7 +247,39 @@ fn centered_span(width: u32, start: u32, end: u32) -> bool {
         && end <= width * 19 / 20
 }
 
-fn has_stacked_meter(frame: &RgbImage, bottom: u32, start: u32, end: u32) -> bool {
+fn outlined_bar(
+    frame: &impl GenericImageView<Pixel = Rgb<u8>>,
+    start: u32,
+    fill_end: u32,
+    end: u32,
+    top: u32,
+    bottom: u32,
+) -> bool {
+    let center = (top + bottom) / 2;
+    let span = end - start;
+    let right_edge = frame.get_pixel(end, center).0;
+    let end_cap = if end > fill_end {
+        let last = frame.get_pixel(end - 1, center).0;
+        dark_track(last) && (dark_track(right_edge) || color_gap(last, right_edge) >= 19)
+    } else {
+        dark_track(right_edge)
+    };
+    dark_track(frame.get_pixel(start - 1, center).0)
+        && end_cap
+        && [start + span / 8, start + span / 2, end - 1 - span / 8]
+            .iter()
+            .all(|&x| {
+                dark_track(frame.get_pixel(x, top - 1).0)
+                    && dark_track(frame.get_pixel(x, bottom + 1).0)
+            })
+}
+
+fn has_stacked_meter(
+    frame: &impl GenericImageView<Pixel = Rgb<u8>>,
+    bottom: u32,
+    start: u32,
+    end: u32,
+) -> bool {
     let span = end - start;
     (bottom + 2..=(bottom + frame.height() / 18).min(frame.height() - 1)).any(|y| {
         let cool = (start..end)
@@ -181,39 +292,51 @@ fn has_stacked_meter(frame: &RgbImage, bottom: u32, start: u32, end: u32) -> boo
     })
 }
 
-fn looks_like_label(frame: &RgbImage, bar_top: u32, start: u32, end: u32) -> bool {
+fn looks_like_label(
+    frame: &impl GenericImageView<Pixel = Rgb<u8>>,
+    bar_top: u32,
+    start: u32,
+    end: u32,
+    framed: bool,
+) -> bool {
     let min_y = bar_top.saturating_sub(frame.height() / 11);
     let width = end - start;
-    let qualifying_rows = (min_y..bar_top)
-        .filter(|&y| {
-            let mut count = 0;
-            let mut strokes = 0;
-            let mut previous = false;
-            let mut first = None;
-            let mut last = 0;
-            for x in start..end {
-                let bright = neutral_highlight(frame.get_pixel(x, y).0);
-                if bright {
-                    count += 1;
-                    if !previous {
-                        strokes += 1;
-                    }
-                    first.get_or_insert(x);
-                    last = x;
+    let mut previous_row = None;
+    (min_y..bar_top).any(|y| {
+        let mut count = 0;
+        let mut strokes = 0;
+        let mut previous = false;
+        let mut first = None;
+        let mut last = 0;
+        for x in start..end {
+            let bright = neutral_highlight(frame.get_pixel(x, y).0);
+            if bright {
+                count += 1;
+                if !previous {
+                    strokes += 1;
                 }
-                previous = bright;
+                first.get_or_insert(x);
+                last = x;
             }
-            count >= 4
-                && count <= width * 34 / 100
-                && strokes >= 4
-                && first.is_some_and(|first| last - first >= width / 9)
-        })
-        .take(2)
-        .count();
-    qualifying_rows == 2
+            previous = bright;
+        }
+        let Some(first) = first else { return false };
+        let span = last - first + 1;
+        let sparse = count <= width * 34 / 100 && strokes >= 4;
+        // Long labels can occupy more of a boxed bar. Keep visible breaks between letters.
+        let dense = framed && count <= width * 55 / 100 && strokes >= 6 && count * 5 <= span * 4;
+        if span < width / 9 || !(sparse || dense) {
+            return false;
+        }
+        let aligned = previous_row.is_some_and(|(row, left, right): (u32, u32, u32)| {
+            row + 1 == y && left.abs_diff(first) <= width / 10 && right.abs_diff(last) <= width / 10
+        });
+        previous_row = Some((y, first, last));
+        aligned
+    })
 }
 
-fn red_edge_vignette(frame: &RgbImage) -> bool {
+fn red_edge_vignette(frame: &impl GenericImageView<Pixel = Rgb<u8>>, strict: bool) -> bool {
     let (w, h) = frame.dimensions();
     let side_w = (w / 10).max(1);
     let side_h = (h / 10).max(1);
@@ -231,47 +354,93 @@ fn red_edge_vignette(frame: &RgbImage) -> bool {
             .sum();
         total / (width * height)
     };
-    let center = red_fraction(w / 3, h / 3, w / 3, h / 3);
-    if center > 0.18 {
-        return false;
-    }
     let corners = [
         (1, 1),
         (w - side_w - 1, 1),
         (1, h - side_h - 1),
         (w - side_w - 1, h - side_h - 1),
     ];
+    let required_corners = if strict { 4 } else { 3 };
+    let coverage = corners.map(|(x, y)| red_fraction(x, y, side_w, side_h));
+    if coverage
+        .into_iter()
+        .filter(|&fraction| fraction >= 0.60)
+        .count()
+        < required_corners
+    {
+        return false;
+    }
+    let center = red_fraction(w / 3, h / 3, w / 3, h / 3);
+    if center > 0.18 {
+        return false;
+    }
     let dm = (side_w / 2, side_h / 2);
-    // Require a broad symmetric cue that fades away from all four corners.
+    // Require a broad effect that fades inward across several edges.
     // A lone red item, an edge line, or a bright red environment falls short.
-    corners.into_iter().all(|(x, y)| {
-        let shift_x = if x < w / 2 { 0 } else { dm.0 };
-        let shift_y = if y < h / 2 { 0 } else { dm.1 };
-        let near = red_strength(x + shift_x, y + shift_y, dm.0, dm.1);
-        let farther = red_strength(x + dm.0 - shift_x, y + dm.1 - shift_y, dm.0, dm.1);
-        let inner_x = if x < w / 2 {
-            x + side_w * 3 / 2
-        } else {
-            x - side_w * 3 / 2
-        };
-        let inner_y = if y < h / 2 {
-            y + side_h * 3 / 2
-        } else {
-            y - side_h * 3 / 2
-        };
-        let edge = red_fraction(x, y, side_w, side_h);
-        edge >= 0.60
-            && near.saturating_sub(farther) >= 9
-            && edge - red_fraction(inner_x, inner_y, side_w, side_h) >= 0.25
-            && edge - center >= 0.47
-    }) && red_fraction(1, h / 2 - side_h / 2, side_w, side_h) >= 0.28
-        && red_fraction(w - side_w - 1, h / 2 - side_h / 2, side_w, side_h) >= 0.28
+    let matching_corners = corners
+        .into_iter()
+        .zip(coverage)
+        .filter(|&((x, y), edge)| {
+            if edge < 0.60 || edge - center < 0.47 {
+                return false;
+            }
+            let shift_x = if x < w / 2 { 0 } else { dm.0 };
+            let shift_y = if y < h / 2 { 0 } else { dm.1 };
+            let near = red_strength(x + shift_x, y + shift_y, dm.0, dm.1);
+            let farther = red_strength(x + dm.0 - shift_x, y + dm.1 - shift_y, dm.0, dm.1);
+            let inner_x = if x < w / 2 {
+                x + side_w * 3 / 2
+            } else {
+                x - side_w * 3 / 2
+            };
+            let inner_y = if y < h / 2 {
+                y + side_h * 3 / 2
+            } else {
+                y - side_h * 3 / 2
+            };
+            near.saturating_sub(farther) >= 9
+                && edge - red_fraction(inner_x, inner_y, side_w, side_h) >= 0.25
+        })
+        .count();
+    if matching_corners < required_corners {
+        return false;
+    }
+    let midpoints = [
+        (1, h / 2 - side_h / 2),
+        (w - side_w - 1, h / 2 - side_h / 2),
+        (w / 2 - side_w / 2, 1),
+        (w / 2 - side_w / 2, h - side_h - 1),
+    ];
+    let edges = midpoints.map(|(x, y)| red_fraction(x, y, side_w, side_h) >= 0.28);
+    let matching_edges = edges.into_iter().filter(|&matched| matched).count();
+    if strict {
+        // With an unfamiliar game, a complete effect over a visible scene is stronger evidence.
+        if matching_edges < 3 {
+            return false;
+        }
+        let mut visible = 0;
+        let mut samples = 0;
+        let mut brightest = 0;
+        let mut darkest = u8::MAX;
+        for y in (h / 3..h * 2 / 3).step_by(4) {
+            for x in (w / 3..w * 2 / 3).step_by(4) {
+                let [r, g, b] = frame.get_pixel(x, y).0;
+                let brightness = r.max(g).max(b);
+                visible += usize::from(brightness >= 48);
+                samples += 1;
+                brightest = brightest.max(brightness);
+                darkest = darkest.min(brightness);
+            }
+        }
+        visible * 4 >= samples && brightest.saturating_sub(darkest) >= 16
+    } else {
+        matching_edges >= 3 || (matching_corners == 4 && edges[0] && edges[1])
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use image::Rgb;
 
     fn test_frame() -> RgbImage {
         RgbImage::from_fn(FRAME_WIDTH, FRAME_HEIGHT, |x, y| {
@@ -300,6 +469,32 @@ mod tests {
         for y in top - 5..top - 3 {
             for x in [64, 65, 68, 70, 73, 74, 76, 79, 80, 83, 85, 89, 91] {
                 frame.put_pixel(x, y, Rgb([215, 209, 193]));
+            }
+        }
+    }
+
+    fn outlined_meter(
+        frame: &mut RgbImage,
+        (left, top, length): (u32, u32, u32),
+        fill: u32,
+        color: Rgb<u8>,
+    ) {
+        for y in top - 1..=top + 3 {
+            for x in left - 1..=left + length {
+                let border = y == top - 1 || y == top + 3 || x == left - 1 || x == left + length;
+                let pixel = if border {
+                    Rgb([14, 15, 16])
+                } else if x < left + fill {
+                    color
+                } else {
+                    Rgb([41, 40, 42])
+                };
+                frame.put_pixel(x, y, pixel);
+            }
+        }
+        for y in top - 5..top - 3 {
+            for x in [5, 6, 8, 11, 12, 15, 17, 22] {
+                frame.put_pixel(left + x, y, Rgb([213, 210, 202]));
             }
         }
     }
@@ -338,6 +533,108 @@ mod tests {
     }
 
     #[test]
+    fn boxed_boss_variants_cover_small_offset_nearly_empty_and_alternate_colors() {
+        for (position, fill, color) in [
+            ((44, 94, 104), 7, Rgb([178, 42, 44])),
+            ((96, 18, 44), 19, Rgb([225, 201, 65])),
+            ((107, 34, 61), 61, Rgb([162, 55, 202])),
+        ] {
+            let mut frame = test_frame();
+            outlined_meter(&mut frame, position, fill, color);
+            assert_eq!(
+                detect(GameGenre::Auto, &frame),
+                Some(Situation::Boss),
+                "{position:?}"
+            );
+            let (left, top, length) = position;
+            for x in left - 1..=left + length {
+                for y in top - 5..top - 3 {
+                    frame.put_pixel(x, y, Rgb([51, 66, 59]));
+                }
+            }
+            assert_eq!(detect(GameGenre::Auto, &frame), None);
+        }
+    }
+
+    #[test]
+    fn paired_mattes_keep_hud_coordinates_relative_to_the_game() {
+        let (pad_x, pad_y) = (25, 13);
+        let mut frame = test_frame();
+        outlined_meter(&mut frame, (98, 39, 38), 18, Rgb([176, 46, 41]));
+        assert_eq!(detect(GameGenre::Auto, &frame), None);
+        for (x, y, pixel) in frame.enumerate_pixels_mut() {
+            if !(pad_x..FRAME_WIDTH - pad_x).contains(&x)
+                || !(pad_y..FRAME_HEIGHT - pad_y).contains(&y)
+            {
+                *pixel = Rgb([2, 2, 2]);
+            }
+        }
+        assert_eq!(viewport(&frame), (pad_x, pad_y, 142, 82));
+        assert_eq!(detect(GameGenre::Auto, &frame), Some(Situation::Boss));
+        // One stripe alone is not enough to change the viewport.
+        let mut left_only = test_frame();
+        for (x, _, pixel) in left_only.enumerate_pixels_mut() {
+            if x < pad_x {
+                *pixel = Rgb([2, 2, 2]);
+            }
+        }
+        assert_eq!(viewport(&left_only), (0, 0, FRAME_WIDTH, FRAME_HEIGHT));
+        // The active area also lets an inset HUD near the bottom count as a boss cue.
+        outlined_meter(&mut frame, (74, 79, 66), 15, Rgb([163, 51, 209]));
+        assert_eq!(detect(GameGenre::Auto, &frame), Some(Situation::Boss));
+    }
+
+    #[test]
+    fn rejects_a_compact_player_meter_and_scattered_highlights() {
+        let mut frame = test_frame();
+        outlined_meter(&mut frame, (9, 82, 48), 28, Rgb([196, 51, 34]));
+        assert_eq!(detect(GameGenre::Auto, &frame), None);
+        outlined_meter(&mut frame, (80, 84, 70), 41, Rgb([191, 55, 28]));
+        for x in 80..150 {
+            frame.put_pixel(x, 80, Rgb([51, 66, 59]));
+        }
+        assert_eq!(detect(GameGenre::Auto, &frame), None);
+    }
+
+    #[test]
+    fn recognizes_dense_labels_with_separated_strokes_on_boxed_bars() {
+        for ((left, top, length), color, light_border) in [
+            ((107, 34, 61), Rgb([162, 55, 202]), false),
+            ((57, 87, 86), Rgb([195, 39, 58]), true),
+        ] {
+            let mut frame = test_frame();
+            outlined_meter(&mut frame, (left, top, length), 40, color);
+            if light_border {
+                for y in top - 1..=top + 3 {
+                    for x in left - 1..=left + length {
+                        if x == left - 1 || x == left + length || y == top - 1 || y == top + 3 {
+                            frame.put_pixel(x, y, Rgb([105, 120, 105]));
+                        }
+                    }
+                }
+            }
+            for (continuous, expected) in [(false, Some(Situation::Boss)), (true, None)] {
+                for y in top - 5..top - 3 {
+                    for offset in 1..length {
+                        let bright = if continuous {
+                            offset <= length / 2
+                        } else {
+                            offset % 6 < 3
+                        };
+                        let color = if bright {
+                            Rgb([213, 210, 202])
+                        } else {
+                            Rgb([51, 66, 59])
+                        };
+                        frame.put_pixel(left + offset, y, color);
+                    }
+                }
+                assert_eq!(detect(GameGenre::Auto, &frame), expected);
+            }
+        }
+    }
+
+    #[test]
     fn a_red_edge_vignette_needs_a_visible_center_and_the_right_genre() {
         let mut frame = test_frame();
         for (x, y, pixel) in frame.enumerate_pixels_mut() {
@@ -350,7 +647,18 @@ mod tests {
             detect(GameGenre::Shooter, &frame),
             Some(Situation::LowHealth)
         );
+        assert_eq!(detect(GameGenre::Auto, &frame), Some(Situation::LowHealth));
         assert_eq!(detect(GameGenre::Racing, &frame), None);
+        for (x, y, pixel) in frame.enumerate_pixels_mut() {
+            if x < 21 && y < 12 {
+                *pixel = Rgb([61, 73, 68]);
+            }
+        }
+        assert_eq!(
+            detect(GameGenre::Shooter, &frame),
+            Some(Situation::LowHealth)
+        );
+        assert_eq!(detect(GameGenre::Auto, &frame), None);
         let solid = RgbImage::from_pixel(FRAME_WIDTH, FRAME_HEIGHT, Rgb([131, 40, 36]));
         assert_eq!(detect(GameGenre::Shooter, &solid), None);
         let flat_border = RgbImage::from_fn(FRAME_WIDTH, FRAME_HEIGHT, |x, y| {
