@@ -1,5 +1,6 @@
-//! Bardwidth v0.5.0 | Local track metadata and library import.
+//! Bardwidth v0.7.0 | Local track metadata and library import.
 
+use crate::music_match::lyric_themes;
 use crate::profile::Mood;
 use std::collections::HashSet;
 use std::fs::{self, File};
@@ -27,6 +28,8 @@ pub struct Track {
     pub tagged_mood: Mood,
     #[serde(default)]
     pub mood_override: Option<Mood>,
+    #[serde(default, skip_serializing_if = "no_lyric_themes")]
+    pub lyric_themes: u16,
     pub duration_secs: f32,
     pub energy: u8,
     #[serde(default)]
@@ -49,6 +52,12 @@ pub struct LibraryScan {
     pub skipped: usize,
     /// Retain existing tracks below any location that could not be read this time.
     pub unavailable: Vec<PathBuf>,
+}
+
+const MAX_LYRIC_BYTES: usize = 32 * 1024;
+
+fn no_lyric_themes(themes: &u16) -> bool {
+    *themes == 0
 }
 
 /// Compare saved paths even when a removable drive is currently disconnected.
@@ -231,6 +240,7 @@ fn read_track(path: &Path) -> Result<Option<Track>, LoftyError> {
         .map(|value| Mood::infer(value, ""))
         .find(|mood| *mood != Mood::Any)
         .unwrap_or_default();
+    let lyric_themes = track_lyric_themes(path, tag);
     let id = match tagged_id(&artist, &title) {
         Some(id) => id,
         None => content_id(File::open(path)?)?,
@@ -254,10 +264,54 @@ fn read_track(path: &Path) -> Result<Option<Track>, LoftyError> {
         bpm_override: false,
         tagged_mood,
         mood_override: None,
+        lyric_themes,
         edited: false,
         genre,
         duration_secs: audio.properties().duration().as_secs_f32(),
     }))
+}
+
+fn track_lyric_themes(path: &Path, tag: Option<&Tag>) -> u16 {
+    if let Some(lyrics) = tag
+        .and_then(|tag| tag.get_string(&ItemKey::Lyrics))
+        .filter(|lyrics| !lyrics.trim().is_empty())
+    {
+        // Limit the text we analyze and keep only the resulting theme mask.
+        let end = lyrics.floor_char_boundary(MAX_LYRIC_BYTES.min(lyrics.len()));
+        return lyric_themes(&lyrics[..end]);
+    }
+    lyric_sidecar(path).map_or(0, |lyrics| lyric_themes(&lyrics))
+}
+
+fn lyric_sidecar(path: &Path) -> Option<String> {
+    let sidecar = path.with_extension("lrc");
+    let metadata = fs::symlink_metadata(&sidecar).ok()?;
+    if !metadata.is_file() || metadata.len() > MAX_LYRIC_BYTES as u64 {
+        return None;
+    }
+    let mut data = String::new();
+    File::open(sidecar)
+        .ok()?
+        .take(MAX_LYRIC_BYTES as u64 + 1)
+        .read_to_string(&mut data)
+        .ok()?;
+    if data.len() > MAX_LYRIC_BYTES {
+        return None;
+    }
+
+    let mut lyrics = String::with_capacity(data.len());
+    for line in data.trim_start_matches('\u{feff}').lines() {
+        let mut verse = line.trim_start();
+        while let Some((_, rest)) = verse
+            .strip_prefix('[')
+            .and_then(|text| text.split_once(']'))
+        {
+            verse = rest.trim_start();
+        }
+        lyrics.push_str(verse);
+        lyrics.push('\n');
+    }
+    Some(lyrics)
 }
 
 fn genres<'a>(values: impl Iterator<Item = &'a str>) -> String {
@@ -481,6 +535,53 @@ mod tests {
             tag.insert_text(ItemKey::Bpm, invalid.into());
             assert_eq!(tagged_features(Some(&tag), ""), (None, 1));
         }
+    }
+
+    #[test]
+    fn lyrics_import_keeps_themes_and_ignores_lrc_headers() {
+        let root = std::env::temp_dir().join(format!("bardwidth-lyrics-{}", std::process::id()));
+        fs::create_dir(&root).unwrap();
+        let song = root.join("sample.wav");
+        let sidecar = song.with_extension("lrc");
+        let verse = "Under the quiet stars we breathe and rest\n";
+        fs::write(&song, silence()).unwrap();
+        fs::write(
+            &sidecar,
+            format!("\u{feff}[ar:Battle and victory]\n[00:06.00][00:35.00]{verse}"),
+        )
+        .unwrap();
+        assert_eq!(
+            lyric_sidecar(&song).as_deref(),
+            Some(format!("\n{verse}").as_str())
+        );
+        let track = read_track(&song).unwrap().unwrap();
+        assert_eq!(track.lyric_themes, lyric_themes(verse));
+        assert_ne!(track.lyric_themes, 0);
+        let stored = serde_json::to_string(&track).unwrap();
+        assert!(!stored.contains("quiet stars"));
+        assert!(!stored.contains("Battle and victory"));
+
+        let mut tag = Tag::new(TagType::Id3v2);
+        let embedded = "We fight every battle without fear";
+        tag.insert_text(ItemKey::Lyrics, embedded.into());
+        assert_ne!(lyric_themes(embedded), 0);
+        assert_ne!(lyric_themes(embedded), track.lyric_themes);
+        assert_eq!(
+            track_lyric_themes(&song, Some(&tag)),
+            lyric_themes(embedded)
+        );
+
+        fs::write(&sidecar, vec![b' '; MAX_LYRIC_BYTES + 1]).unwrap();
+        assert_eq!(lyric_sidecar(&song), None);
+        #[cfg(unix)]
+        {
+            let other = root.join("different.lrc");
+            fs::rename(&sidecar, &other).unwrap();
+            fs::write(&other, verse).unwrap();
+            std::os::unix::fs::symlink(other, &sidecar).unwrap();
+            assert_eq!(lyric_sidecar(&song), None);
+        }
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

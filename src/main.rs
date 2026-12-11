@@ -11,6 +11,7 @@ mod game_text;
 mod http;
 mod import;
 mod league;
+mod music_match;
 mod profile;
 mod scene_ui;
 mod scenes;

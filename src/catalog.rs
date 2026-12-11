@@ -1,11 +1,14 @@
-//! Bardwidth 0.6.0 | Library, playback settings, exclusions and queue priority.
+//! Bardwidth 0.7.0 | Library, music preferences and queue priority.
+pub use crate::music_match::MusicCategory;
 use crate::{
     engine::SceneSettings,
     import::{LibraryScan, Track, path_key, tagged_id, under, unique_paths},
-    profile::{Mood, SituationRule},
+    music_match::MusicMatch,
+    profile::{Mood, Situation, SituationRule},
 };
 use serde::{Deserialize, Serialize};
 use std::{
+    borrow::Cow,
     collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque},
     path::{Path, PathBuf},
     sync::Arc,
@@ -14,6 +17,7 @@ use url::Url;
 
 pub const ENERGY: [&str; 3] = ["Calm", "Steady", "Intense"];
 const MAX_WAIT: u8 = 3;
+const MAX_DISCOVERED: usize = 48;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SourceMode {
@@ -50,6 +54,10 @@ pub struct Catalog {
     pub requests: VecDeque<Request>,
     pub disliked: BTreeSet<String>,
     dislike_labels: Arc<BTreeMap<String, Track>>,
+    pub liked: Arc<BTreeMap<String, Option<String>>>,
+    pub liked_only: bool,
+    pub music_categories: BTreeSet<MusicCategory>,
+    pub surprise_me: bool,
     pub genres: BTreeSet<String>,
     pub volume: f32,
     pub output_device: Option<String>,
@@ -67,6 +75,12 @@ pub struct Catalog {
     by_id: Arc<HashMap<String, usize>>,
     #[serde(skip)]
     disliked_recordings: Arc<BTreeSet<String>>,
+    #[serde(skip)]
+    liked_recordings: Arc<BTreeSet<String>>,
+    #[serde(skip)]
+    discovered: Arc<VecDeque<String>>,
+    #[serde(skip)]
+    music: Arc<Vec<MusicMatch>>,
 }
 
 impl Default for Catalog {
@@ -79,6 +93,10 @@ impl Default for Catalog {
             requests: VecDeque::new(),
             disliked: BTreeSet::new(),
             dislike_labels: Arc::default(),
+            liked: Arc::default(),
+            liked_only: false,
+            music_categories: BTreeSet::new(),
+            surprise_me: false,
             genres: BTreeSet::new(),
             volume: 0.65,
             output_device: None,
@@ -92,6 +110,9 @@ impl Default for Catalog {
             visible: Arc::default(),
             by_id: Arc::default(),
             disliked_recordings: Arc::default(),
+            liked_recordings: Arc::default(),
+            discovered: Arc::default(),
+            music: Arc::default(),
         }
     }
 }
@@ -206,7 +227,9 @@ impl Catalog {
     }
 
     pub fn active_requests(&self) -> impl Iterator<Item = &Request> + Clone {
-        self.requests.iter().filter(|r| self.mode.includes(&r.id))
+        self.requests
+            .iter()
+            .filter(|r| self.playable(&r.id).is_some())
     }
 
     pub fn is_disliked(&self, song: &Track) -> bool {
@@ -225,9 +248,80 @@ impl Catalog {
             && (self.genres.is_empty() || !genres(&song.genre).any(|g| self.genres.contains(&g)))
     }
 
+    pub fn is_liked(&self, song: &Track) -> bool {
+        self.liked.contains_key(&song.id)
+            || self.liked_recordings.contains(&song.id)
+            || (!self.liked_recordings.is_empty()
+                && song.video_id().is_some()
+                && tagged_id(&song.artist, &song.title)
+                    .is_some_and(|key| self.liked_recordings.contains(&key)))
+    }
+
+    pub fn set_liked(&mut self, id: &str, enabled: bool) {
+        let key = self
+            .find(id)
+            .and_then(|song| tagged_id(&song.artist, &song.title));
+        if enabled {
+            if self.find(id).is_none() {
+                return;
+            }
+            let labels = &self.dislike_labels;
+            self.disliked.retain(|disliked| {
+                disliked != id
+                    && key.as_ref().is_none_or(|key| {
+                        disliked != key
+                            && !labels.get(disliked).is_some_and(|song| {
+                                tagged_id(&song.artist, &song.title).as_ref() == Some(key)
+                            })
+                    })
+            });
+            Arc::make_mut(&mut self.liked).insert(id.into(), key);
+            Arc::make_mut(&mut self.discovered).retain(|candidate| candidate != id);
+        } else {
+            self.clear_likes(id, key.as_deref());
+        }
+        self.refresh();
+    }
+
+    pub fn set_disliked(&mut self, id: &str, enabled: bool) {
+        if enabled {
+            let key = self
+                .find(id)
+                .and_then(|song| tagged_id(&song.artist, &song.title));
+            self.clear_likes(id, key.as_deref());
+            self.disliked.insert(id.into());
+        } else {
+            self.disliked.remove(id);
+        }
+        self.refresh();
+    }
+
+    fn clear_likes(&mut self, id: &str, recording: Option<&str>) {
+        Arc::make_mut(&mut self.liked).retain(|song, key| {
+            song != id
+                && recording.is_none_or(|key_to_remove| key.as_deref() != Some(key_to_remove))
+        });
+    }
+
+    pub fn eligible(&self, song: &Track) -> bool {
+        self.allowed(song)
+            && (!self.liked_only || self.is_liked(song))
+            && self.category_allows(song)
+    }
+
+    fn category_allows(&self, song: &Track) -> bool {
+        if self.surprise_me || self.music_categories.is_empty() {
+            return true;
+        }
+        let music = self.music_for(song);
+        self.music_categories
+            .iter()
+            .any(|category| music.includes(*category))
+    }
+
     pub fn playable(&self, id: &str) -> Option<&Track> {
         self.find(id)
-            .filter(|s| self.in_source(s) && self.allowed(s))
+            .filter(|s| self.in_source(s) && self.eligible(s))
     }
 
     pub fn refresh(&mut self) {
@@ -262,21 +356,83 @@ impl Catalog {
                 .filter_map(|song| tagged_id(&song.artist, &song.title))
                 .collect(),
         );
+        self.liked_recordings = Arc::new(self.liked.values().filter_map(Clone::clone).collect());
+        self.music = if self.surprise_me || !self.music_categories.is_empty() {
+            Arc::new(self.songs.iter().map(MusicMatch::classify).collect())
+        } else {
+            Arc::default()
+        };
         self.visible = Arc::new(
             self.songs
                 .iter()
                 .enumerate()
-                .filter(|(_, s)| self.in_source(s) && self.allowed(s))
+                .filter(|(_, s)| self.in_source(s) && self.eligible(s))
                 .map(|(i, _)| i)
                 .collect(),
         );
         let mut queue = std::mem::take(&mut self.requests);
-        // A source switch hides pending requests. Exclusions remove them in every mode.
+        // Source, category and liked-only switches hide requests. Permanent exclusions remove them.
         queue.retain(|r| self.find(&r.id).is_some_and(|song| self.allowed(song)));
         self.requests = queue;
     }
 
+    /// Search results remain in memory unless the user saves or likes a track.
+    pub fn add_discovered(&mut self, tracks: Vec<Track>, current: Option<&str>) {
+        let mut incoming = HashSet::new();
+        let filtered: Vec<_> = tracks
+            .into_iter()
+            .filter(|track| track.video_id().is_some() && self.allowed(track))
+            .filter(|track| {
+                !self.by_id.contains_key(&track.id) && incoming.insert(track.id.clone())
+            })
+            .collect();
+        if filtered.is_empty() {
+            return;
+        }
+        let discovered = Arc::make_mut(&mut self.discovered);
+        let songs = Arc::make_mut(&mut self.songs);
+        discovered.extend(filtered.iter().map(|track| track.id.clone()));
+        songs.extend(filtered);
+        let protected: HashSet<_> = self
+            .requests
+            .iter()
+            .map(|r| r.id.as_str())
+            .chain(current)
+            .collect();
+        let mut old = HashSet::new();
+        while discovered.len() > MAX_DISCOVERED {
+            let Some(index) = discovered
+                .iter()
+                .position(|id| !protected.contains(id.as_str()))
+            else {
+                break;
+            };
+            let id = discovered.remove(index).expect("discovered track index");
+            old.insert(id);
+        }
+        songs.retain(|song| !old.contains(&song.id));
+        songs.sort_by_cached_key(|song| song.title.to_lowercase());
+        self.refresh();
+    }
+
+    pub fn snapshot_for_storage(&self) -> Cow<'_, Self> {
+        if self.discovered.is_empty() {
+            return Cow::Borrowed(self);
+        }
+        let temporary: HashSet<_> = self.discovered.iter().map(String::as_str).collect();
+        let mut snapshot = self.clone();
+        Arc::make_mut(&mut snapshot.songs).retain(|track| !temporary.contains(track.id.as_str()));
+        snapshot
+            .requests
+            .retain(|request| !temporary.contains(request.id.as_str()));
+        Cow::Owned(snapshot)
+    }
+
     pub fn merge(&mut self, additions: Vec<Track>) -> usize {
+        if !self.discovered.is_empty() {
+            let saved: HashSet<_> = additions.iter().map(|song| song.id.as_str()).collect();
+            Arc::make_mut(&mut self.discovered).retain(|id| !saved.contains(id.as_str()));
+        }
         let before = self.songs.len();
         let songs = Arc::make_mut(&mut self.songs);
         let index = Arc::make_mut(&mut self.by_id);
@@ -360,6 +516,7 @@ impl Catalog {
             return;
         };
         let song = Arc::make_mut(&mut self.songs).remove(index);
+        Arc::make_mut(&mut self.discovered).retain(|candidate| candidate != id);
         if !song.path.as_os_str().is_empty() {
             self.singles.retain(|file| !under(file, &song.path));
         }
@@ -426,8 +583,12 @@ impl Catalog {
 
     pub fn played(&mut self, id: &str) {
         self.requests.retain(|r| r.id != id);
+        let active: HashSet<_> = self
+            .active_requests()
+            .map(|request| request.id.clone())
+            .collect();
         for pending in &mut self.requests {
-            if !pending.next && self.mode.includes(&pending.id) {
+            if !pending.next && active.contains(&pending.id) {
                 pending.waited = pending.waited.saturating_add(1);
             }
         }
@@ -451,9 +612,42 @@ impl Catalog {
         )
     }
 
-    pub fn pick_matching(
+    #[cfg(test)]
+    fn pick_matching(
         &self,
         rule: SituationRule,
+        history: &VecDeque<String>,
+        unavailable: &BTreeSet<String>,
+    ) -> Option<&Track> {
+        self.pick_for_situation(rule, None, history, unavailable)
+    }
+
+    fn music_for(&self, song: &Track) -> MusicMatch {
+        self.by_id
+            .get(&song.id)
+            .and_then(|&i| self.music.get(i))
+            .copied()
+            .unwrap_or_else(|| MusicMatch::classify(song))
+    }
+
+    pub fn match_score(
+        &self,
+        song: &Track,
+        rule: SituationRule,
+        situation: Option<Situation>,
+    ) -> (u8, u8, u16) {
+        if self.surprise_me {
+            self.music_for(song).score(song, rule, situation)
+        } else {
+            let (energy, mood) = song.fit(rule);
+            (energy, mood, 0)
+        }
+    }
+
+    pub fn pick_for_situation(
+        &self,
+        rule: SituationRule,
+        situation: Option<Situation>,
         history: &VecDeque<String>,
         unavailable: &BTreeSet<String>,
     ) -> Option<&Track> {
@@ -471,8 +665,9 @@ impl Catalog {
 
         // Choose a different recording first. Alternate sources at equal intensity.
         let current = history.front().and_then(|id| self.find(id));
-        let prefer_link = self.mode == SourceMode::Both
-            && history.front().is_some_and(|id| !id.starts_with("yt:"));
+        let alternate_sources = self.mode == SourceMode::Both && !self.surprise_me;
+        let prefer_link =
+            alternate_sources && history.front().is_some_and(|id| !id.starts_with("yt:"));
         let repeated = |song: &Track| {
             current.is_some_and(|last| {
                 last.id == song.id
@@ -496,8 +691,8 @@ impl Catalog {
             }
             let rank = (
                 repeated(song),
-                song.fit(rule),
-                self.mode == SourceMode::Both && song.id.starts_with("yt:") != prefer_link,
+                self.match_score(song, rule, situation),
+                alternate_sources && song.id.starts_with("yt:") != prefer_link,
                 history
                     .iter()
                     .position(|id| id == &song.id)
@@ -506,17 +701,20 @@ impl Catalog {
             if score.is_none_or(|old| rank < old) {
                 score = Some(rank);
                 best = Some(song);
-                if rank == (false, (0, 0), false, 0) {
+                if rank == (false, (0, 0, 0), false, 0) {
                     break;
                 }
             }
         }
         let waiting = pending
             .map(|(_, song)| song)
-            .min_by_key(|song| (repeated(song), song.fit(rule)));
+            .min_by_key(|song| (repeated(song), self.match_score(song, rule, situation)));
         match (best, waiting) {
             (Some(s), Some(request))
-                if (repeated(request), request.fit(rule)) <= (repeated(s), s.fit(rule)) =>
+                if (
+                    repeated(request),
+                    self.match_score(request, rule, situation),
+                ) <= (repeated(s), self.match_score(s, rule, situation)) =>
             {
                 Some(request)
             }
@@ -540,6 +738,174 @@ mod tests {
             title: id.into(),
             ..Track::default()
         }
+    }
+
+    #[test]
+    fn selected_categories_and_liked_only_hold_requests_until_eligible() {
+        use MusicCategory::{Anime, GameSoundtracks, Pop, Rap};
+        let mut db = Catalog::default();
+        db.merge(vec![
+            Track {
+                title: "The Long Fight".into(),
+                album: "Lakeside Adventure Video Game Soundtrack".into(),
+                ..local("game", "D:/game.ogg")
+            },
+            Track {
+                genre: "Anime, J-Pop".into(),
+                ..local("anime", "D:/anime.flac")
+            },
+            Track {
+                genre: "Hip-Hop".into(),
+                ..local("rap", "D:/rap.wav")
+            },
+        ]);
+        db.queue("rap".into(), true);
+        db.music_categories.extend([GameSoundtracks, Anime]);
+        db.refresh();
+        assert_eq!(db.visible.len(), 2);
+        assert!(db.playable("rap").is_none());
+        assert_eq!(db.active_requests().count(), 0);
+        assert_eq!(db.requests.len(), 1);
+        db.music_categories = BTreeSet::from([Rap, Pop]);
+        db.refresh();
+        assert!(db.playable("anime").is_some());
+        assert_eq!(db.active_requests().count(), 1);
+        db.set_liked("rap", true);
+        db.liked_only = true;
+        db.refresh();
+        assert!(db.playable("anime").is_none());
+        assert!(db.playable("rap").is_some());
+        db.set_disliked("rap", true);
+        assert!(db.playable("rap").is_none());
+        assert!(!db.is_liked(db.find("rap").unwrap()));
+        assert!(db.requests.is_empty());
+    }
+
+    #[test]
+    fn surprise_uses_lyrics_theme_and_tempo_without_lifting_blocks() {
+        let mut db = Catalog {
+            music_categories: BTreeSet::from([MusicCategory::Pop]),
+            surprise_me: true,
+            ..Catalog::default()
+        };
+        db.merge(vec![
+            Track {
+                genre: "Synthwave".into(),
+                energy: 2,
+                bpm: Some(146.),
+                lyric_themes: crate::music_match::lyric_themes("speed to the finish line"),
+                ..local("pace", "D:/pace.wav")
+            },
+            Track {
+                genre: "Synthwave".into(),
+                energy: 2,
+                bpm: Some(112.),
+                ..local("angle", "D:/angle.wav")
+            },
+        ]);
+        let rule = SituationRule {
+            energy: 2,
+            mood: Mood::Any,
+        };
+        let pick = |db: &Catalog| {
+            db.pick_for_situation(
+                rule,
+                Some(Situation::RacePressure),
+                &VecDeque::new(),
+                &BTreeSet::new(),
+            )
+            .map(|s| s.id.clone())
+        };
+        assert_eq!(pick(&db).as_deref(), Some("pace"));
+        db.set_disliked("pace", true);
+        assert_eq!(pick(&db).as_deref(), Some("angle"));
+        db.genres.insert("synthwave".into());
+        db.refresh();
+        assert!(pick(&db).is_none());
+    }
+
+    #[test]
+    fn discovery_only_saves_explicit_library_changes() {
+        let mut db = Catalog::default();
+        let blocked = link();
+        let discovered = Track::from_link(
+            "https://youtu.be/01234567891",
+            "Search song",
+            "Artist",
+            "Pop",
+            1,
+        )
+        .unwrap();
+        db.add_discovered(vec![blocked.clone(), discovered.clone()], None);
+        assert!(db.find(&discovered.id).is_some());
+        db.queue(blocked.id.clone(), true);
+        let temporary = db.snapshot_for_storage();
+        assert!(temporary.songs.is_empty());
+        assert!(temporary.requests.is_empty());
+        drop(temporary);
+        db.set_liked(&discovered.id, true);
+        db.set_disliked(&blocked.id, true);
+        assert!(!db.allowed(&blocked));
+        let encoded = serde_json::to_string(db.snapshot_for_storage().as_ref()).unwrap();
+        let mut loaded: Catalog = serde_json::from_str(&encoded).unwrap();
+        loaded.refresh();
+        assert!(loaded.find(&blocked.id).is_none());
+        assert!(loaded.find(&discovered.id).is_some());
+        assert!(loaded.is_liked(&discovered));
+        assert!(loaded.is_disliked(&blocked));
+        assert_eq!(
+            loaded.disliked_track(&blocked.id).unwrap().title,
+            blocked.title
+        );
+        assert!(loaded.requests.is_empty());
+    }
+
+    #[test]
+    fn local_reactions_apply_to_matching_recordings() {
+        let mut db = Catalog::default();
+        let online = link();
+        let local = Track {
+            id: tagged_id(&online.artist, &online.title).unwrap(),
+            title: online.title.clone(),
+            artist: online.artist.clone(),
+            ..local("shared-song", "D:/shared-song.flac")
+        };
+        db.merge(vec![online.clone(), local.clone()]);
+        db.set_liked(&online.id, true);
+        assert!(db.is_liked(&local));
+        db.set_disliked(&local.id, true);
+        assert!(db.is_disliked(&online));
+        assert!(!db.is_liked(&online));
+        db.set_liked(&online.id, true);
+        assert!(db.is_liked(&local));
+        assert!(!db.is_disliked(&local));
+        db.set_liked(&local.id, false);
+        assert!(!db.is_liked(&online));
+    }
+
+    #[test]
+    fn discovery_bounds_results_without_evicting_active_requests_or_tracks() {
+        let mut db = Catalog::default();
+        let track = |i| {
+            Track::from_link(
+                &format!("https://youtu.be/a{i:010}"),
+                &format!("Song {i}"),
+                "Artist",
+                "Pop",
+                1,
+            )
+            .unwrap()
+        };
+        let first = track(0).id;
+        let current = track(1).id;
+        let pruned = track(2).id;
+        db.add_discovered((0..MAX_DISCOVERED).map(track).collect(), None);
+        db.queue(first.clone(), true);
+        db.add_discovered(vec![track(MAX_DISCOVERED)], Some(&current));
+        assert!(db.find(&first).is_some());
+        assert!(db.find(&current).is_some());
+        assert!(db.find(&pruned).is_none());
+        assert_eq!(db.songs.len(), MAX_DISCOVERED);
     }
 
     fn library() -> Catalog {

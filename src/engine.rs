@@ -1,8 +1,8 @@
-//! Bardwidth 0.6.0 | Playback and game sensing run independently of the window.
+//! Bardwidth 0.7.0 | Playback, game sensing and music selection.
 use crate::{
     audio::{OutputDevice, Player, output_devices},
     auto_cues,
-    catalog::{Catalog, SourceMode, genres},
+    catalog::{Catalog, MusicCategory, SourceMode, genres},
     cue::{CueExample, CueModel, CueRegion, MAX_EXAMPLES},
     game::{GameSensor, Intensity, TargetMode, normalize_targets},
     game_text::Reader as TextReader,
@@ -30,12 +30,45 @@ use std::{
 
 const FOCUS_FADE_SECONDS: f32 = 0.65;
 const PREFETCH_SECONDS: f32 = 24.;
+const DISCOVERY_INTERVAL: Duration = Duration::from_secs(120);
+
+struct Discovery {
+    result: Receiver<Result<Vec<Track>, String>>,
+    cancel: Arc<AtomicBool>,
+    start_fade: Option<f32>,
+}
+
+impl Drop for Discovery {
+    fn drop(&mut self) {
+        self.cancel.store(true, Ordering::Relaxed);
+    }
+}
 
 fn audio_key(song: &Track) -> &Path {
     if song.video_id().is_some() {
         Path::new(&song.id)
     } else {
         &song.path
+    }
+}
+
+fn discovery_query(scene: Option<Situation>, rule: SituationRule) -> &'static str {
+    match scene {
+        Some(Situation::Boss) => "epic intense battle soundtrack rock orchestral music",
+        Some(Situation::Stealth) => "tense stealth atmospheric instrumental music",
+        Some(Situation::LowHealth | Situation::ObjectiveDefense) => {
+            "tense action music rock electronic hip hop"
+        }
+        Some(Situation::RacePressure) => "high energy racing electronic rock music",
+        Some(Situation::Victory) => "triumphant victory uplifting music",
+        Some(Situation::Recovery | Situation::Exploration) if rule.energy == 0 => {
+            "calm atmospheric ambient exploration music"
+        }
+        _ => match rule.energy {
+            0 => "calm atmospheric music",
+            2 => "high energy intense music rock electronic hip hop",
+            _ => "steady upbeat instrumental soundtrack music",
+        },
     }
 }
 
@@ -127,7 +160,11 @@ pub enum Command {
     Unqueue(String),
     Edit(String, String, u8, Option<f32>, Option<Mood>),
     Remove(String),
+    Like(String, bool),
     Dislike(String, bool),
+    SetMusicCategories(BTreeSet<MusicCategory>),
+    SurpriseMe(bool),
+    LikedOnly(bool),
     Block(String, bool),
     Adaptive(bool),
     Target(TargetMode, Vec<String>),
@@ -153,6 +190,7 @@ pub struct View {
     pub loading: Option<String>,
     pub youtube_setup: bool,
     pub importing_playlist: bool,
+    pub discovering: bool,
     pub seekable: bool,
     pub next: Option<String>,
     pub paused: bool,
@@ -206,10 +244,12 @@ impl Engine {
                 session.view.storage_error =
                     format!("Changes are temporary. Could not lock the library. {e}");
             }
-            let mut needs_scan = !session.view.db.folders.is_empty();
+            let mut needs_scan =
+                !session.view.db.folders.is_empty() || !session.view.db.singles.is_empty();
             let mut refresh = true;
             loop {
                 let old_loading = session.view.loading.clone();
+                let was_discovering = session.view.discovering;
                 let old_current = session.view.current.clone();
                 let old_unavailable = session.unavailable.len();
                 if needs_scan && session.view.db.mode != SourceMode::YouTube {
@@ -224,6 +264,7 @@ impl Engine {
                 *published.lock().unwrap() = session.view.clone();
                 if refresh
                     || old_loading != session.view.loading
+                    || was_discovering != session.view.discovering
                     || old_current != session.view.current
                     || old_unavailable != session.unavailable.len()
                 {
@@ -234,13 +275,15 @@ impl Engine {
                     *published.lock().unwrap() = session.view.clone();
                     ctx.request_repaint();
                 }
-                let delay = if session.running() || session.online.is_some() {
-                    125
-                } else if session.view.db.adaptive || session.save_after.is_some() {
-                    250
-                } else {
-                    60000
-                };
+                let delay =
+                    if session.running() || session.online.is_some() || session.discovery.is_some()
+                    {
+                        125
+                    } else if session.view.db.adaptive || session.save_after.is_some() {
+                        250
+                    } else {
+                        60000
+                    };
                 refresh = false;
                 match rx.recv_timeout(Duration::from_millis(delay)) {
                     Ok(Command::Quit) | Err(RecvTimeoutError::Disconnected) => break,
@@ -320,7 +363,7 @@ fn store(db: &Catalog, path: &Path) -> io::Result<()> {
     fs::create_dir_all(parent)?;
     let staging = path.with_extension(format!("{}.tmp", std::process::id()));
     let mut file = fs::File::create(&staging)?;
-    file.write_all(&serde_json::to_vec(db)?)?;
+    file.write_all(&serde_json::to_vec(db.snapshot_for_storage().as_ref())?)?;
     file.sync_all()?;
     drop(file);
     fs::rename(staging, path)
@@ -341,6 +384,9 @@ struct Session {
     view: View,
     audio: Option<Player>,
     online: Option<Online>,
+    discovery: Option<Discovery>,
+    last_discovery: Option<Instant>,
+    discovery_category: usize,
     playlist_import: Option<Arc<AtomicBool>>,
     sensor: GameSensor,
     text_reader: TextReader,
@@ -402,6 +448,9 @@ impl Session {
             view,
             audio: None,
             online: None,
+            discovery: None,
+            last_discovery: None,
+            discovery_category: 0,
             playlist_import: None,
             sensor: GameSensor::default(),
             text_reader: TextReader::default(),
@@ -628,9 +677,103 @@ impl Session {
         }
     }
     fn pick(&self) -> Option<&Track> {
-        self.view
-            .db
-            .pick_matching(self.desired_music(), &self.history, &self.unavailable)
+        self.view.db.pick_for_situation(
+            self.desired_music(),
+            self.view.scene,
+            &self.history,
+            &self.unavailable,
+        )
+    }
+
+    fn can_discover(&self) -> bool {
+        (self.view.db.surprise_me || !self.view.db.music_categories.is_empty())
+            && !self.view.db.liked_only
+            && self.view.db.mode != SourceMode::Personal
+    }
+
+    fn cancel_discovery(&mut self) {
+        self.discovery = None;
+        self.view.discovering = false;
+    }
+
+    fn begin_discovery(&mut self, start_fade: Option<f32>) -> bool {
+        if !self.can_discover() {
+            return false;
+        }
+        if let Some(pending) = &mut self.discovery {
+            if start_fade.is_some() {
+                pending.start_fade = start_fade;
+            }
+            return true;
+        }
+        let now = Instant::now();
+        if self
+            .last_discovery
+            .is_some_and(|last| now.duration_since(last) < DISCOVERY_INTERVAL)
+        {
+            return false;
+        }
+        let scene = discovery_query(self.view.scene, self.desired_music());
+        let categories = &self.view.db.music_categories;
+        let query = if self.view.db.surprise_me || categories.is_empty() {
+            scene.to_owned()
+        } else {
+            let category = categories
+                .iter()
+                .nth(self.discovery_category % categories.len())
+                .unwrap();
+            self.discovery_category = self.discovery_category.wrapping_add(1);
+            format!("{} {scene}", category.label())
+        };
+        let (send, result) = mpsc::channel();
+        let cancel = Arc::new(AtomicBool::new(false));
+        let worker_cancel = Arc::clone(&cancel);
+        if thread::Builder::new()
+            .name("bardwidth-discovery".into())
+            .spawn(move || {
+                let _ = send.send(youtube_playlist::search_for_music(&query, &worker_cancel));
+            })
+            .is_err()
+        {
+            return false;
+        }
+        self.last_discovery = Some(now);
+        self.discovery = Some(Discovery {
+            result,
+            cancel,
+            start_fade,
+        });
+        self.view.discovering = true;
+        true
+    }
+
+    fn collect_discovery(&mut self) {
+        let Some(pending) = &self.discovery else {
+            return;
+        };
+        let start_fade = pending.start_fade;
+        let result = match pending.result.try_recv() {
+            Ok(result) => result,
+            Err(TryRecvError::Empty) => return,
+            Err(TryRecvError::Disconnected) => Err("Music discovery stopped.".into()),
+        };
+        self.cancel_discovery();
+        match result {
+            Ok(tracks) => {
+                Arc::make_mut(&mut self.view.db)
+                    .add_discovered(tracks, self.view.current.as_deref());
+                self.reselect = true;
+                self.tried_level = false;
+            }
+            Err(error) if start_fade.is_some() => self.view.message = error,
+            Err(_) => {}
+        }
+        if let Some(fade) = start_fade
+            && !self.view.paused
+            && !self.view.away_paused
+        {
+            self.advance(fade);
+        }
     }
     fn cancel_online(&mut self) {
         self.online = None;
@@ -640,6 +783,7 @@ impl Session {
 
     fn stop(&mut self) {
         self.cancel_online();
+        self.cancel_discovery();
         self.audio = None;
         self.view.current = None;
         self.view.elapsed = 0.;
@@ -829,6 +973,9 @@ impl Session {
                 }
             }
         }
+        if self.view.message.is_empty() && self.begin_discovery(Some(fade)) {
+            return;
+        }
         self.stop();
         self.reselect = true;
         if self.view.message.is_empty() {
@@ -836,6 +983,9 @@ impl Session {
         }
     }
     fn apply_filters(&mut self) {
+        if !self.can_discover() {
+            self.cancel_discovery();
+        }
         Arc::make_mut(&mut self.view.db).refresh();
         let removed = self
             .view
@@ -854,7 +1004,7 @@ impl Session {
                 .db
                 .songs
                 .iter()
-                .filter(|s| !self.view.db.in_source(s) || !self.view.db.allowed(s))
+                .filter(|s| self.view.db.playable(&s.id).is_none())
             {
                 player.cut(audio_key(song));
             }
@@ -873,6 +1023,18 @@ impl Session {
     fn handle(&mut self, cmd: Command) {
         use Command::*;
         match cmd {
+            Like(id, enabled) => {
+                Arc::make_mut(&mut self.view.db).set_liked(&id, enabled);
+                self.apply_filters();
+                self.changed();
+                return;
+            }
+            Dislike(id, enabled) => {
+                Arc::make_mut(&mut self.view.db).set_disliked(&id, enabled);
+                self.apply_filters();
+                self.changed();
+                return;
+            }
             RefreshOutputDevices => {
                 self.refresh_output_devices();
                 return;
@@ -951,13 +1113,20 @@ impl Session {
                 Arc::make_mut(db).remove(&id);
                 self.apply_filters();
             }
-            Dislike(id, enabled) => {
-                let blocked = &mut Arc::make_mut(db).disliked;
-                if enabled {
-                    blocked.insert(id);
-                } else {
-                    blocked.remove(&id);
-                }
+            SetMusicCategories(categories) => {
+                Arc::make_mut(db).music_categories = categories;
+                self.cancel_discovery();
+                self.last_discovery = None;
+                self.apply_filters();
+            }
+            SurpriseMe(enabled) => {
+                Arc::make_mut(db).surprise_me = enabled;
+                self.cancel_discovery();
+                self.last_discovery = None;
+                self.apply_filters();
+            }
+            LikedOnly(enabled) => {
+                Arc::make_mut(db).liked_only = enabled;
                 self.apply_filters();
             }
             Block(value, enabled) => {
@@ -1101,6 +1270,7 @@ impl Session {
                     self.view.away_paused = false;
                     let fade = db.fade;
                     let queued = db.requests.iter().any(|r| r.id == id);
+                    self.cancel_discovery();
                     if let Err(e) = self.start_track(&song, queued, fade) {
                         self.view.message = e;
                     }
@@ -1116,7 +1286,9 @@ impl Session {
                 return;
             }
             Toggle => {
-                if self.view.current.is_none() && self.online.is_some() {
+                if self.view.current.is_none() && self.discovery.is_some() {
+                    self.cancel_discovery();
+                } else if self.view.current.is_none() && self.online.is_some() {
                     self.cancel_online();
                 } else if self.view.current.is_none() {
                     self.seen_target = false;
@@ -1148,7 +1320,7 @@ impl Session {
             }
             ClearNotice | Quit | Library(_) | AddCueFiles(..) | ImportPlaylist(..)
             | PlaylistImported(_) | CancelPlaylistImport | RefreshOutputDevices
-            | SetOutputDevice(_) => return,
+            | SetOutputDevice(_) | Like(..) | Dislike(..) => return,
         }
         self.changed();
     }
@@ -1292,12 +1464,19 @@ impl Session {
     }
 
     fn tick(&mut self) {
+        let previous_scene = self.view.scene;
         let detection = self.detect_situation();
         if detection.is_none() {
             self.view.scene = None;
             self.view.scene_reason = "";
             self.level_since = Instant::now();
         }
+        if self.view.db.surprise_me && previous_scene != self.view.scene {
+            self.level_since = Instant::now();
+            self.reselect = true;
+            self.tried_level = false;
+        }
+        self.collect_discovery();
         self.collect_online();
         let Some(player) = &self.audio else { return };
         self.view.elapsed = player.position().as_secs_f32();
@@ -1328,12 +1507,18 @@ impl Session {
                     .and_then(|id| self.view.db.playable(id))
             };
             let candidate = next.filter(|song| song.video_id().is_some()).cloned();
+            let seek_better_fit = next.is_none_or(|song| {
+                song.energy != self.view.energy || Some(&song.id) == self.view.current.as_ref()
+            });
             if let Some(candidate) = candidate
                 && let Err(error) = self.fetch_online(&candidate, None)
             {
                 self.unavailable.insert(candidate.id);
                 self.view.message = error;
                 self.reselect = true;
+            }
+            if seek_better_fit {
+                self.begin_discovery(None);
             }
         }
         if self.requested
@@ -1361,9 +1546,10 @@ impl Session {
             return;
         }
         self.tried_level = true;
+        let track_fit = |song: &Track| self.view.db.match_score(song, rule, self.view.scene);
         if let Some(current) = self.view.track()
             && let Some(candidate) = self.pick()
-            && candidate.fit(rule) < current.fit(rule)
+            && track_fit(candidate) < track_fit(current)
         {
             self.advance(if urgent { 0.75 } else { fade });
         }

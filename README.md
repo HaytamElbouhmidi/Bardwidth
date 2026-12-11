@@ -1,6 +1,6 @@
 # Bardwidth
 
-**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64.zip)** · **[Linux terminal install](#linux-setup)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.6.0
+**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64.zip)** · **[Linux terminal install](#linux-setup)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.7.0
 
 Bardwidth is a Rust music player that follows the pace of your game. A quiet stretch of exploration can bring in a slower song. When the action picks up, Bardwidth can crossfade to something faster.
 
@@ -14,7 +14,7 @@ Download the [Windows x64 ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/rel
 
 ## Linux setup
 
-On a 64-bit Intel or AMD PC, use the terminal installer when a signed package feed is available for the release. It detects your distro, installs Bardwidth, and adds the feed for system updates. Your terminal may ask for your system password. Open **Bardwidth** from your app menu when it finishes.
+On a 64-bit Intel or AMD PC, paste this command into your terminal. It detects your distro, installs Bardwidth, and adds its signed GitHub feed for system updates. Your terminal may ask for your system password. Open **Bardwidth** from your app menu when it finishes.
 
 ```bash
 bash -c '
@@ -70,7 +70,7 @@ Open **Settings → Playback device** to choose an available audio output. Bardw
 
 Bardwidth stores its verified playback components in your user's application data. Windows uses `%LOCALAPPDATA%\Bardwidth\runtime`. Linux uses `$XDG_DATA_HOME/Bardwidth/runtime` or `~/.local/share/Bardwidth/runtime`. They run only when Bardwidth prepares a YouTube track. After first-time setup, allow up to 30 seconds to prepare a track. A track that loads in time can crossfade with the previous song. A slow request can leave a gap. Personal files work offline.
 
-This version supports public videos that yt-dlp can access and decode. Account sign-in, Premium-only content and seeking within online tracks are unavailable. Update Bardwidth if YouTube changes its service. Switching sources puts requests from the disabled source on hold.
+This version supports public videos that yt-dlp can access and decode. Premium-only playback and seeking within online tracks are unavailable. Update Bardwidth if YouTube changes its service. Switching sources puts requests from the disabled source on hold.
 
 Use music you own or have permission to play and mix. Supported local formats include MP3, FLAC, WAV, Ogg Vorbis, M4A and AAC. Playback depends on the codec inside the file.
 
@@ -96,6 +96,20 @@ Select **+ Playlist**, paste a public or unlisted playlist link, and pick how to
 ![Playlist import with ordered playback and adaptive playback options](docs/playlist.png)
 
 Imported energy and mood are estimates when the playlist has limited track details. Existing song edits, dislikes and genre filters still apply.
+
+## Choose which music plays
+
+| Control | What it does |
+| --- | --- |
+| **Thumbs up** | Saves the current track to your likes in Bardwidth. |
+| **Thumbs down** | Excludes the track from automatic picks and requests. You can restore it in **Filters**. |
+| **Liked only** | Plays tracks you have liked, using the sources you selected. |
+| **Music categories** | Select one or more categories such as video game music, anime, film and TV soundtracks, pop, or rap. A song can match any selected category. |
+| **Surprise me** | Considers every category and ranks eligible songs by how well their tempo, genre, mood and theme fit the game. It respects the selected sources, **Liked only**, dislikes and blocked genres. |
+
+Music categories and Surprise me can search YouTube Music for a few candidates when YouTube is enabled and the library has no good fit. It uses generic situation terms such as *tense stealth music*. Local lyrics from audio tags or a same-name `.lrc` file can help match a song’s theme. Bardwidth keeps the lyric text on your PC and uses the available song details when tags are sparse.
+
+![Music categories and liked-only filters in Bardwidth](docs/selection.png)
 
 ## Automatic game music
 

@@ -1,6 +1,6 @@
-//! Bardwidth 0.6.0 | Native player and music library.
+//! Bardwidth 0.7.0 | Native player and music library.
 use crate::{
-    catalog::{Catalog, ENERGY, SourceMode, genres},
+    catalog::{Catalog, ENERGY, MusicCategory, SourceMode, genres},
     covers::Covers,
     engine::{AwayMode, Command, Engine, LibraryAction, PlaylistPlacement, View},
     game::{TargetMode, normalize_targets},
@@ -641,10 +641,7 @@ impl App {
                         "Drop audio files or a folder here to get started.",
                     )
                 } else if v.db.visible.is_empty() {
-                    (
-                        "All songs are filtered",
-                        "Review disliked songs and excluded genres.",
-                    )
+                    ("All songs are filtered", "Review your playback filters.")
                 } else {
                     ("No matches", "Try another artist, title or genre.")
                 };
@@ -1273,6 +1270,9 @@ impl App {
 
     fn filters(&mut self, ui: &mut Ui, v: &View) {
         ScrollArea::vertical().show(ui, |ui| {
+            self.music_filters(ui, v);
+            ui.add_space(8.);
+            ui.separator();
             ui.label(RichText::new("Excluded genres").size(19.).strong());
             ui.label(
                 RichText::new("Block any genre tag. Use commas to enter several at once.")
@@ -1330,11 +1330,9 @@ impl App {
             if !v.db.genres.is_empty() {
                 ui.separator();
                 ui.label(RichText::new("Hidden by genre").strong());
-                for song in
-                    v.db.songs
-                        .iter()
-                        .filter(|s| !v.db.allowed(s) && !v.db.is_disliked(s))
-                {
+                for song in v.db.songs.iter().filter(|s| {
+                    !v.db.is_disliked(s) && genres(&s.genre).any(|g| v.db.genres.contains(&g))
+                }) {
                     ui.horizontal(|ui| {
                         if ui.add(action("Edit tags")).clicked() {
                             self.dialog = Some(Dialog::Edit(song.clone()));
@@ -1347,6 +1345,49 @@ impl App {
                 }
             }
         });
+    }
+
+    fn music_filters(&self, ui: &mut Ui, v: &View) {
+        ui.label(RichText::new("Playback filters").size(19.).strong());
+        ui.horizontal_wrapped(|ui| {
+            let mut liked_only = v.db.liked_only;
+            if ui.checkbox(&mut liked_only, "Liked only").changed() {
+                self.send(Command::LikedOnly(liked_only));
+            }
+            let mut surprise = v.db.surprise_me;
+            if ui
+                .checkbox(&mut surprise, "Surprise me")
+                .on_hover_text("Temporarily play across all music categories")
+                .changed()
+            {
+                self.send(Command::SurpriseMe(surprise));
+            }
+        });
+        let mut categories = v.db.music_categories.clone();
+        ui.add_space(4.);
+        ui.label(caption("Music categories"));
+        ui.add_enabled_ui(!v.db.surprise_me, |ui| {
+            ui.horizontal_wrapped(|ui| {
+                for &category in MusicCategory::ALL.iter() {
+                    let mut selected = categories.contains(&category);
+                    if ui.checkbox(&mut selected, category.label()).changed() {
+                        if selected {
+                            categories.insert(category);
+                        } else {
+                            categories.remove(&category);
+                        }
+                    }
+                }
+            });
+        });
+        if categories != v.db.music_categories {
+            self.send(Command::SetMusicCategories(categories));
+        }
+        if v.db.surprise_me {
+            ui.label("Surprise me is using all categories.");
+        } else if v.db.music_categories.is_empty() {
+            ui.label("All categories are eligible.");
+        }
     }
 
     fn player(&mut self, ctx: &Context, v: &View) {
@@ -1395,9 +1436,16 @@ impl App {
                             ui.label(RichText::new(state).color(MUTED).size(11.).strong());
                             line(
                                 ui,
-                                RichText::new(v.loading.as_deref().unwrap_or_else(|| {
-                                    active.map_or("Ready to play", |s| s.title.as_str())
-                                }))
+                                RichText::new(active.map_or_else(
+                                    || {
+                                        v.loading.as_deref().unwrap_or(if v.discovering {
+                                            "Finding music…"
+                                        } else {
+                                            "Ready to play"
+                                        })
+                                    },
+                                    |song| song.title.as_str(),
+                                ))
                                 .size(18.)
                                 .strong()
                                 .color(WHITE),
@@ -1408,16 +1456,27 @@ impl App {
                         },
                     );
                     {
-                        let symbol = if active.is_some() && !v.paused && !v.away_paused {
+                        let cancel_search = v.current.is_none() && v.discovering;
+                        let symbol = if cancel_search {
+                            Glyph::Cancel
+                        } else if active.is_some() && !v.paused && !v.away_paused {
                             Glyph::Pause
                         } else {
                             Glyph::Play
                         };
                         if transport(ui, symbol, 44., true)
-                            .on_hover_text("Play or pause")
+                            .on_hover_text(if cancel_search {
+                                "Cancel music search"
+                            } else {
+                                "Play or pause"
+                            })
                             .clicked()
                         {
-                            self.send(Command::Toggle);
+                            self.send(if cancel_search {
+                                Command::Stop
+                            } else {
+                                Command::Toggle
+                            });
                         }
                         if transport(ui, Glyph::Next, 36., true)
                             .on_hover_text("Skip")
@@ -1467,16 +1526,15 @@ impl App {
                         );
                     }
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if let Some(s) = active
-                            && ui
-                                .add(
-                                    Button::new(RichText::new("Dislike").color(WHITE))
-                                        .fill(HEADER)
-                                        .stroke(Stroke::new(1_f32, MUTED)),
-                                )
-                                .clicked()
-                        {
-                            self.send(Command::Dislike(s.id.clone(), true));
+                        if let Some(song) = active {
+                            let disliked = v.db.is_disliked(song);
+                            if reaction(ui, false, disliked).clicked() {
+                                self.send(Command::Dislike(song.id.clone(), !disliked));
+                            }
+                            let liked = v.db.is_liked(song);
+                            if reaction(ui, true, liked).clicked() {
+                                self.send(Command::Like(song.id.clone(), !liked));
+                            }
                         }
                         {
                             let mut vol = v.db.volume;
@@ -1831,8 +1889,51 @@ fn subtitle(song: &Track) -> String {
 enum Glyph {
     Play,
     Pause,
+    Cancel,
     Next,
     Stop,
+}
+
+fn reaction(ui: &mut Ui, up: bool, selected: bool) -> Response {
+    let label = match (up, selected) {
+        (true, false) => "Like this song",
+        (true, true) => "Remove like",
+        (false, false) => "Dislike this song",
+        (false, true) => "Remove dislike",
+    };
+    let response = ui.add_sized(
+        [36., 32.],
+        Button::new("")
+            .fill(if selected { GREEN } else { HEADER })
+            .stroke(Stroke::new(1_f32, if selected { GREEN } else { MUTED })),
+    );
+    response.widget_info(|| WidgetInfo::selected(WidgetType::Button, true, selected, label));
+    let center = response.rect.center();
+    let direction = if up { 1_f32 } else { -1_f32 };
+    let point = |(x, y): (f32, f32)| center + vec2(x, direction * y);
+    let outline = [
+        (-4., -2.),
+        (-1., -8.),
+        (1., -8.),
+        (2., -6.),
+        (1., -2.),
+        (7., -2.),
+        (9., 0.),
+        (7., 7.),
+        (5., 8.),
+        (-4., 8.),
+        (-4., -2.),
+        (-8., -2.),
+        (-8., 8.),
+        (-4., 8.),
+    ];
+    ui.painter().add(Shape::line(
+        outline.into_iter().map(point).collect(),
+        Stroke::new(1.5_f32, WHITE),
+    ));
+    response
+        .on_hover_text(label)
+        .on_hover_cursor(CursorIcon::PointingHand)
 }
 
 fn transport(ui: &mut Ui, glyph: Glyph, size: f32, dark: bool) -> Response {
@@ -1840,7 +1941,7 @@ fn transport(ui: &mut Ui, glyph: Glyph, size: f32, dark: bool) -> Response {
     let c = rect.center();
     let r = size * 0.5;
     let paint = ui.painter();
-    let primary = matches!(glyph, Glyph::Play | Glyph::Pause);
+    let primary = matches!(glyph, Glyph::Play | Glyph::Pause | Glyph::Cancel);
     let ink = if dark { WHITE } else { HOVER };
     if primary {
         let bg = match (dark, response.hovered()) {
@@ -1881,6 +1982,12 @@ fn transport(ui: &mut Ui, glyph: Glyph, size: f32, dark: bool) -> Response {
                     1,
                     ink,
                 );
+            }
+        }
+        Glyph::Cancel => {
+            for direction in [-1., 1.] {
+                let offset = vec2(1., direction) * (r * 0.36);
+                paint.line_segment([c - offset, c + offset], Stroke::new(2_f32, ink));
             }
         }
         Glyph::Stop => {

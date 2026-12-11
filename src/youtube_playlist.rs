@@ -1,4 +1,4 @@
-//! Bardwidth v0.5.0 | Read public YouTube playlist metadata without downloading tracks.
+//! Bardwidth v0.7.0 | Read public YouTube playlist and search metadata.
 
 use crate::{import::Track, profile::Mood, youtube_runtime};
 use serde::{
@@ -19,12 +19,36 @@ use std::{
 use url::Url;
 
 const MAX_ENTRIES: usize = 1_000;
-const MAX_METADATA_BYTES: usize = 32 * 1024 * 1024;
-const LOOKUP_BUDGET: Duration = Duration::from_secs(60);
+const SEARCH_ENTRIES: usize = 6;
 const CANCEL_POLL: Duration = Duration::from_millis(30);
-const CANCELED: &str = "Playlist import was canceled.";
-const UNAVAILABLE: &str =
-    "Bardwidth could not read this playlist. Check that the link can be opened without signing in.";
+
+#[derive(Clone, Copy)]
+struct Lookup {
+    budget: Duration,
+    max_bytes: usize,
+    canceled: &'static str,
+    unavailable: &'static str,
+    timeout: &'static str,
+    too_large: &'static str,
+}
+
+const PLAYLIST: Lookup = Lookup {
+    budget: Duration::from_secs(60),
+    max_bytes: 32 * 1024 * 1024,
+    canceled: "Playlist import was canceled.",
+    unavailable: "Bardwidth could not read this playlist. Check that the link can be opened without signing in.",
+    timeout: "The playlist took too long to load. Try again or use a smaller playlist.",
+    too_large: "Playlist metadata exceeds Bardwidth's 32 MiB limit.",
+};
+
+const SEARCH: Lookup = Lookup {
+    budget: Duration::from_secs(20),
+    max_bytes: 512 * 1024,
+    canceled: "Music search was canceled.",
+    unavailable: "Bardwidth could not read the YouTube Music search results.",
+    timeout: "Music search took too long.",
+    too_large: "Music search returned too much metadata.",
+};
 
 pub struct Playlist {
     pub title: String,
@@ -78,8 +102,48 @@ pub fn load(id: &str, cancel: &AtomicBool) -> Result<Playlist, String> {
     if !valid_playlist_id(id) {
         return Err("This YouTube playlist ID is invalid.".into());
     }
+    let url = format!("https://www.youtube.com/playlist?list={id}");
+    let bytes = fetch_metadata(
+        &url,
+        "youtube:tab,youtube:playlist,youtube",
+        MAX_ENTRIES,
+        PLAYLIST,
+        cancel,
+    )?;
+    parse(&bytes).ok_or_else(|| PLAYLIST.unavailable.into())
+}
+
+pub fn search_for_music(query: &str, cancel: &AtomicBool) -> Result<Vec<Track>, String> {
+    let url = music_search_url(query).ok_or("The music search query is invalid.")?;
+    let bytes = fetch_metadata(
+        url.as_str(),
+        "youtube:music:search_url",
+        SEARCH_ENTRIES,
+        SEARCH,
+        cancel,
+    )?;
+    parse_search(&bytes).ok_or_else(|| SEARCH.unavailable.into())
+}
+
+fn music_search_url(query: &str) -> Option<Url> {
+    let query = query.trim();
+    if query.is_empty() || query.len() > 160 || query.chars().any(char::is_control) {
+        return None;
+    }
+    let mut url = Url::parse("https://music.youtube.com/search#songs").ok()?;
+    url.query_pairs_mut().append_pair("q", query);
+    Some(url)
+}
+
+fn fetch_metadata(
+    url: &str,
+    extractors: &str,
+    max_entries: usize,
+    limits: Lookup,
+    cancel: &AtomicBool,
+) -> Result<Vec<u8>, String> {
     if cancel.load(Ordering::Relaxed) {
-        return Err(CANCELED.into());
+        return Err(limits.canceled.into());
     }
     let runtime = youtube_runtime::prepare(cancel)?;
     let mut command = Command::new(runtime.helper);
@@ -107,7 +171,7 @@ pub fn load(id: &str, cancel: &AtomicBool) -> Result<Playlist, String> {
             "--no-cookies",
             "--no-cookies-from-browser",
             "--use-extractors",
-            "youtube:tab,youtube:playlist,youtube",
+            extractors,
             "--socket-timeout",
             "6",
             "--extractor-retries",
@@ -124,18 +188,18 @@ pub fn load(id: &str, cancel: &AtomicBool) -> Result<Playlist, String> {
             "--dump-single-json",
             "--playlist-items",
         ])
-        .arg(format!(":{MAX_ENTRIES}"))
+        .arg(format!(":{max_entries}"))
         .arg("--")
-        .arg(format!("https://www.youtube.com/playlist?list={id}"))
+        .arg(url)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
 
-    let bytes = capture_metadata(command, cancel)?;
+    let bytes = capture_metadata(command, limits, cancel)?;
     if cancel.load(Ordering::Relaxed) {
-        return Err(CANCELED.into());
+        return Err(limits.canceled.into());
     }
-    parse(&bytes).ok_or_else(|| UNAVAILABLE.into())
+    Ok(bytes)
 }
 
 struct Running(Child);
@@ -149,43 +213,52 @@ impl Drop for Running {
     }
 }
 
-fn capture_metadata(mut command: Command, cancel: &AtomicBool) -> Result<Vec<u8>, &'static str> {
+fn capture_metadata(
+    mut command: Command,
+    limits: Lookup,
+    cancel: &AtomicBool,
+) -> Result<Vec<u8>, &'static str> {
     if cancel.load(Ordering::Relaxed) {
-        return Err(CANCELED);
+        return Err(limits.canceled);
     }
-    let deadline = Instant::now() + LOOKUP_BUDGET;
+    let deadline = Instant::now() + limits.budget;
     let mut child = Running(
         command
             .spawn()
             .map_err(|_| "Bardwidth could not start the YouTube helper.")?,
     );
-    let pipe = child.0.stdout.take().ok_or(UNAVAILABLE)?;
+    let pipe = child.0.stdout.take().ok_or(limits.unavailable)?;
     let (send, result) = mpsc::sync_channel(1);
     thread::Builder::new()
-        .name("bardwidth-playlist-output".into())
+        .name("bardwidth-youtube-metadata".into())
         .spawn(move || {
-            let _ = send.send(read_bounded(pipe));
+            let _ = send.send(read_bounded(pipe, limits));
         })
         .map_err(|_| "Bardwidth could not read output from the YouTube helper.")?;
 
     let mut data = None;
     loop {
         if cancel.load(Ordering::Relaxed) {
-            return Err(CANCELED);
+            return Err(limits.canceled);
         }
         if Instant::now() >= deadline {
-            return Err("The playlist took too long to load. Try again or use a smaller playlist.");
+            return Err(limits.timeout);
         }
         if data.is_none() {
             match result.recv_timeout(CANCEL_POLL) {
                 Ok(bytes) => data = Some(bytes?),
                 Err(RecvTimeoutError::Timeout) => {}
-                Err(RecvTimeoutError::Disconnected) => return Err(UNAVAILABLE),
+                Err(RecvTimeoutError::Disconnected) => return Err(limits.unavailable),
             }
         } else {
             thread::sleep(CANCEL_POLL);
         }
-        if child.0.try_wait().map_err(|_| UNAVAILABLE)?.is_some() {
+        if child
+            .0
+            .try_wait()
+            .map_err(|_| limits.unavailable)?
+            .is_some()
+        {
             // yt-dlp can return a nonzero status for unavailable entries. Its complete
             // JSON is still useful if there were other tracks. The parser verifies it.
             if let Some(bytes) = data {
@@ -195,30 +268,30 @@ fn capture_metadata(mut command: Command, cancel: &AtomicBool) -> Result<Vec<u8>
     }
 }
 
-fn read_bounded(mut source: impl Read) -> Result<Vec<u8>, &'static str> {
+fn read_bounded(mut source: impl Read, limits: Lookup) -> Result<Vec<u8>, &'static str> {
     let mut bytes = Vec::new();
     let mut buffer = [0u8; 16 * 1024];
     loop {
-        let max = buffer.len().min(MAX_METADATA_BYTES - bytes.len() + 1);
+        let max = buffer.len().min(limits.max_bytes - bytes.len() + 1);
         let read = match source.read(&mut buffer[..max]) {
             Ok(read) => read,
             Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
-            Err(_) => return Err(UNAVAILABLE),
+            Err(_) => return Err(limits.unavailable),
         };
         if read == 0 {
             return Ok(bytes);
         }
         let needed = bytes.len() + read;
-        if needed > MAX_METADATA_BYTES {
-            return Err("Playlist metadata exceeds Bardwidth's 32 MiB limit.");
+        if needed > limits.max_bytes {
+            return Err(limits.too_large);
         }
         if needed > bytes.capacity() {
             let capacity = needed
                 .max(bytes.capacity().saturating_mul(2))
-                .min(MAX_METADATA_BYTES);
+                .min(limits.max_bytes);
             bytes
                 .try_reserve_exact(capacity - bytes.len())
-                .map_err(|_| "Not enough memory to read this playlist.")?;
+                .map_err(|_| "Not enough memory to read this YouTube metadata.")?;
         }
         bytes.extend_from_slice(&buffer[..read]);
     }
@@ -307,6 +380,21 @@ fn parse(bytes: &[u8]) -> Option<Playlist> {
         tracks,
         skipped,
     })
+}
+
+fn parse_search(bytes: &[u8]) -> Option<Vec<Track>> {
+    let raw: RawPlaylist = serde_json::from_slice(bytes).ok()?;
+    let mut seen = HashSet::with_capacity(SEARCH_ENTRIES);
+    Some(
+        raw.entries
+            .rows
+            .into_iter()
+            .take(SEARCH_ENTRIES)
+            .flatten()
+            .filter_map(Entry::into_track)
+            .filter(|track| seen.insert(track.id.clone()))
+            .collect(),
+    )
 }
 
 impl Entry {
@@ -521,5 +609,53 @@ mod tests {
         assert_eq!(list.tracks.len(), MAX_ENTRIES);
         assert_eq!(list.skipped, 1);
         assert_eq!(list.tracks.last().unwrap().title, "Track");
+    }
+
+    #[test]
+    fn music_search_targets_songs_and_encodes_the_query() {
+        let url = music_search_url("  calm & reflective #music  ").unwrap();
+        assert_eq!(url.host_str(), Some("music.youtube.com"));
+        assert_eq!(url.path(), "/search");
+        assert_eq!(url.fragment(), Some("songs"));
+        assert_eq!(url.query_pairs().count(), 1);
+        assert_eq!(
+            url.query_pairs().next().unwrap().1,
+            "calm & reflective #music"
+        );
+        assert!(music_search_url(" ").is_none());
+        assert!(music_search_url("a\0b").is_none());
+        assert!(music_search_url(&"a".repeat(161)).is_none());
+    }
+
+    #[test]
+    fn music_search_filters_and_caps_candidates() {
+        let rows = br#"{"entries":[
+            {"id":"00000000001","title":"Stealth Instrumental","artist":"Composer","duration":180},
+            {"id":"00000000001","title":"Duplicate"},
+            {"id":"00000000002","title":"Live","is_live":true},
+            {"id":"00000000003","title":"Members only","availability":"subscriber_only"},
+            {"id":"invalid.com","title":"Invalid video ID"},
+            {"id":"00000000004","title":"Battle Theme","duration":250},
+            {"id":"00000000005","title":"Outside requested results"}
+        ]}"#;
+        let tracks = parse_search(rows).unwrap();
+        assert_eq!(tracks.len(), 2);
+        assert_eq!(tracks[0].artist, "Composer");
+        assert_eq!(tracks[0].tagged_mood, Mood::Tense);
+        assert_eq!(tracks[1].tagged_mood, Mood::Epic);
+        assert!(parse_search(b"{\"entries\":[]}").unwrap().is_empty());
+    }
+
+    #[test]
+    fn search_limit_and_cancellation_prevent_work() {
+        let cancel = AtomicBool::new(true);
+        assert_eq!(
+            search_for_music("calm instrumental songs", &cancel).unwrap_err(),
+            SEARCH.canceled
+        );
+        assert_eq!(
+            read_bounded(&vec![0_u8; SEARCH.max_bytes + 1][..], SEARCH).unwrap_err(),
+            SEARCH.too_large
+        );
     }
 }
