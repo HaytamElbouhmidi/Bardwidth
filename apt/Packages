@@ -1,15 +1,15 @@
 Package: bardwidth
-Version: 0.8.1
+Version: 0.9.0
 Architecture: amd64
 Maintainer: Haytam Elbouhmidi <haytamelbouhmidi@users.noreply.github.com>
-Installed-Size: 32328
+Installed-Size: 32468
 Depends: libc6 (>= 2.35), libgcc-s1, libstdc++6, zlib1g, libasound2t64 | libasound2, libssl3t64 | libssl3, libegl1, libgl1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libx11-6, libx11-xcb1, libxcb1, ca-certificates
 Recommends: libgl1-mesa-dri, xdg-desktop-portal
-Filename: ./bardwidth_0.8.1_amd64.deb
-Size: 18440372
-MD5sum: a292c51137b211da32fead205d5888fd
-SHA1: 7342dd4f03093d65b3c561b4e4fab25175cae376
-SHA256: 33fbcf43a44aadaa20799f4d57c69d70c39b130e9c6226dcbbda8165c67acc3f
+Filename: ./bardwidth_0.9.0_amd64.deb
+Size: 18532020
+MD5sum: 35947e426ded099a9e8a7f104d1afb40
+SHA1: c9fd9cead0b78f7bda77bb8674083c6985b96ba8
+SHA256: 89e0f10763d140e47fd9c90b81076d9673a147690fb8ac33ada50364026cadea
 Section: sound
 Priority: optional
 Homepage: https://github.com/HaytamElbouhmidi/Bardwidth
