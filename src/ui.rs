@@ -1,10 +1,12 @@
-//! Bardwidth 0.3.0 | Native player and music library.
+//! Bardwidth 0.4.0 | Native player and music library.
 use crate::{
     catalog::{Catalog, ENERGY, SourceMode, genres},
     covers::Covers,
     engine::{AwayMode, Command, Engine, LibraryAction, View},
     game::{TargetMode, normalize_targets},
     import::{self, ScanResult, Track},
+    profile::Mood,
+    scene_ui::ProfileEditor,
 };
 use eframe::egui::{self, *};
 use std::{path::PathBuf, sync::Arc, time::Duration};
@@ -131,6 +133,7 @@ enum Tab {
     Filters,
     Folders,
     Games,
+    Profiles,
 }
 
 enum Dialog {
@@ -180,6 +183,7 @@ impl Search {
 pub struct App {
     engine: Engine,
     covers: Covers,
+    profiles: ProfileEditor,
     last_scan: Arc<Vec<PathBuf>>,
     tab: Tab,
     dialog: Option<Dialog>,
@@ -197,6 +201,7 @@ impl App {
         Self {
             engine: Engine::start(ctx.clone()),
             covers: Covers::default(),
+            profiles: ProfileEditor::default(),
             last_scan: Arc::default(),
             tab: Tab::Library,
             dialog: None,
@@ -362,6 +367,14 @@ impl App {
                             _ => "Waiting for a visible game".to_owned(),
                         };
                         line(ui, RichText::new(label).size(14.).color(NAVY));
+                        if let Some(scene) = v.scene {
+                            line(ui, RichText::new(scene.label()).strong().size(15.).color(HOVER));
+                            line(ui, RichText::new(format!("{}  ·  {}", v.scene_reason, v.mood.label())).size(13.).color(NAVY));
+                        }
+                        if v.league_signal_ready == Some(false) {
+                            ui.label(RichText::new("League health feed unavailable").size(13.).color(NAVY))
+                                .on_hover_text("Check that you are in an active match. Trained visual cues still apply.");
+                        }
                         let scope = match v.db.target_mode.unwrap_or_default() {
                             TargetMode::Selected => format!("{} selected apps", v.targets.len()),
                             TargetMode::Fullscreen => "Fullscreen apps".to_owned(),
@@ -381,15 +394,20 @@ impl App {
                     } else {
                         ui.label(
                             RichText::new(
-                                "Enable Auto to match music to on-screen motion during play.",
+                                "Enable Auto to match music to game situations and activity.",
                             )
                             .color(NAVY)
                             .size(14.),
                         );
                     }
-                    if ui.add(action("Game settings")).clicked() {
-                        self.tab = Tab::Games;
-                    }
+                    ui.horizontal(|ui| {
+                        if ui.add(action("Game settings")).clicked() {
+                            self.tab = Tab::Games;
+                        }
+                        if ui.add(action("Profiles")).clicked() {
+                            self.tab = Tab::Profiles;
+                        }
+                    });
                     ui.add_space(4.);
                     ui.separator();
                     ui.add_space(4.);
@@ -469,6 +487,7 @@ impl App {
                 ),
                 (Tab::Folders, "Folders".to_owned()),
                 (Tab::Games, "Games".to_owned()),
+                (Tab::Profiles, "Profiles".to_owned()),
                 (Tab::Filters, "Filters".to_owned()),
             ];
             for (tab, label) in tabs {
@@ -524,6 +543,15 @@ impl App {
             Tab::Filters => self.filters(ui, v),
             Tab::Folders => self.folders(ui, v),
             Tab::Games => self.games(ui, v),
+            Tab::Profiles => {
+                ScrollArea::vertical()
+                    .id_salt("game_profiles")
+                    .show(ui, |ui| {
+                        if let Some(command) = self.profiles.show(ui, v) {
+                            self.send(command);
+                        }
+                    });
+            }
         }
     }
     fn library(&mut self, ui: &mut Ui, v: &View) {
@@ -1417,6 +1445,7 @@ impl App {
                             track.genre.trim().into(),
                             track.energy,
                             track.bpm,
+                            track.mood_override,
                         ));
                     }
                     save
@@ -1501,6 +1530,7 @@ impl App {
             return false;
         };
         link.bpm = track.bpm;
+        link.mood_override = track.mood_override;
         link.bpm_override = track.bpm.is_some();
         self.send(Command::Import(ScanResult {
             tracks: vec![link],
@@ -1591,6 +1621,19 @@ fn tags(ui: &mut Ui, track: &mut Track) {
                 track.energy = i as u8;
             }
         }
+    });
+    ui.horizontal(|ui| {
+        ui.label(caption("Mood"));
+        let mut chosen = track.mood_override;
+        ComboBox::from_id_salt("song_mood")
+            .selected_text(chosen.map_or("Use song tags", Mood::label))
+            .show_ui(ui, |ui| {
+                ui.selectable_value(&mut chosen, None, "Use song tags");
+                for mood in Mood::ALL {
+                    ui.selectable_value(&mut chosen, Some(mood), mood.label());
+                }
+            });
+        track.mood_override = chosen;
     });
     ui.add_space(8.);
 }

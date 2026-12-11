@@ -1,4 +1,4 @@
-# Bardwidth v0.3.0
+# Bardwidth v0.4.0
 name: Windows build
 on:
   push:
@@ -71,7 +71,7 @@ jobs:
           else
             gh release create "$tag" "../$file" --target "$GITHUB_SHA" --latest \
               --title "Bardwidth $tag" \
-              --notes "Extract the ZIP and open Bardwidth.exe. Includes in-app YouTube audio through yt-dlp, personal music and motion-based crossfades. See the README for first-time YouTube setup."
+              --notes "Extract the ZIP and open Bardwidth.exe. Includes game genre presets, editable situation moods, trained visual cues and optional League health. See the README for setup."
           fi
           gh release download "$tag" --pattern "$file" --output ../verified.zip
           unzip -p ../verified.zip Bardwidth.exe | cmp Bardwidth.exe -

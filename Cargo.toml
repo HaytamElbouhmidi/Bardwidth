@@ -1,6 +1,6 @@
 [package]
 name = "bardwidth"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 authors = ["Haytam Elbouhmidi"]
 description = "A lightweight adaptive Windows music player for gaming"
@@ -17,6 +17,7 @@ serde_json = "1"
 url = "2"
 
 [target.'cfg(windows)'.dependencies]
+ureq = { version = "3.6", default-features = false, features = ["native-tls"] }
 rfd = { version = "0.15", default-features = false }
 windows-sys = { version = "0.59.0", features = [
     "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging",

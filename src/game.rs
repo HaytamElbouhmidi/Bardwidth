@@ -1,5 +1,6 @@
-//! Bardwidth 0.3.0 · Foreground motion, sampled at most four times a second.
+//! Bardwidth 0.4.0 · Foreground motion and optional visual samples.
 
+use image::RgbImage;
 use serde::{Deserialize, Serialize};
 use std::time::{Duration, Instant};
 
@@ -126,6 +127,9 @@ pub struct GameSensor {
     on_target: bool,
     last_poll: Option<Instant>,
     motion: Motion,
+    capture: platform::Capture,
+    visual_sampling: bool,
+    visual_sample: Option<RgbImage>,
 }
 
 impl GameSensor {
@@ -138,8 +142,29 @@ impl GameSensor {
         self.name.as_deref()
     }
 
+    /// Read the current title on demand for profiles that share an executable.
+    pub fn foreground_title(&self) -> Option<String> {
+        platform::title(self.window?)
+    }
+
     pub fn activity(&self) -> f32 {
         self.motion.activity
+    }
+
+    /// Enable full client-area RGB samples for a trained visual profile.
+    pub fn set_visual_sampling(&mut self, enabled: bool) {
+        if self.visual_sampling != enabled {
+            self.visual_sampling = enabled;
+            self.visual_sample = None;
+            if !enabled {
+                self.capture.clear_visual();
+            }
+        }
+    }
+
+    /// Return the current poll's sample once. Missing, black and stale frames return None.
+    pub fn take_visual_sample(&mut self) -> Option<RgbImage> {
+        self.visual_sample.take()
     }
 
     fn focus(&mut self, window: Option<Window>, lookup: impl FnOnce(u32) -> Option<String>) {
@@ -187,6 +212,7 @@ impl GameSensor {
         targets: &[String],
         follow: bool,
     ) -> Option<Intensity> {
+        self.visual_sample = None;
         if !enabled {
             if self.last_poll.is_some() {
                 *self = Self::default();
@@ -200,7 +226,10 @@ impl GameSensor {
                 return self.motion.previous.as_ref().map(|_| self.motion.level);
             }
             if gap > Duration::from_secs(2) {
-                *self = Self::default();
+                *self = Self {
+                    visual_sampling: self.visual_sampling,
+                    ..Self::default()
+                };
             }
         }
         self.last_poll = Some(now);
@@ -211,25 +240,31 @@ impl GameSensor {
         if !self.select(mode, targets, fullscreen, follow) {
             return None;
         }
-        let Some(frame) = platform::capture(self.window?) else {
-            self.motion = Motion::default();
-            return None;
-        };
-        Some(self.motion.observe(frame))
+        let (frame, visual) = self.capture.sample(self.window?, self.visual_sampling);
+        self.visual_sample = visual;
+        match frame {
+            Some(frame) => Some(self.motion.observe(frame)),
+            None => {
+                self.motion = Motion::default();
+                None
+            }
+        }
     }
 }
 
 #[cfg(windows)]
 mod platform {
-    use super::{Frame, HEIGHT, WIDTH, Window, covers_monitor};
-    use std::{mem, ptr};
+    use super::{Frame, HEIGHT, RgbImage, WIDTH, Window, covers_monitor};
+    use crate::cue::{FRAME_HEIGHT, FRAME_WIDTH};
+    use std::{mem, ptr, ptr::NonNull};
     use windows_sys::Win32::{
         Foundation::{CloseHandle, HWND, POINT, RECT},
         Graphics::Gdi::{
             BI_RGB, BITMAPINFO, BITMAPINFOHEADER, COLORONCOLOR, ClientToScreen, CreateCompatibleDC,
             CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, GdiFlush, GetDC,
-            GetMonitorInfoW, MONITOR_DEFAULTTONULL, MONITORINFO, MonitorFromWindow, ReleaseDC,
-            SRCCOPY, SelectObject, SetStretchBltMode, StretchBlt,
+            GetMonitorInfoW, HALFTONE, HBITMAP, HDC, HGDIOBJ, MONITOR_DEFAULTTONULL, MONITORINFO,
+            MonitorFromWindow, ReleaseDC, SRCCOPY, SelectObject, SetBrushOrgEx, SetStretchBltMode,
+            StretchBlt,
         },
         System::Threading::{
             OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
@@ -239,7 +274,7 @@ mod platform {
             SetThreadDpiAwarenessContext,
         },
         UI::WindowsAndMessaging::{
-            GetClientRect, GetDesktopWindow, GetForegroundWindow, GetShellWindow,
+            GetClientRect, GetDesktopWindow, GetForegroundWindow, GetShellWindow, GetWindowTextW,
             GetWindowThreadProcessId, IsIconic, IsWindowVisible,
         },
     };
@@ -266,6 +301,23 @@ mod platform {
                 pid,
             })
         }
+    }
+
+    pub(super) fn title(window: Window) -> Option<String> {
+        let hwnd = window.handle as HWND;
+        // Include space for the terminator and keep reads bounded.
+        let mut title = [0_u16; 513];
+        let len = unsafe {
+            if GetForegroundWindow() != hwnd {
+                return None;
+            }
+            let len = GetWindowTextW(hwnd, title.as_mut_ptr(), title.len() as i32);
+            if GetForegroundWindow() != hwnd {
+                return None;
+            }
+            len
+        };
+        (len > 0).then(|| String::from_utf16_lossy(&title[..len as usize]))
     }
 
     pub(super) fn fullscreen(window: Window) -> bool {
@@ -337,85 +389,243 @@ mod platform {
         full.rsplit('\\').next().map(str::to_owned)
     }
 
-    pub(super) fn capture(window: Window) -> Option<Frame> {
-        // Each DC and bitmap stays on this thread for the duration of the call.
-        unsafe {
-            let hwnd = window.handle as HWND;
-            let mut rect: RECT = mem::zeroed();
-            if GetClientRect(hwnd, &mut rect) == 0 || rect.right < 320 || rect.bottom < 180 {
-                return None;
-            }
-            let src = GetDC(hwnd);
-            if src.is_null() {
-                return None;
-            }
-            let dest = CreateCompatibleDC(src);
-            if dest.is_null() {
-                ReleaseDC(hwnd, src);
-                return None;
-            }
+    struct ClientDc {
+        hwnd: HWND,
+        handle: HDC,
+    }
 
-            let mut info: BITMAPINFO = mem::zeroed();
-            info.bmiHeader.biSize = mem::size_of::<BITMAPINFOHEADER>() as u32;
-            info.bmiHeader.biWidth = WIDTH as i32;
-            info.bmiHeader.biHeight = -(HEIGHT as i32);
-            info.bmiHeader.biPlanes = 1;
-            info.bmiHeader.biBitCount = 32;
-            info.bmiHeader.biCompression = BI_RGB;
-            let mut bits = ptr::null_mut();
-            let bitmap =
-                CreateDIBSection(src, &info, DIB_RGB_COLORS, &mut bits, ptr::null_mut(), 0);
-            let mut frame = None;
-            if !bitmap.is_null() {
-                let previous = SelectObject(dest, bitmap);
-                if !previous.is_null() {
-                    let width = (rect.right / 2).min(640);
-                    let height = (rect.bottom / 2).min(360);
-                    if !bits.is_null()
-                        && SetStretchBltMode(dest, COLORONCOLOR) != 0
-                        && GetForegroundWindow() == hwnd
-                        && StretchBlt(
-                            dest,
-                            0,
-                            0,
-                            WIDTH as i32,
-                            HEIGHT as i32,
-                            src,
-                            (rect.right - width) / 2,
-                            (rect.bottom - height) / 2,
-                            width,
-                            height,
-                            SRCCOPY,
-                        ) != 0
-                        && GdiFlush() != 0
-                    {
-                        // The 32-bit DIB has WIDTH * 4 bytes per aligned row.
-                        let pixels = std::slice::from_raw_parts(bits.cast::<u32>(), WIDTH * HEIGHT);
-                        let gray: Frame = std::array::from_fn(|i| {
-                            let [b, g, r, _] = pixels[i].to_le_bytes();
-                            ((29 * b as u32 + 150 * g as u32 + 77 * r as u32) >> 8) as u8
-                        });
-                        // Some exclusive fullscreen surfaces return only black.
-                        if gray.iter().any(|&pixel| pixel > 3) {
-                            frame = Some(gray);
-                        }
-                    }
-                    SelectObject(dest, previous);
+    impl ClientDc {
+        fn open(hwnd: HWND) -> Option<Self> {
+            // GetDC borrows the window's client-area device context on this thread.
+            let handle = unsafe { GetDC(hwnd) };
+            (!handle.is_null()).then(|| Self { hwnd, handle })
+        }
+    }
+
+    impl Drop for ClientDc {
+        fn drop(&mut self) {
+            // Pair each non-null GetDC with ReleaseDC on the same thread.
+            unsafe { ReleaseDC(self.hwnd, self.handle) };
+        }
+    }
+
+    struct Surface {
+        dest: HDC,
+        bitmap: HBITMAP,
+        previous: HGDIOBJ,
+        bits: NonNull<u32>,
+        width: u32,
+        height: u32,
+    }
+
+    impl Surface {
+        fn new(src: HDC, width: u32, height: u32, average: bool) -> Option<Self> {
+            // These fixed, small buffers are owned by the playback worker's GDI context.
+            unsafe {
+                let dest = CreateCompatibleDC(src);
+                if dest.is_null() {
+                    return None;
                 }
-                DeleteObject(bitmap);
+                let mode = if average { HALFTONE } else { COLORONCOLOR };
+                if SetStretchBltMode(dest, mode) == 0
+                    || (average && SetBrushOrgEx(dest, 0, 0, ptr::null_mut()) == 0)
+                {
+                    DeleteDC(dest);
+                    return None;
+                }
+                let mut info: BITMAPINFO = mem::zeroed();
+                info.bmiHeader.biSize = mem::size_of::<BITMAPINFOHEADER>() as u32;
+                info.bmiHeader.biWidth = width as i32;
+                info.bmiHeader.biHeight = -(height as i32);
+                info.bmiHeader.biPlanes = 1;
+                info.bmiHeader.biBitCount = 32;
+                info.bmiHeader.biCompression = BI_RGB;
+                let mut raw = ptr::null_mut();
+                let bitmap =
+                    CreateDIBSection(dest, &info, DIB_RGB_COLORS, &mut raw, ptr::null_mut(), 0);
+                let Some(bits) = NonNull::new(raw.cast()) else {
+                    if !bitmap.is_null() {
+                        DeleteObject(bitmap);
+                    }
+                    DeleteDC(dest);
+                    return None;
+                };
+                if bitmap.is_null() {
+                    DeleteDC(dest);
+                    return None;
+                }
+                let previous = SelectObject(dest, bitmap);
+                if previous.is_null() {
+                    DeleteObject(bitmap);
+                    DeleteDC(dest);
+                    return None;
+                }
+                Some(Self {
+                    dest,
+                    bitmap,
+                    previous,
+                    bits,
+                    width,
+                    height,
+                })
             }
-            DeleteDC(dest);
-            ReleaseDC(hwnd, src);
-            frame
+        }
+
+        fn read(&mut self, src: HDC, area: [i32; 4]) -> Option<&[u32]> {
+            let [left, top, width, height] = area;
+            // GdiFlush finishes the write to the selected top-down DIB before borrowing
+            // its pixels. The mutable borrow prevents another write during the read.
+            unsafe {
+                if StretchBlt(
+                    self.dest,
+                    0,
+                    0,
+                    self.width as i32,
+                    self.height as i32,
+                    src,
+                    left,
+                    top,
+                    width,
+                    height,
+                    SRCCOPY,
+                ) == 0
+                    || GdiFlush() == 0
+                {
+                    return None;
+                }
+                Some(std::slice::from_raw_parts(
+                    self.bits.as_ptr(),
+                    (self.width * self.height) as usize,
+                ))
+            }
+        }
+    }
+
+    impl Drop for Surface {
+        fn drop(&mut self) {
+            // The bitmap must be deselected before deleting it.
+            unsafe {
+                SelectObject(self.dest, self.previous);
+                DeleteObject(self.bitmap);
+                DeleteDC(self.dest);
+            }
+        }
+    }
+
+    #[derive(Default)]
+    pub(super) struct Capture {
+        window: Option<Window>,
+        motion: Option<Surface>,
+        visual: Option<Surface>,
+    }
+
+    impl Capture {
+        pub(super) fn clear_visual(&mut self) {
+            self.visual = None;
+        }
+
+        pub(super) fn sample(
+            &mut self,
+            window: Window,
+            visual_sampling: bool,
+        ) -> (Option<Frame>, Option<RgbImage>) {
+            let hwnd = window.handle as HWND;
+            // Recreate the buffers when a different window comes to the foreground.
+            if self.window != Some(window) {
+                *self = Self {
+                    window: Some(window),
+                    ..Self::default()
+                };
+            }
+            let mut rect: RECT = unsafe { mem::zeroed() };
+            let visible =
+                unsafe { GetForegroundWindow() == hwnd && GetClientRect(hwnd, &mut rect) != 0 };
+            if !visible || rect.right < 320 || rect.bottom < 180 {
+                return (None, None);
+            }
+            let Some(src) = ClientDc::open(hwnd) else {
+                return (None, None);
+            };
+            let width = (rect.right / 2).min(640);
+            let height = (rect.bottom / 2).min(360);
+            let center = [
+                (rect.right - width) / 2,
+                (rect.bottom - height) / 2,
+                width,
+                height,
+            ];
+            let motion = Self::pixels(
+                &mut self.motion,
+                src.handle,
+                WIDTH as u32,
+                HEIGHT as u32,
+                false,
+                center,
+            )
+            .map(|pixels| {
+                std::array::from_fn(|i| {
+                    let [b, g, r, _] = pixels[i].to_le_bytes();
+                    ((29 * b as u32 + 150 * g as u32 + 77 * r as u32) >> 8) as u8
+                })
+            })
+            // Some exclusive fullscreen surfaces return only black.
+            .filter(|gray: &Frame| gray.iter().any(|&pixel| pixel > 3));
+            let visual = if visual_sampling {
+                let full = [0, 0, rect.right, rect.bottom];
+                Self::pixels(
+                    &mut self.visual,
+                    src.handle,
+                    FRAME_WIDTH,
+                    FRAME_HEIGHT,
+                    true,
+                    full,
+                )
+                .filter(|pixels| pixels.iter().any(|&pixel| pixel & 0x00fc_fcfc != 0))
+                .and_then(|pixels| {
+                    let mut rgb = Vec::with_capacity(pixels.len() * 3);
+                    for &pixel in pixels {
+                        let [b, g, r, _] = pixel.to_le_bytes();
+                        rgb.extend_from_slice(&[r, g, b]);
+                    }
+                    RgbImage::from_raw(FRAME_WIDTH, FRAME_HEIGHT, rgb)
+                })
+            } else {
+                None
+            };
+            // Discard a sample if the foreground changed while the copy was in progress.
+            if unsafe { GetForegroundWindow() } != hwnd {
+                return (None, None);
+            }
+            (motion, visual)
+        }
+
+        fn pixels(
+            surface: &mut Option<Surface>,
+            src: HDC,
+            width: u32,
+            height: u32,
+            average: bool,
+            bounds: [i32; 4],
+        ) -> Option<&[u32]> {
+            if surface.is_none() {
+                *surface = Surface::new(src, width, height, average);
+            }
+            surface.as_mut()?.read(src, bounds)
         }
     }
 }
 
 #[cfg(not(windows))]
 mod platform {
-    use super::{Frame, Window};
+    use super::{Frame, RgbImage, Window};
+
+    #[derive(Default)]
+    pub(super) struct Capture {}
 
     pub(super) fn foreground() -> Option<Window> {
+        None
+    }
+    pub(super) fn title(_: Window) -> Option<String> {
         None
     }
     pub(super) fn executable(_: u32) -> Option<String> {
@@ -424,8 +634,12 @@ mod platform {
     pub(super) fn fullscreen(_: Window) -> bool {
         false
     }
-    pub(super) fn capture(_: Window) -> Option<Frame> {
-        None
+    impl Capture {
+        pub(super) fn clear_visual(&mut self) {}
+
+        pub(super) fn sample(&mut self, _: Window, _: bool) -> (Option<Frame>, Option<RgbImage>) {
+            (None, None)
+        }
     }
 }
 
@@ -545,5 +759,24 @@ mod tests {
         assert_eq!(sensor.poll(false, TargetMode::Any, &[], true), None);
         assert!(sensor.motion.previous.is_none());
         assert!(!sensor.on_target());
+    }
+
+    #[test]
+    fn visual_samples_are_consumed_once_and_expire_on_the_next_poll() {
+        let mut sensor = GameSensor::default();
+        sensor.set_visual_sampling(true);
+        sensor.visual_sample = Some(RgbImage::new(1, 1));
+        assert_eq!(sensor.take_visual_sample().unwrap().dimensions(), (1, 1));
+        assert!(sensor.take_visual_sample().is_none());
+
+        sensor.visual_sample = Some(RgbImage::new(1, 1));
+        sensor.last_poll = Some(Instant::now());
+        sensor.poll(true, TargetMode::Any, &[], false);
+        assert!(sensor.visual_sampling);
+        assert!(sensor.take_visual_sample().is_none());
+
+        sensor.visual_sample = Some(RgbImage::new(1, 1));
+        sensor.set_visual_sampling(false);
+        assert!(sensor.take_visual_sample().is_none());
     }
 }

@@ -1,4 +1,4 @@
-//! Bardwidth v0.3.0 | Native audio from the user's installed yt-dlp helper.
+//! Bardwidth v0.4.0 | Native audio from the user's installed yt-dlp helper.
 
 use rodio::Decoder;
 use std::{

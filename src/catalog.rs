@@ -1,5 +1,9 @@
-//! Bardwidth 0.3.0 | Library, source selection, exclusions and queue priority.
-use crate::import::{LibraryScan, Track, path_key, tagged_id, under, unique_paths};
+//! Bardwidth 0.4.0 | Library, source selection, exclusions and queue priority.
+use crate::{
+    engine::SceneSettings,
+    import::{LibraryScan, Track, path_key, tagged_id, under, unique_paths},
+    profile::{Mood, SituationRule},
+};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque},
@@ -54,6 +58,7 @@ pub struct Catalog {
     pub target_mode: Option<crate::game::TargetMode>,
     pub away: crate::engine::AwayMode,
     pub manual: u8,
+    pub profiles: Arc<BTreeMap<String, SceneSettings>>,
     #[serde(skip)]
     pub visible: Arc<Vec<usize>>,
     #[serde(skip)]
@@ -80,6 +85,7 @@ impl Default for Catalog {
             target_mode: None,
             away: crate::engine::AwayMode::Continue,
             manual: 1,
+            profiles: Arc::default(),
             visible: Arc::default(),
             by_id: Arc::default(),
             disliked_recordings: Arc::default(),
@@ -102,10 +108,32 @@ impl Track {
             self.energy = previous.energy;
             self.edited = true;
         }
+        if self.mood_override.is_none() {
+            self.mood_override = previous.mood_override;
+        }
         if previous.bpm_override {
             self.bpm = previous.bpm;
             self.bpm_override = true;
         }
+    }
+
+    pub fn soundtrack_mood(&self) -> Mood {
+        self.mood_override.unwrap_or_else(|| {
+            if self.tagged_mood == Mood::Any {
+                Mood::infer("", &self.genre)
+            } else {
+                self.tagged_mood
+            }
+        })
+    }
+
+    pub fn fit(&self, rule: SituationRule) -> (u8, u8) {
+        let mood_distance = if rule.mood == Mood::Any {
+            0
+        } else {
+            rule.mood.distance(self.soundtrack_mood())
+        };
+        (self.energy.abs_diff(rule.energy), mood_distance)
     }
 
     pub fn video_id(&self) -> Option<&str> {
@@ -335,7 +363,14 @@ impl Catalog {
         self.refresh();
     }
 
-    pub fn edit(&mut self, id: &str, genre: String, energy: u8, bpm: Option<f32>) {
+    pub fn edit(
+        &mut self,
+        id: &str,
+        genre: String,
+        energy: u8,
+        bpm: Option<f32>,
+        mood: Option<Mood>,
+    ) {
         if let Some(&i) = self.by_id.get(id) {
             let song = &mut Arc::make_mut(&mut self.songs)[i];
             song.genre = genre;
@@ -344,6 +379,7 @@ impl Catalog {
             // Saving an unchanged imported tempo keeps the track linked to future tag updates.
             song.bpm_override = bpm.is_some() && (song.bpm_override || bpm != song.bpm);
             song.bpm = bpm;
+            song.mood_override = mood;
             self.refresh();
         }
     }
@@ -375,9 +411,26 @@ impl Catalog {
     }
 
     /// Explicit requests have priority. Smart requests can defer for three selections.
-    pub fn pick(
+    #[cfg(test)]
+    fn pick(
         &self,
         energy: u8,
+        history: &VecDeque<String>,
+        unavailable: &BTreeSet<String>,
+    ) -> Option<&Track> {
+        self.pick_matching(
+            SituationRule {
+                energy,
+                mood: Mood::Any,
+            },
+            history,
+            unavailable,
+        )
+    }
+
+    pub fn pick_matching(
+        &self,
+        rule: SituationRule,
         history: &VecDeque<String>,
         unavailable: &BTreeSet<String>,
     ) -> Option<&Track> {
@@ -388,7 +441,7 @@ impl Catalog {
         if let Some((_, song)) = pending
             .clone()
             .find(|(r, _)| r.next || r.waited >= MAX_WAIT)
-            .or_else(|| pending.clone().find(|(_, song)| song.energy == energy))
+            .or_else(|| pending.clone().find(|(_, song)| song.fit(rule) == (0, 0)))
         {
             return Some(song);
         }
@@ -420,7 +473,7 @@ impl Catalog {
             }
             let rank = (
                 repeated(song),
-                song.energy.abs_diff(energy),
+                song.fit(rule),
                 self.mode == SourceMode::Both && song.id.starts_with("yt:") != prefer_link,
                 history
                     .iter()
@@ -430,16 +483,20 @@ impl Catalog {
             if score.is_none_or(|old| rank < old) {
                 score = Some(rank);
                 best = Some(song);
-                if rank == (false, 0, false, 0) {
+                if rank == (false, (0, 0), false, 0) {
                     break;
                 }
             }
         }
         let waiting = pending
             .map(|(_, song)| song)
-            .min_by_key(|song| (repeated(song), song.energy.abs_diff(energy)));
+            .min_by_key(|song| (repeated(song), song.fit(rule)));
         match (best, waiting) {
-            (Some(s), Some(request)) if repeated(s) && !repeated(request) => Some(request),
+            (Some(s), Some(request))
+                if (repeated(request), request.fit(rule)) <= (repeated(s), s.fit(rule)) =>
+            {
+                Some(request)
+            }
             (Some(s), _) => Some(s),
             (None, request) => request,
         }
@@ -485,6 +542,34 @@ mod tests {
             },
         ]);
         c
+    }
+
+    #[test]
+    fn scenario_mood_distinguishes_tracks_of_the_same_energy() {
+        let mut db = Catalog::default();
+        let track = |id: &str, mood| Track {
+            id: id.into(),
+            title: id.into(),
+            energy: 2,
+            mood_override: Some(mood),
+            ..Default::default()
+        };
+        db.merge(vec![track("epic", Mood::Epic), track("tense", Mood::Tense)]);
+        let rule = SituationRule {
+            energy: 2,
+            mood: Mood::Tense,
+        };
+        let history = VecDeque::new();
+        let unavailable = BTreeSet::new();
+        assert_eq!(
+            db.pick_matching(rule, &history, &unavailable).unwrap().id,
+            "tense"
+        );
+        db.queue("epic".into(), true);
+        assert_eq!(
+            db.pick_matching(rule, &history, &unavailable).unwrap().id,
+            "epic"
+        );
     }
 
     #[test]
@@ -581,7 +666,7 @@ mod tests {
         c.queue("a".into(), false);
         c.queue("a".into(), true);
         assert_eq!(c.requests.len(), 1);
-        c.edit("a", "Pop".into(), 1, None);
+        c.edit("a", "Pop".into(), 1, None, None);
         c.genres.insert("pop".into());
         c.refresh();
         assert!(c.requests.is_empty());
@@ -672,7 +757,7 @@ mod tests {
             local("offline", "E:/Music/CD/copied.wav"),
             local("removed", "F:/Audio/removed.wav"),
         ]);
-        db.edit("keep", "Ambient".into(), 2, None);
+        db.edit("keep", "Ambient".into(), 2, None, None);
         db.queue("gone".into(), true);
         db.queue("offline".into(), false);
         db.disliked.insert("removed".into());
@@ -720,11 +805,11 @@ mod tests {
                 .collect()
         };
         db.merge(inputs(70., "Ambient", 0));
-        db.edit("edited", "Custom".into(), 1, Some(70.));
-        db.edit("manual", "Custom".into(), 1, Some(117.5));
+        db.edit("edited", "Custom".into(), 1, Some(70.), None);
+        db.edit("manual", "Custom".into(), 1, Some(117.5), None);
         let mut db: Catalog = serde_json::from_slice(&serde_json::to_vec(&db).unwrap()).unwrap();
         db.refresh();
-        db.edit("manual", "Other".into(), 2, Some(117.5));
+        db.edit("manual", "Other".into(), 2, Some(117.5), None);
         db.merge(inputs(142., "Metal", 2));
         let check = |db: &Catalog, bpm: f32, genre: &str, energy| {
             let edited = db.find("edited").unwrap();
@@ -750,7 +835,7 @@ mod tests {
             },
         );
         check(&db, 84., "Chill", 0);
-        db.edit("manual", "Other".into(), 2, None);
+        db.edit("manual", "Other".into(), 2, None, None);
         db.merge(inputs(97., "Pop", 1));
         assert_eq!(db.find("manual").unwrap().bpm, Some(97.));
         assert!(!db.find("manual").unwrap().bpm_override);

@@ -1,4 +1,4 @@
-//! Bardwidth v0.3.0 | Windows transport for public YouTube thumbnails.
+//! Bardwidth v0.4.0 | Windows transport for public YouTube thumbnails.
 
 #[cfg(any(windows, test))]
 fn thumbnail_path(video_id: &str) -> Option<String> {

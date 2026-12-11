@@ -1,4 +1,4 @@
-//! Bardwidth 0.3.0. Local playback with sample-clocked, equal-power crossfades.
+//! Bardwidth 0.4.0. Local playback with sample-clocked, equal-power crossfades.
 
 use rodio::{Decoder, OutputStream, OutputStreamBuilder, Source};
 use std::f32::consts::{FRAC_1_SQRT_2, FRAC_PI_2};

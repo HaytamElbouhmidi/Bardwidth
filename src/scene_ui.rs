@@ -1,0 +1,582 @@
+//! Bardwidth 0.4.0 | Game profiles and visual training controls.
+
+use crate::{
+    catalog::ENERGY,
+    cue::{CueRegion, MAX_EXAMPLES},
+    engine::{Command, SceneSettings, View},
+    game::{TargetMode, normalize_targets},
+    profile::{GameGenre, Mood, Situation},
+    scenes::{profile_exe, profile_key, profile_title},
+};
+use eframe::egui::{
+    self, Align, Button, Color32, ComboBox, DragValue, Grid, Key, Label, Layout, Margin, Rect,
+    RichText, ScrollArea, Sense, Stroke, StrokeKind, TextEdit, Ui, pos2, vec2,
+};
+use std::{collections::BTreeSet, path::PathBuf};
+
+const LEAGUE_EXE: &str = "league of legends.exe";
+const GREEN: Color32 = Color32::from_rgb(0, 132, 61);
+const PALE: Color32 = Color32::from_rgb(230, 244, 236);
+const DARK: Color32 = Color32::from_rgb(32, 37, 34);
+const NAVY: Color32 = Color32::from_rgb(18, 52, 71);
+const SUBTLE: Color32 = Color32::from_rgb(244, 247, 246);
+const RULE: Color32 = Color32::from_rgb(229, 229, 229);
+const WHITE: Color32 = Color32::WHITE;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Page {
+    Rules,
+    Cues,
+}
+
+pub struct ProfileEditor {
+    page: Page,
+    selected: String,
+    typed_exe: String,
+    typed_title: String,
+    invalid_game: bool,
+    scenario: Option<Situation>,
+    region: CueRegion,
+    customize_region: bool,
+    clear_confirmation: bool,
+}
+
+impl Default for ProfileEditor {
+    fn default() -> Self {
+        Self {
+            page: Page::Rules,
+            selected: String::new(),
+            typed_exe: String::new(),
+            typed_title: String::new(),
+            invalid_game: false,
+            scenario: Some(Situation::Boss),
+            region: CueRegion::PRESETS[1].1,
+            customize_region: false,
+            clear_confirmation: false,
+        }
+    }
+}
+
+impl ProfileEditor {
+    pub fn show(&mut self, ui: &mut Ui, view: &View) -> Option<Command> {
+        ScrollArea::vertical()
+            .id_salt("game-profile-editor")
+            .auto_shrink([false, false])
+            .show(ui, |ui| self.show_profile(ui, view))
+            .inner
+    }
+
+    fn show_profile(&mut self, ui: &mut Ui, view: &View) -> Option<Command> {
+        ui.label(RichText::new("Game profiles").strong().size(20.));
+        ui.label(
+            RichText::new("Set the music for each situation and teach the cues your game shows.")
+                .color(NAVY),
+        );
+        self.choose_game(ui, view);
+
+        let exe = self.selected.clone();
+        let base_exe = profile_exe(&exe);
+        let preset = SceneSettings::default();
+        let settings = view.db.profiles.get(&exe).unwrap_or(&preset);
+        if view.db.target_mode == Some(TargetMode::Selected)
+            && !view.targets.iter().any(|target| target == base_exe)
+        {
+            let watch = ui
+                .horizontal(|ui| {
+                    ui.label(small("Add this executable to your watched games."));
+                    ui.add(action("Watch this game")).clicked()
+                })
+                .inner;
+            if watch {
+                let mut targets = view.targets.as_ref().clone();
+                targets.push(base_exe.to_owned());
+                return Some(Command::Target(TargetMode::Selected, targets));
+            }
+        }
+        if let Some(command) = self.choose_genre(ui, &exe, settings) {
+            return Some(command);
+        }
+
+        if base_exe == LEAGUE_EXE {
+            let mut health_enabled = settings.league_health;
+            if ui
+                .checkbox(&mut health_enabled, "Use League health for music")
+                .on_hover_text("Bardwidth reads your own health from the local League game client.")
+                .changed()
+            {
+                return Some(Command::LeagueHealth(exe, health_enabled));
+            }
+            ui.label(small(
+                "Low health can change the music even when the camera is still.",
+            ));
+        }
+
+        ui.separator();
+        ui.horizontal(|ui| {
+            for (page, label) in [
+                (Page::Rules, "Soundtrack rules"),
+                (Page::Cues, "Teach visual cues"),
+            ] {
+                let button = if self.page == page {
+                    primary(label)
+                } else {
+                    action(label)
+                };
+                if ui.add(button).clicked() {
+                    self.page = page;
+                }
+            }
+        });
+        match self.page {
+            Page::Rules => self.show_rules(ui, &exe, settings),
+            Page::Cues => self.show_cues(ui, &exe, settings, view.teaching),
+        }
+    }
+
+    fn choose_game(&mut self, ui: &mut Ui, view: &View) {
+        let running = view
+            .game
+            .as_deref()
+            .and_then(executable)
+            .filter(|exe| exe != "bardwidth.exe");
+        if self.selected.is_empty() {
+            self.selected = view
+                .targets
+                .first()
+                .cloned()
+                .or_else(|| view.db.profiles.keys().next().cloned())
+                .or_else(|| {
+                    running
+                        .clone()
+                        .filter(|name| GameGenre::infer(name) != GameGenre::Auto)
+                })
+                .unwrap_or_else(|| LEAGUE_EXE.into());
+        }
+        let games: BTreeSet<_> = view
+            .db
+            .profiles
+            .keys()
+            .chain(view.targets.iter())
+            .cloned()
+            .chain(running)
+            .chain([LEAGUE_EXE.to_owned(), self.selected.clone()])
+            .collect();
+
+        ui.horizontal_wrapped(|ui| {
+            ui.label("Game profile");
+            let previous = self.selected.clone();
+            ComboBox::from_id_salt("profile-exe")
+                .selected_text(game_name(&self.selected))
+                .width(280.)
+                .truncate()
+                .show_ui(ui, |ui| {
+                    for game in games {
+                        let label = game_name(&game);
+                        ui.selectable_value(&mut self.selected, game, label);
+                    }
+                });
+            if self.selected != previous {
+                self.clear_confirmation = false;
+                self.invalid_game = false;
+            }
+        });
+        ui.horizontal_wrapped(|ui| {
+            let exe_field = ui.add(
+                TextEdit::singleline(&mut self.typed_exe)
+                    .hint_text("Another game.exe")
+                    .desired_width(150.),
+            );
+            let title_field = ui.add(
+                TextEdit::singleline(&mut self.typed_title)
+                    .hint_text("Window title contains (optional)")
+                    .desired_width(230.),
+            );
+            let enter = (exe_field.lost_focus() || title_field.lost_focus())
+                && ui.input(|input| input.key_pressed(Key::Enter));
+            if enter || ui.add(action("Select profile")).clicked() {
+                self.select_profile();
+            }
+            if cfg!(windows)
+                && ui.add(action("Browse .exe")).clicked()
+                && let Some(exe) = choose_executable()
+            {
+                self.typed_exe = exe;
+                self.select_profile();
+            }
+        });
+        ui.label(small(
+            "Use part of the window title for different games that share an executable, such as an emulator.",
+        ));
+        if self.invalid_game {
+            ui.label(small("Enter one .exe name and a short title fragment."));
+        }
+    }
+
+    fn select_profile(&mut self) {
+        let exe = if self.typed_exe.trim().is_empty() {
+            Some(profile_exe(&self.selected).to_owned())
+        } else {
+            executable(&self.typed_exe)
+        };
+        let Some(key) = exe.and_then(|name| {
+            let title = self.typed_title.trim();
+            if title.is_empty() {
+                profile_key(&name)
+            } else {
+                profile_key(&format!("{name}|{title}"))
+            }
+        }) else {
+            self.invalid_game = true;
+            return;
+        };
+        self.selected = key;
+        self.typed_exe.clear();
+        self.typed_title.clear();
+        self.invalid_game = false;
+        self.clear_confirmation = false;
+    }
+
+    fn choose_genre(&self, ui: &mut Ui, exe: &str, settings: &SceneSettings) -> Option<Command> {
+        let mut genre = settings.profile.genre;
+        ui.horizontal_wrapped(|ui| {
+            ui.label("Game genre");
+            ComboBox::from_id_salt(("profile-genre", exe))
+                .selected_text(genre.label())
+                .width(152.)
+                .show_ui(ui, |ui| {
+                    for item in GameGenre::ALL {
+                        ui.selectable_value(&mut genre, item, item.label());
+                    }
+                });
+            if genre == GameGenre::Auto {
+                let inferred = settings.profile.effective_genre(profile_exe(exe));
+                let detail = if inferred == GameGenre::Auto {
+                    "Using general rules".to_owned()
+                } else {
+                    format!("Using {} rules", inferred.label())
+                };
+                ui.label(small(detail));
+            }
+        });
+        (genre != settings.profile.genre).then(|| Command::GameGenre(exe.to_owned(), genre))
+    }
+
+    fn show_rules(&self, ui: &mut Ui, exe: &str, settings: &SceneSettings) -> Option<Command> {
+        let mut command = None;
+        ui.label(small(
+            "Set the energy and mood for each cue. A boss can stay Intense through a slow phase.",
+        ));
+        Grid::new(("profile-rules", exe))
+            .num_columns(4)
+            .striped(true)
+            .spacing([10., 5.])
+            .show(ui, |ui| {
+                for label in ["Situation", "Energy", "Music mood", ""] {
+                    ui.label(small(label).strong());
+                }
+                ui.end_row();
+                for situation in Situation::ALL {
+                    let previous = settings.profile.rule(profile_exe(exe), situation);
+                    let mut rule = previous;
+                    ui.label(situation.label());
+                    ComboBox::from_id_salt(("energy", situation.label()))
+                        .selected_text(ENERGY[usize::from(rule.energy.min(2))])
+                        .width(78.)
+                        .show_ui(ui, |ui| {
+                            for (level, label) in ENERGY.iter().enumerate() {
+                                ui.selectable_value(&mut rule.energy, level as u8, *label);
+                            }
+                        });
+                    ComboBox::from_id_salt(("mood", situation.label()))
+                        .selected_text(rule.mood.label())
+                        .width(96.)
+                        .show_ui(ui, |ui| {
+                            for mood in Mood::ALL {
+                                ui.selectable_value(&mut rule.mood, mood, mood.label());
+                            }
+                        });
+                    if rule != previous {
+                        command = Some(Command::SceneRule(exe.to_owned(), situation, Some(rule)));
+                    }
+                    if settings.profile.rules.contains_key(&situation)
+                        && ui
+                            .add(action("Reset"))
+                            .on_hover_text("Use the genre default")
+                            .clicked()
+                    {
+                        command = Some(Command::SceneRule(exe.to_owned(), situation, None));
+                    }
+                    ui.end_row();
+                }
+            });
+        if !settings.profile.rules.is_empty() && ui.add(action("Restore genre defaults")).clicked()
+        {
+            command = Some(Command::ResetSceneRules(exe.to_owned()));
+        }
+        command
+    }
+
+    fn show_cues(
+        &mut self,
+        ui: &mut Ui,
+        exe: &str,
+        settings: &SceneSettings,
+        teaching: bool,
+    ) -> Option<Command> {
+        ui.label(small(
+            "Import screenshots of the whole game window. Pick the part of the screen that shows the cue.",
+        ));
+        ui.label(small(
+            "Add a few examples from different moments. Add normal views in the same region to help avoid false matches.",
+        ));
+
+        ui.horizontal_wrapped(|ui| {
+            ui.label("In the screenshots");
+            ComboBox::from_id_salt("cue-situation")
+                .selected_text(scenario_name(self.scenario))
+                .width(164.)
+                .show_ui(ui, |ui| {
+                    for situation in Situation::ALL {
+                        ui.selectable_value(&mut self.scenario, Some(situation), situation.label());
+                    }
+                    ui.selectable_value(&mut self.scenario, None, scenario_name(None));
+                });
+            ui.label("Look at");
+            ComboBox::from_id_salt("cue-region")
+                .selected_text(self.region.name())
+                .width(122.)
+                .show_ui(ui, |ui| {
+                    for (name, region) in CueRegion::PRESETS {
+                        ui.selectable_value(&mut self.region, region, name);
+                    }
+                });
+        });
+        ui.horizontal_wrapped(|ui| {
+            draw_region(ui, self.region);
+            ui.vertical(|ui| {
+                ui.checkbox(&mut self.customize_region, "Adjust the region");
+                if self.customize_region {
+                    self.adjust_region(ui);
+                }
+            });
+        });
+        let samples = settings.cues.samples();
+        let can_import = !teaching
+            && self.region.is_valid()
+            && settings.cues.len() < MAX_EXAMPLES
+            && cfg!(windows);
+        if settings.cues.len() >= MAX_EXAMPLES {
+            ui.label(small("Remove an example before adding more."));
+        }
+        if !self.region.is_valid() {
+            ui.label(small(
+                "Keep the region inside the screen and large enough to show the cue.",
+            ));
+        }
+        if ui
+            .add_enabled(
+                can_import,
+                primary(if teaching {
+                    "Reading screenshots…"
+                } else {
+                    "Add screenshots"
+                }),
+            )
+            .clicked()
+        {
+            let paths = choose_examples();
+            if !paths.is_empty() {
+                return Some(Command::AddCueFiles(
+                    exe.to_owned(),
+                    self.region,
+                    self.scenario,
+                    paths,
+                ));
+            }
+        }
+
+        if samples.is_empty() {
+            self.clear_confirmation = false;
+            ui.label(small("No examples saved for this game."));
+            return None;
+        }
+
+        self.saved_examples(ui, exe, samples, teaching)
+    }
+
+    fn adjust_region(&mut self, ui: &mut Ui) {
+        Grid::new("visual-cue-region-adjustment")
+            .num_columns(2)
+            .spacing([8., 4.])
+            .show(ui, |ui| {
+                percent(ui, "Left", &mut self.region.x);
+                percent(ui, "Top", &mut self.region.y);
+                ui.end_row();
+                percent(ui, "Width", &mut self.region.width);
+                percent(ui, "Height", &mut self.region.height);
+                ui.end_row();
+            });
+    }
+
+    fn saved_examples(
+        &mut self,
+        ui: &mut Ui,
+        exe: &str,
+        samples: &[crate::cue::CueExample],
+        teaching: bool,
+    ) -> Option<Command> {
+        let mut command = None;
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new(format!("Saved examples ({})", samples.len())).strong());
+            if self.clear_confirmation {
+                if ui
+                    .add_enabled(!teaching, action("Remove all examples"))
+                    .clicked()
+                {
+                    command = Some(Command::ClearCues(exe.to_owned()));
+                    self.clear_confirmation = false;
+                }
+                if ui.add(action("Cancel")).clicked() {
+                    self.clear_confirmation = false;
+                }
+            } else if ui
+                .add_enabled(!teaching, action("Clear examples"))
+                .clicked()
+            {
+                self.clear_confirmation = true;
+            }
+        });
+        ScrollArea::vertical()
+            .id_salt(("cue-samples", exe))
+            .max_height(224.)
+            .auto_shrink([false, true])
+            .show(ui, |ui| {
+                for (index, sample) in samples.iter().enumerate() {
+                    ui.push_id(index, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.add(
+                                Label::new(small(format!(
+                                    "{}  ·  {}",
+                                    scenario_name(sample.situation),
+                                    sample.region.name()
+                                )))
+                                .truncate(),
+                            );
+                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                if ui.add_enabled(!teaching, action("Remove")).clicked() {
+                                    command = Some(Command::RemoveCue(exe.to_owned(), index));
+                                }
+                            });
+                        });
+                    });
+                }
+            });
+        command
+    }
+}
+
+fn game_name(key: &str) -> String {
+    let exe = profile_exe(key);
+    let base = if exe == LEAGUE_EXE {
+        "League of Legends"
+    } else {
+        exe
+    };
+    match profile_title(key) {
+        Some(title) => format!("{base}  ·  {title}"),
+        None => base.to_owned(),
+    }
+}
+
+fn executable(value: &str) -> Option<String> {
+    let mut names = normalize_targets(value);
+    if names.len() == 1 { names.pop() } else { None }
+}
+
+fn scenario_name(situation: Option<Situation>) -> &'static str {
+    situation.map_or("Normal view", Situation::label)
+}
+
+fn small(text: impl Into<String>) -> RichText {
+    RichText::new(text).size(13.).color(NAVY)
+}
+
+fn action(text: &str) -> Button<'_> {
+    Button::new(RichText::new(text).color(DARK))
+        .fill(WHITE)
+        .stroke(Stroke::new(1_f32, RULE))
+        .corner_radius(5)
+}
+
+fn primary(text: &str) -> Button<'_> {
+    Button::new(RichText::new(text).strong().color(WHITE))
+        .fill(GREEN)
+        .corner_radius(5)
+}
+
+fn percent(ui: &mut Ui, label: &str, thousandths: &mut u16) {
+    let mut value = f32::from(*thousandths) * 0.1;
+    ui.horizontal(|ui| {
+        ui.label(small(label));
+        if ui
+            .add(
+                DragValue::new(&mut value)
+                    .range(0.0..=100.0)
+                    .speed(0.5)
+                    .fixed_decimals(1)
+                    .suffix(" %"),
+            )
+            .changed()
+        {
+            *thousandths = (10. * value).round().clamp(0., 1000.) as u16;
+        }
+    });
+}
+
+fn draw_region(ui: &mut Ui, region: CueRegion) {
+    egui::Frame::new()
+        .inner_margin(Margin::same(4))
+        .show(ui, |ui| {
+            let (screen, response) = ui.allocate_exact_size(vec2(144., 81.), Sense::hover());
+            response.on_hover_text(
+                "The green box shows the part of the game window Bardwidth will compare.",
+            );
+            let paint = ui.painter().with_clip_rect(screen);
+            paint.rect_filled(screen, 4, SUBTLE);
+            if region.is_valid() {
+                let x = screen.left() + screen.width() * (f32::from(region.x) * 0.001);
+                let y = screen.top() + screen.height() * (f32::from(region.y) * 0.001);
+                let width = screen.width() * (f32::from(region.width) * 0.001);
+                let height = screen.height() * (f32::from(region.height) * 0.001);
+                let cue = Rect::from_min_size(pos2(x, y), vec2(width, height));
+                paint.rect_filled(cue, 4, PALE);
+                paint.rect_stroke(cue, 4, Stroke::new(2_f32, GREEN), StrokeKind::Inside);
+            } else {
+                paint.rect_stroke(screen, 4, Stroke::new(1_f32, RULE), StrokeKind::Inside);
+            }
+        });
+}
+
+fn choose_executable() -> Option<String> {
+    #[cfg(windows)]
+    {
+        let path = rfd::FileDialog::new()
+            .add_filter("Application", &["exe"])
+            .pick_file()?;
+        executable(path.file_name()?.to_str()?)
+    }
+    #[cfg(not(windows))]
+    None
+}
+
+fn choose_examples() -> Vec<PathBuf> {
+    #[cfg(windows)]
+    {
+        rfd::FileDialog::new()
+            .add_filter("Screenshots", &["png", "jpg", "jpeg"])
+            .pick_files()
+            .unwrap_or_default()
+    }
+    #[cfg(not(windows))]
+    Vec::new()
+}

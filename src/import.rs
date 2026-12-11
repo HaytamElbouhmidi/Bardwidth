@@ -1,5 +1,6 @@
-//! Bardwidth v0.3.0 | Local track metadata and library import.
+//! Bardwidth v0.4.0 | Local track metadata and library import.
 
+use crate::profile::Mood;
 use std::collections::HashSet;
 use std::fs::{self, File};
 use std::io::{self, Read, Seek, SeekFrom};
@@ -22,6 +23,10 @@ pub struct Track {
     #[serde(default)]
     pub album: String,
     pub genre: String,
+    #[serde(default)]
+    pub tagged_mood: Mood,
+    #[serde(default)]
+    pub mood_override: Option<Mood>,
     pub duration_secs: f32,
     pub energy: u8,
     #[serde(default)]
@@ -220,6 +225,12 @@ fn read_track(path: &Path) -> Result<Option<Track>, LoftyError> {
         .map(|t| genres(t.get_strings(&ItemKey::Genre)))
         .unwrap_or_default();
     let (bpm, energy) = tagged_features(tag, &genre);
+    let tagged_mood = tag
+        .into_iter()
+        .flat_map(|tag| tag.get_strings(&ItemKey::Mood))
+        .map(|value| Mood::infer(value, ""))
+        .find(|mood| *mood != Mood::Any)
+        .unwrap_or_default();
     let id = match tagged_id(&artist, &title) {
         Some(id) => id,
         None => content_id(File::open(path)?)?,
@@ -241,6 +252,8 @@ fn read_track(path: &Path) -> Result<Option<Track>, LoftyError> {
         energy,
         bpm,
         bpm_override: false,
+        tagged_mood,
+        mood_override: None,
         edited: false,
         genre,
         duration_secs: audio.properties().duration().as_secs_f32(),

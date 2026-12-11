@@ -1,9 +1,13 @@
-//! Bardwidth 0.3.0 | Playback and game sensing run independently of the window.
+//! Bardwidth 0.4.0 | Playback and game sensing run independently of the window.
 use crate::{
     audio::Player,
     catalog::{Catalog, SourceMode, genres},
+    cue::{CueExample, CueModel, CueRegion, MAX_EXAMPLES},
     game::{GameSensor, Intensity, TargetMode, normalize_targets},
     import::{self, LibraryScan, ScanResult, Track},
+    league::LeagueHealth,
+    profile::{GameGenre, GameProfile, Mood, Situation, SituationRule},
+    scenes::{Detection, Tracker, matching_profile, profile_exe, profile_key, profile_title},
     youtube,
 };
 use std::{
@@ -69,6 +73,21 @@ pub struct Inventory {
     scan: LibraryScan,
 }
 
+#[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct SceneSettings {
+    pub profile: GameProfile,
+    pub cues: CueModel,
+    pub league_health: bool,
+}
+
+pub struct CueTraining {
+    exe: String,
+    examples: Vec<CueExample>,
+    skipped: usize,
+    first_error: Option<String>,
+}
+
 pub enum Command {
     Mode(SourceMode),
     Library(LibraryAction),
@@ -83,13 +102,21 @@ pub enum Command {
     Fade(f32),
     Queue(String, bool),
     Unqueue(String),
-    Edit(String, String, u8, Option<f32>),
+    Edit(String, String, u8, Option<f32>, Option<Mood>),
     Remove(String),
     Dislike(String, bool),
     Block(String, bool),
     Adaptive(bool),
     Target(TargetMode, Vec<String>),
     Away(AwayMode),
+    GameGenre(String, GameGenre),
+    SceneRule(String, Situation, Option<SituationRule>),
+    ResetSceneRules(String),
+    LeagueHealth(String, bool),
+    AddCueFiles(String, CueRegion, Option<Situation>, Vec<PathBuf>),
+    Trained(CueTraining),
+    RemoveCue(String, usize),
+    ClearCues(String),
     Level(u8),
     ClearNotice,
     Quit,
@@ -110,6 +137,11 @@ pub struct View {
     pub length: f32,
     pub energy: u8,
     pub motion: Option<f32>,
+    pub scene: Option<Situation>,
+    pub scene_reason: &'static str,
+    pub mood: Mood,
+    pub teaching: bool,
+    pub league_signal_ready: Option<bool>,
     pub game: Option<String>,
     pub message: String,
     pub storage_error: String,
@@ -189,6 +221,10 @@ impl Engine {
                         needs_scan = false;
                         refresh = true;
                     }
+                    Ok(Command::AddCueFiles(exe, region, label, paths)) => {
+                        session.begin_training(exe, region, label, paths, scanner_tx.clone());
+                        refresh = true;
+                    }
                     Ok(cmd) => {
                         session.handle(cmd);
                         refresh = true;
@@ -253,6 +289,10 @@ struct Session {
     audio: Option<Player>,
     online: Option<Online>,
     sensor: GameSensor,
+    health: LeagueHealth,
+    scene_tracker: Tracker,
+    scene_exe: Option<String>,
+    title_profile: Option<(String, Option<String>, Instant)>,
     seen_target: bool,
     history: VecDeque<String>,
     unavailable: BTreeSet<String>,
@@ -306,6 +346,10 @@ impl Session {
             audio: None,
             online: None,
             sensor: GameSensor::default(),
+            health: LeagueHealth::default(),
+            scene_tracker: Tracker::default(),
+            scene_exe: None,
+            title_profile: None,
             seen_target: false,
             history: VecDeque::new(),
             unavailable: BTreeSet::new(),
@@ -352,6 +396,61 @@ impl Session {
         });
     }
 
+    fn begin_training(
+        &mut self,
+        exe: String,
+        region: CueRegion,
+        label: Option<Situation>,
+        paths: Vec<PathBuf>,
+        done: Sender<Command>,
+    ) {
+        let Some(exe) = profile_key(&exe) else {
+            return;
+        };
+        if paths.is_empty() || self.view.teaching {
+            return;
+        }
+        let used = self
+            .view
+            .db
+            .profiles
+            .get(&exe)
+            .map_or(0, |settings| settings.cues.len());
+        let available = MAX_EXAMPLES.saturating_sub(used);
+        if available == 0 {
+            self.view.message = "Remove an example before adding more.".into();
+            return;
+        }
+        self.view.teaching = true;
+        self.view.message.clear();
+        let worker = thread::Builder::new()
+            .name("bardwidth-train-cues".into())
+            .spawn(move || {
+                let mut report = CueTraining {
+                    exe,
+                    examples: Vec::new(),
+                    skipped: paths.len().saturating_sub(available),
+                    first_error: None,
+                };
+                for path in paths.into_iter().take(available) {
+                    match CueExample::from_file(&path, region, label) {
+                        Ok(example) => report.examples.push(example),
+                        Err(error) => {
+                            report.skipped += 1;
+                            if report.first_error.is_none() {
+                                report.first_error = Some(error);
+                            }
+                        }
+                    }
+                }
+                let _ = done.send(Command::Trained(report));
+            });
+        if let Err(error) = worker {
+            self.view.teaching = false;
+            self.view.message = format!("Could not start the example importer. {error}");
+        }
+    }
+
     fn save(&mut self, path: &Path) {
         self.save_after = None;
         if self.read_only {
@@ -366,6 +465,7 @@ impl Session {
         };
     }
     fn changed(&mut self) {
+        self.title_profile = None;
         self.save_after = Some(Instant::now() + Duration::from_millis(350));
         self.reselect = true;
         self.tried_level = false;
@@ -373,10 +473,16 @@ impl Session {
     fn running(&self) -> bool {
         self.view.current.is_some() && !self.view.paused && !self.view.away_paused
     }
+    fn desired_music(&self) -> SituationRule {
+        SituationRule {
+            energy: self.view.energy,
+            mood: self.view.mood,
+        }
+    }
     fn pick(&self) -> Option<&Track> {
         self.view
             .db
-            .pick(self.view.energy, &self.history, &self.unavailable)
+            .pick_matching(self.desired_music(), &self.history, &self.unavailable)
     }
     fn cancel_online(&mut self) {
         self.online = None;
@@ -568,9 +674,11 @@ impl Session {
             }
         }
     }
-    fn set_energy(&mut self, level: u8) {
-        if self.view.energy != level {
+    fn set_music(&mut self, rule: SituationRule) {
+        let level = rule.energy.min(2);
+        if self.view.energy != level || self.view.mood != rule.mood {
             self.view.energy = level;
+            self.view.mood = rule.mood;
             self.level_since = Instant::now();
             self.tried_level = false;
             self.reselect = true;
@@ -620,8 +728,8 @@ impl Session {
             }
             Queue(id, next) => Arc::make_mut(db).queue(id, next),
             Unqueue(id) => Arc::make_mut(db).requests.retain(|r| r.id != id),
-            Edit(id, genre, energy, bpm) => {
-                Arc::make_mut(db).edit(&id, genre, energy, bpm);
+            Edit(id, genre, energy, bpm, mood) => {
+                Arc::make_mut(db).edit(&id, genre, energy, bpm, mood);
                 self.apply_filters();
             }
             Remove(id) => {
@@ -661,7 +769,10 @@ impl Session {
                 Arc::make_mut(db).adaptive = active;
                 let manual = db.manual;
                 if !active {
-                    self.set_energy(manual);
+                    self.set_music(SituationRule {
+                        energy: manual,
+                        mood: Mood::Any,
+                    });
                 }
             }
             Target(mode, targets) => {
@@ -674,11 +785,90 @@ impl Session {
                 self.seen_target = false;
             }
             Away(mode) => Arc::make_mut(db).away = mode,
+            GameGenre(exe, genre) => {
+                if let Some(exe) = profile_key(&exe) {
+                    Arc::make_mut(&mut Arc::make_mut(db).profiles)
+                        .entry(exe)
+                        .or_default()
+                        .profile
+                        .genre = genre;
+                }
+            }
+            SceneRule(exe, scene, rule) => {
+                if let Some(exe) = profile_key(&exe) {
+                    let rules = &mut Arc::make_mut(&mut Arc::make_mut(db).profiles)
+                        .entry(exe)
+                        .or_default()
+                        .profile
+                        .rules;
+                    if let Some(mut rule) = rule {
+                        rule.energy = rule.energy.min(2);
+                        rules.insert(scene, rule);
+                    } else {
+                        rules.remove(&scene);
+                    }
+                }
+            }
+            ResetSceneRules(exe) => {
+                if let Some(settings) = Arc::make_mut(&mut Arc::make_mut(db).profiles).get_mut(&exe)
+                {
+                    settings.profile.rules.clear();
+                }
+            }
+            LeagueHealth(exe, enabled) => {
+                if profile_exe(&exe) == "league of legends.exe" {
+                    Arc::make_mut(&mut Arc::make_mut(db).profiles)
+                        .entry(exe)
+                        .or_default()
+                        .league_health = enabled;
+                }
+            }
+            Trained(report) => {
+                self.view.teaching = false;
+                let model = &mut Arc::make_mut(&mut Arc::make_mut(db).profiles)
+                    .entry(report.exe.clone())
+                    .or_default()
+                    .cues;
+                let mut added = 0;
+                let mut skipped = report.skipped;
+                for example in report.examples {
+                    if model.add(example) {
+                        added += 1;
+                    } else {
+                        skipped += 1;
+                    }
+                }
+                let detail = report
+                    .first_error
+                    .map_or_else(String::new, |error| format!(" · {error}"));
+                self.view.message = format!(
+                    "{} · {added} examples added · {skipped} skipped{detail}",
+                    report.exe
+                );
+                self.scene_tracker = Tracker::default();
+            }
+            RemoveCue(exe, index) => {
+                if let Some(profile) = Arc::make_mut(&mut Arc::make_mut(db).profiles).get_mut(&exe)
+                {
+                    profile.cues.remove(index);
+                    self.scene_tracker = Tracker::default();
+                }
+            }
+            ClearCues(exe) => {
+                if let Some(profile) = Arc::make_mut(&mut Arc::make_mut(db).profiles).get_mut(&exe)
+                {
+                    profile.cues = CueModel::default();
+                    self.scene_tracker = Tracker::default();
+                }
+            }
             Level(level) => {
                 let settings = Arc::make_mut(db);
                 settings.manual = level.min(2);
                 settings.adaptive = false;
-                self.set_energy(level.min(2));
+                self.set_music(SituationRule {
+                    energy: level,
+                    mood: Mood::Any,
+                });
             }
             Volume(level) => {
                 Arc::make_mut(db).volume = level.clamp(0., 1.);
@@ -740,7 +930,7 @@ impl Session {
                 self.stop();
                 return;
             }
-            ClearNotice | Quit | Library(_) => return,
+            ClearNotice | Quit | Library(_) | AddCueFiles(..) => return,
         }
         self.changed();
     }
@@ -763,21 +953,92 @@ impl Session {
         }
     }
 
-    fn tick(&mut self) {
+    fn focused_profile(&mut self, exe: String) -> String {
+        let now = Instant::now();
+        if let Some((previous_exe, key, until)) = &self.title_profile
+            && previous_exe == &exe
+            && now < *until
+        {
+            return key.clone().unwrap_or(exe);
+        }
+        let profiles = &self.view.db.profiles;
+        let uses_titles = profiles
+            .keys()
+            .any(|key| profile_exe(key) == exe && profile_title(key).is_some());
+        let key = uses_titles
+            .then(|| self.sensor.foreground_title())
+            .flatten()
+            .and_then(|title| matching_profile(profiles.keys(), &exe, &title).map(str::to_owned));
+        self.title_profile = Some((exe.clone(), key.clone(), now + Duration::from_millis(500)));
+        key.unwrap_or(exe)
+    }
+
+    fn detect_situation(&mut self) -> Option<Detection> {
         let active = self.view.db.adaptive;
         let follow = self.seen_target && self.view.db.away == AwayMode::Follow;
         let mode = self.view.db.target_mode.unwrap_or_default();
+        let visual_enabled = self
+            .scene_exe
+            .as_ref()
+            .and_then(|exe| self.view.db.profiles.get(exe))
+            .is_some_and(|settings| !settings.cues.is_empty());
+        self.sensor.set_visual_sampling(active && visual_enabled);
         let intensity = self.sensor.poll(active, mode, &self.view.targets, follow);
         self.focus_changed(self.sensor.on_target());
         self.view.game = self.sensor.foreground().map(str::to_owned);
         self.view.motion = intensity.map(|_| self.sensor.activity());
-        if let Some(level) = intensity {
-            self.set_energy(match level {
+        let foreground = self
+            .view
+            .game
+            .as_deref()
+            .filter(|_| active && (self.sensor.on_target() || follow));
+        let exe = foreground
+            .map(str::to_lowercase)
+            .map(|exe| self.focused_profile(exe));
+        if self.scene_exe != exe {
+            self.scene_exe = exe;
+            self.scene_tracker = Tracker::default();
+            self.health.update(false);
+        }
+        self.view.league_signal_ready = None;
+        let current = self.scene_exe.as_deref()?;
+        let settings = self.view.db.profiles.get(current);
+        let exe = profile_exe(current);
+        let health_enabled = exe == "league of legends.exe"
+            && settings.is_some_and(|settings| settings.league_health);
+        let health = self.health.update(health_enabled);
+        self.view.league_signal_ready = health_enabled.then_some(health.is_some());
+        let snapshot = self.sensor.take_visual_sample();
+        let cue = settings
+            .filter(|s| !s.cues.is_empty())
+            .and_then(|settings| snapshot.map(|rgb| settings.cues.predict(&rgb)));
+        let default_profile = GameProfile::default();
+        let profile = settings.map_or(&default_profile, |settings| &settings.profile);
+        let genre = profile.effective_genre(exe);
+        let fallback = intensity.map(|motion| {
+            genre.fallback(match motion {
                 Intensity::Low => 0,
                 Intensity::Balanced => 1,
                 Intensity::High => 2,
-            });
-        } else {
+            })
+        });
+        let decision = self
+            .scene_tracker
+            .update(Instant::now(), health, cue, fallback);
+        if let Some(detection) = decision {
+            self.view.scene = Some(detection.situation);
+            self.view.scene_reason = detection.evidence.label();
+            let rule = profile.rule(exe, detection.situation);
+            self.set_music(rule);
+        }
+        decision
+    }
+
+    fn tick(&mut self) {
+        let detection = self.detect_situation();
+        if detection.is_none() {
+            self.view.scene = None;
+            self.view.scene_reason = "";
             self.level_since = Instant::now();
         }
         self.collect_online();
@@ -801,10 +1062,15 @@ impl Session {
             return;
         }
         if length > 0. && self.view.elapsed >= length - overlap - PREFETCH_SECONDS {
-            let candidate = self
-                .pick()
-                .filter(|song| song.video_id().is_some())
-                .cloned();
+            let next = if self.reselect {
+                self.pick()
+            } else {
+                self.view
+                    .next
+                    .as_deref()
+                    .and_then(|id| self.view.db.playable(id))
+            };
+            let candidate = next.filter(|song| song.video_id().is_some()).cloned();
             if let Some(candidate) = candidate
                 && let Err(error) = self.fetch_online(&candidate, None)
             {
@@ -815,7 +1081,7 @@ impl Session {
         }
         if self.requested
             || self.tried_level
-            || intensity.is_none()
+            || detection.is_none()
             || self
                 .view
                 .db
@@ -825,19 +1091,22 @@ impl Session {
         {
             return;
         }
-        let target = self.view.energy;
-        let urgent = target == 2;
+        let rule = self.desired_music();
+        let urgent = rule.energy == 2;
+        let recognized = detection.is_some_and(|item| item.evidence.confirmed());
         let held = self.level_since.elapsed().as_secs_f32();
-        let (minimum_play, minimum_hold) = if urgent { (6., 0.5) } else { (18., 5.) };
+        let (minimum_play, minimum_hold) = match (urgent, recognized) {
+            (true, true) => (3., 0.5),
+            (true, false) => (6., 0.5),
+            (false, _) => (18., 5.),
+        };
         if self.view.elapsed < minimum_play || held < minimum_hold {
             return;
         }
         self.tried_level = true;
-        if self.view.track().is_some_and(|s| s.energy == target) {
-            return;
-        }
-        if let Some(candidate) = self.pick()
-            && candidate.energy == target
+        if let Some(current) = self.view.track()
+            && let Some(candidate) = self.pick()
+            && candidate.fit(rule) < current.fit(rule)
         {
             self.advance(if urgent { 0.75 } else { fade });
         }
@@ -896,6 +1165,70 @@ mod tests {
         assert_eq!(restored.view.db.away, AwayMode::Follow);
         assert_eq!(&*restored.view.targets, &["first.exe", "second.exe"]);
         fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn taught_objective_roundtrips_and_sets_the_next_music() {
+        use image::{Rgb, RgbImage};
+        let root =
+            std::env::temp_dir().join(format!("bardwidth-scene-test-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        let state = root.join("state.json");
+        let example_path = root.join("objective.png");
+        let mut session = Session::load(&root.join("empty-library.json"));
+        let exe = "shared-emulator.exe|arena";
+        let frame = RgbImage::from_fn(crate::cue::FRAME_WIDTH, crate::cue::FRAME_HEIGHT, |x, y| {
+            let warning = (52..140).contains(&x) && (13..30).contains(&y);
+            if warning {
+                Rgb([220, 58, 26])
+            } else {
+                Rgb([34, 53, 67])
+            }
+        });
+        frame.save(&example_path).unwrap();
+
+        let (tx, rx) = mpsc::channel();
+        session.handle(Command::GameGenre(exe.to_owned(), GameGenre::Moba));
+        session.begin_training(
+            exe.to_owned(),
+            CueRegion::FULL,
+            Some(Situation::ObjectiveDefense),
+            vec![example_path],
+            tx,
+        );
+        assert!(session.view.teaching);
+        session.handle(rx.recv_timeout(Duration::from_secs(5)).unwrap());
+        assert!(!session.view.teaching);
+        session.save(&state);
+        let mut restored = Session::load(&state);
+        let profile = restored.view.db.profiles.get(exe).unwrap();
+        let cue = profile.cues.predict(&frame).unwrap();
+        let now = Instant::now();
+        let fallback = Some(Situation::Traversal);
+        restored
+            .scene_tracker
+            .update(now, None, Some(Some(cue)), fallback);
+        let situation = restored
+            .scene_tracker
+            .update(
+                now + Duration::from_millis(250),
+                None,
+                Some(Some(cue)),
+                fallback,
+            )
+            .unwrap()
+            .situation;
+        assert_eq!(situation, Situation::ObjectiveDefense);
+        let objective_mix = profile.profile.rule("shared-emulator.exe", situation);
+        restored.set_music(objective_mix);
+        assert_eq!(
+            restored.desired_music(),
+            SituationRule {
+                energy: 2,
+                mood: Mood::Tense
+            }
+        );
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

@@ -1,0 +1,433 @@
+//! Bardwidth 0.4.0 | Game profiles and music preferences by situation.
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum GameGenre {
+    #[default]
+    Auto,
+    ActionRpg,
+    Moba,
+    Shooter,
+    Racing,
+    Platformer,
+    TurnBased,
+    Strategy,
+    Survival,
+    Sports,
+    Sandbox,
+}
+
+impl GameGenre {
+    pub const ALL: [Self; 11] = [
+        Self::Auto,
+        Self::ActionRpg,
+        Self::Moba,
+        Self::Shooter,
+        Self::Racing,
+        Self::Platformer,
+        Self::TurnBased,
+        Self::Strategy,
+        Self::Survival,
+        Self::Sports,
+        Self::Sandbox,
+    ];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Auto => "Auto",
+            Self::ActionRpg => "Action RPG",
+            Self::Moba => "MOBA",
+            Self::Shooter => "Shooter",
+            Self::Racing => "Racing",
+            Self::Platformer => "Platformer",
+            Self::TurnBased => "Turn-based",
+            Self::Strategy => "Strategy",
+            Self::Survival => "Survival",
+            Self::Sports => "Sports",
+            Self::Sandbox => "Sandbox",
+        }
+    }
+
+    /// Infer presets from known game processes. A generic launcher can run many games.
+    pub fn infer(executable: &str) -> Self {
+        let file = executable
+            .trim()
+            .trim_matches('"')
+            .rsplit(['/', '\\'])
+            .next()
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        let stem = file.strip_suffix(".exe").unwrap_or(&file);
+        match stem {
+            "league of legends" | "dota2" | "heroesofthestorm_x64" | "smite" | "smite2" => {
+                Self::Moba
+            }
+            "tesv" | "skyrimse" | "skyrimvr" | "witcher3" | "eldenring" | "darksoulsiii"
+            | "cyberpunk2077" | "monsterhunterworld" | "monsterhunterwilds" => Self::ActionRpg,
+            "cs2"
+            | "valorant-win64-shipping"
+            | "overwatch"
+            | "r5apex"
+            | "r5apex_dx12"
+            | "bf2042"
+            | "fortniteclient-win64-shipping"
+            | "cod" => Self::Shooter,
+            "forzahorizon5"
+            | "forzahorizon4"
+            | "forza_motorsport"
+            | "iracingsim64dx11"
+            | "f1_24"
+            | "f1_25"
+            | "acc"
+            | "sonicracingcrossworlds"
+            | "sonicracingcrossworldssteam"
+            | "sonicracingcrossworldsdemo" => Self::Racing,
+            "sonicfrontiers"
+            | "sonicmania"
+            | "sonicgenerations"
+            | "sonic_x_shadow_generations"
+            | "sonic forces"
+            | "sonicsuperstars" => Self::Platformer,
+            "p5r" | "bg3" | "bg3_dx11" => Self::TurnBased,
+            "starcraft ii" | "sc2_x64" | "aoe2de_s" | "civilizationvi" | "civilizationvii" => {
+                Self::Strategy
+            }
+            "rustclient"
+            | "dayz_x64"
+            | "7daystodie"
+            | "theforest"
+            | "sonsoftheforest"
+            | "palworld"
+            | "palworld-win64-shipping" => Self::Survival,
+            "rocketleague" => Self::Sports,
+            "minecraft.windows"
+            | "stardew valley"
+            | "terraria"
+            | "nms"
+            | "factorio"
+            | "factorygame-win64-shipping" => Self::Sandbox,
+            _ => Self::Auto,
+        }
+    }
+
+    /// Pick a conservative default while no game event or visual cue has matched.
+    pub fn fallback(self, motion: u8) -> Situation {
+        match (self, motion.min(2)) {
+            (Self::Moba | Self::Shooter | Self::Survival, 2) => Situation::Combat,
+            (
+                Self::Moba
+                | Self::Shooter
+                | Self::Strategy
+                | Self::Racing
+                | Self::Platformer
+                | Self::TurnBased
+                | Self::Survival
+                | Self::Sports,
+                _,
+            ) => Situation::Traversal,
+            (_, 0) => Situation::Exploration,
+            (_, 1) => Situation::Traversal,
+            (_, _) => Situation::Combat,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum Situation {
+    Exploration,
+    Traversal,
+    Stealth,
+    Combat,
+    Boss,
+    LowHealth,
+    ObjectiveDefense,
+    RacePressure,
+    Victory,
+    Recovery,
+}
+
+impl Situation {
+    pub const ALL: [Self; 10] = [
+        Self::Exploration,
+        Self::Traversal,
+        Self::Stealth,
+        Self::Combat,
+        Self::Boss,
+        Self::LowHealth,
+        Self::ObjectiveDefense,
+        Self::RacePressure,
+        Self::Victory,
+        Self::Recovery,
+    ];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Exploration => "Exploration",
+            Self::Traversal => "Traversal",
+            Self::Stealth => "Stealth",
+            Self::Combat => "Combat / battle",
+            Self::Boss => "Boss fight",
+            Self::LowHealth => "Low health",
+            Self::ObjectiveDefense => "Objective under attack",
+            Self::RacePressure => "Race pressure",
+            Self::Victory => "Victory",
+            Self::Recovery => "Recovery",
+        }
+    }
+
+    pub fn default_rule(self, genre: GameGenre) -> SituationRule {
+        use Mood::*;
+        let (energy, mood) = match (self, genre) {
+            (Self::Exploration, GameGenre::Racing | GameGenre::Platformer | GameGenre::Sports) => {
+                (1, Energetic)
+            }
+            (Self::Exploration, _) => (0, Ambient),
+            (Self::Traversal, GameGenre::ActionRpg | GameGenre::Sandbox | GameGenre::Strategy) => {
+                (1, Ambient)
+            }
+            (Self::Traversal, GameGenre::Racing | GameGenre::Platformer | GameGenre::Sports) => {
+                (1, Energetic)
+            }
+            (Self::Traversal, GameGenre::TurnBased | GameGenre::Survival) => (1, Tense),
+            (Self::Traversal, _) => (1, Any),
+            (Self::Stealth, _) => (1, Tense),
+            (Self::Combat, GameGenre::ActionRpg) => (2, Epic),
+            (Self::Combat, GameGenre::Strategy | GameGenre::Moba) => (2, Tense),
+            (Self::Combat, GameGenre::TurnBased) => (1, Energetic),
+            (Self::Combat, _) => (2, Energetic),
+            (Self::Boss, _) => (2, Epic),
+            (Self::LowHealth | Self::ObjectiveDefense, _) => (2, Tense),
+            (Self::RacePressure, _) => (2, Energetic),
+            (Self::Victory, GameGenre::Racing | GameGenre::Platformer | GameGenre::Sports) => {
+                (1, Energetic)
+            }
+            (Self::Victory, _) => (1, Epic),
+            (Self::Recovery, GameGenre::Moba | GameGenre::Shooter) => (0, Somber),
+            (Self::Recovery, _) => (0, Ambient),
+        };
+        SituationRule { energy, mood }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Mood {
+    #[default]
+    Any,
+    Ambient,
+    Tense,
+    Energetic,
+    Epic,
+    Somber,
+}
+
+impl Mood {
+    pub const ALL: [Self; 6] = [
+        Self::Any,
+        Self::Ambient,
+        Self::Tense,
+        Self::Energetic,
+        Self::Epic,
+        Self::Somber,
+    ];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Any => "Any mood",
+            Self::Ambient => "Ambient",
+            Self::Tense => "Tense",
+            Self::Energetic => "Energetic",
+            Self::Epic => "Epic",
+            Self::Somber => "Somber",
+        }
+    }
+
+    /// Keep exact known mood tags ahead of loose genre hints.
+    pub fn infer(mood_tags: &str, genre_tags: &str) -> Self {
+        fn first_match(tags: &str) -> Option<Mood> {
+            tags.split([',', ';', '/', '|']).find_map(|tag| {
+                match tag.trim().to_ascii_lowercase().as_str() {
+                    "ambient" | "calm" | "chill" | "relaxed" | "relaxing" | "peaceful"
+                    | "meditative" | "downtempo" | "lo-fi" | "lofi" | "chillout" => {
+                        Some(Mood::Ambient)
+                    }
+                    "tense" | "suspense" | "suspenseful" | "dark" | "ominous" | "stealth"
+                    | "dark ambient" | "horror" => Some(Mood::Tense),
+                    "energetic" | "upbeat" | "exciting" | "intense" | "action" | "metal"
+                    | "punk" | "drum and bass" | "techno" | "house" | "edm" => {
+                        Some(Mood::Energetic)
+                    }
+                    "epic" | "heroic" | "cinematic epic" | "battle" | "boss" | "boss fight"
+                    | "trailer music" | "epic orchestral" => Some(Mood::Epic),
+                    "somber" | "sombre" | "sad" | "melancholy" | "melancholic" | "reflective"
+                    | "mournful" | "elegiac" => Some(Mood::Somber),
+                    _ => None,
+                }
+            })
+        }
+        first_match(mood_tags)
+            .or_else(|| first_match(genre_tags))
+            .unwrap_or_default()
+    }
+
+    pub fn distance(self, actual: Self) -> u8 {
+        if self == Self::Any || self == actual {
+            0
+        } else if actual == Self::Any {
+            1
+        } else {
+            2
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SituationRule {
+    pub energy: u8,
+    pub mood: Mood,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct GameProfile {
+    pub genre: GameGenre,
+    pub rules: BTreeMap<Situation, SituationRule>,
+}
+
+impl GameProfile {
+    pub fn effective_genre(&self, executable: &str) -> GameGenre {
+        if self.genre == GameGenre::Auto {
+            GameGenre::infer(executable)
+        } else {
+            self.genre
+        }
+    }
+
+    pub fn rule(&self, executable: &str, situation: Situation) -> SituationRule {
+        let mut rule = self
+            .rules
+            .get(&situation)
+            .copied()
+            .unwrap_or_else(|| situation.default_rule(self.effective_genre(executable)));
+        rule.energy = rule.energy.min(2);
+        rule
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn league_idles_at_steady_with_genre_specific_training_defaults() {
+        let profile = GameProfile::default();
+        let league = "League of Legends.exe";
+        let genre = profile.effective_genre(league);
+        assert_eq!(genre, GameGenre::Moba);
+        assert_eq!(genre.fallback(0), Situation::Traversal);
+        assert_eq!(profile.rule(league, genre.fallback(0)).energy, 1);
+        for situation in [
+            Situation::Boss,
+            Situation::LowHealth,
+            Situation::ObjectiveDefense,
+        ] {
+            assert_eq!(profile.rule(league, situation).energy, 2);
+        }
+        assert_eq!(
+            profile.rule(league, Situation::ObjectiveDefense).mood,
+            Mood::Tense
+        );
+    }
+
+    #[test]
+    fn fast_platforming_and_racing_keep_an_ordinary_pace() {
+        let profile = GameProfile::default();
+        for (exe, genre) in [
+            ("ForzaHorizon5.exe", GameGenre::Racing),
+            ("SonicRacingCrossWorldsSteam.exe", GameGenre::Racing),
+            ("Sonic Mania.exe", GameGenre::Auto),
+            ("SonicMania.exe", GameGenre::Platformer),
+            ("SonicFrontiers.exe", GameGenre::Platformer),
+            ("SONIC_X_SHADOW_GENERATIONS.exe", GameGenre::Platformer),
+        ] {
+            assert_eq!(profile.effective_genre(exe), genre);
+        }
+        for exe in ["ForzaHorizon5.exe", "SonicMania.exe"] {
+            let genre = profile.effective_genre(exe);
+            assert_eq!(genre.fallback(0), genre.fallback(2));
+            assert_eq!(profile.rule(exe, genre.fallback(2)).energy, 1);
+        }
+        assert_eq!(
+            profile
+                .rule("ForzaHorizon5.exe", Situation::RacePressure)
+                .energy,
+            2
+        );
+    }
+
+    #[test]
+    fn shooter_presets_and_manual_turn_based_profiles_are_distinct() {
+        assert_eq!(GameGenre::infer("CS2.exe"), GameGenre::Shooter);
+        assert_eq!(
+            GameGenre::infer("FortniteClient-Win64-Shipping.exe"),
+            GameGenre::Shooter
+        );
+        assert_eq!(GameGenre::infer("Citra.exe"), GameGenre::Auto);
+        let profile = GameProfile {
+            genre: GameGenre::TurnBased,
+            ..GameProfile::default()
+        };
+        let genre = profile.effective_genre("Citra.exe");
+        assert_eq!(
+            profile.rule("Citra.exe", genre.fallback(0)),
+            SituationRule {
+                energy: 1,
+                mood: Mood::Tense
+            }
+        );
+        assert_eq!(
+            profile.rule("Citra.exe", Situation::Combat).mood,
+            Mood::Energetic
+        );
+        assert_eq!(profile.rule("Citra.exe", Situation::Boss).energy, 2);
+    }
+
+    #[test]
+    fn genre_overrides_keep_saved_situation_choices() {
+        let profile = GameProfile {
+            genre: GameGenre::Strategy,
+            rules: BTreeMap::from([(
+                Situation::Boss,
+                SituationRule {
+                    energy: 1,
+                    mood: Mood::Tense,
+                },
+            )]),
+        };
+        let loaded: GameProfile =
+            serde_json::from_str(&serde_json::to_string(&profile).unwrap()).unwrap();
+        assert_eq!(loaded, profile);
+        assert_eq!(loaded.effective_genre("SkyrimSE.exe"), GameGenre::Strategy);
+        assert_eq!(loaded.rule("SkyrimSE.exe", Situation::Boss).energy, 1);
+        assert_eq!(
+            loaded.rule("SkyrimSE.exe", Situation::Boss).mood,
+            Mood::Tense
+        );
+        assert_eq!(
+            GameGenre::infer(r#""C:\Games\SkyrimSE.EXE""#),
+            GameGenre::ActionRpg
+        );
+        assert_eq!(GameGenre::infer("Javaw.exe"), GameGenre::Auto);
+    }
+
+    #[test]
+    fn known_moods_rank_ahead_of_genre_and_unknown_music_stays_eligible() {
+        assert_eq!(Mood::infer("sad", "metal"), Mood::Somber);
+        assert_eq!(Mood::infer("unrecognized", "dark ambient"), Mood::Tense);
+        assert_eq!(Mood::infer("", "soundtrack"), Mood::Any);
+        assert!(
+            Mood::Epic.distance(Mood::Epic) < Mood::Epic.distance(Mood::Any)
+                && Mood::Epic.distance(Mood::Any) < Mood::Epic.distance(Mood::Tense)
+        );
+    }
+}
