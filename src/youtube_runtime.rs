@@ -1,4 +1,4 @@
-//! Bardwidth v0.5.0 | First-use provisioning of verified YouTube helpers.
+//! Bardwidth v0.6.0 | First-use provisioning of verified YouTube helpers.
 
 use std::{
     path::PathBuf,
@@ -21,7 +21,10 @@ fn check_cancel(cancel: &AtomicBool) -> Result<(), String> {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(
+    windows,
+    all(target_os = "linux", target_arch = "x86_64", target_env = "gnu")
+)))]
 pub fn prepare(cancel: &AtomicBool) -> Result<Runtime, String> {
     check_cancel(cancel)?;
     let paths = std::env::var_os("PATH").ok_or("Install yt-dlp to play YouTube audio.")?;
@@ -37,16 +40,25 @@ pub fn prepare(cancel: &AtomicBool) -> Result<Runtime, String> {
     })
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(
+    windows,
+    all(target_os = "linux", target_arch = "x86_64", target_env = "gnu")
+)))]
 pub fn setup_needed() -> bool {
     false
 }
 
-#[cfg(windows)]
-pub use windows::{prepare, setup_needed};
+#[cfg(any(
+    windows,
+    all(target_os = "linux", target_arch = "x86_64", target_env = "gnu")
+))]
+pub use managed::{prepare, setup_needed};
 
-#[cfg(windows)]
-mod windows {
+#[cfg(any(
+    windows,
+    all(target_os = "linux", target_arch = "x86_64", target_env = "gnu")
+))]
+mod managed {
     use super::{Runtime, check_cancel};
     use sha2::{Digest, Sha256};
     use std::{
@@ -75,7 +87,8 @@ mod windows {
         sha256: &'static str,
     }
 
-    // SHA-256 and size are pinned to the official Windows x64 release assets.
+    // SHA-256 and size are pinned to official release assets.
+    #[cfg(windows)]
     const HELPER: Asset = Asset {
         label: "yt-dlp",
         file: "yt-dlp-2026.12.06.exe",
@@ -83,6 +96,7 @@ mod windows {
         bytes: 23_634_477,
         sha256: "ac8abef21e2c2a6a341cff7969b05497aad40390b22beb5ab1bd1cdcf8792df5",
     };
+    #[cfg(windows)]
     const NODE: Asset = Asset {
         label: "Node.js",
         file: "node-24.24.0.exe",
@@ -91,15 +105,55 @@ mod windows {
         sha256: "48d1892809ac34d21aed7b21b3fbf6d6a4273b34a6637215e02f2d8fcefcb38e",
     };
 
+    #[cfg(target_os = "linux")]
+    const HELPER: Asset = Asset {
+        label: "yt-dlp",
+        file: "yt-dlp-linux-2026.12.06",
+        url: "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.06/yt-dlp_linux",
+        bytes: 41_146_552,
+        sha256: "babeaad74de6d6457ea026b3934fff8de57e0d65a353d93895957af07c427046",
+    };
+    #[cfg(target_os = "linux")]
+    const NODE_ARCHIVE: Asset = Asset {
+        label: "Node.js",
+        file: "node-v24.24.0-linux-x64.tar.xz",
+        url: "https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.xz",
+        bytes: 32_331_820,
+        sha256: "e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17",
+    };
+    #[cfg(target_os = "linux")]
+    const NODE: Asset = Asset {
+        label: "Node.js",
+        file: "node-linux-24.24.0",
+        url: NODE_ARCHIVE.url,
+        bytes: 126_954_960,
+        sha256: "33a44002e9325102d5c6b62ded489d780fa5de598991538bc3c83187718ce48f",
+    };
+
     const BUFFER_BYTES: usize = 32 * 1024;
     static READY: OnceLock<Runtime> = OnceLock::new();
     static PREPARING: Mutex<()> = Mutex::new(());
     static STAGE_ID: AtomicU64 = AtomicU64::new(0);
 
+    #[cfg(windows)]
     fn directory() -> Option<PathBuf> {
         let base = PathBuf::from(env::var_os("LOCALAPPDATA")?);
         base.is_absolute()
             .then(|| base.join("Bardwidth").join("runtime"))
+    }
+
+    #[cfg(target_os = "linux")]
+    fn directory() -> Option<PathBuf> {
+        let base = env::var_os("XDG_DATA_HOME")
+            .map(PathBuf::from)
+            .filter(|path| path.is_absolute())
+            .or_else(|| {
+                env::var_os("HOME")
+                    .map(PathBuf::from)
+                    .filter(|path| path.is_absolute())
+                    .map(|path| path.join(".local").join("share"))
+            })?;
+        Some(base.join("Bardwidth").join("runtime"))
     }
 
     pub fn setup_needed() -> bool {
@@ -129,8 +183,7 @@ mod windows {
         if let Some(runtime) = READY.get() {
             return Ok(runtime.clone());
         }
-        let path =
-            directory().ok_or("Bardwidth could not find the Windows local app data folder.")?;
+        let path = directory().ok_or("Bardwidth could not find a local app data folder.")?;
         let runtime = prepare_in(&path, cancel)?;
         let _ = READY.set(runtime.clone());
         Ok(runtime)
@@ -138,8 +191,17 @@ mod windows {
 
     fn prepare_in(directory: &Path, cancel: &AtomicBool) -> Result<Runtime, String> {
         check_cancel(cancel)?;
-        fs::create_dir_all(directory)
-            .map_err(|_| "Bardwidth could not create the YouTube component folder.")?;
+        #[cfg(windows)]
+        let create = fs::create_dir_all(directory);
+        #[cfg(target_os = "linux")]
+        let create = {
+            use std::os::unix::fs::DirBuilderExt;
+            fs::DirBuilder::new()
+                .recursive(true)
+                .mode(0o700)
+                .create(directory)
+        };
+        create.map_err(|_| "Bardwidth could not create the YouTube component folder.")?;
         let tls = TlsConfig::builder()
             .provider(TlsProvider::NativeTls)
             .root_certs(RootCerts::PlatformVerifier)
@@ -153,11 +215,15 @@ mod windows {
             .timeout_per_read(Some(Duration::from_secs(8)))
             .timeout_per_write(Some(Duration::from_secs(8)))
             .timeout_recv_response(Some(Duration::from_secs(18)))
-            .timeout_global(Some(Duration::from_secs(180)))
-            .build();
-        let agent = Agent::new_with_config(config);
+            .timeout_global(Some(Duration::from_secs(180)));
+        #[cfg(target_os = "linux")]
+        let config = config.proxy(crate::http::linux_https_proxy());
+        let agent = Agent::new_with_config(config.build());
         let helper = install(&agent, directory, &HELPER, cancel)?;
+        #[cfg(windows)]
         let node = install(&agent, directory, &NODE, cancel)?;
+        #[cfg(target_os = "linux")]
+        let node = install_node(&agent, directory, cancel)?;
         check_cancel(cancel)?;
         Ok(Runtime {
             helper,
@@ -176,6 +242,18 @@ mod windows {
         if matches_asset(&destination, asset, cancel)? {
             return Ok(destination);
         }
+        let mut stage = fetch_verified(agent, directory, asset, cancel)?;
+        publish_verified(&mut stage, &destination, asset, cancel)?;
+        Ok(destination)
+    }
+
+    fn fetch_verified(
+        agent: &Agent,
+        directory: &Path,
+        asset: &Asset,
+        cancel: &AtomicBool,
+    ) -> Result<Staging, String> {
+        check_cancel(cancel)?;
         let response = agent
             .get(asset.url)
             .header("Accept-Encoding", "identity")
@@ -214,13 +292,86 @@ mod windows {
                 asset.label
             ));
         }
-        if stage.publish(&destination).is_err() && !matches_asset(&destination, asset, cancel)? {
+        Ok(stage)
+    }
+
+    fn publish_verified(
+        stage: &mut Staging,
+        destination: &Path,
+        asset: &Asset,
+        cancel: &AtomicBool,
+    ) -> Result<(), String> {
+        check_cancel(cancel)?;
+        if stage.publish(destination).is_err() && !matches_asset(destination, asset, cancel)? {
             return Err(format!(
                 "Could not install the verified {} component.",
                 asset.label
             ));
         }
+        Ok(())
+    }
+
+    #[cfg(target_os = "linux")]
+    fn install_node(
+        agent: &Agent,
+        directory: &Path,
+        cancel: &AtomicBool,
+    ) -> Result<PathBuf, String> {
+        let destination = directory.join(NODE.file);
+        if matches_asset(&destination, &NODE, cancel)? {
+            return Ok(destination);
+        }
+        let mut archive = fetch_verified(agent, directory, &NODE_ARCHIVE, cancel)?;
+        let mut stage =
+            Staging::new(directory, NODE.file).map_err(|_| "Bardwidth could not save Node.js.")?;
+        unpack_node(
+            archive.file.as_mut().expect("staging file is open"),
+            stage.file.as_mut().expect("staging file is open"),
+            cancel,
+        )?;
+        publish_verified(&mut stage, &destination, &NODE, cancel)?;
         Ok(destination)
+    }
+
+    #[cfg(target_os = "linux")]
+    fn unpack_node(
+        archive: &mut File,
+        writer: impl Write,
+        cancel: &AtomicBool,
+    ) -> Result<(), String> {
+        use std::io::{Seek, SeekFrom};
+        use xz2::{read::XzDecoder, stream::Stream};
+
+        const NODE_ENTRY: &[u8] = b"node-v24.24.0-linux-x64/bin/node";
+        // This release uses a 64 MiB LZMA2 dictionary plus decoder overhead.
+        const XZ_MEMORY_LIMIT: u64 = 72 * 1024 * 1024;
+        const TAR_LIMIT: u64 = 208 * 1024 * 1024;
+        const ARCHIVE_ERROR: &str = "Bardwidth could not read the verified Node.js package.";
+
+        check_cancel(cancel)?;
+        archive
+            .seek(SeekFrom::Start(0))
+            .map_err(|_| ARCHIVE_ERROR)?;
+        let stream = Stream::new_stream_decoder(XZ_MEMORY_LIMIT, 0).map_err(|_| ARCHIVE_ERROR)?;
+        let decoder = XzDecoder::new_stream(archive, stream);
+        let mut tar = tar::Archive::new(decoder.take(TAR_LIMIT));
+        let entries = tar.entries().map_err(|_| ARCHIVE_ERROR)?;
+        for entry in entries {
+            check_cancel(cancel)?;
+            let entry = entry.map_err(|_| ARCHIVE_ERROR)?;
+            if entry.path_bytes().as_ref() != NODE_ENTRY {
+                continue;
+            }
+            if !entry.header().entry_type().is_file() || entry.size() != NODE.bytes {
+                return Err("The Node.js package contains an unexpected executable.".into());
+            }
+            return if copy_verified(entry, writer, &NODE, cancel)? {
+                Ok(())
+            } else {
+                Err("The unpacked Node.js executable did not pass verification.".into())
+            };
+        }
+        Err("The verified Node.js package is missing its executable.".into())
     }
 
     fn matches_asset(path: &Path, asset: &Asset, cancel: &AtomicBool) -> Result<bool, String> {
@@ -229,6 +380,13 @@ mod windows {
         };
         if !metadata.is_file() || metadata.len() != asset.bytes {
             return Ok(false);
+        }
+        #[cfg(target_os = "linux")]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            if metadata.permissions().mode() & 0o100 == 0 {
+                return Ok(false);
+            }
         }
         let file = File::open(path)
             .map_err(|_| format!("Could not read the installed {}.", asset.label))?;
@@ -280,10 +438,14 @@ mod windows {
                 .as_nanos();
             let process = std::process::id();
             let path = directory.join(format!("{name}.{process}.{clock}.{id}.part"));
-            let file = OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .open(&path)?;
+            let mut options = OpenOptions::new();
+            options.write(true).create_new(true);
+            #[cfg(target_os = "linux")]
+            {
+                use std::os::unix::fs::OpenOptionsExt;
+                options.read(true).mode(0o600);
+            }
+            let file = options.open(&path)?;
             Ok(Self {
                 path,
                 file: Some(file),
@@ -292,6 +454,11 @@ mod windows {
 
         fn publish(&mut self, destination: &Path) -> io::Result<()> {
             if let Some(file) = self.file.take() {
+                #[cfg(target_os = "linux")]
+                {
+                    use std::os::unix::fs::PermissionsExt;
+                    file.set_permissions(fs::Permissions::from_mode(0o700))?;
+                }
                 file.sync_all()?;
             }
             fs::rename(&self.path, destination)
@@ -329,9 +496,21 @@ mod windows {
             assert!(copy_verified(bytes.as_slice(), io::sink(), &asset, &cancel).is_err());
         }
 
+        #[cfg(windows)]
         #[test]
         #[ignore = "downloads the official Windows runtime components"]
         fn windows_can_prepare_youtube_runtime() {
+            prepare_official_runtime();
+        }
+
+        #[cfg(target_os = "linux")]
+        #[test]
+        #[ignore = "downloads the official Linux x64 runtime components"]
+        fn linux_can_prepare_youtube_runtime() {
+            prepare_official_runtime();
+        }
+
+        fn prepare_official_runtime() {
             struct Directory(PathBuf);
             impl Drop for Directory {
                 fn drop(&mut self) {

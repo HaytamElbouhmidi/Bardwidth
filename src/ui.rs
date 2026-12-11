@@ -1,4 +1,4 @@
-//! Bardwidth 0.5.0 | Native player and music library.
+//! Bardwidth 0.6.0 | Native player and music library.
 use crate::{
     catalog::{Catalog, ENERGY, SourceMode, genres},
     covers::Covers,
@@ -6,7 +6,7 @@ use crate::{
     game::{TargetMode, normalize_targets},
     import::{self, ScanResult, Track},
     profile::Mood,
-    scene_ui::ProfileEditor,
+    scene_ui::{ProfileEditor, choose_game_executables},
 };
 use eframe::egui::{self, *};
 use std::{path::PathBuf, sync::Arc, time::Duration};
@@ -54,21 +54,40 @@ pub fn icon() -> IconData {
     }
 }
 
+fn system_sans() -> Option<Vec<u8>> {
+    #[cfg(windows)]
+    let candidates = [r"C:\Windows\Fonts\arial.ttf"].as_slice();
+    #[cfg(target_os = "linux")]
+    let candidates = [
+        "/usr/share/fonts/TTF/Arial.ttf",
+        "/usr/share/fonts/TTF/arial.ttf",
+        "/usr/share/fonts/TTF/LiberationSans-Regular.ttf",
+        "/usr/share/fonts/liberation-sans/LiberationSans-Regular.ttf",
+        "/usr/share/fonts/liberation/LiberationSans-Regular.ttf",
+        "/usr/share/fonts/truetype/msttcorefonts/Arial.ttf",
+        "/usr/share/fonts/truetype/msttcorefonts/arial.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+        "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
+    ]
+    .as_slice();
+    #[cfg(not(any(windows, target_os = "linux")))]
+    let candidates: &[&str] = &[];
+    candidates.iter().find_map(|path| std::fs::read(path).ok())
+}
+
 fn style(ctx: &Context) {
     let mut fonts = FontDefinitions::default();
-    #[cfg(windows)]
-    if let Ok(data) = std::fs::read(r"C:\Windows\Fonts\arial.ttf") {
+    if let Some(data) = system_sans() {
+        let family = "System Sans".to_owned();
         fonts
             .font_data
-            .insert("Arial".into(), Arc::new(FontData::from_owned(data)));
+            .insert(family.clone(), Arc::new(FontData::from_owned(data)));
         fonts
             .families
-            .get_mut(&FontFamily::Proportional)
-            .unwrap()
-            .insert(0, "Arial".into());
+            .entry(FontFamily::Proportional)
+            .or_default()
+            .insert(0, family);
     }
-    #[cfg(not(windows))]
-    fonts.families.entry(FontFamily::Proportional).or_default();
     ctx.set_fonts(fonts);
     ctx.style_mut(|s| {
         s.visuals = Visuals::light();
@@ -134,6 +153,7 @@ enum Tab {
     Folders,
     Games,
     Profiles,
+    Settings,
 }
 
 enum Dialog {
@@ -508,6 +528,7 @@ impl App {
                 (Tab::Games, "Games".to_owned()),
                 (Tab::Profiles, "Profiles".to_owned()),
                 (Tab::Filters, "Filters".to_owned()),
+                (Tab::Settings, "Settings".to_owned()),
             ];
             for (tab, label) in tabs {
                 let selected = self.tab == tab;
@@ -520,6 +541,9 @@ impl App {
                     .fill(if selected { PALE } else { CANVAS })
                     .corner_radius(6);
                 if ui.add(btn).clicked() {
+                    if tab == Tab::Settings && !selected {
+                        self.send(Command::RefreshOutputDevices);
+                    }
                     self.tab = tab;
                 }
             }
@@ -571,6 +595,7 @@ impl App {
             Tab::Filters => self.filters(ui, v),
             Tab::Folders => self.folders(ui, v),
             Tab::Games => self.games(ui, v),
+            Tab::Settings => self.settings(ui, v),
             Tab::Profiles => {
                 ScrollArea::vertical()
                     .id_salt("game_profiles")
@@ -943,6 +968,48 @@ impl App {
         scroll.show(ui, |ui| self.game_controls(ui, v));
     }
 
+    fn settings(&self, ui: &mut Ui, v: &View) {
+        ui.label(RichText::new("Playback device").size(20.).strong());
+        let preferred = v.db.output_device.as_deref();
+        let preferred_device = v
+            .audio_devices
+            .iter()
+            .find(|device| Some(device.id.as_str()) == preferred);
+        let label = match (preferred, preferred_device) {
+            (None, _) => "System default",
+            (Some(_), Some(device)) => device.name.as_str(),
+            (Some(_), None) => "Saved device unavailable",
+        };
+        ui.horizontal_wrapped(|ui| {
+            ComboBox::from_id_salt("playback_device")
+                .width(ui.available_width().min(320.))
+                .truncate()
+                .selected_text(label)
+                .show_ui(ui, |ui| {
+                    if ui
+                        .selectable_label(preferred.is_none(), "System default")
+                        .clicked()
+                    {
+                        self.send(Command::SetOutputDevice(None));
+                    }
+                    for device in v.audio_devices.iter() {
+                        let selected = preferred == Some(device.id.as_str());
+                        if ui.selectable_label(selected, &device.name).clicked() {
+                            self.send(Command::SetOutputDevice(Some(device.id.clone())));
+                        }
+                    }
+                });
+            if ui.add(action("Refresh devices")).clicked() {
+                self.send(Command::RefreshOutputDevices);
+            }
+        });
+        if !v.audio_device_error.is_empty() {
+            ui.colored_label(RED, &v.audio_device_error);
+        } else if preferred.is_some() && preferred_device.is_none() {
+            ui.label("Connect the saved device, then refresh.");
+        }
+    }
+
     fn game_controls(&mut self, ui: &mut Ui, v: &View) {
         ui.horizontal(|ui| {
             ui.label(
@@ -1032,13 +1099,26 @@ impl App {
     }
 
     fn selected_games(&mut self, ui: &mut Ui, v: &View) {
-        ui.label("Select several .exe files at once or enter game names separated by commas.");
+        let (instructions, placeholder, browse) = if cfg!(windows) {
+            (
+                "Select several .exe files at once or enter game names separated by commas.",
+                "Game.exe, Racing.exe",
+                "Browse .exe files",
+            )
+        } else {
+            (
+                "Select game executables or enter process names separated by commas.",
+                "game-client, Racing.exe",
+                "Browse executables",
+            )
+        };
+        ui.label(instructions);
         ui.horizontal(|ui| {
             let response = ui.add_sized(
                 [ui.available_width() - 222., 32.],
                 TextEdit::singleline(&mut self.target)
                     .font(TextStyle::Body)
-                    .hint_text("Game.exe, Racing.exe"),
+                    .hint_text(placeholder),
             );
             if ui.add(action("Add")).clicked()
                 || (response.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)))
@@ -1051,20 +1131,12 @@ impl App {
                     self.target.clear();
                 }
             }
-            if ui.add(action("Browse .exe files")).clicked() {
-                #[cfg(windows)]
-                if let Some(paths) = rfd::FileDialog::new()
-                    .add_filter("Applications", &["exe"])
-                    .pick_files()
-                {
-                    let mut names = v.targets.as_ref().clone();
-                    names.extend(
-                        paths
-                            .iter()
-                            .filter_map(|p| p.file_name())
-                            .map(|s| s.to_string_lossy().into_owned()),
-                    );
-                    self.send(Command::Target(TargetMode::Selected, names));
+            if cfg!(any(windows, target_os = "linux")) && ui.add(action(browse)).clicked() {
+                let extra = choose_game_executables(true);
+                if !extra.is_empty() {
+                    let mut targets = v.targets.as_ref().clone();
+                    targets.extend(extra);
+                    self.send(Command::Target(TargetMode::Selected, targets));
                 }
             }
         });
@@ -1098,11 +1170,11 @@ impl App {
                     .add_enabled(!v.scanning, primary("+  Link folders"))
                     .clicked()
                 {
-                    #[cfg(windows)]
+                    #[cfg(any(windows, target_os = "linux"))]
                     if let Some(paths) = rfd::FileDialog::new().pick_folders() {
                         self.scan(paths);
                     }
-                    #[cfg(not(windows))]
+                    #[cfg(not(any(windows, target_os = "linux")))]
                     {
                         self.dialog = Some(Dialog::Add);
                     }
@@ -1550,7 +1622,7 @@ impl App {
             }
             return false;
         }
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "linux"))]
         {
             let selection = ui
                 .horizontal(|ui| {
@@ -1573,7 +1645,7 @@ impl App {
                 return true;
             }
         }
-        #[cfg(not(windows))]
+        #[cfg(not(any(windows, target_os = "linux")))]
         ui.label("Drag files or a folder onto the window to import.");
         false
     }

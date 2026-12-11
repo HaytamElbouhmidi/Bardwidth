@@ -1,13 +1,78 @@
-//! Bardwidth 0.5.0. Local playback with sample-clocked, equal-power crossfades.
+//! Bardwidth 0.6.0. Playback routing and sample-clocked, equal-power crossfades.
 
-use rodio::{Decoder, OutputStream, OutputStreamBuilder, Source};
+use rodio::cpal::traits::HostTrait;
+use rodio::mixer::{Mixer, MixerSource, mixer};
+use rodio::{Decoder, Device, DeviceTrait, OutputStream, OutputStreamBuilder, Source, cpal};
 use std::f32::consts::{FRAC_1_SQRT_2, FRAC_PI_2};
 use std::fs::File;
 use std::io::{BufReader, Cursor};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering::Relaxed};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OutputDevice {
+    pub id: String,
+    pub name: String,
+}
+
+pub fn output_devices() -> Result<Vec<OutputDevice>, String> {
+    available_outputs().map(|outputs| outputs.into_iter().map(|(output, _)| output).collect())
+}
+
+fn available_outputs() -> Result<Vec<(OutputDevice, Device)>, String> {
+    let mut devices: Vec<_> = cpal::default_host()
+        .output_devices()
+        .map_err(|error| format!("Could not list playback devices. {error}"))?
+        .filter_map(|device| {
+            let name = device.name().ok()?;
+            if cfg!(target_os = "linux") && name == "default" {
+                return None;
+            }
+            Some((name, device))
+        })
+        .collect();
+    devices.sort_by(|left, right| left.0.cmp(&right.0));
+    let mut outputs = Vec::with_capacity(devices.len());
+    // CPAL exposes display names. Disambiguate equal names within the current list.
+    for group in devices.chunk_by(|left, right| left.0 == right.0) {
+        for (index, (name, device)) in group.iter().enumerate() {
+            let output = if group.len() == 1 {
+                OutputDevice {
+                    id: name.clone(),
+                    name: name.clone(),
+                }
+            } else {
+                let ordinal = index + 1;
+                OutputDevice {
+                    id: format!("{name}\0{ordinal}"),
+                    name: format!("{name} ({ordinal})"),
+                }
+            };
+            outputs.push((output, device.clone()));
+        }
+    }
+    Ok(outputs)
+}
+
+fn open_output(id: Option<&str>) -> Result<OutputStream, String> {
+    let result = match id {
+        Some(id) => {
+            let (_, device) = available_outputs()?
+                .into_iter()
+                .find(|(output, _)| output.id == id)
+                .ok_or("The selected playback device is unavailable.")?;
+            OutputStreamBuilder::from_device(device)
+                .and_then(|builder| builder.open_stream_or_fallback())
+        }
+        None => OutputStreamBuilder::open_default_stream(),
+    };
+    let mut stream =
+        result.map_err(|error| format!("Could not open the playback device. {error}"))?;
+    stream.log_on_drop(false);
+    Ok(stream)
+}
 
 #[derive(Default)]
 struct Master {
@@ -192,24 +257,50 @@ impl<S> Drop for Voice<S> {
 
 pub struct Player {
     stream: OutputStream,
+    mixer: Mixer,
+    mix_source: Arc<Mutex<MixerSource>>,
+    mix_channels: u16,
+    mix_rate: u32,
     master: Arc<Master>,
     current: Option<Deck>,
     outgoing: Option<Deck>,
 }
 
 impl Player {
-    pub fn new() -> Result<Self, String> {
-        let mut stream = OutputStreamBuilder::open_default_stream()
-            .map_err(|error| format!("Could not open the audio output. {error}"))?;
-        stream.log_on_drop(false);
+    pub fn new_for_output(device: Option<&str>) -> Result<Self, String> {
+        let stream = open_output(device)?;
+        let mix_channels = stream.config().channel_count().max(2);
+        let mix_rate = stream.config().sample_rate();
+        let (mixer, source) = mixer(mix_channels, mix_rate);
         let master = Arc::new(Master::default());
         master.volume.store(1.0_f32.to_bits(), Relaxed);
-        Ok(Self {
+        let player = Self {
             stream,
+            mixer,
+            mix_source: Arc::new(Mutex::new(source)),
+            mix_channels,
+            mix_rate,
             master,
             current: None,
             outgoing: None,
-        })
+        };
+        player.attach_mix();
+        Ok(player)
+    }
+
+    pub fn set_output_device(&mut self, device: Option<&str>) -> Result<(), String> {
+        let stream = open_output(device)?;
+        // Retire the old consumer before the new stream can advance the same voices.
+        drop(std::mem::replace(&mut self.stream, stream));
+        self.attach_mix();
+        Ok(())
+    }
+
+    fn attach_mix(&self) {
+        self.stream.mixer().add(
+            PlaybackSource::new(self.mix_source.clone(), self.mix_channels, self.mix_rate)
+                .fade_in(Duration::from_millis(12)),
+        );
     }
 
     fn open(path: &Path) -> Result<Decoder<BufReader<File>>, String> {
@@ -297,7 +388,7 @@ impl Player {
             offset,
         });
         let attack_frames = (fade * rate as f32).round() as u32;
-        self.stream.mixer().add(Voice::new(
+        self.mixer.add(Voice::new(
             source,
             self.master.clone(),
             controls,
@@ -380,6 +471,63 @@ impl Player {
     }
 }
 
+// Keep decoders and their fade clocks alive while the operating system stream is replaced.
+struct PlaybackSource {
+    mixer: Arc<Mutex<MixerSource>>,
+    channels: u16,
+    rate: u32,
+    samples: Vec<f32>,
+    index: usize,
+}
+
+impl PlaybackSource {
+    fn new(mixer: Arc<Mutex<MixerSource>>, channels: u16, rate: u32) -> Self {
+        let block_samples = 64 * usize::from(channels);
+        Self {
+            mixer,
+            channels,
+            rate,
+            samples: vec![0.0; block_samples],
+            index: block_samples,
+        }
+    }
+}
+
+impl Iterator for PlaybackSource {
+    type Item = f32;
+
+    fn next(&mut self) -> Option<f32> {
+        if self.index == self.samples.len() {
+            let mut mixer = self.mixer.lock().ok()?;
+            for sample in &mut self.samples {
+                *sample = mixer.next().unwrap_or(0.0);
+            }
+            self.index = 0;
+        }
+        let sample = self.samples[self.index];
+        self.index += 1;
+        Some(sample)
+    }
+}
+
+impl Source for PlaybackSource {
+    fn current_span_len(&self) -> Option<usize> {
+        None
+    }
+
+    fn channels(&self) -> u16 {
+        self.channels
+    }
+
+    fn sample_rate(&self) -> u32 {
+        self.rate
+    }
+
+    fn total_duration(&self) -> Option<Duration> {
+        None
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -394,6 +542,25 @@ mod tests {
             Arc::new(Controls::default()),
             attack,
         )
+    }
+
+    #[test]
+    fn replacing_output_preserves_the_active_voice_position() {
+        let (input, output) = mixer(2, 48_000);
+        let output = Arc::new(Mutex::new(output));
+        let voice = test_voice(0);
+        let controls = voice.controls.clone();
+        let mut first = PlaybackSource::new(output.clone(), 2, 48_000);
+        assert_eq!(first.by_ref().take(128).sum::<f32>(), 0.0);
+        input.add(voice);
+        assert_eq!(first.by_ref().take(128).count(), 128);
+        assert_eq!(controls.frames.load(Relaxed), 64);
+        drop(first);
+
+        let mut second = PlaybackSource::new(output, 2, 48_000);
+        assert_eq!(second.next(), Some(FRAC_1_SQRT_2));
+        assert_eq!(controls.frames.load(Relaxed), 128);
+        assert!(!controls.finished.load(Relaxed));
     }
 
     #[test]

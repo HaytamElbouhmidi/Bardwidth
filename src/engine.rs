@@ -1,6 +1,6 @@
-//! Bardwidth 0.5.0 | Playback and game sensing run independently of the window.
+//! Bardwidth 0.6.0 | Playback and game sensing run independently of the window.
 use crate::{
-    audio::Player,
+    audio::{OutputDevice, Player, output_devices},
     auto_cues,
     catalog::{Catalog, SourceMode, genres},
     cue::{CueExample, CueModel, CueRegion, MAX_EXAMPLES},
@@ -120,6 +120,8 @@ pub enum Command {
     Stop,
     Seek(f32),
     Volume(f32),
+    RefreshOutputDevices,
+    SetOutputDevice(Option<String>),
     Fade(f32),
     Queue(String, bool),
     Unqueue(String),
@@ -154,6 +156,8 @@ pub struct View {
     pub seekable: bool,
     pub next: Option<String>,
     pub paused: bool,
+    pub audio_devices: Arc<Vec<OutputDevice>>,
+    pub audio_device_error: String,
     pub away_paused: bool,
     pub away: bool,
     pub targets: Arc<Vec<String>>,
@@ -283,10 +287,19 @@ impl Drop for Engine {
 }
 
 fn state_path() -> PathBuf {
-    std::env::var_os("LOCALAPPDATA")
-        .or_else(|| std::env::var_os("XDG_STATE_HOME"))
+    #[cfg(windows)]
+    let root = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
+    #[cfg(not(windows))]
+    let root = std::env::var_os("XDG_STATE_HOME")
         .map(PathBuf::from)
-        .unwrap_or_else(|| std::env::temp_dir().join("BardwidthUser"))
+        .filter(|path| path.is_absolute())
+        .or_else(|| {
+            std::env::var_os("HOME")
+                .map(PathBuf::from)
+                .filter(|path| path.is_absolute())
+                .map(|home| home.join(".local/state"))
+        });
+    root.unwrap_or_else(|| std::env::temp_dir().join("BardwidthUser"))
         .join("Bardwidth")
         .join("library.json")
 }
@@ -638,11 +651,45 @@ impl Session {
 
     fn output(&mut self) -> Result<&mut Player, String> {
         if self.audio.is_none() {
-            self.audio = Some(Player::new()?);
+            let preferred = self.view.db.output_device.as_deref();
+            match Player::new_for_output(preferred) {
+                Ok(player) => {
+                    self.audio = Some(player);
+                    self.view.audio_device_error.clear();
+                }
+                Err(error) if preferred.is_some() => {
+                    self.audio = Some(Player::new_for_output(None)?);
+                    self.view.audio_device_error = format!("Using System default. {error}");
+                }
+                Err(error) => return Err(error),
+            }
         }
         let player = self.audio.as_mut().unwrap();
         player.set_volume(self.view.db.volume);
         Ok(player)
+    }
+
+    fn refresh_output_devices(&mut self) {
+        match output_devices() {
+            Ok(devices) => self.view.audio_devices = Arc::new(devices),
+            Err(error) => self.view.audio_device_error = error,
+        }
+    }
+
+    fn select_output(&mut self, device: Option<String>) {
+        let result = if let Some(player) = self.audio.as_mut() {
+            player.set_output_device(device.as_deref())
+        } else {
+            Player::new_for_output(device.as_deref()).map(drop)
+        };
+        match result {
+            Ok(()) => {
+                self.view.audio_device_error.clear();
+                Arc::make_mut(&mut self.view.db).output_device = device;
+                self.save_after = Some(Instant::now() + Duration::from_millis(350));
+            }
+            Err(error) => self.view.audio_device_error = error,
+        }
     }
 
     fn start_track(&mut self, song: &Track, requested: bool, fade: f32) -> Result<(), String> {
@@ -826,6 +873,14 @@ impl Session {
     fn handle(&mut self, cmd: Command) {
         use Command::*;
         match cmd {
+            RefreshOutputDevices => {
+                self.refresh_output_devices();
+                return;
+            }
+            SetOutputDevice(device) => {
+                self.select_output(device);
+                return;
+            }
             PlaylistImported(import) => {
                 self.apply_playlist(import);
                 return;
@@ -1092,7 +1147,8 @@ impl Session {
                 return;
             }
             ClearNotice | Quit | Library(_) | AddCueFiles(..) | ImportPlaylist(..)
-            | PlaylistImported(_) | CancelPlaylistImport => return,
+            | PlaylistImported(_) | CancelPlaylistImport | RefreshOutputDevices
+            | SetOutputDevice(_) => return,
         }
         self.changed();
     }

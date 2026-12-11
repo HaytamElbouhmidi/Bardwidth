@@ -1,0 +1,6 @@
+#!/bin/sh
+# Bardwidth 0.6.0 | Start the portable Linux application from its extracted directory.
+directory=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd) || exit 1
+RTEN_NUM_THREADS="${RTEN_NUM_THREADS:-1}"
+export RTEN_NUM_THREADS
+exec "$directory/bardwidth-bin" "$@"

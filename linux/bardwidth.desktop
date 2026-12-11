@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Bardwidth
+Comment=Play music that follows your game
+Exec=bardwidth
+Categories=AudioVideo;Audio;Player;
+StartupNotify=true
+Terminal=false

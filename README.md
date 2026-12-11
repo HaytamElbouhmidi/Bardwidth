@@ -1,6 +1,6 @@
 # Bardwidth
 
-**[Download Bardwidth for Windows x64](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64.zip)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.5.0
+**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64.zip)** · **[Linux terminal install](#linux-setup)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.6.0
 
 Bardwidth is a Rust music player that follows the pace of your game. A quiet stretch of exploration can bring in a slower song. When the action picks up, Bardwidth can crossfade to something faster.
 
@@ -8,11 +8,49 @@ Bardwidth is a Rust music player that follows the pace of your game. A quiet str
 
 *These screenshots show the app with sample tags, example local covers, YouTube video thumbnails and simulated activity.*
 
+## Windows setup
+
+Download the [Windows x64 ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64.zip), select **Extract All**, and open **Bardwidth.exe**. Keep the extracted files together. To update, extract a newer ZIP and open the new copy. Your music folders, queue and profiles are stored separately.
+
+## Linux setup
+
+On a 64-bit Intel or AMD PC, use the terminal installer when a signed package feed is available for the release. It detects your distro, installs Bardwidth, and adds the feed for system updates. Your terminal may ask for your system password. Open **Bardwidth** from your app menu when it finishes.
+
+```bash
+bash -c '
+installer=$(mktemp) || exit 1
+trap "rm -f -- \"$installer\"" EXIT
+url=https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/packages/install.sh
+if command -v curl >/dev/null; then
+    curl -fsSL "$url" -o "$installer" || exit 1
+else
+    wget -q -O "$installer" "$url" || exit 1
+fi
+bash "$installer"
+'
+```
+
+Run your normal software updates to receive new Bardwidth releases. If you prefer the terminal, use your distro's command below.
+
+| Distro | System update command |
+| --- | --- |
+| Debian 12+, Ubuntu 22.04+, Linux Mint 21+, Pop!_OS 22.04+ and compatible APT distros | `sudo apt update && sudo apt upgrade` |
+| Arch Linux, CachyOS, EndeavourOS and compatible pacman distros | `sudo pacman -Syu` |
+| Fedora and compatible DNF distros | `sudo dnf upgrade --refresh` |
+
+On other distros, extract the [portable Linux x64 archive](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Linux-x64.tar.gz) and run **Bardwidth** in that folder, or run `./Bardwidth` from a terminal opened there. It requires glibc 2.35 or newer, OpenSSL 3, desktop graphics libraries, and ALSA or PipeWire with ALSA output. Update the portable copy by extracting a newer release.
+
+Game detection and capture work with **X11**. An XWayland game can also work when the compositor exposes its active window. On a native Wayland game, use a fixed music intensity. Playback, playlists and the player window work in both desktop sessions. For full automatic game sync, use an X11 session if your desktop offers one.
+
+Package and portable updates keep your music folders, queue and profiles.
+
 ## Start playing
 
-1. [Download the ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64.zip), right-click it, choose **Extract All**, then open **Bardwidth.exe**.
-2. Add your music. For local music, use **Add music** or link one or more folders. For YouTube, use **+ YouTube link** or **+ Playlist**.
-3. Press **Play** and open your game. Automatic game recognition is on by default.
+Add personal music with **Add music** or link one or more folders. For YouTube, use **+ YouTube link** or **+ Playlist**. Press **Play** and open your game. Automatic game recognition is on by default.
+
+Open **Settings → Playback device** to choose an available audio output. Bardwidth remembers your choice. **System default** uses the output configured in your operating system. Use **Refresh devices** after connecting a headset, speakers, or DAC. On Linux, some devices managed by PipeWire or PulseAudio appear only in the desktop sound settings. Choose **System default** to use that route.
+
+![The playback device selector in Bardwidth settings on Linux](docs/settings.png)
 
 ## Choose your music
 
@@ -30,7 +68,7 @@ Bardwidth is a Rust music player that follows the pace of your game. A quiet str
 
 ![Bardwidth playback controls while a YouTube track is selected](docs/youtube.png)
 
-Bardwidth stores its verified playback components under `%LOCALAPPDATA%\Bardwidth\runtime`. They run only when Bardwidth prepares a YouTube track. After first-time setup, allow up to 30 seconds to prepare a track. A track that loads in time can crossfade with the previous song. A slow request can leave a gap. Personal files work offline.
+Bardwidth stores its verified playback components in your user's application data. Windows uses `%LOCALAPPDATA%\Bardwidth\runtime`. Linux uses `$XDG_DATA_HOME/Bardwidth/runtime` or `~/.local/share/Bardwidth/runtime`. They run only when Bardwidth prepares a YouTube track. After first-time setup, allow up to 30 seconds to prepare a track. A track that loads in time can crossfade with the previous song. A slow request can leave a gap. Personal files work offline.
 
 This version supports public videos that yt-dlp can access and decode. Account sign-in, Premium-only content and seeking within online tracks are unavailable. Update Bardwidth if YouTube changes its service. Switching sources puts requests from the disabled source on hold.
 
@@ -61,7 +99,7 @@ Imported energy and mood are estimates when the playlist has limited track detai
 
 ## Automatic game music
 
-Bardwidth uses the active game's genre, visible HUD cues and on-screen text to choose a soundtrack. It favors cues with a clear match. When a cue is unclear or absent, the game genre and motion provide a baseline. It runs locally and includes the recognition models in the Windows ZIP.
+Bardwidth uses the active game's genre, visible HUD cues and on-screen text to choose a soundtrack. It favors cues with a clear match. When a cue is unclear or absent, the game genre and motion provide a baseline. Recognition runs locally using the models included in the download.
 
 | Genre | Example cues |
 | --- | --- |
@@ -80,7 +118,7 @@ For a specific game, open **Profiles** and select its executable. Leave **Intens
 
 ## Choose what happens when you Alt+Tab
 
-**Automatic** follows detected games and fullscreen apps. **Any fullscreen app** follows the focused app when it fills a monitor, including borderless games. **Selected games** lets you select several `.exe` files at once or enter names separated by commas. It matches executable names in both fullscreen and windowed mode. **Any active window** also follows ordinary desktop apps.
+**Automatic** follows detected games and fullscreen apps. **Any fullscreen app** follows the focused app when it fills a monitor, including borderless games. **Selected games** lets you select several executable files at once or enter names separated by commas. It matches executable names in both fullscreen and windowed mode. **Any active window** also follows ordinary desktop apps.
 
 ![Game settings with multiple selected executables and the three Alt+Tab options](docs/games.png)
 
@@ -133,17 +171,17 @@ Bardwidth samples motion at 64 × 36 and reads HUD geometry at 192 × 108 up to 
 
 The default local crossfade is 4 seconds, adjustable from 0.5 to 12 seconds. A sustained jump to Intense can trigger a 0.75-second fade. Short songs can shorten the overlap. Fades follow elapsed time without beat matching.
 
-Settings, queue and library entries are stored in `%LOCALAPPDATA%\Bardwidth\library.json`. A second instance has read-only access to saved settings.
+Windows stores settings, queue and library entries in `%LOCALAPPDATA%\Bardwidth\library.json`. On Linux, they are in `$XDG_STATE_HOME/Bardwidth/library.json` or `~/.local/state/Bardwidth/library.json`. A second instance has read-only access to saved settings.
 
 ## Build from source
 
 Bardwidth includes playback code from [ytm-rs](https://github.com/grapedjuice/ytm-rs) and is distributed under [GPLv3](LICENSE). Each GitHub release includes the exact version's source archive. See [third-party notices](THIRD-PARTY-NOTICES.md) for the upstream code and playback components.
 
-Use stable Rust on Windows x64 with the Visual Studio C++ build tools and the Windows SDK. The Windows workflow verifies and packages the two OCR model files. A source build without the models can still read HUD cues and motion.
+Use stable Rust. On Windows x64, install the Visual Studio C++ build tools and Windows SDK. On Linux x64, install your distribution's ALSA, OpenSSL, Wayland, OpenGL and XKB development packages. For example, on Ubuntu these are `libasound2-dev`, `libssl-dev`, `libwayland-dev`, `libgl1-mesa-dev` and `libxkbcommon-dev`. The desktop build workflow verifies and packages the OCR models. A source build without the models can still read HUD cues and motion.
 
-```powershell
+```sh
 cargo test --locked
 cargo build --release --locked
 ```
 
-The executable is at `target\release\bardwidth.exe`.
+The executable is at `target/release/bardwidth.exe` on Windows and `target/release/bardwidth` on Linux.

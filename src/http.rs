@@ -1,6 +1,6 @@
-//! Bardwidth v0.5.0 | Windows transport for public YouTube thumbnails.
+//! Bardwidth v0.6.0 | Transport for public YouTube thumbnails.
 
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "linux", test))]
 fn thumbnail_path(video_id: &str) -> Option<String> {
     (video_id.len() == 11
         && video_id
@@ -9,9 +9,94 @@ fn thumbnail_path(video_id: &str) -> Option<String> {
     .then(|| format!("/vi/{video_id}/mqdefault.jpg"))
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn thumbnail(_video_id: &str) -> Option<Vec<u8>> {
     None
+}
+
+#[cfg(target_os = "linux")]
+pub fn thumbnail(video_id: &str) -> Option<Vec<u8>> {
+    use std::{sync::OnceLock, time::Duration};
+    use ureq::{
+        Agent,
+        config::Config,
+        tls::{RootCerts, TlsConfig, TlsProvider},
+    };
+    const MAX_BYTES: u64 = 512 * 1024;
+    static THUMBNAIL_HTTP: OnceLock<Agent> = OnceLock::new();
+    let resource = thumbnail_path(video_id)?;
+    let client = THUMBNAIL_HTTP.get_or_init(|| {
+        let tls = TlsConfig::builder()
+            .provider(TlsProvider::NativeTls)
+            .root_certs(RootCerts::PlatformVerifier)
+            .build();
+        Agent::new_with_config(
+            Config::builder()
+                .tls_config(tls)
+                .https_only(true)
+                .proxy(linux_https_proxy())
+                .max_redirects(0)
+                .timeout_global(Some(Duration::from_secs(5)))
+                .build(),
+        )
+    });
+    let mut response = client
+        .get(format!("https://i.ytimg.com{resource}"))
+        .header("Accept", "image/jpeg")
+        .header(
+            "User-Agent",
+            concat!("Bardwidth/", env!("CARGO_PKG_VERSION")),
+        )
+        .call()
+        .ok()?;
+    let mime = response.headers().get("content-type")?.to_str().ok()?;
+    if response.status() != 200
+        || !mime
+            .split(';')
+            .next()?
+            .trim()
+            .eq_ignore_ascii_case("image/jpeg")
+    {
+        return None;
+    }
+    let bytes = response
+        .body_mut()
+        .with_config()
+        .limit(MAX_BYTES)
+        .read_to_vec()
+        .ok()?;
+    bytes.starts_with(&[0xFF, 0xD8, 0xFF]).then_some(bytes)
+}
+
+#[cfg(target_os = "linux")]
+pub(crate) fn linux_https_proxy() -> Option<ureq::Proxy> {
+    use std::env;
+    use ureq::Proxy;
+
+    // Prefer the HTTPS-specific proxy for these HTTPS-only downloads.
+    let selected = ["https_proxy", "HTTPS_PROXY"]
+        .into_iter()
+        .filter_map(|key| env::var(key).ok())
+        .find_map(|value| Proxy::new(&value).ok());
+    let Some(proxy) = selected else {
+        return Proxy::try_from_env();
+    };
+    let mut builder = Proxy::builder(proxy.protocol())
+        .host(proxy.host())
+        .port(proxy.port());
+    if let Some(username) = proxy.username() {
+        builder = builder.username(username);
+    }
+    if let Some(password) = proxy.password() {
+        builder = builder.password(password);
+    }
+    let no_proxy = env::var("no_proxy").or_else(|_| env::var("NO_PROXY"));
+    if let Ok(rules) = no_proxy {
+        for rule in rules.split(',') {
+            builder = builder.no_proxy(rule.trim());
+        }
+    }
+    builder.build().ok()
 }
 
 #[cfg(windows)]
@@ -108,7 +193,7 @@ mod win {
         // All input strings are null terminated. Parent handles outlive their children.
         let session = Handle::new(unsafe {
             WinHttpOpen(
-                w!("Bardwidth/0.5.0"),
+                w!("Bardwidth/0.6.0"),
                 WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
                 null(),
                 null(),

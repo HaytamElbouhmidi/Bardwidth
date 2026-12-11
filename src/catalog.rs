@@ -1,4 +1,4 @@
-//! Bardwidth 0.5.0 | Library, source selection, exclusions and queue priority.
+//! Bardwidth 0.6.0 | Library, playback settings, exclusions and queue priority.
 use crate::{
     engine::SceneSettings,
     import::{LibraryScan, Track, path_key, tagged_id, under, unique_paths},
@@ -52,6 +52,7 @@ pub struct Catalog {
     dislike_labels: Arc<BTreeMap<String, Track>>,
     pub genres: BTreeSet<String>,
     pub volume: f32,
+    pub output_device: Option<String>,
     pub fade: f32,
     pub adaptive: bool,
     pub game: String,
@@ -80,6 +81,7 @@ impl Default for Catalog {
             dislike_labels: Arc::default(),
             genres: BTreeSet::new(),
             volume: 0.65,
+            output_device: None,
             fade: 4.0,
             adaptive: true,
             game: String::new(),
@@ -763,22 +765,25 @@ mod tests {
     }
 
     #[test]
-    fn older_library_migrates_and_saves_source_preferences() {
+    fn older_library_migrates_and_saves_playback_preferences() {
         let yt = link();
         let mut db: Catalog = serde_json::from_value(serde_json::json!({
             "songs": [local("one","D:/Audio/one.wav"), local("two","D:/Other/two.wav"), yt]
         }))
         .unwrap();
         assert_eq!(db.mode, SourceMode::Both);
+        assert_eq!(db.output_device, None);
         db.folders.push("d:/audio".into());
         db.migrate_paths();
         db.migrate_paths();
         assert_eq!(db.singles, [PathBuf::from("D:/Other/two.wav")]);
         db.set_mode(SourceMode::YouTube);
+        db.output_device = Some("USB audio".into());
         let mut loaded: Catalog =
             serde_json::from_slice(&serde_json::to_vec(&db).unwrap()).unwrap();
         loaded.refresh();
         assert_eq!(loaded.mode, SourceMode::YouTube);
+        assert_eq!(loaded.output_device.as_deref(), Some("USB audio"));
         assert_eq!(loaded.visible.len(), 1);
         assert_eq!(loaded.folders, db.folders);
         assert_eq!(loaded.singles, db.singles);

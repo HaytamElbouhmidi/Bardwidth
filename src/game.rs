@@ -1,4 +1,4 @@
-//! Bardwidth 0.5.0 · Foreground motion and optional visual samples.
+//! Bardwidth 0.6.0 · Foreground motion and optional visual samples.
 
 use crate::profile::GameGenre;
 use image::RgbImage;
@@ -39,7 +39,10 @@ pub fn normalize_targets(input: &str) -> Vec<String> {
         {
             continue;
         }
+        #[cfg(windows)]
         let exe = format!("{stem}.exe");
+        #[cfg(not(windows))]
+        let exe = name;
         if !targets.contains(&exe) {
             targets.push(exe);
         }
@@ -49,7 +52,7 @@ pub fn normalize_targets(input: &str) -> Vec<String> {
 
 /// Use screen-space client bounds. A maximized window with a title bar or
 /// taskbar still has a gap, while a borderless game covers the whole monitor.
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "linux", test))]
 fn covers_monitor(client: [i32; 4], monitor: [i32; 4], dpi: u32) -> bool {
     let margin = (2 * dpi.clamp(96, 768)).div_ceil(96) as i32;
     let [left, top, right, bottom] = monitor;
@@ -142,7 +145,7 @@ pub struct GameSensor {
 }
 
 impl GameSensor {
-    /// The base selection applies even when Windows blocks pixel capture.
+    /// The base selection applies even when the display blocks pixel capture.
     pub fn on_target(&self) -> bool {
         self.on_target
     }
@@ -202,7 +205,7 @@ impl GameSensor {
             return;
         }
         let pid = window.map(|w| w.pid);
-        if pid != self.window.map(|w| w.pid) {
+        if pid != self.window.map(|w| w.pid) || (cfg!(target_os = "linux") && pid == Some(0)) {
             self.name = pid.and_then(lookup);
             self.name_key = self.name.as_ref().map(|name| name.to_lowercase());
             self.executable_genre = self
@@ -712,7 +715,11 @@ mod platform {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+#[path = "game_linux.rs"]
+mod platform;
+
+#[cfg(not(any(windows, target_os = "linux")))]
 mod platform {
     use super::{Frame, RgbImage, Window};
 
@@ -790,15 +797,26 @@ mod tests {
             D:/Games/Arena 2.EXE
             Test.Win64-Shipping.exe, .exe; ; "C:\Empty\", *.exe
             "ßeta.EXE"; ßETA"#;
-        assert_eq!(
-            normalize_targets(input),
-            [
-                "racer.exe",
-                "arena 2.exe",
-                "test.win64-shipping.exe",
-                "ßeta.exe"
-            ]
-        );
+        #[cfg(windows)]
+        let expected = [
+            "racer.exe",
+            "arena 2.exe",
+            "test.win64-shipping.exe",
+            "ßeta.exe",
+        ]
+        .as_slice();
+        #[cfg(not(windows))]
+        let expected = [
+            "racer.exe",
+            "racer",
+            "arena 2",
+            "arena 2.exe",
+            "test.win64-shipping.exe",
+            "ßeta.exe",
+            "ßeta",
+        ]
+        .as_slice();
+        assert_eq!(normalize_targets(input), expected);
     }
 
     #[test]
@@ -817,7 +835,7 @@ mod tests {
     fn base_focus_is_separate_from_capture_and_following_another_app() {
         let mut sensor = GameSensor::default();
         let game = Window { handle: 1, pid: 8 };
-        let targets = normalize_targets("Racer; Other");
+        let targets = normalize_targets("Racer.exe; Other");
         sensor.focus(Some(game), |_| Some("Racer.EXE".into()));
         assert!(sensor.select(TargetMode::Selected, &targets, false, false));
         assert!(sensor.on_target());

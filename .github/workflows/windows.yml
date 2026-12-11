@@ -1,5 +1,5 @@
-# Bardwidth v0.5.0
-name: Windows build
+# Bardwidth v0.6.0
+name: Desktop builds
 on:
   push:
     branches: [main]
@@ -66,18 +66,153 @@ jobs:
           path: dist/
           if-no-files-found: error
 
-  release:
-    needs: windows
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev libssl-dev pkg-config xvfb xauth
+      - name: Check formatting
+        run: cargo fmt --check
+      - name: Check Linux code
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Test
+        run: cargo test --locked
+      - name: Verify foreground capture on X11
+        run: xvfb-run -a -s '-screen 0 960x540x24' cargo test --locked linux_can_capture_an_active_x11_window -- --ignored
+      - name: Verify automatic YouTube setup on Linux
+        continue-on-error: true
+        run: cargo test --locked linux_can_prepare_youtube_runtime -- --ignored
+      - name: Build the native Linux player
+        run: cargo build --release --locked
+      - name: Prepare the portable Linux archive
+        run: |
+          set -euo pipefail
+          folder=Bardwidth-Linux-x64
+          mkdir -p "$folder/vision"
+          install -m 755 target/release/bardwidth "$folder/bardwidth-bin"
+          install -m 755 linux/Bardwidth "$folder/Bardwidth"
+          cp -r README.md LICENSE THIRD-PARTY-NOTICES.md docs "$folder/"
+          origin=https://ocrs-models.s3-accelerate.amazonaws.com
+          curl --fail --silent --show-error --location --retry 2 --max-time 120 --output "$folder/vision/text-detection.onnx" "$origin/text-detection.onnx"
+          curl --fail --silent --show-error --location --retry 2 --max-time 120 --output "$folder/vision/text-recognition.onnx" "$origin/text-recognition.onnx"
+          echo "a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe  $folder/vision/text-detection.onnx" | sha256sum --check
+          echo "86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5  $folder/vision/text-recognition.onnx" | sha256sum --check
+          RTEN_NUM_THREADS=1 BARDWIDTH_TEST_VISION_DIR="$PWD/$folder/vision" cargo test --release --locked bundled_models_read_final_lap -- --ignored
+          tar -czf "$folder.tar.gz" "$folder"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bardwidth-Linux-x64
+          path: Bardwidth-Linux-x64.tar.gz
+          if-no-files-found: error
+
+  package-signing:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release Bardwidth v')
     runs-on: ubuntu-latest
+    outputs:
+      configured: ${{ steps.signing.outputs.configured }}
+    steps:
+      - id: signing
+        name: Check package signing setup
+        env:
+          BARDWIDTH_SIGNING_KEY: ${{ secrets.BARDWIDTH_SIGNING_KEY }}
+        run: |
+          if [[ -n "$BARDWIDTH_SIGNING_KEY" ]]; then
+            echo 'configured=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'configured=false' >> "$GITHUB_OUTPUT"
+            echo '::notice::The signed update feeds need the Bardwidth package signing secret.'
+          fi
+
+  linux-packages:
+    needs: [linux, package-signing]
+    if: needs.package-signing.outputs.configured == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - feed: apt
+            image: ubuntu:24.04
+          - feed: rpm
+            image: fedora:44
+          - feed: pacman
+            image: archlinux:base
+    container: ${{ matrix.image }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install packaging tools
+        env:
+          FEED: ${{ matrix.feed }}
+        run: |
+          set -euo pipefail
+          case "$FEED" in
+            apt)
+              apt-get update
+              apt-get install -y ca-certificates git dpkg-dev binutils gnupg
+              ;;
+            rpm)
+              dnf install -y git tar gzip rpm-build rpm-sign gnupg2 createrepo_c
+              ;;
+            pacman)
+              pacman -Syu --noconfirm --needed git python gzip
+              ;;
+          esac
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Bardwidth-Linux-x64
+          path: linux-dist
+      - name: Build the signed system package
+        env:
+          FEED: ${{ matrix.feed }}
+          SUBJECT: ${{ github.event.head_commit.message }}
+          BARDWIDTH_SIGNING_KEY: ${{ secrets.BARDWIDTH_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          tag="${SUBJECT#Release Bardwidth }"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          export GNUPGHOME="$(mktemp -d)"
+          trap 'gpgconf --kill gpg-agent; rm -rf -- "$GNUPGHOME"' EXIT
+          if [[ -z "$BARDWIDTH_SIGNING_KEY" ]]; then
+            printf 'The Bardwidth signing key is missing from Actions secrets.\n' >&2
+            exit 1
+          fi
+          fingerprint=$(gpg --batch --with-colons --show-keys linux/bardwidth.asc | awk -F: '$1=="fpr" && !seen { print $10; seen=1 }')
+          printf '%s\n' "$BARDWIDTH_SIGNING_KEY" | gpg --batch --import
+          unset BARDWIDTH_SIGNING_KEY
+          "linux/package-$FEED.sh" linux-dist/Bardwidth-Linux-x64.tar.gz "package-feed/$FEED" "${tag#v}" "$fingerprint"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-${{ matrix.feed }}
+          path: package-feed/
+          if-no-files-found: error
+
+  release:
+    needs: [windows, linux]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release Bardwidth v')
+    runs-on: ubuntu-latest
+    concurrency:
+      group: bardwidth-release
+      cancel-in-progress: false
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: Bardwidth-Windows-x64
           path: dist
-      - name: Publish and verify the portable Windows download
+      - uses: actions/download-artifact@v4
+        with:
+          name: Bardwidth-Linux-x64
+          path: linux-dist
+      - name: Publish and verify the desktop downloads
         working-directory: dist
         env:
           GH_TOKEN: ${{ github.token }}
@@ -91,15 +226,73 @@ jobs:
           test -s Bardwidth.exe
           file=Bardwidth-Windows-x64.zip
           zip -qr "../$file" Bardwidth.exe README.md LICENSE THIRD-PARTY-NOTICES.md docs vision
+          linux_file=Bardwidth-Linux-x64.tar.gz
+          test -s "../linux-dist/$linux_file"
           if gh release view "$tag" >/dev/null 2>&1
           then
             [[ "$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)" == "$GITHUB_SHA" ]]
           else
-            gh release create "$tag" "../$file" --target "$GITHUB_SHA" --latest \
+            gh release create "$tag" "../$file" "../linux-dist/$linux_file" --target "$GITHUB_SHA" --latest \
               --title "Bardwidth $tag" \
-              --notes "Extract the ZIP and open Bardwidth.exe. Automatic game recognition, playlist import, per-game intensity and automatic YouTube setup. The Source code archive for this tag provides the corresponding GPLv3 source."
+              --notes "Extract the Windows ZIP and open Bardwidth.exe. For Linux x64, extract the portable archive or follow the README for system package setup when available. Game capture works on Windows and X11, with best-effort XWayland support. The source archive for this tag provides the corresponding GPLv3 source."
           fi
           gh release download "$tag" --pattern "$file" --output ../verified.zip
           unzip -p ../verified.zip Bardwidth.exe | cmp Bardwidth.exe -
+          gh release download "$tag" --pattern "$linux_file" --output ../verified-linux.tar.gz
+          cmp "../linux-dist/$linux_file" ../verified-linux.tar.gz
           gh release view "$tag" --json url,assets --jq '[.url, .assets[].url][]'
-          sha256sum ../verified.zip
+          sha256sum ../verified.zip ../verified-linux.tar.gz
+
+  publish-linux-feeds:
+    needs: [release, linux-packages]
+    runs-on: ubuntu-latest
+    concurrency:
+      group: bardwidth-linux-feed
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Bardwidth-Windows-x64
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: packages-*
+          path: package-feeds
+          merge-multiple: true
+      - name: Publish the signed system update feeds
+        run: |
+          set -euo pipefail
+          version=$(tr -d '\r\n' < dist/version.txt)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test -s package-feeds/apt/InRelease
+          test -s package-feeds/rpm/repodata/repomd.xml.asc
+          test -s package-feeds/pacman/bardwidth.db.sig
+
+          feed="$RUNNER_TEMP/bardwidth-feed"
+          if git ls-remote --exit-code origin refs/heads/packages >/dev/null
+          then
+            git fetch origin refs/heads/packages
+            git worktree add --detach "$feed" FETCH_HEAD
+            previous=$(cat "$feed/version.txt")
+            [[ "$previous" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            [[ "$(printf '%s\n' "$version" "$previous" | sort -V | tail -1)" == "$version" ]]
+            if [[ "$previous" == "$version" ]]; then
+              exit 0
+            fi
+          else
+            git worktree add --detach "$feed" HEAD
+            git -C "$feed" switch --orphan packages
+          fi
+
+          cp -a package-feeds/. "$feed/"
+          install -m 755 linux/install.sh "$feed/"
+          install -m 644 linux/bardwidth.asc "$feed/"
+          printf '%s\n' "$version" > "$feed/version.txt"
+          git -C "$feed" add apt rpm pacman install.sh bardwidth.asc version.txt
+          git -C "$feed" -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Publish signed Bardwidth v$version Linux packages"
+          git -C "$feed" push origin HEAD:refs/heads/packages

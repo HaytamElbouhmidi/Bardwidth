@@ -1,4 +1,4 @@
-//! Bardwidth 0.5.0 | Optional game profiles and visual cue tuning.
+//! Bardwidth 0.6.0 | Optional game profiles and visual cue tuning.
 
 use crate::{
     catalog::ENERGY,
@@ -137,7 +137,7 @@ impl ProfileEditor {
             .game
             .as_deref()
             .and_then(executable)
-            .filter(|exe| exe != "bardwidth.exe");
+            .filter(|exe| !matches!(exe.as_str(), "bardwidth" | "bardwidth.exe"));
         if let Some(exe) = &running {
             self.recent_game = Some(exe.clone());
         }
@@ -184,10 +184,15 @@ impl ProfileEditor {
                 &self.selected
             };
             let current = profile_exe(current).to_owned();
+            let (placeholder, browse) = if cfg!(windows) {
+                ("Game executable (.exe)", "Browse .exe")
+            } else {
+                ("Game process name", "Browse executable")
+            };
             ui.horizontal_wrapped(|ui| {
                 let exe_field = ui.add(
                     TextEdit::singleline(&mut self.typed_exe)
-                        .hint_text("Game executable (.exe)")
+                        .hint_text(placeholder)
                         .desired_width(166.),
                 );
                 let title_field = ui.add(
@@ -200,11 +205,11 @@ impl ProfileEditor {
                 if enter || ui.add(action("Select profile")).clicked() {
                     self.select_profile(&current);
                 }
-                if cfg!(windows)
-                    && ui.add(action("Browse .exe")).clicked()
-                    && let Some(exe) = choose_executable()
+                if cfg!(any(windows, target_os = "linux"))
+                    && ui.add(action(browse)).clicked()
+                    && let Some(name) = choose_game_executables(false).pop()
                 {
-                    self.typed_exe = exe;
+                    self.typed_exe = name;
                     self.select_profile(&current);
                 }
             });
@@ -212,7 +217,7 @@ impl ProfileEditor {
                 "Use part of the window title for games that share an executable, such as an emulator.",
             ));
             if self.invalid_game {
-                ui.label(small("Enter one .exe name and a short title fragment."));
+                ui.label(small("Enter one executable name and an optional title fragment."));
             }
         });
         if self.selected.is_empty() {
@@ -387,7 +392,7 @@ impl ProfileEditor {
         let can_import = !teaching
             && self.region.is_valid()
             && settings.cues.len() < MAX_EXAMPLES
-            && cfg!(windows);
+            && cfg!(any(windows, target_os = "linux"));
         if settings.cues.len() >= MAX_EXAMPLES {
             ui.label(small("Remove an example before adding more."));
         }
@@ -581,26 +586,39 @@ fn draw_region(ui: &mut Ui, region: CueRegion) {
         });
 }
 
-fn choose_executable() -> Option<String> {
-    #[cfg(windows)]
+pub(crate) fn choose_game_executables(multiple: bool) -> Vec<String> {
+    #[cfg(any(windows, target_os = "linux"))]
     {
-        let path = rfd::FileDialog::new()
-            .add_filter("Application", &["exe"])
-            .pick_file()?;
-        executable(path.file_name()?.to_str()?)
+        let dialog = rfd::FileDialog::new().set_title("Select game executables");
+        #[cfg(windows)]
+        let dialog = dialog.add_filter("Applications", &["exe"]);
+        // Linux game binaries can have no extension. Proton games can still use .exe.
+        let paths = if multiple {
+            dialog.pick_files().unwrap_or_default()
+        } else {
+            dialog.pick_file().into_iter().collect()
+        };
+        paths
+            .iter()
+            .filter_map(|path| path.file_name())
+            .map(|name| name.to_string_lossy().into_owned())
+            .collect()
     }
-    #[cfg(not(windows))]
-    None
+    #[cfg(not(any(windows, target_os = "linux")))]
+    {
+        let _ = multiple;
+        Vec::new()
+    }
 }
 
 fn choose_examples() -> Vec<PathBuf> {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     {
         rfd::FileDialog::new()
             .add_filter("Screenshots", &["png", "jpg", "jpeg"])
             .pick_files()
             .unwrap_or_default()
     }
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "linux")))]
     Vec::new()
 }

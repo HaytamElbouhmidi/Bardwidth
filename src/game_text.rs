@@ -185,7 +185,7 @@ fn load_engine(directory: &Path) -> Option<OcrEngine> {
         if data.len() as u64 != bytes {
             return None;
         }
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "linux"))]
         {
             use sha2::{Digest, Sha256};
             // These are the unmodified ONNX assets distributed with Bardwidth.

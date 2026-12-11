@@ -1,15 +1,15 @@
 [package]
 name = "bardwidth"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2024"
 authors = ["Haytam Elbouhmidi"]
-description = "A lightweight adaptive Windows music player for gaming"
+description = "A lightweight adaptive music player for gaming"
 publish = false
 license = "GPL-3.0-only"
 
 [dependencies]
 blake3 = { version = "1.8", features = ["pure"] }
-eframe = { version = "0.31.1", default-features = false, features = ["default_fonts", "glow", "x11"] }
+eframe = { version = "0.31.1", default-features = false, features = ["default_fonts", "glow"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 lofty = "0.22.4"
 ocrs = { version = "0.14.0", default-features = false, features = ["onnx"] }
@@ -27,6 +27,17 @@ windows-sys = { version = "0.59.0", features = [
     "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging",
     "Win32_System_Threading", "Win32_UI_HiDpi", "Win32_Networking_WinHttp"
 ] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+eframe = { version = "0.31.1", default-features = false, features = ["x11", "wayland"] }
+rfd = { version = "0.15", default-features = false, features = ["xdg-portal", "async-std"] }
+x11rb = { version = "0.13", features = ["render", "randr"] }
+sha2 = "0.10"
+ureq = { version = "3.6", default-features = false, features = ["native-tls"] }
+
+[target.'cfg(all(target_os = "linux", target_arch = "x86_64", target_env = "gnu"))'.dependencies]
+tar = "0.4"
+xz2 = { version = "0.1", features = ["static"] }
 
 [profile.release]
 strip = "symbols"
