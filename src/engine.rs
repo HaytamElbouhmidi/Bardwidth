@@ -1,4 +1,4 @@
-//! Bardwidth 0.10.0 | Playback, game sensing and playlist management.
+//! Bardwidth 0.11.0 | Playback, game sensing and playlist management.
 use crate::{
     audio::{OutputDevice, Player, output_devices},
     auto_cues,
@@ -88,6 +88,7 @@ struct TrackStart {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct SceneTransition {
     window: Window,
+    content_epoch: u64,
     situation: Option<Situation>,
     rule: SituationRule,
 }
@@ -412,6 +413,7 @@ struct Session {
     scene_tracker: Tracker,
     scene_window: Option<Window>,
     scene_profile: Option<String>,
+    scene_content_epoch: u64,
     scene_genre: GameGenre,
     music_scene: Option<Situation>,
     title_profile: Option<(Window, Option<String>, Instant)>,
@@ -479,6 +481,7 @@ impl Session {
             scene_tracker: Tracker::default(),
             scene_window: None,
             scene_profile: None,
+            scene_content_epoch: 0,
             scene_genre: GameGenre::Auto,
             music_scene: None,
             title_profile: None,
@@ -732,6 +735,7 @@ impl Session {
     fn scene_transition(&self) -> Option<SceneTransition> {
         Some(SceneTransition {
             window: self.scene_window?,
+            content_epoch: self.scene_content_epoch,
             situation: self.view.scene,
             rule: self.desired_music(),
         })
@@ -1525,9 +1529,14 @@ impl Session {
     }
 
     fn update_scene_focus(&mut self, window: Option<Window>, profile: Option<String>) {
-        if self.scene_window != window || self.scene_profile != profile {
+        let content_epoch = self.sensor.content_epoch();
+        if self.scene_window != window
+            || self.scene_profile != profile
+            || self.scene_content_epoch != content_epoch
+        {
             self.scene_window = window;
             self.scene_profile = profile;
+            self.scene_content_epoch = content_epoch;
             self.scene_genre = GameGenre::Auto;
             self.scene_tracker = Tracker::default();
             self.text_reader.reset();
@@ -1558,6 +1567,9 @@ impl Session {
         self.view.game = self.sensor.display_name().map(str::to_owned);
         self.view.motion = intensity.map(|_| self.sensor.activity());
         let window = self.sensor.sampled_window();
+        if self.scene_content_epoch != self.sensor.content_epoch() {
+            self.title_profile = None;
+        }
         let profile = window.and_then(|window| {
             let executable = self.sensor.executable()?.to_lowercase();
             Some(self.focused_profile(window, executable))
@@ -1588,13 +1600,13 @@ impl Session {
         self.view.league_signal_ready = health_enabled.then_some(health.is_some());
         let default_profile = GameProfile::default();
         let profile = settings.map_or(&default_profile, |settings| &settings.profile);
-        let steam_tags = self
+        let game_tags = self
             .sensor
-            .steam_tag_profile()
+            .tag_profile()
             .filter(|_| profile.genre == GameGenre::Auto);
         let mut genre = profile.effective_genre(exe);
         if genre == GameGenre::Auto {
-            genre = steam_tags.map_or(GameGenre::Auto, |tags| tags.genre);
+            genre = game_tags.map_or(GameGenre::Auto, |(tags, _)| tags.genre);
         }
         if genre == GameGenre::Auto {
             genre = self.sensor.title_genre();
@@ -1637,8 +1649,14 @@ impl Session {
         if let Some(detection) = decision {
             self.view.scene = Some(detection.situation);
             self.view.scene_reason = match detection.evidence {
-                Evidence::Motion if steam_tags.is_some() => "Steam tags and motion",
-                Evidence::Motion if genre == GameGenre::Auto => "Steady baseline",
+                Evidence::Motion => game_tags.map_or(
+                    if genre == GameGenre::Auto {
+                        "Steady baseline"
+                    } else {
+                        Evidence::Motion.label()
+                    },
+                    |(_, label)| label,
+                ),
                 evidence => evidence.label(),
             };
             let rule = profile
@@ -1647,7 +1665,7 @@ impl Session {
                 .copied()
                 .unwrap_or_else(|| {
                     if detection.evidence == Evidence::Motion
-                        && let Some(tags) = steam_tags
+                        && let Some((tags, _)) = game_tags
                     {
                         tags.baseline(detection.situation, genre)
                     } else {
@@ -1955,7 +1973,7 @@ mod tests {
         let transition = session.scene_transition().unwrap();
         assert!(session.scene_start_still_fits(transition, &incoming));
 
-        for expired_by in ["menu", "new window", "play next"] {
+        for expired_by in ["menu", "new window", "new content", "play next"] {
             let cancel = Arc::new(AtomicBool::new(false));
             let (_sender, receiver) = mpsc::channel();
             session.online = Some(Online {
@@ -1972,6 +1990,9 @@ mod tests {
                 "menu" => session.view.scene = None,
                 "new window" => {
                     session.update_scene_focus(Some(Window { handle: 2, ..first }), None)
+                }
+                "new content" => {
+                    session.scene_content_epoch = transition.content_epoch.wrapping_add(1)
                 }
                 _ => Arc::make_mut(&mut session.view.db).queue(playing.id.clone(), true),
             }

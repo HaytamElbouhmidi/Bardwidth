@@ -1,6 +1,6 @@
 # Bardwidth
 
-**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64.zip)** · **[Linux terminal install](#linux-setup)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.10.0
+**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64.zip)** · **[Linux terminal install](#linux-setup)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.11.0
 
 Bardwidth is a Rust music player that follows the pace of your game. A quiet stretch of exploration can bring in a slower song. When the action picks up, Bardwidth can crossfade to something faster.
 
@@ -138,7 +138,7 @@ Music categories and Surprise me can search YouTube Music for a few candidates w
 
 ## Automatic game music
 
-Bardwidth uses the game genre, HUD shapes and on-screen text to choose music. Detection starts automatically. When a game is unfamiliar, the music starts steady and reacts as cues are confirmed. Motion can help choose the next song. Early crossfades require stronger evidence.
+Bardwidth uses the game genre, HUD shapes and on-screen text to choose music. Detection starts automatically. It can follow installed games, emulator windows, console streams and visible gameplay from a browser or calls. Fullscreen works as a fallback when the app gives Bardwidth too little context. When a game is unfamiliar, the music starts steady and reacts as cues are confirmed. Motion can help choose the next song. Early crossfades require stronger evidence.
 
 | Genre | Example cues |
 | --- | --- |
@@ -204,9 +204,9 @@ Enter comma-separated genres in **Filters** or choose **More → Block** on a so
 
 </details>
 
-## Performance and privacy
+## Privacy and playback
 
-Bardwidth samples motion at 64 × 36 and reads HUD geometry at 192 × 108 up to four times per second. On-device text recognition samples less often, adjusting its interval to keep CPU use down. If a game blocks screen capture, try borderless mode. Bardwidth loads art for visible tracks and caches up to 96 small thumbnails in memory. For YouTube links, it requests the image for the saved video ID from `i.ytimg.com`. The YouTube label stays visible if the image is unavailable. Personal files are read locally.
+Bardwidth samples motion at 64 × 36 and reads HUD geometry at 192 × 108 up to four times per second. On-device text recognition uses separate snapshots of the active window. If a game blocks screen capture, try borderless mode. Bardwidth loads art for visible tracks and caches up to 96 small thumbnails in memory. For YouTube links, it requests the image for the saved video ID from `i.ytimg.com`. The YouTube label stays visible if the image is unavailable. Personal files are read locally.
 
 The default local crossfade is 4 seconds, adjustable from 0.5 to 12 seconds. A sustained jump to Intense can trigger a 0.75-second fade. Short songs can shorten the overlap. Fades follow elapsed time without beat matching.
 

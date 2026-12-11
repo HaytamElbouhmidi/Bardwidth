@@ -1,6 +1,14 @@
-//! Bardwidth 0.10.0 | Foreground motion and optional visual samples.
+//! Bardwidth 0.11.0 | Foreground motion and optional visual samples.
 
-use crate::{profile::GameGenre, steam_catalog, steam_games::SteamLibrary, steam_tags::TagProfile};
+use crate::{
+    game_emulators, game_media,
+    game_stores::{StoreLookup, StoreSource},
+    game_titles,
+    profile::GameGenre,
+    steam_catalog,
+    steam_games::SteamLibrary,
+    steam_tags::TagProfile,
+};
 use image::RgbImage;
 use serde::{Deserialize, Serialize};
 use std::{
@@ -216,6 +224,36 @@ impl From<&str> for Executable {
     }
 }
 
+#[derive(PartialEq, Eq)]
+struct GameContext {
+    name: String,
+    source: &'static str,
+    genre: GameGenre,
+    tags: Option<TagProfile>,
+}
+
+impl GameContext {
+    fn new(name: &str, source: &'static str, genre: GameGenre, game_title: Option<&str>) -> Self {
+        let tags = game_title
+            .and_then(game_titles::app_id)
+            .and_then(steam_catalog::bundled_profile);
+        Self {
+            name: name.to_owned(),
+            source,
+            genre,
+            tags,
+        }
+    }
+
+    fn display(&self) -> &str {
+        if self.name.is_empty() {
+            self.source
+        } else {
+            &self.name
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct GameSensor {
     window: Option<Window>,
@@ -227,6 +265,10 @@ pub struct GameSensor {
     steam_id: Option<u32>,
     steam_tags: Option<TagProfile>,
     steam_tags_current: bool,
+    stores: StoreLookup,
+    installed_game: Option<GameContext>,
+    active_title: Option<GameContext>,
+    content_epoch: u64,
     executable_genre: GameGenre,
     title: Option<String>,
     title_genre: GameGenre,
@@ -252,8 +294,11 @@ impl GameSensor {
     }
 
     pub fn display_name(&self) -> Option<&str> {
-        self.name
-            .as_deref()
+        self.installed_game
+            .as_ref()
+            .or(self.active_title.as_ref())
+            .map(GameContext::display)
+            .or(self.name.as_deref())
             .or(self.title.as_deref())
             .or(self.window.map(|_| "Active window"))
     }
@@ -269,11 +314,25 @@ impl GameSensor {
     }
 
     pub fn title_genre(&self) -> GameGenre {
-        self.title_genre
+        self.installed_game
+            .as_ref()
+            .or(self.active_title.as_ref())
+            .map_or(self.title_genre, |context| context.genre)
     }
 
-    pub(crate) fn steam_tag_profile(&self) -> Option<TagProfile> {
-        self.steam_tags
+    pub(crate) fn tag_profile(&self) -> Option<(TagProfile, &'static str)> {
+        if let Some(tags) = self.steam_tags {
+            return Some((tags, "Steam tags and motion"));
+        }
+        let context = self
+            .installed_game
+            .as_ref()
+            .or(self.active_title.as_ref())?;
+        context.tags.map(|tags| (tags, "Game tags and motion"))
+    }
+
+    pub(crate) fn content_epoch(&self) -> u64 {
+        self.content_epoch
     }
 
     pub fn activity(&self) -> f32 {
@@ -334,6 +393,8 @@ impl GameSensor {
         self.steam_id = None;
         self.steam_tags = None;
         self.steam_tags_current = false;
+        self.installed_game = None;
+        self.active_title = None;
         self.title = None;
         self.title_genre = GameGenre::Auto;
         self.last_title_poll = None;
@@ -341,27 +402,49 @@ impl GameSensor {
         self.motion = Motion::default();
     }
 
-    fn title_can_establish_game(&self) -> bool {
-        let Some(name) = self.name_key.as_deref() else {
-            return false;
+    fn is_title_host(&self) -> bool {
+        self.name_key.as_deref().is_some_and(|name| {
+            game_emulators::is_emulator(name) || game_media::title_candidate(name)
+        })
+    }
+
+    fn observe_title(&mut self, title: Option<String>) {
+        if self.title == title {
+            return;
+        }
+        self.title = title;
+        let text = self.title.as_deref().unwrap_or_default();
+        self.title_genre = GameGenre::infer_title(text);
+        let name = self.name_key.as_deref().unwrap_or_default();
+        let context = if let Some(emulator) = game_emulators::game_window(name, text) {
+            let game_title = emulator.game_title;
+            Some(GameContext::new(
+                game_title.unwrap_or_default(),
+                "Emulator",
+                game_title.map_or(GameGenre::Auto, GameGenre::infer_title),
+                game_title,
+            ))
+        } else {
+            game_media::classify(name, text).map(|media| {
+                GameContext::new(
+                    media.game_title.unwrap_or_default(),
+                    media.source.label(),
+                    media.genre,
+                    media.game_title,
+                )
+            })
         };
-        let stem = name.strip_suffix(".exe").unwrap_or(name);
-        // Titles alone can be browser tabs or library pages. Standalone emulators
-        // are the windowed hosts where a title identifies the running game.
-        matches!(
-            stem,
-            "cemu"
-                | "citra"
-                | "citra-qt"
-                | "dolphin-emu"
-                | "melonds"
-                | "pcsx2"
-                | "pcsx2-qt"
-                | "retroarch"
-                | "rpcs3"
-                | "ryujinx"
-                | "yuzu"
-        ) || (cfg!(windows) && stem == "dolphin")
+        // A browser or emulator can change content while retaining the same window handle.
+        if context != self.active_title {
+            self.content_changed();
+        }
+        self.active_title = context;
+    }
+
+    fn content_changed(&mut self) {
+        self.content_epoch = self.content_epoch.wrapping_add(1);
+        self.last_text_capture = None;
+        self.motion = Motion::default();
     }
 
     fn refresh_title_genre(&mut self, now: Instant) {
@@ -374,13 +457,41 @@ impl GameSensor {
             return;
         }
         self.last_title_poll = Some(now);
-        self.title = self
+        let title = self
             .foreground_title()
             .filter(|title| !title.trim().is_empty());
-        self.title_genre = self
-            .title
+        self.observe_title(title);
+    }
+
+    fn refresh_store(&mut self) {
+        let path = self
+            .image_path
             .as_deref()
-            .map_or(GameGenre::Auto, GameGenre::infer_title);
+            .filter(|_| self.steam_id.is_none());
+        let game = self.stores.lookup(path);
+        let source = game.map(|game| match game.source {
+            StoreSource::Epic => "Epic Games",
+            StoreSource::Gog => "GOG",
+        });
+        // A successful lookup is borrowed from the cache, so steady-state polling
+        // does not clone titles or repeat catalog work.
+        if game.is_some_and(|game| {
+            self.installed_game
+                .as_ref()
+                .is_some_and(|context| context.name == game.title && Some(context.source) == source)
+        }) || (game.is_none() && self.installed_game.is_none())
+        {
+            return;
+        }
+        self.installed_game = game.zip(source).map(|(game, source)| {
+            GameContext::new(
+                &game.title,
+                source,
+                GameGenre::infer_title(&game.title),
+                Some(&game.title),
+            )
+        });
+        self.content_changed();
     }
 
     fn refresh_steam(&mut self, changed: bool, fullscreen: bool) {
@@ -390,9 +501,10 @@ impl GameSensor {
             if changed {
                 self.steam_marker = platform::steam_app_id(window);
             }
-            // Trusted process paths or an app ID can identify a windowed game. A
-            // window title alone is only an option when already in fullscreen.
-            let title = fullscreen.then(|| self.foreground_title()).flatten();
+            // A known process path wins over a fullscreen title shared by several stores.
+            let title = (fullscreen && self.image_path.is_none())
+                .then(|| self.foreground_title())
+                .flatten();
             let id = self.steam.app_id(
                 self.image_path.as_deref(),
                 self.steam_marker,
@@ -435,8 +547,9 @@ impl GameSensor {
                     fullscreen
                         || listed()
                         || self.steam_id.is_some()
+                        || self.installed_game.is_some()
                         || self.executable_genre != GameGenre::Auto
-                        || (self.title_can_establish_game() && self.title_genre != GameGenre::Auto)
+                        || self.active_title.is_some()
                 }
                 TargetMode::Fullscreen => fullscreen,
                 TargetMode::Selected => listed(),
@@ -462,6 +575,8 @@ impl GameSensor {
             if self.last_poll.is_some() {
                 *self = Self {
                     steam: std::mem::take(&mut self.steam),
+                    stores: std::mem::take(&mut self.stores),
+                    content_epoch: self.content_epoch.wrapping_add(1),
                     ..Self::default()
                 };
             }
@@ -477,6 +592,8 @@ impl GameSensor {
                 *self = Self {
                     visual_sampling: self.visual_sampling,
                     steam: std::mem::take(&mut self.steam),
+                    stores: std::mem::take(&mut self.stores),
+                    content_epoch: self.content_epoch.wrapping_add(1),
                     ..Self::default()
                 };
             }
@@ -486,12 +603,13 @@ impl GameSensor {
         let foreground = platform::foreground();
         let changed = foreground != self.window;
         self.focus(foreground, platform::executable);
-        if mode == TargetMode::Automatic && self.title_can_establish_game() {
+        if self.is_title_host() {
             self.refresh_title_genre(now);
         }
         let fullscreen = matches!(mode, TargetMode::Automatic | TargetMode::Fullscreen)
             && self.window.is_some_and(platform::fullscreen);
         self.refresh_steam(changed, fullscreen);
+        self.refresh_store();
         if !self.select(mode, targets, fullscreen, follow) {
             return None;
         }
@@ -1217,7 +1335,8 @@ mod tests {
         let emulator = Window { handle: 2, pid: 8 };
         sensor.focus(Some(emulator), |_| Some("Ryujinx.exe".into()));
         assert!(!sensor.select(mode, &[], false, false));
-        sensor.title_genre = GameGenre::TurnBased;
+        sensor.observe_title(Some("Ryujinx - Pokémon Scarlet".into()));
+        assert_eq!(sensor.title_genre(), GameGenre::TurnBased);
         assert!(sensor.select(mode, &[], false, false));
         sensor.focus(
             Some(Window {
@@ -1254,6 +1373,53 @@ mod tests {
             assert!(!sensor.on_target());
             assert!(sensor.select(mode, &[executable.to_lowercase()], false, false));
         }
+    }
+
+    #[test]
+    fn directly_installed_star_citizen_is_a_game_and_its_launcher_is_not() {
+        for (exe, on_target) in [("StarCitizen.exe", true), ("RSI Launcher.exe", false)] {
+            let mut sensor = GameSensor::default();
+            sensor.focus(Some(Window { handle: 1, pid: 2 }), |_| Some(exe.into()));
+            assert_eq!(
+                sensor.select(TargetMode::Automatic, &[], false, false),
+                on_target
+            );
+        }
+    }
+
+    #[test]
+    fn a_game_change_inside_one_browser_window_resets_only_the_game_context() {
+        let mut sensor = GameSensor::default();
+        let window = Window { handle: 1, pid: 9 };
+        sensor.focus(Some(window), |_| Some("chrome.exe".into()));
+        sensor.observe_title(Some("Play Now! | Club Penguin Journey".into()));
+        assert!(sensor.select(TargetMode::Automatic, &[], false, false));
+        let active_epoch = sensor.content_epoch();
+        assert_eq!(sensor.sampled_window(), Some(window));
+        sensor.motion.observe(solid(40));
+
+        sensor.observe_title(Some("Play Now! | Club Penguin Journey".into()));
+        assert_eq!(sensor.content_epoch(), active_epoch);
+        assert!(sensor.motion.previous.is_some());
+
+        sensor.observe_title(Some("Club Penguin Journey Wiki".into()));
+        assert_ne!(sensor.content_epoch(), active_epoch);
+        assert!(sensor.motion.previous.is_none());
+        assert!(!sensor.select(TargetMode::Automatic, &[], false, false));
+        assert!(!sensor.on_target());
+    }
+
+    #[test]
+    fn an_fps_counter_does_not_keep_resetting_the_emulator_context() {
+        let mut sensor = GameSensor::default();
+        sensor.focus(Some(Window { handle: 1, pid: 4 }), |_| {
+            Some("melonds".into())
+        });
+        sensor.observe_title(Some("[59/60] melonDS 1.1".into()));
+        assert!(sensor.select(TargetMode::Automatic, &[], false, false));
+        let active_epoch = sensor.content_epoch();
+        sensor.observe_title(Some("[60/60] melonDS 1.1".into()));
+        assert_eq!(sensor.content_epoch(), active_epoch);
     }
 
     #[test]

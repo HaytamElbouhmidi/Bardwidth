@@ -1,0 +1,115 @@
+//! Bardwidth 0.11.0 | Exact titles for the bundled game metadata.
+
+use std::sync::LazyLock;
+
+static TITLES: LazyLock<Vec<(&'static str, u32)>> = LazyLock::new(|| {
+    include_str!("game_titles.tsv")
+        .lines()
+        .filter_map(|line| {
+            let (key, id) = line.split_once('\t')?;
+            Some((key, id.parse().ok()?))
+        })
+        .collect()
+});
+
+/// Enrich a title when another signal has already identified a game source.
+/// The title index alone must never be used to select a window for capture.
+pub(crate) fn app_id(title: &str) -> Option<u32> {
+    let key = normalize(title)?;
+    let item = TITLES
+        .binary_search_by(|(title, _)| title.cmp(&key.as_str()))
+        .ok()?;
+    Some(TITLES[item].1)
+}
+
+fn normalize(title: &str) -> Option<String> {
+    if title.len() > 512 {
+        return None;
+    }
+    let mut key = String::with_capacity(title.len());
+    let mut space = false;
+    let mut letters_or_digits = 0;
+    for character in title.chars() {
+        if character.is_whitespace() {
+            space = !key.is_empty() && !key.ends_with('-');
+            continue;
+        }
+        let character = match character {
+            '™' | '®' | '©' => continue,
+            '‘' | '’' | '＇' => '\'',
+            '‐' | '‑' | '‒' | '–' | '—' | '―' | '−' | '－' => '-',
+            c if c.is_control() => return None,
+            c => c,
+        };
+        if space && character != '-' {
+            key.push(' ');
+        }
+        space = false;
+        if character.is_alphanumeric() {
+            letters_or_digits += 1;
+        }
+        key.extend(character.to_lowercase());
+    }
+    if letters_or_digits < 3
+        || matches!(
+            key.as_str(),
+            "game"
+                | "games"
+                | "live"
+                | "stream"
+                | "online"
+                | "home"
+                | "test"
+                | "demo"
+                | "launcher"
+                | "main menu"
+                | "settings"
+        )
+    {
+        return None;
+    }
+    Some(key)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashSet;
+
+    #[test]
+    fn normalizes_case_apostrophes_and_dashes() {
+        assert_eq!(
+            normalize("  BOB’S  Adventure — Volume 2 ™ ").as_deref(),
+            Some("bob's adventure-volume 2")
+        );
+        assert_eq!(
+            normalize("Bob's Adventure-Volume 2"),
+            normalize("Bob’s Adventure – Volume 2")
+        );
+    }
+
+    #[test]
+    fn exact_titles_do_not_match_fragments_or_host_windows() {
+        assert_eq!(app_id("   Half‑Life   "), Some(70));
+        assert_eq!(app_id("Half-Life gameplay - YouTube"), None);
+        assert_eq!(app_id("Half"), None);
+        assert_eq!(app_id("Game"), None);
+        // The source assigns this exact title to two different apps.
+        assert_eq!(app_id("Portal"), None);
+        assert_eq!(app_id(".."), None);
+        assert_eq!(app_id(&"x".repeat(513)), None);
+    }
+
+    #[test]
+    fn title_index_contains_unique_normalized_names_for_bundled_games() {
+        let bundled: HashSet<u32> = include_str!("steam_catalog.tsv")
+            .lines()
+            .filter_map(|line| line.split_once('\t')?.0.parse().ok())
+            .collect();
+        assert!(TITLES.len() > 5_000);
+        assert!(TITLES.windows(2).all(|pair| pair[0].0 < pair[1].0));
+        assert!(TITLES.iter().all(|(title, id)| {
+            bundled.contains(id) && normalize(title).as_deref() == Some(*title)
+        }));
+    }
+}

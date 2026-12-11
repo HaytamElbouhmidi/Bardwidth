@@ -1,4 +1,4 @@
-//! Bardwidth 0.10.0 | Game profiles and music preferences by situation.
+//! Bardwidth 0.11.0 | Game profiles and music preferences by situation.
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -108,7 +108,8 @@ impl GameGenre {
             | "terraria"
             | "nms"
             | "factorio"
-            | "factorygame-win64-shipping" => Self::Sandbox,
+            | "factorygame-win64-shipping"
+            | "starcitizen" => Self::Sandbox,
             _ => Self::Auto,
         }
     }

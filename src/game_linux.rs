@@ -1,4 +1,4 @@
-//! Bardwidth 0.10.0 | Foreground sensing on X11 and XWayland.
+//! Bardwidth 0.11.0 | Foreground sensing on X11 and XWayland.
 
 use super::{
     Executable, Frame, HEIGHT, RgbImage, WIDTH, Window, covers_monitor, has_visible_pixels,
@@ -532,7 +532,7 @@ struct Painter {
     bytes_per_pixel: usize,
     row_pad: usize,
     little_endian: bool,
-    source: Option<(u32, u32)>,
+    source: Option<(Window, u32, u32)>,
     surfaces: Vec<Surface>,
 }
 
@@ -581,9 +581,9 @@ impl Painter {
 
     fn source(&mut self, conn: &RustConnection, active: Active) -> Option<u32> {
         let handle = active.window.handle as u32;
-        if let Some((window, picture)) = self.source.take() {
-            if window == handle {
-                self.source = Some((window, picture));
+        if let Some((window, visual, picture)) = self.source.take() {
+            if window == active.window && visual == active.visual {
+                self.source = Some((window, visual, picture));
                 return Some(picture);
             }
             let _ = conn.render_free_picture(picture);
@@ -607,7 +607,7 @@ impl Painter {
             let _ = conn.render_free_picture(picture);
             return None;
         }
-        self.source = Some((handle, picture));
+        self.source = Some((active.window, active.visual, picture));
         Some(picture)
     }
 
@@ -711,9 +711,14 @@ impl Painter {
             .ok()?
             .reply()
             .ok()?;
-        clear.check().ok()?;
-        transform.check().ok()?;
-        composite.check().ok()?;
+        let rendered = [clear.check(), transform.check(), composite.check()];
+        if rendered.iter().any(Result::is_err) {
+            // The drawable can disappear between foreground lookup and rendering.
+            if let Some((_, _, picture)) = self.source.take() {
+                let _ = conn.render_free_picture(picture);
+            }
+            return None;
+        }
         let row_bytes = usize::from(w) * self.bytes_per_pixel;
         let stride = row_bytes.div_ceil(self.row_pad) * self.row_pad;
         if result.depth != 24 || result.data.len() < stride * usize::from(h) {
@@ -881,6 +886,27 @@ mod tests {
             text_sample_size(info.width_in_pixels.into(), info.height_in_pixels.into(),)
         );
         assert_eq!(text.get_pixel(w * 9 / 10, h * 9 / 10).0, [18, 183, 103]);
+
+        // X11 can reuse a window ID as soon as its client disconnects.
+        let picture_id =
+            || display(false, |display| Some(display.render.as_ref()?.source?.2)).unwrap();
+        let old_picture = picture_id();
+        conn.change_property32(
+            x11rb::protocol::xproto::PropMode::REPLACE,
+            handle,
+            atoms._NET_WM_PID,
+            AtomEnum::CARDINAL,
+            &[u32::MAX - 1],
+        )
+        .unwrap()
+        .check()
+        .unwrap();
+        let replacement = foreground().unwrap();
+        assert_eq!(replacement.handle, front.handle);
+        assert_ne!(replacement.pid, front.pid);
+        assert!(capture.sample(replacement, true).0.is_some());
+        assert_ne!(picture_id(), old_picture);
+        let front = replacement;
 
         // A 4:3 game retains native glyph proportions, even on a wide monitor.
         conn.configure_window(handle, &ConfigureWindowAux::new().width(400).height(300))

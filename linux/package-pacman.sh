@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Bardwidth v0.6.0 | Build a signed Arch Linux and CachyOS x86-64 package feed.
+# Bardwidth v0.11.0 | Build a signed Arch Linux and CachyOS x86-64 package feed.
 set -euo pipefail
 export LC_ALL=C
 
@@ -162,7 +162,7 @@ cat >.PKGINFO <<METADATA
 pkgname = bardwidth
 pkgbase = bardwidth
 pkgver = $full_version
-pkgdesc = A lightweight adaptive music player for gaming
+pkgdesc = An adaptive music player for gaming
 url = https://github.com/HaytamElbouhmidi/Bardwidth
 builddate = $epoch
 packager = Bardwidth Releases
