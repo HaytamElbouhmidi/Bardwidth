@@ -1,4 +1,4 @@
-//! Bardwidth 0.19.0 | Explicit shared sources with typed capture diagnostics.
+//! Bardwidth 0.20.0 | Bounded shared sources with typed capture diagnostics.
 
 use super::{
     CaptureIssue, ScreenShareStatus, TextRegion, has_visible_pixels, text_sample_geometry,
@@ -1195,16 +1195,20 @@ mod tests {
             (F::xBGR, vec![255, 30, 20, 10]),
             (F::ABGR, vec![255, 30, 20, 10]),
         ] {
+            // Four native pixels exercise format conversion without upscaling
+            // or weakening the unavailable-surface visibility threshold.
+            let bytes = bytes.repeat(4);
             let image = preview(
                 &bytes,
                 0,
                 bytes.len(),
                 0,
-                1,
-                1,
+                2,
+                2,
                 PixelFormat::from_spa(format).unwrap(),
             )
             .unwrap();
+            assert_eq!(image.dimensions(), (2, 2));
             assert!(image.pixels().all(|pixel| *pixel == Rgb([10, 20, 30])));
         }
         assert!(PixelFormat::from_spa(F::NV12).is_none());
@@ -1216,6 +1220,7 @@ mod tests {
         let format = PixelFormat::from_spa(spa::param::video::VideoFormat::RGB).unwrap();
         assert!(preview(&bytes, 0, 24, 6, 2, 2, format).is_some());
         for (offset, size, stride, width, height) in [
+            (0, 3, 3, 1, 1),
             (0, 11, 6, 2, 2),
             (20, 12, 6, 2, 2),
             (0, 24, 5, 2, 2),
@@ -1245,8 +1250,8 @@ mod tests {
             format,
         )
         .unwrap();
-        assert_eq!(image.dimensions(), (640, 360));
-        assert!(image.len() <= 640 * 360 * 3);
+        assert_eq!(image.dimensions(), (1280, 720));
+        assert!(image.len() <= 1280 * 720 * 3);
     }
 
     #[test]
