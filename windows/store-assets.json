@@ -1,19 +1,22 @@
 {
-  "version": "0.14.0",
+  "version": "0.19.0",
   "assets": [
     {
       "kind": "model",
       "file": "text-detection.onnx",
       "url": "https://ocrs-models.s3-accelerate.amazonaws.com/text-detection.onnx",
-      "bytes": 0,
+      "bytes": 2499479,
       "sha256": "a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe"
     },
     {
       "kind": "model",
       "file": "text-recognition.onnx",
-      "url": "https://ocrs-models.s3-accelerate.amazonaws.com/text-recognition.onnx",
-      "bytes": 0,
-      "sha256": "86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5"
+      "url": "https://huggingface.co/PaddlePaddle/PP-OCRv6_tiny_rec_onnx/resolve/2612ab37152ae0a677521bae4e1e3d4fb4cf7c30/inference.onnx",
+      "bytes": 4462639,
+      "sha256": "9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6",
+      "upstream_model": "PaddlePaddle/PP-OCRv6_tiny_rec_onnx",
+      "revision": "2612ab37152ae0a677521bae4e1e3d4fb4cf7c30",
+      "license": "Apache-2.0"
     },
     {
       "kind": "license",
@@ -35,6 +38,17 @@
       "url": "https://raw.githubusercontent.com/yt-dlp/yt-dlp/2026.12.12/THIRD_PARTY_LICENSES.txt",
       "bytes": 245018,
       "sha256": "510233b06ab5222b087d3384ac82ee3f369fde9991fb71e08175d88b72383584"
+    }
+  ],
+  "embedded_models": [
+    {
+      "file": "assets/models/en-ppocrv5-rec.onnx",
+      "url": "https://huggingface.co/PaddlePaddle/en_PP-OCRv5_mobile_rec_onnx/resolve/3fafbc3b5dcf93dd72add9f48368be8a3a2cd33b/inference.onnx",
+      "bytes": 7848423,
+      "sha256": "b5f833dfc5d0eb71da397b4efa06ebeee9b431b690a47d6af40d77d8eabc557f",
+      "upstream_model": "PaddlePaddle/en_PP-OCRv5_mobile_rec_onnx",
+      "revision": "3fafbc3b5dcf93dd72add9f48368be8a3a2cd33b",
+      "license": "Apache-2.0"
     }
   ]
 }

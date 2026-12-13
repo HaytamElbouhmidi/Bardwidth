@@ -1,4 +1,4 @@
-//! Bardwidth 0.16.0 | Menu evidence from headings and independent controls.
+//! Bardwidth 0.19.0 | Menu evidence from headings and independent controls.
 
 use super::{GameGenre, HudLine};
 
@@ -164,7 +164,36 @@ fn collection_browser(genre: GameGenre, lines: &[HudLine]) -> bool {
             && (500..=850).contains(&line.center_y())
             && phrase(&line.text, "view contract")
     });
-    navigation.count_ones() >= 3 && details
+    navigation.count_ones() >= 3 && details || character_contract(lines)
+}
+
+fn character_contract(lines: &[HudLine]) -> bool {
+    let role = lines.iter().any(|line| {
+        control(line)
+            && (80..=300).contains(&line.center_y())
+            && (600..=900).contains(&line.center_x())
+            && matches!(
+                line.text.as_str(),
+                "duelist" | "initiator" | "controller" | "sentinel"
+            )
+    });
+    role && lines.iter().any(|line| {
+        let action_row = |line: &HudLine| {
+            control(line)
+                && (500..=850).contains(&line.center_y())
+                && (300..=700).contains(&line.center_x())
+                && (30..=400).contains(&(line.right - line.left))
+        };
+        action_row(line)
+            && (line.text == "activate view contract"
+                || line.text == "activate"
+                    && lines.iter().any(|other| {
+                        action_row(other)
+                            && other.text == "view contract"
+                            && (line.center_y() - other.center_y()).abs() <= 20
+                            && (0..=80).contains(&(other.left - line.right))
+                    }))
+    })
 }
 
 fn configurator(genre: GameGenre, lines: &[HudLine]) -> bool {
@@ -172,12 +201,14 @@ fn configurator(genre: GameGenre, lines: &[HudLine]) -> bool {
         return false;
     }
     let title = lines.iter().any(|line| {
-        line.center_y() <= 120
-            && line.line_height >= 25
-            && matches!(
-                line.text.as_str(),
-                "truck configurator" | "vehicle configurator" | "car configurator"
-            )
+        configurator_heading(line)
+            || matches!(line.text.as_str(), "truck" | "vehicle" | "car")
+                && lines.iter().any(|other| {
+                    other.text == "configurator"
+                        && line
+                            .joined(other)
+                            .is_some_and(|joined| configurator_heading(&joined))
+                })
     });
     if !title {
         return false;
@@ -187,12 +218,36 @@ fn configurator(genre: GameGenre, lines: &[HudLine]) -> bool {
         controls |= match line.text.as_str() {
             "accessories" => 1,
             "confirm" | "confirm order" => 2,
-            "total to pay" => 4,
-            "refunds" => 8,
+            text if amount_label(text, "total to pay") => 4,
+            text if amount_label(text, "refunds") => 8,
             _ => 0,
         };
     }
     controls.count_ones() >= 2 && controls & 0b1100 != 0
+}
+
+fn configurator_heading(line: &HudLine) -> bool {
+    line.center_y() <= 120
+        && (16..=80).contains(&line.line_height)
+        && matches!(
+            line.text.as_str(),
+            "truck configurator" | "vehicle configurator" | "car configurator"
+        )
+}
+
+fn amount_label(text: &str, label: &str) -> bool {
+    if text == label {
+        return true;
+    }
+    text.strip_prefix(label)
+        .and_then(|tail| tail.strip_prefix(' '))
+        .is_some_and(|amount| {
+            (1..=16).contains(&amount.len())
+                && (1..=4).contains(&amount.split_whitespace().count())
+                && amount
+                    .split_whitespace()
+                    .all(|group| group.bytes().all(|byte| byte.is_ascii_digit()))
+        })
 }
 
 #[cfg(test)]
@@ -311,6 +366,170 @@ mod tests {
                 [line("View Contract", [385, 730, 605, 765])]
             ),
             HudText::Unknown
+        );
+    }
+
+    #[test]
+    fn recorded_character_contract_uses_readable_actions_without_guessing_navigation() {
+        let labels = || {
+            vec![
+                line("batrlepass adents play faneer collecten", [265, 2, 701, 30]),
+                line("duelist", [707, 138, 765, 161]),
+                line("activate view contract", [387, 736, 601, 766]),
+            ]
+        };
+        assert_eq!(
+            classify(GameGenre::Shooter, labels()),
+            HudText::Scene(Situation::Menu),
+        );
+        assert_eq!(classify(GameGenre::Auto, labels()), HudText::Unknown);
+        assert_eq!(classify(GameGenre::Racing, labels()), HudText::Unknown);
+        assert_eq!(
+            classify(
+                GameGenre::Shooter,
+                [
+                    line("sentinel", [707, 138, 780, 161]),
+                    line("activate", [355, 730, 475, 765]),
+                    line("view contract", [485, 730, 615, 765]),
+                ],
+            ),
+            HudText::Scene(Situation::Menu),
+        );
+    }
+
+    #[test]
+    fn character_contract_needs_its_role_and_bounded_explicit_action_row() {
+        let role = || line("duelist", [707, 138, 765, 161]);
+        let actions = || line("activate view contract", [387, 736, 601, 766]);
+        assert_eq!(classify(GameGenre::Shooter, [actions()]), HudText::Unknown,);
+        for label in [
+            "activate",
+            "view contract",
+            "activate this agent and view contract",
+            "player activate view contract",
+            "activate view contract rewards",
+            "activale view contracl",
+        ] {
+            assert_eq!(
+                classify(
+                    GameGenre::Shooter,
+                    [role(), line(label, [387, 736, 601, 766])],
+                ),
+                HudText::Unknown,
+                "{label}",
+            );
+        }
+        for bounds in [
+            [15, 736, 230, 766],
+            [387, 436, 601, 466],
+            [387, 900, 601, 930],
+            [200, 736, 800, 766],
+            [387, 736, 601, 750],
+        ] {
+            assert_eq!(
+                classify(
+                    GameGenre::Shooter,
+                    [role(), line("activate view contract", bounds)],
+                ),
+                HudText::Unknown,
+                "{bounds:?}",
+            );
+        }
+        for bounds in [[707, 438, 765, 461], [107, 138, 165, 161]] {
+            assert_eq!(
+                classify(GameGenre::Shooter, [line("duelist", bounds), actions()]),
+                HudText::Unknown,
+                "{bounds:?}",
+            );
+        }
+        for bounds in [[485, 790, 615, 825], [600, 730, 730, 765]] {
+            assert_eq!(
+                classify(
+                    GameGenre::Shooter,
+                    [
+                        role(),
+                        line("activate", [355, 730, 475, 765]),
+                        line("view contract", bounds),
+                    ],
+                ),
+                HudText::Unknown,
+                "{bounds:?}",
+            );
+        }
+    }
+
+    #[test]
+    fn small_configurator_labels_require_independent_financial_controls() {
+        let title = || line("Truck Configurator", [46, 30, 170, 52]);
+        let total = || line("Total to pay: €3,998", [9, 881, 209, 902]);
+        let confirm = || line("Confirm Order", [90, 935, 170, 962]);
+        assert_eq!(
+            classify(GameGenre::Simulation, [title(), total(), confirm()]),
+            HudText::Scene(Situation::Menu),
+        );
+        assert_eq!(
+            classify(
+                GameGenre::Simulation,
+                [
+                    line("Vehicle", [46, 30, 100, 52]),
+                    line("Configurator", [108, 30, 190, 52]),
+                    total(),
+                    line("Refunds: €1,197", [9, 850, 209, 872]),
+                ],
+            ),
+            HudText::Scene(Situation::Menu),
+        );
+        assert_eq!(
+            classify(GameGenre::Simulation, [title(), total()]),
+            HudText::Unknown,
+        );
+        assert_eq!(
+            classify(GameGenre::Shooter, [title(), total(), confirm()]),
+            HudText::Unknown,
+        );
+        for text in [
+            "Truck",
+            "Truck conf figura",
+            "Truck configurator tips",
+            "Open truck configurator",
+            "Truck configurator 8805",
+        ] {
+            assert_eq!(
+                classify(
+                    GameGenre::Simulation,
+                    [line(text, [46, 30, 270, 52]), total(), confirm()],
+                ),
+                HudText::Unknown,
+                "{text}",
+            );
+        }
+        for text in [
+            "Total to pay later",
+            "Total to pay 3998 more",
+            "Total to pay 2/3",
+            "Total to pay 30%",
+            "Total to pay 1 2 3 4 5",
+            "Refunds are not available",
+        ] {
+            assert_eq!(
+                classify(
+                    GameGenre::Simulation,
+                    [title(), line(text, [9, 881, 209, 902]), confirm()],
+                ),
+                HudText::Unknown,
+                "{text}",
+            );
+        }
+        assert_eq!(
+            classify(
+                GameGenre::Simulation,
+                [
+                    line("Truck Configurator", [46, 330, 170, 352]),
+                    total(),
+                    confirm(),
+                ],
+            ),
+            HudText::Unknown,
         );
     }
 

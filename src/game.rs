@@ -1,4 +1,4 @@
-//! Bardwidth 0.18.0 | Explicit native sources and bounded capture diagnostics.
+//! Bardwidth 0.19.0 | Explicit native sources and bounded capture diagnostics.
 
 use crate::{
     desktop_context::{self, ContextKind, DesktopContext},
@@ -283,6 +283,7 @@ pub(crate) enum TextRegion {
     QueueBottom,
     QueueTop,
     QueueCenter,
+    LeftControls,
 }
 
 impl TextRegion {
@@ -292,14 +293,18 @@ impl TextRegion {
             Self::QueueBottom => [500, 780, 1_000, 1_000],
             Self::QueueTop => [500, 0, 1_000, 220],
             Self::QueueCenter => [250, 0, 750, 220],
+            Self::LeftControls => [0, 0, 250, 1000],
         }
     }
 
     pub(crate) fn next(self, genre: GameGenre) -> Self {
         match self {
             Self::Full if genre == GameGenre::Shooter => Self::QueueCenter,
+            Self::Full if matches!(genre, GameGenre::Simulation | GameGenre::Racing) => {
+                Self::LeftControls
+            }
             Self::Full => Self::QueueBottom,
-            Self::QueueCenter => Self::QueueBottom,
+            Self::QueueCenter | Self::LeftControls => Self::QueueBottom,
             Self::QueueBottom => Self::QueueTop,
             Self::QueueTop => Self::Full,
         }
@@ -609,7 +614,12 @@ pub(crate) fn text_sample_geometry(
     let right = (u64::from(width) * u64::from(viewport[2]) / 1_000).max(left + 1);
     let bottom = (u64::from(height) * u64::from(viewport[3]) / 1_000).max(top + 1);
     let [w, h] = [right - left, bottom - top];
-    let scale = (640.0 / w as f64).min(216.0 / h as f64).min(1.0);
+    let [max_w, max_h] = if region == TextRegion::LeftControls {
+        [320.0, 720.0]
+    } else {
+        [640.0, 216.0]
+    };
+    let scale = (max_w / w as f64).min(max_h / h as f64).min(1.0);
     let size = [
         (w as f64 * scale).round().max(1.0) as u16,
         (h as f64 * scale).round().max(1.0) as u16,
@@ -1298,8 +1308,8 @@ impl GameSensor {
             let frame = self.wayland.frame()?;
             let image = image::imageops::resize(
                 &*frame.image,
-                crate::cue::FRAME_WIDTH,
-                crate::cue::FRAME_HEIGHT,
+                crate::auto_cues::SAMPLE_WIDTH,
+                crate::auto_cues::SAMPLE_HEIGHT,
                 image::imageops::FilterType::Triangle,
             );
             return Some(StartContext {
@@ -2416,8 +2426,8 @@ impl GameSensor {
         if self.visual_sampling {
             self.visual_sample = Some(image::imageops::resize(
                 &*frame.image,
-                crate::cue::FRAME_WIDTH,
-                crate::cue::FRAME_HEIGHT,
+                crate::auto_cues::SAMPLE_WIDTH,
+                crate::auto_cues::SAMPLE_HEIGHT,
                 image::imageops::FilterType::Triangle,
             ));
         }
@@ -2432,7 +2442,7 @@ mod platform {
         Monitor, PathBuf, RgbImage, StartCandidate, TextRegion, WIDTH, Window, covers_monitor,
         exposed_start_area, has_visible_pixels, text_sample_geometry,
     };
-    use crate::cue::{FRAME_HEIGHT, FRAME_WIDTH};
+    use crate::auto_cues::{SAMPLE_HEIGHT as FRAME_HEIGHT, SAMPLE_WIDTH as FRAME_WIDTH};
     use std::{mem, ptr, ptr::NonNull};
     use windows_sys::Win32::{
         Foundation::{CloseHandle, HWND, LPARAM, POINT, RECT},
@@ -4340,6 +4350,29 @@ mod tests {
                 let sampled = f32::from(sample_w) / f32::from(sample_h);
                 assert!((1. - sampled / aspect).abs() < 0.02);
             }
+        }
+    }
+
+    #[test]
+    fn sidebar_capture_preserves_small_controls_inside_the_existing_pixel_budget() {
+        assert_eq!(
+            text_sample_geometry(1920, 1080, TextRegion::LeftControls),
+            ([0, 0, 480, 1080], [320, 720]),
+        );
+        for (width, height) in [
+            (320, 180),
+            (1280, 720),
+            (1920, 1080),
+            (5120, 1440),
+            (1080, 1920),
+        ] {
+            let ([left, top, w, h], [sample_w, sample_h]) =
+                text_sample_geometry(width, height, TextRegion::LeftControls);
+            assert_eq!([left, top], [0, 0]);
+            assert!(w <= width && h <= height);
+            assert!(sample_w <= 320 && sample_h <= 720);
+            assert!(u32::from(sample_w) * u32::from(sample_h) <= 640 * 360);
+            assert!(u32::from(sample_w) <= w && u32::from(sample_h) <= h);
         }
     }
 

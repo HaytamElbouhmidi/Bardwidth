@@ -5,7 +5,7 @@ use super::{
     Monitor, RgbImage, StartCandidate, TextRegion, WIDTH, Window, covers_monitor,
     exposed_start_area, has_visible_pixels, text_sample_geometry,
 };
-use crate::cue::{FRAME_HEIGHT, FRAME_WIDTH};
+use crate::auto_cues::{SAMPLE_HEIGHT as FRAME_HEIGHT, SAMPLE_WIDTH as FRAME_WIDTH};
 use std::{
     cell::RefCell,
     fs::File,

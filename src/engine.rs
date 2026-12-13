@@ -1,4 +1,4 @@
-//! Bardwidth v0.18.0 | Responsive screen context, playback and saved appearance.
+//! Bardwidth v0.19.0 | Responsive screen context, playback and saved appearance.
 #[cfg(test)]
 use crate::installed_games::DetectedGame;
 use crate::{
@@ -185,12 +185,14 @@ fn next_text_region(genre: GameGenre, viewport: [u16; 4], text: HudText) -> Text
         TextRegion::QueueBottom,
         TextRegion::QueueTop,
         TextRegion::QueueCenter,
+        TextRegion::LeftControls,
     ]
     .into_iter()
     .find(|region| region.viewport() == viewport)
     .unwrap_or_default();
     match text {
         HudText::Scene(scene) if scene.is_queue_phase() => completed,
+        HudText::Scene(Situation::Menu) if completed == TextRegion::LeftControls => completed,
         HudText::Scene(_) => TextRegion::Full,
         HudText::Inactive | HudText::Unknown => completed.next(genre),
     }
@@ -699,6 +701,7 @@ struct Session {
     automatic_targets: Vec<String>,
     health: LeagueHealth,
     scene_tracker: Tracker,
+    combat_tracker: auto_cues::CombatTracker,
     scene_window: Option<Window>,
     scene_profile: Option<String>,
     scene_content_epoch: u64,
@@ -816,6 +819,7 @@ impl Session {
             automatic_targets,
             health: LeagueHealth::default(),
             scene_tracker: Tracker::default(),
+            combat_tracker: auto_cues::CombatTracker::default(),
             scene_window: None,
             scene_profile: None,
             scene_content_epoch: 0,
@@ -1871,6 +1875,7 @@ impl Session {
             || snapshot.resume_generation > self.system_snapshot.resume_generation
         {
             self.scene_tracker = Tracker::default();
+            self.combat_tracker.reset();
             self.text_reader.reset();
             self.level_since = Instant::now();
         }
@@ -2867,6 +2872,7 @@ impl Session {
                     Ok(()) => {
                         Arc::make_mut(&mut self.view.db).adaptive = true;
                         self.scene_tracker = Tracker::default();
+                        self.combat_tracker.reset();
                         self.text_reader.reset();
                         self.text_reader.prepare();
                         self.changed();
@@ -2880,6 +2886,7 @@ impl Session {
             FollowForeground => {
                 self.sensor.clear_pinned_source();
                 self.scene_tracker = Tracker::default();
+                self.combat_tracker.reset();
                 self.text_reader.reset();
                 self.view.message = "Following the foreground on the selected monitor.".into();
                 return;
@@ -3021,6 +3028,7 @@ impl Session {
                 Arc::make_mut(&mut self.view.db).capture_monitor = id.clone();
                 self.sensor.set_monitor(id);
                 self.scene_tracker = Tracker::default();
+                self.combat_tracker.reset();
                 self.text_reader.reset();
                 self.changed();
                 return;
@@ -3292,6 +3300,7 @@ impl Session {
                     Arc::make_mut(db).excluded_games.insert(id);
                 }
                 self.scene_tracker = Tracker::default();
+                self.combat_tracker.reset();
                 self.text_reader.reset();
             }
             RestoreDetectedGame(id) => {
@@ -3361,6 +3370,7 @@ impl Session {
                 self.view.targets = Arc::new(targets);
                 self.seen_target = false;
                 self.scene_tracker = Tracker::default();
+                self.combat_tracker.reset();
                 self.text_reader.reset();
             }
             Away(mode) => Arc::make_mut(db).away = mode,
@@ -3381,6 +3391,7 @@ impl Session {
                         .fixed_intensity = energy.map(|level| level.min(2));
                 }
                 self.scene_tracker = Tracker::default();
+                self.combat_tracker.reset();
                 self.text_reader.reset();
             }
             SceneRule(exe, scene, rule) => {
@@ -3435,12 +3446,14 @@ impl Session {
                     report.exe
                 );
                 self.scene_tracker = Tracker::default();
+                self.combat_tracker.reset();
             }
             RemoveCue(exe, index) => {
                 if let Some(profile) = Arc::make_mut(&mut Arc::make_mut(db).profiles).get_mut(&exe)
                 {
                     profile.cues.remove(index);
                     self.scene_tracker = Tracker::default();
+                    self.combat_tracker.reset();
                 }
             }
             ClearCues(exe) => {
@@ -3448,6 +3461,7 @@ impl Session {
                 {
                     profile.cues = CueModel::default();
                     self.scene_tracker = Tracker::default();
+                    self.combat_tracker.reset();
                 }
             }
             Level(level) => {
@@ -3674,6 +3688,7 @@ impl Session {
             self.scene_content_epoch = content_epoch;
             self.scene_genre = GameGenre::Auto;
             self.scene_tracker = Tracker::default();
+            self.combat_tracker.reset();
             self.text_reader.reset();
             self.text_region = self.sensor.initial_text_region();
             self.health.update(false);
@@ -3724,14 +3739,19 @@ impl Session {
         capture: CaptureState,
     ) -> Option<Evidence> {
         self.view.league_signal_ready = None;
+        if capture == CaptureState::Missing {
+            self.combat_tracker.reset();
+        }
         let desktop = self.sensor.desktop_context();
         if self.apply_desktop_context(desktop) {
+            self.combat_tracker.reset();
             return None;
         }
         self.scene_window?;
         let current = self.scene_profile.as_deref();
         let settings = current.and_then(|key| self.view.db.profiles.get(key));
         if let Some(energy) = settings.and_then(|settings| settings.fixed_intensity) {
+            self.combat_tracker.reset();
             self.health.update(false);
             self.view.scene = None;
             self.view.scene_reason = Evidence::Fixed.label();
@@ -3763,24 +3783,34 @@ impl Session {
             // A result from the old genre's OCR vocabulary cannot label this scene.
             self.scene_genre = genre;
             self.scene_tracker = Tracker::default();
+            self.combat_tracker.reset();
             self.text_reader.reset();
             self.text_region = self.sensor.initial_text_region();
         }
+        let now = Instant::now();
         let cue = self.sensor.take_visual_sample().map(|rgb| {
             if let Some(matched) = settings.and_then(|settings| settings.cues.predict(&rgb)) {
+                self.combat_tracker.reset();
                 return Some(Detection {
                     situation: matched.situation,
                     evidence: Evidence::Visual,
                 });
             }
-            auto_cues::detect(genre, &rgb).map(|situation| Detection {
-                situation,
-                evidence: Evidence::Hud,
-            })
+            let combat = self.combat_tracker.observe(genre, &rgb, now);
+            auto_cues::detect(genre, &rgb)
+                .or_else(|| combat.then_some(Situation::Combat))
+                .map(|situation| Detection {
+                    situation,
+                    evidence: Evidence::Hud,
+                })
         });
-        let now = Instant::now();
         self.text_reader.prepare();
         if let Some(reading) = self.text_reader.take_result() {
+            if matches!(reading.text, HudText::Inactive)
+                || matches!(reading.text, HudText::Scene(scene) if scene.is_lifecycle())
+            {
+                self.combat_tracker.reset();
+            }
             self.text_region = next_text_region(genre, reading.viewport, reading.text);
             self.scene_tracker
                 .observe_text_at(now, reading.captured, reading.text);
@@ -3860,6 +3890,7 @@ impl Session {
         }
         // Known desktop apps do not turn scrolling or page furniture into game events.
         self.scene_tracker = Tracker::default();
+        self.combat_tracker.reset();
         self.text_reader.reset();
         self.health.update(false);
         self.view.scene = None;
@@ -4503,6 +4534,42 @@ mod tests {
                 TextRegion::Full,
             );
         }
+    }
+
+    #[test]
+    fn simulator_controls_stay_readable_and_resume_scanning_when_closed() {
+        assert_eq!(
+            next_text_region(
+                GameGenre::Simulation,
+                TextRegion::Full.viewport(),
+                HudText::Unknown
+            ),
+            TextRegion::LeftControls
+        );
+        assert_eq!(
+            next_text_region(
+                GameGenre::Simulation,
+                TextRegion::LeftControls.viewport(),
+                HudText::Scene(Situation::Menu)
+            ),
+            TextRegion::LeftControls
+        );
+        assert_eq!(
+            next_text_region(
+                GameGenre::Simulation,
+                TextRegion::LeftControls.viewport(),
+                HudText::Unknown
+            ),
+            TextRegion::QueueBottom
+        );
+        assert_eq!(
+            next_text_region(
+                GameGenre::Simulation,
+                TextRegion::LeftControls.viewport(),
+                HudText::Scene(Situation::Combat)
+            ),
+            TextRegion::Full
+        );
     }
 
     #[test]

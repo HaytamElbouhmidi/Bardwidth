@@ -1,4 +1,4 @@
-# Bardwidth v0.14.0
+# Bardwidth v0.19.0
 # Publishing utilities by Haytam Elbouhmidi, Mechanical Engineer.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -63,7 +63,7 @@ function Get-PinnedRuntimeAssets {
 
 function Get-StoreVersion {
     param([Parameter(Mandatory)][string]$AppVersion)
-    if ($AppVersion -notmatch '^(\d+)\.(\d+)\.(\d+)$') {
+    if ($AppVersion -notmatch '^(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$') {
         throw 'Store packaging requires a stable three-part application version.'
     }
     $major = [long]$Matches[1] + 1
@@ -73,6 +73,41 @@ function Get-StoreVersion {
         throw 'The application version exceeds the MSIX component range.'
     }
     return "$major.$minor.$build.0"
+}
+
+function Assert-PackagedExecutable {
+    param(
+        [Parameter(Mandatory)][IO.Compression.ZipArchive]$Archive,
+        [Parameter(Mandatory)][string]$Executable
+    )
+    $binary = Assert-RegularFile $Executable
+    $bytes = (Get-Item -LiteralPath $binary).Length
+    if ($bytes -le 0 -or $bytes -gt 128MB) { throw 'The expected Bardwidth executable has an unsupported size.' }
+    $entries = @($Archive.Entries | Where-Object { $_.FullName -ieq 'Bardwidth.exe' })
+    if ($entries.Count -ne 1 -or $entries[0].FullName -cne 'Bardwidth.exe' -or $entries[0].Length -ne $bytes) {
+        throw 'The MSIX must contain one Bardwidth.exe with the expected build size.'
+    }
+    $expected = (Get-FileHash -LiteralPath $binary -Algorithm SHA256).Hash
+    $stream = $entries[0].Open()
+    $hash = [Security.Cryptography.SHA256]::Create()
+    try {
+        $buffer = [byte[]]::new(65536)
+        $total = 0L
+        while (($count = $stream.Read($buffer, 0, $buffer.Length)) -gt 0) {
+            $total += $count
+            if ($total -gt $bytes) { throw 'The packaged executable exceeds the expected build size.' }
+            $hash.TransformBlock($buffer, 0, $count, $buffer, 0) | Out-Null
+        }
+        $hash.TransformFinalBlock([byte[]]::new(0), 0, 0) | Out-Null
+        $actual = [Convert]::ToHexString($hash.Hash)
+        if ($total -ne $bytes -or -not [string]::Equals($actual, $expected, [StringComparison]::OrdinalIgnoreCase)) {
+            throw 'The packaged Bardwidth executable differs from the expected release build.'
+        }
+    } finally {
+        $hash.Dispose()
+        $stream.Dispose()
+    }
+    return [pscustomobject]@{ Path = 'Bardwidth.exe'; Bytes = $bytes; Sha256 = $expected.ToLowerInvariant() }
 }
 
 function Assert-AuthenticodeProperties {
@@ -113,7 +148,7 @@ function Invoke-VerifiedDownload {
     $client = [Net.Http.HttpClient]::new($handler)
     $deadline = [Threading.CancellationTokenSource]::new(180000)
     $client.Timeout = [TimeSpan]::FromMinutes(3)
-    $client.DefaultRequestHeaders.UserAgent.ParseAdd('Bardwidth-Publishing/0.14.0')
+    $client.DefaultRequestHeaders.UserAgent.ParseAdd('Bardwidth-Publishing/0.19.0')
     try {
         $response = $client.GetAsync($Uri, [Net.Http.HttpCompletionOption]::ResponseHeadersRead, $deadline.Token).GetAwaiter().GetResult()
         try {

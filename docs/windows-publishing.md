@@ -1,6 +1,6 @@
 # Trusted Windows publishing
 
-Version 0.14.0. Built by Haytam Elbouhmidi, Mechanical Engineer.
+Version 0.19.0. Built by Haytam Elbouhmidi, Mechanical Engineer.
 
 I maintain separate distribution paths for the portable Windows build and a Microsoft Store package. Signing establishes the publisher of the portable executable. Store distribution supplies a different trust and update path.
 
@@ -8,7 +8,9 @@ I maintain separate distribution paths for the portable Windows build and a Micr
 
 The repository now contains an Azure Artifact Signing composite action, strict release signature checks and a manual workflow that prepares an MSIX input for Partner Center. The scripts do not create an Azure subscription, validate a legal identity, reserve a Store name, submit an application or publish a release.
 
-No publisher certificate or Partner Center identity is configured in this change. A successful local script test does not establish that a release is signed or that Microsoft has approved the application.
+The [v0.18.0 desktop release run](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/49140150237) succeeded with its first-party signing step skipped. The public run therefore does not establish trusted publisher signing. No reviewed Store package, certification result or published Store product is recorded in this repository. These observations describe the verified release evidence and do not establish whether the owner has an unconfigured Azure or Partner Center account.
+
+The account owner supplies the existing Azure account and certificate profile identifiers or the reserved Partner Center product identity described below. Identity documents stay in Microsoft's verification flow. Private keys, access tokens, client secrets and identity documents do not belong in source, logs or chat. A successful local script test cannot establish that a release is signed or that Microsoft has approved the application.
 
 Microsoft states that Store-distributed packages avoid SmartScreen download warnings. A trusted signature on a new direct download can still receive a reputation warning. EV certificates no longer provide an immediate reputation bypass. I do not use self-signed certificates, remove Mark of the Web or change Windows protection settings. See [SmartScreen reputation for Windows developers](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation).
 
@@ -104,7 +106,7 @@ The report records the signed file hash, publisher, signer thumbprint, timestamp
 
 ## Portable downloads and updater compatibility
 
-Version 0.14.0 publishes two Windows ZIP assets from the same compiled and, when configured, signed executable. Their application version, recognition models, README, license and PNG documentation are identical.
+Since v0.14.0, each desktop release publishes two Windows ZIP assets from the same compiled and, when configured, signed executable. Their application version, recognition models, README, license and PNG documentation are identical.
 
 | Asset | Intended use | Included helpers |
 | --- | --- | --- |
@@ -150,7 +152,7 @@ Create or select the product in Partner Center and copy the identity values from
 
 The packaging workflow fails before compilation if these values are missing. It does not invent an identity or reserve a name. The manifest uses a full-trust desktop application with the `runFullTrust` restricted capability and a Windows 10 build 19041 minimum. See Microsoft's [manual desktop packaging guide](https://learn.microsoft.com/en-us/windows/msix/desktop/desktop-to-uwp-manual-conversion).
 
-The Store package version maps application `major.minor.patch` to `(major + 1).minor.patch.0`. For Bardwidth 0.14.0, that is 1.14.0.0. This keeps the first component nonzero and the Store-reserved fourth component zero while preserving an ordered release sequence. The application continues to display 0.14.0. See [Store package version requirements](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/app-package-requirements).
+The Store package version maps application `major.minor.patch` to `(major + 1).minor.patch.0`. For Bardwidth 0.19.0, that is 1.19.0.0. This keeps the first component nonzero and the Store-reserved fourth component zero while preserving an ordered release sequence. The application continues to display 0.19.0. The parser rejects noncanonical components with leading zeros. See [Store package version requirements](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/app-package-requirements).
 
 ### Run the packaging workflow
 
@@ -166,7 +168,7 @@ The package contains:
 
 Runtime executable pins are read from `src/youtube_runtime.rs`, so packaging and playback use one version and checksum definition. Other package assets are pinned in `windows/store-assets.json`. Downloads have a size limit, cancellation deadline and SHA-256 check. No downloaded helper is executed during packaging.
 
-The workflow calls MakeAppx with SHA-256 block maps and semantic validation enabled. A second check verifies the identity, required files and hashes inside the completed ZIP-based MSIX. MakeAppx validation is limited and does not prove that the app installs or passes certification. Microsoft's [MakeAppx documentation](https://learn.microsoft.com/en-us/windows/msix/package/create-app-package-with-makeappx-tool) makes that distinction explicit.
+The workflow calls MakeAppx with SHA-256 block maps and semantic validation enabled. A second check verifies the identity, required files and hashes inside the completed ZIP-based MSIX. It also compares the packaged `Bardwidth.exe` size and SHA-256 hash against the exact first-party build supplied to packaging. A missing, duplicated, stale or changed executable fails verification. The publishing report records that application hash alongside the MSIX hash. MakeAppx validation is limited and does not prove that the app installs or passes certification. Microsoft's [MakeAppx documentation](https://learn.microsoft.com/en-us/windows/msix/package/create-app-package-with-makeappx-tool) makes that distinction explicit.
 
 The output is an **unsigned Partner Center input**, not an installer to distribute directly to users. Microsoft signs approved MSIX packages during Store publishing, so this path does not need a self-signed development certificate. The artifact is not submitted automatically. See [MSIX signing for Store distribution](https://learn.microsoft.com/en-us/windows/msix/package/sign-msix-package-guide).
 
@@ -219,16 +221,17 @@ cargo test --locked packaged_installs_never_read_consent_start_network_or_change
 cargo test --locked unexpected_windows_errors_never_enable_portable_updates
 ```
 
-The publishing test runs PowerShell parser checks, pinned-asset parsing, Store version mapping and negative publisher/timestamp cases without Azure credentials. On Windows it also rejects an unsigned file and exercises the verifier against the runner's trusted, timestamped PowerShell executable. Linux can run the parser and policy checks but cannot establish Windows Authenticode trust.
+The publishing test runs PowerShell parser checks, pinned-asset parsing, Store version mapping, exact packaged-build checks and negative publisher/timestamp cases without Azure credentials. Small synthetic archives verify that the application comparison accepts the expected bytes and rejects changed, truncated, missing or duplicate executables. On Windows the suite also rejects an unsigned file and exercises the signature verifier against the runner's trusted, timestamped PowerShell executable. Linux can run the parser and policy checks when PowerShell is available, but it cannot establish Windows Authenticode trust.
 
 After a package is built, repeat its structural and component check with the configured values:
 
 ```powershell
 ./windows/verify-store-package.ps1 `
-  -Package ./store-dist/Bardwidth-Store-x64-1.14.0.0.msix `
+  -Package ./store-dist/Bardwidth-Store-x64-1.19.0.0.msix `
+  -Executable ./target/release/bardwidth.exe `
   -IdentityName $env:STORE_IDENTITY_NAME `
   -Publisher $env:STORE_PUBLISHER `
-  -AppVersion 0.14.0
+  -AppVersion 0.19.0
 ```
 
 No local parser test, checksum, valid Authenticode signature or MakeAppx result should be labeled as a SmartScreen reputation test or Microsoft Store certification.

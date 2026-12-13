@@ -1,12 +1,12 @@
 # Gameplay recognition evaluation
 
-Version 0.18.0
+Version 0.19.0
 
 Haytam Elbouhmidi, Mechanical Engineer
 
 I use this corpus to measure what the built-in detector reads from real publisher screenshots and to retain its misses as visible engineering work. These results do not establish reliable scene recognition across the supported game catalog.
 
-The source images and OCR models stay outside the repository. The manifest records an HTTPS source, publisher page, SHA-256, genre, expected output, label reason, and calibration or evaluation split for each frame. It includes game screenshots, developer menu screenshots, and clearly identified interface previews. No synthetic bars or title metadata are counted as real gameplay validation.
+The source images and downloaded external OCR models stay outside the repository. The pinned English fallback model is embedded from `assets/models/en-ppocrv5-rec.onnx`. The manifest records an HTTPS source, publisher page, SHA-256, genre, expected output, label reason, and calibration or evaluation split for each frame. It includes game screenshots, developer menu screenshots, and clearly identified interface previews. No synthetic bars or title metadata are counted as real gameplay validation.
 
 ## Run the evaluation
 
@@ -134,7 +134,38 @@ The [report](../../tests/gameplay/REPORT-0.16.0.md) and [execution provenance](.
 
 ## What is measured
 
-The evaluator calls the production `game::text_sample_size` function, which selects 640 by 360 pixels for the ordinary landscape preset in v0.18.0. Portrait, square, 4:3 and ultrawide presets retain their previous dimensions. It resizes each verified screenshot with a triangle filter and runs the production OCR normalization and classifier. It also runs the visual HUD detector at its production resolution. Recognized menu, loading and lifecycle text takes precedence over visual event cues, with `Abstain` recorded when neither supplies a cue. Every report records the classifier, lifecycle rules, profile, evaluator, detector adapter, capture geometry and source-model hashes.
+The default evaluator keeps its single `Full` OCR pass. It calls the production `game::text_sample_size` function, which selects 640 by 360 pixels for the ordinary landscape preset. Portrait, square, 4:3 and ultrawide presets retain their previous dimensions. It resizes each verified screenshot with a triangle filter and runs the production OCR normalization and classifier. For compatibility with earlier comparisons, this default path still passes the original image to the visual detector, which applies its own bounded thumbnail. Recognized menu, loading and lifecycle text takes precedence over visual event cues, with `Abstain` recorded when neither supplies a cue.
+
+Every new report records the classifier, lifecycle rules, profile, evaluator, detector adapter, capture geometry and source-model hashes. It also records the recognition wrapper, line layout, sidebar mapping, both dictionaries, embedded fallback model and visual detector source hashes.
+
+### Sequential discovery on unchanged still images
+
+Use `--discovery` to follow the production `TextRegion::next` order from `Full`. A shooter tries `QueueCenter` next. Simulation and racing try `LeftControls`. Other genres try `QueueBottom`. Remaining focused scans follow the same production region cycle. The evaluator advances only while OCR returns `Unknown`. It stops immediately on `Scene` or `Inactive`, or before the cycle returns to `Full`.
+
+Each attempt crops the same verified original image using `game::text_sample_geometry`, then applies the production target dimensions with a triangle filter. Focused queue inputs never upscale the original crop. Each actual region is classified with `classify_region` and its original viewport. Discovery also resizes the original image to the native 384 by 216 visual sample before calling the visual detector. It rejects `--baseline`, `--size` and `--scale 2`, which would change the promised geometry.
+
+```sh
+python tools/gameplay/run.py --cache-dir ../bardwidth-gameplay-cache --discovery --report tests/gameplay/local-discovery.json
+```
+
+Each row retains the ordered `regions`, with region name, viewport, original crop in x/y/width/height pixels, OCR size, recognized text and bounds, recognition success, classification, sampling time and inference time. `discovery_stop_reason` distinguishes a scene, inactivity and a completed cycle. The row's existing `recognized`, `ocr` and `ocr_size` fields describe its last attempted region. `visual_size` records the image dimensions supplied to the visual detector.
+
+The row's `inference_ms` sums region OCR, line reporting, classification and visual detection. It excludes cropping and resizing. `discovery_elapsed_ms` includes the sequential sampling and diagnostic reporting overhead. Initial detector and primary-recognizer loading remain separate. The English fallback loads lazily, so the first attempted initialization is included in that region's inference time and identified in its record. Later attempts reuse that model within the process.
+
+This mode is a sequential still-image diagnostic. It does not capture a live game, wait for new frames, apply asynchronous Reader deadlines, or exercise temporal confirmation and playback. Its elapsed duration is not a live discovery latency measurement. Native capture drivers can also use different scaling filters. Keep this mode separate from the unchanged single-Full comparison below.
+
+### Frozen fresh manifest and declared exposure
+
+[fresh-corpus-0.19.0.json](../../tests/gameplay/fresh-corpus-0.19.0.json) contains the fixed 24-image independent selection. Its exact file SHA-256 is `5ef12e9f80917418b3f41bb400b92a42ccad008a096848a6c2f3393137fd4435`. The labels and source metadata were copied without rewriting the frozen file. Publisher images are not committed. These 24 labels contain 21 `Abstain` controls and three `Menu` cases, so this selection cannot establish recall for boss, low-health, victory or defeat scenes.
+
+The fetcher and runner keep the existing cache layout, with images in `frames/` and downloaded external models in `vision/`. After the source revision and validation selection are frozen, the commands for a first evaluation are:
+
+```sh
+python tools/gameplay/fetch.py --cache-dir ../bardwidth-fresh-cache --manifest tests/gameplay/fresh-corpus-0.19.0.json --models
+python tools/gameplay/run.py --cache-dir ../bardwidth-fresh-cache --manifest tests/gameplay/fresh-corpus-0.19.0.json --discovery --unseen --report tests/gameplay/local-fresh-discovery.json
+```
+
+`--unseen` changes exposure metadata only. It records the caller's declaration that the frozen inputs were unused during detector development before that evaluation. It does not verify independence, change labels or splits, select different images, alter inference, or change the strict pass condition. Without the flag, the existing development-exposure statement remains. A later revision tuned against these results cannot claim the same first-evaluation status by repeating the flag. These commands document the procedure and do not assert that the fresh evaluation has run or passed.
 
 ### Paired current-classifier diagnostic
 
@@ -145,7 +176,7 @@ python tools/gameplay/run.py --cache-dir ../bardwidth-gameplay-cache --baseline 
 python tools/gameplay/run.py --cache-dir ../bardwidth-gameplay-cache --report tests/gameplay/paired-optimized-0.18.0.json
 ```
 
-Both commands use the current checkout's normalization, scene classifiers and original corpus expectations. This comparison measures the current revision's two OCR and capture configurations. It does not reproduce the executable or timing of a frozen previous release. Run the commands under the same build profile and thread settings without concurrent builds or inference. The report records model-loading time separately from per-frame inference and identifies any diagnostic capture override. Baseline mode rejects size and scale overrides.
+Both commands use the current checkout's recognition implementation, normalization, scene classifiers and original corpus expectations. In v0.19.0 this is the v6 primary recognizer, with the embedded v5 English fallback available to focused queue regions and unclassified sparse racing banners. The baseline does not restore the historical ocrs recognizer. This comparison measures the current revision's two detector and capture configurations. It does not reproduce the executable or timing of a frozen previous release. Run the commands under the same build profile and thread settings without concurrent builds or inference. The report records model-loading time separately from per-frame inference and identifies any diagnostic capture override. Baseline mode rejects size and scale overrides.
 
 The retained images and their earlier failure reports were inspected during development. Their original manifest split labels remain historical provenance. These measurements are development regressions and do not establish performance on fresh held-out images or live gameplay. Original positive expectations remain in the corpus even when the current detector has no supported cue for them.
 

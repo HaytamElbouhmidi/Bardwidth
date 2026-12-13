@@ -1,4 +1,4 @@
-# Bardwidth v0.14.0
+# Bardwidth v0.19.0
 # Build an unsigned Partner Center input with exact configured Store identity.
 [CmdletBinding()]
 param(
@@ -88,17 +88,18 @@ $package = Join-Path $output.FullName "Bardwidth-Store-x64-$version.msix"
 $makeAppx = Get-WindowsSdkTool 'makeappx.exe'
 & $makeAppx pack /v /h SHA256 /no /d $stage.FullName /p $package
 if ($LASTEXITCODE -ne 0) { throw 'MakeAppx rejected the Store package.' }
-& (Join-Path $PSScriptRoot 'verify-store-package.ps1') -Package $package -IdentityName $IdentityName -Publisher $Publisher -AppVersion $app[0].version
+& (Join-Path $PSScriptRoot 'verify-store-package.ps1') -Package $package -Executable $binary -IdentityName $IdentityName -Publisher $Publisher -AppVersion $app[0].version
 [pscustomobject]@{
-    ToolVersion = '0.14.0'
+    ToolVersion = '0.19.0'
     ApplicationVersion = $app[0].version
     PackageVersion = $version
     IdentityName = $IdentityName
     Publisher = $Publisher
     Package = [IO.Path]::GetFileName($package)
     Sha256 = (Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash.ToLowerInvariant()
+    ApplicationSha256 = (Get-FileHash -LiteralPath $binary -Algorithm SHA256).Hash.ToLowerInvariant()
     BuiltAtUtc = [DateTime]::UtcNow.ToString('o')
-    Validation = 'MakeAppx structural checks and bundled-file verification passed'
+    Validation = 'MakeAppx structural checks, exact application build and bundled-file verification passed'
     Signing = 'Unsigned Partner Center input. Microsoft signs an approved Store package.'
     Certification = 'Not submitted or approved'
     RuntimeAssets = @($assets)

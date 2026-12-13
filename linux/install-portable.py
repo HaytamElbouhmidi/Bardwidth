@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bardwidth v0.18.0 | Verified portable Linux installation for the current account."""
+"""Bardwidth v0.19.0 | Verified portable installation and explicit package migration."""
 
 import argparse
 import ctypes
@@ -20,7 +20,7 @@ import urllib.parse
 import urllib.request
 
 
-VERSION = "0.18.0"
+VERSION = "0.19.0"
 REPOSITORY = "HaytamElbouhmidi/Bardwidth"
 RELEASE_API = f"https://api.github.com/repos/{REPOSITORY}/releases/latest"
 ARCHIVE_NAME = "Bardwidth-Linux-x64.tar.gz"
@@ -40,14 +40,52 @@ FILE_LIMITS = {
     "vision/text-detection.onnx": 96 * MIB,
     "vision/text-recognition.onnx": 96 * MIB,
 }
-MODEL_HASHES = {
-    "vision/text-detection.onnx": "a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe",
-    "vision/text-recognition.onnx": "86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5",
+MODEL_PINS = {
+    (0, 18): {
+        "vision/text-detection.onnx": (2_499_479, "a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe"),
+        "vision/text-recognition.onnx": (9_713_177, "86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5"),
+    },
+    (0, 19): {
+        "vision/text-detection.onnx": (2_499_479, "a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe"),
+        "vision/text-recognition.onnx": (4_462_639, "9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6"),
+    },
 }
+PACKAGE_DESKTOP = (
+    "[Desktop Entry]\nType=Application\nName=Bardwidth\n"
+    "Comment=Play music that follows your game\nExec=bardwidth\n"
+    "Categories=AudioVideo;Audio;Player;\nStartupNotify=true\nTerminal=false\n"
+).encode("utf-8")
 
 
 class InstallError(Exception):
     pass
+
+
+def model_pins(version):
+    if not isinstance(version, str) or re.fullmatch(r"(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})", version) is None:
+        raise InstallError("The portable release version is invalid.")
+    pins = MODEL_PINS.get(tuple(map(int, version.split(".")))[:2])
+    if pins is None:
+        raise InstallError(
+            f"This installer has no reviewed model pins for Bardwidth {version}. "
+            "Download the current portable installer from the official Bardwidth repository."
+        )
+    return pins
+
+
+def verify_model(source, pin):
+    expected_size, expected_digest = pin
+    if os.fstat(source.fileno()).st_size != expected_size:
+        raise InstallError("A bundled recognition model has an unexpected size.")
+    total = 0
+    digest = hashlib.sha256()
+    while data := source.read(min(64 * 1024, expected_size - total + 1)):
+        total += len(data)
+        if total > expected_size:
+            raise InstallError("A bundled recognition model exceeds its expected size.")
+        digest.update(data)
+    if total != expected_size or digest.hexdigest() != expected_digest:
+        raise InstallError("A bundled recognition model failed verification.")
 
 
 def strict_json(data):
@@ -114,6 +152,7 @@ def latest_release():
         raise InstallError("The release version contains unexpected leading zeros.")
     if tuple(map(int, components)) < (0, 18, 0):
         raise InstallError("The verified portable installer requires Bardwidth v0.18.0 or newer.")
+    model_pins(version)
     assets = metadata.get("assets")
     if not isinstance(assets, list):
         raise InstallError("The release asset list is missing.")
@@ -179,6 +218,7 @@ def sync_directory(path):
 
 
 def extract_release(archive, target, version):
+    pins = model_pins(version)
     if archive.stat().st_size > MAX_ARCHIVE:
         raise InstallError("The release archive exceeds its size limit.")
     target.mkdir(mode=0o700)
@@ -262,13 +302,9 @@ def extract_release(archive, target, version):
     launcher = (target / "Bardwidth").read_bytes()
     if not launcher.startswith(b"#!/bin/sh\n") or b"bardwidth-bin" not in launcher:
         raise InstallError("The portable launcher has an unexpected format.")
-    for relative, expected_digest in MODEL_HASHES.items():
-        digest = hashlib.sha256()
+    for relative, pin in pins.items():
         with (target / relative).open("rb") as source:
-            for data in iter(lambda: source.read(64 * 1024), b""):
-                digest.update(data)
-        if digest.hexdigest() != expected_digest:
-            raise InstallError("A bundled recognition model failed verification.")
+            verify_model(source, pin)
     target.chmod(0o755)
     for directory in (target / "docs", target / "vision", target):
         if directory.is_dir():
@@ -305,14 +341,159 @@ def check_user_directory(path, home, create=False):
 
 def check_fresh_paths(destination, desktop):
     if os.path.lexists(destination):
-        raise InstallError(
-            f"{destination} already exists. No files were replaced. "
-            "Use Settings > App updates in that installation."
-        )
+        raise InstallError(existing_installation_help(destination, desktop))
     if os.path.lexists(desktop):
         raise InstallError(f"The desktop launcher already exists: {desktop}. No files were replaced.")
     if desktop.is_relative_to(destination):
         raise InstallError("XDG_DATA_HOME must be separate from the application folder.")
+
+
+def existing_installation_help(destination, desktop):
+    return (
+        f"{destination} already exists. No files were replaced. "
+        "For a supported portable release from v0.18.0, use Settings > App updates. "
+        "For an older release or an incomplete installation, close Bardwidth, move this application "
+        f"folder and its launcher at {desktop} to separate backup names, then run this installer again. "
+        "Keep your saved library and preferences in their current location."
+    )
+
+
+def open_owned_file(path, maximum, owner):
+    descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        info = os.fstat(descriptor)
+        if (
+            not stat.S_ISREG(info.st_mode)
+            or info.st_uid != owner
+            or info.st_mode & 0o022
+            or not 0 < info.st_size <= maximum
+        ):
+            raise InstallError(f"Expected a bounded regular file with no shared write access: {path}")
+        return os.fdopen(descriptor, "rb")
+    except BaseException:
+        os.close(descriptor)
+        raise
+
+
+def check_managed_package(system_root=Path("/"), owner=0):
+    desktop = system_root / "usr/share/applications/bardwidth.desktop"
+    wrapper = system_root / "usr/bin/bardwidth"
+    with open_owned_file(desktop, 16 * 1024, owner) as source:
+        if source.read() != PACKAGE_DESKTOP:
+            raise InstallError("The system Bardwidth launcher is customized. Keep it and review migration manually.")
+    with open_owned_file(wrapper, 16 * 1024, owner) as source:
+        command = source.read()
+    layouts = {
+        b'#!/bin/sh\nexec /usr/lib/bardwidth/Bardwidth "$@"\n': "usr/lib/bardwidth",
+        b'#!/bin/sh\nexec "/usr/libexec/bardwidth/Bardwidth" "$@"\n': "usr/libexec/bardwidth",
+    }
+    relative = layouts.get(command)
+    if relative is None:
+        raise InstallError("The system Bardwidth installation uses a custom path. Keep it and review migration manually.")
+    application = system_root / relative
+    for directory in (desktop.parent, wrapper.parent, application):
+        current = system_root
+        for part in (None, *directory.relative_to(system_root).parts):
+            if part is not None:
+                current /= part
+            info = current.lstat()
+            if not stat.S_ISDIR(info.st_mode) or info.st_uid != owner or info.st_mode & 0o022:
+                raise InstallError(f"The system package path is not an unchanged, protected directory: {current}")
+    for name, limit in (("Bardwidth", 16 * 1024), ("bardwidth-bin", 128 * MIB)):
+        with open_owned_file(application / name, limit, owner):
+            pass
+
+
+def check_existing_portable(destination, desktop, home):
+    try:
+        check_user_directory(destination, home)
+        check_user_directory(destination / "vision", home)
+        with open_owned_file(destination / "version.txt", FILE_LIMITS["version.txt"], os.geteuid()) as source:
+            version_bytes = source.read()
+        if re.fullmatch(rb"(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\n", version_bytes) is None:
+            raise InstallError("The installed portable version is invalid.")
+        version = version_bytes[:-1].decode("ascii")
+        if tuple(map(int, version.split("."))) < (0, 18, 0):
+            raise InstallError("This older release needs a fresh portable installation.")
+        pins = model_pins(version)
+        contents = {}
+        for relative, limit in FILE_LIMITS.items():
+            with open_owned_file(destination / relative, limit, os.geteuid()) as source:
+                if relative in pins:
+                    verify_model(source, pins[relative])
+                elif relative in ("portable-update.json", "version.txt", "Bardwidth"):
+                    contents[relative] = source.read()
+                elif relative == "bardwidth-bin":
+                    contents[relative] = source.read(64)
+                if relative in ("Bardwidth", "bardwidth-bin") and not os.fstat(source.fileno()).st_mode & 0o100:
+                    raise InstallError("The existing portable application is not executable.")
+        if contents["version.txt"] != version_bytes:
+            raise InstallError("The installed portable version changed during validation.")
+        marker = strict_json(contents["portable-update.json"])
+        expected = {"format": 1, "product": "Bardwidth", "distribution": "portable-linux-x64", "version": version}
+        if not isinstance(marker, dict) or type(marker.get("format")) is not int or marker != expected:
+            raise InstallError("The existing portable marker does not match its version.")
+        header = contents["bardwidth-bin"]
+        if (
+            len(header) != 64
+            or header[:7] != b"\x7fELF\x02\x01\x01"
+            or int.from_bytes(header[16:18], "little") not in (2, 3)
+            or header[18:20] != b"\x3e\x00"
+        ):
+            raise InstallError("The existing portable executable is not a Linux x86-64 ELF binary.")
+        if not contents["Bardwidth"].startswith(b"#!/bin/sh\n") or b"bardwidth-bin" not in contents["Bardwidth"]:
+            raise InstallError("The existing portable launcher has an unexpected format.")
+    except (OSError, ValueError, InstallError) as error:
+        raise InstallError(f"{error} {existing_installation_help(destination, desktop)}") from error
+
+
+def check_generated_launcher(path, destination):
+    with open_owned_file(path, 16 * 1024, os.geteuid()) as source:
+        if source.read() != desktop_entry(destination / "Bardwidth").encode("utf-8"):
+            raise InstallError(f"The desktop launcher is customized and was kept: {path}")
+
+
+def prepare_package_migration(destination, portable_desktop, home, system_root=Path("/"), owner=0):
+    check_managed_package(system_root, owner)
+    check_user_directory(destination.parent, home)
+    check_user_directory(portable_desktop.parent, home)
+    desktop = portable_desktop.with_name("bardwidth.desktop")
+    backup = desktop.with_name("bardwidth.desktop.portable-backup")
+    if desktop.is_relative_to(destination):
+        raise InstallError("XDG_DATA_HOME must be separate from the application folder.")
+    if os.path.lexists(desktop):
+        raise InstallError(
+            f"A user launcher already takes precedence over the package: {desktop}. It was kept. "
+            "If it already starts the supported portable copy, use Settings > App updates. "
+            "Use --restore-package-launcher to reverse an earlier migration."
+        )
+    sources = [path for path in (portable_desktop, backup) if os.path.lexists(path)]
+    if os.path.lexists(destination):
+        check_existing_portable(destination, portable_desktop, home)
+        if len(sources) != 1:
+            raise InstallError("The existing portable copy needs exactly one original generated launcher or migration backup. No files were changed.")
+        check_generated_launcher(sources[0], destination)
+        return desktop, sources[0]
+    if sources:
+        raise InstallError(f"An existing portable launcher has no matching application folder: {sources[0]}. It was kept.")
+    check_fresh_paths(destination, desktop)
+    return desktop, None
+
+
+def move_generated_launcher(source, target, destination, home):
+    check_user_directory(source.parent, home)
+    check_user_directory(target.parent, home)
+    check_generated_launcher(source, destination)
+    rename_fresh(source, target)
+    sync_directory(target.parent)
+
+
+def restore_package_launcher(destination, portable_desktop, home, system_root=Path("/"), owner=0):
+    check_managed_package(system_root, owner)
+    desktop = portable_desktop.with_name("bardwidth.desktop")
+    backup = desktop.with_name("bardwidth.desktop.portable-backup")
+    move_generated_launcher(desktop, backup, destination, home)
+    return backup
 
 
 def desktop_entry(executable):
@@ -375,23 +556,43 @@ def install_archive(archive, version, destination, desktop, home):
 
 
 def main():
-    argparse.ArgumentParser(
+    parser = argparse.ArgumentParser(
         description="Install the latest verified Bardwidth portable release and a desktop launcher for this account."
-    ).parse_args()
+    )
+    actions = parser.add_mutually_exclusive_group()
+    actions.add_argument("--migrate-package", action="store_true", help="Use the portable app for this account's Bardwidth menu entry while retaining the system package.")
+    actions.add_argument("--restore-package-launcher", action="store_true", help="Restore the system package's menu entry and keep the portable app in place.")
+    arguments = parser.parse_args()
     if sys.version_info < (3, 9):
         raise InstallError("The portable installer requires Python 3.9 or newer.")
     if sys.platform != "linux" or platform.machine().lower() not in ("x86_64", "amd64"):
         raise InstallError("This installer requires a 64-bit Intel or AMD Linux desktop.")
     if os.geteuid() == 0:
         raise InstallError("Run this installer as your normal desktop account without sudo.")
-    libc = os.confstr("CS_GNU_LIBC_VERSION") or ""
-    match = re.fullmatch(r"glibc ([0-9]+)\.([0-9]+)", libc)
-    if not match or tuple(map(int, match.groups())) < (2, 35):
-        raise InstallError("Bardwidth requires glibc 2.35 or newer.")
     home = Path.home().absolute()
     destination = home / ".local" / "opt" / "Bardwidth"
     data_home = Path(os.environ.get("XDG_DATA_HOME") or home / ".local" / "share")
     desktop = data_home / "applications" / "bardwidth-portable.desktop"
+    if arguments.restore_package_launcher:
+        backup = restore_package_launcher(destination, desktop, home)
+        print(f"Restored the system package's Bardwidth menu entry. The portable launcher is saved at {backup}.")
+        print(f"The portable application remains at {destination}. Run --migrate-package to switch the menu back.")
+        return
+    libc = os.confstr("CS_GNU_LIBC_VERSION") or ""
+    match = re.fullmatch(r"glibc ([0-9]+)\.([0-9]+)", libc)
+    if not match or tuple(map(int, match.groups())) < (2, 35):
+        raise InstallError("Bardwidth requires glibc 2.35 or newer.")
+    if arguments.migrate_package:
+        desktop, source = prepare_package_migration(destination, desktop, home)
+        if source is not None:
+            move_generated_launcher(source, desktop, destination, home)
+            print(f"The Bardwidth menu entry now opens the existing portable copy at {destination}.")
+            print("Use Settings > App updates for future updates. The system package, repository trust and saved library were kept.")
+            print("Run this installer with --restore-package-launcher to restore the package's menu entry.")
+            return
+        print("Switching this account's Bardwidth menu entry to a verified portable install. The system package and repository trust will stay in place.")
+    elif os.path.lexists("/usr/share/applications/bardwidth.desktop"):
+        raise InstallError("A system Bardwidth package is installed. Close Bardwidth and run this installer with --migrate-package to explicitly use portable app updates while keeping the package and its trust configuration.")
     check_fresh_paths(destination, desktop)
     check_user_directory(destination.parent, home)
     check_user_directory(desktop.parent, home)
@@ -404,6 +605,8 @@ def main():
         install_archive(archive, release[0], destination, desktop, home)
     print(f"Installed Bardwidth {release[0]} in {destination}.")
     print("Open Bardwidth from your application menu. Future updates are under Settings > App updates.")
+    if arguments.migrate_package:
+        print("The system package, repository trust and saved library were kept. Run this installer with --restore-package-launcher to restore the package's menu entry.")
 
 
 if __name__ == "__main__":

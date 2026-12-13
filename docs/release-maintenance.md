@@ -1,12 +1,28 @@
 # Bardwidth release maintenance
 
-Version 0.18.0
+Version 0.19.0
 
 ## Portable Linux installation and updates
 
 The current rootless installation path is `linux/install-portable.py`. It installs the verified official Linux archive into `~/.local/opt/Bardwidth` and creates a separate desktop launcher for the current account. It refuses an existing application folder or launcher. Saved settings and the music library remain in the existing user state directory.
 
 Portable releases from v0.18.0 provide **Settings > App updates**. **Check for updates** is manual. Startup checks are off by default and require the saved opt-in. **Update and restart** downloads the selected stable release only after that action. Linux releases through v0.17.1 need the current portable installation once before they can use this update path.
+
+### Explicit migration from the original system package
+
+The v0.19.0 installer provides `--migrate-package` for an existing original APT, RPM or pacman installation. Run it under the normal desktop account after closing Bardwidth. It recognizes the protected system desktop entry, wrapper and original application directory. Customized layouts require manual review. The migration never writes to the package's application files, package database, repository configuration or trusted key.
+
+A fresh migration downloads the current official archive, verifies its release digest and strict portable contract, and installs it into `~/.local/opt/Bardwidth`. It creates `$XDG_DATA_HOME/applications/bardwidth.desktop`, defaulting to `~/.local/share/applications/bardwidth.desktop`. That user entry has the same desktop file ID as the original system entry. The user entry takes precedence for that account under the [Desktop Entry specification](https://specifications.freedesktop.org/desktop-entry/latest/file-naming.html). `/usr/bin/bardwidth` continues to invoke the package.
+
+An existing portable installation can be selected without replacing its files when it has safe user-owned directories, all expected bounded regular resources, a matching supported version and marker, the expected executable architecture, pinned recognition model hashes and an exact installer-generated launcher. The migration moves that existing launcher from `bardwidth-portable.desktop` to `bardwidth.desktop`. It refuses a marker-only tree, missing resources, symlinks, shared write access, custom launchers and target collisions. This reuses the account's existing portable executable. It does not establish a new publisher signature for it.
+
+`--restore-package-launcher` reverses the menu selection. It recognizes the original package again and moves only the exact generated user launcher to `bardwidth.desktop.portable-backup`. This inactive backup preserves the portable launcher and lets the package entry become visible again. It refuses a preexisting backup. A subsequent `--migrate-package` can move that backup into place again after validation. Both directions use an exclusive atomic rename and sync the containing directory. Application files, music and saved state remain unchanged by either launcher move.
+
+The portable copy reads the same saved user state and uses native updates from then on. Automatic checks remain opt-in. The installed system package still belongs to its package manager, and its frozen signing identity is retained. Restoring the old menu entry does not restore an older copy of saved state.
+
+Existing installations through v0.17.1 do not gain a native updater by rerunning the fresh installer over their files. If an old or incomplete tree occupies the destination, the error explains how to close Bardwidth, move the application directory and its launcher to separate backup names, and rerun the installer. Saved data stays in its original state directory. The manual alternative is a new empty portable folder and an explicit launcher change.
+
+The Python suite checks fresh migration, selection of an existing portable copy, reversal and reactivation, exact preservation of the package, key, repository and saved library, and refusal of custom or colliding launchers and unsafe installed resources. These tests use disposable directories. They do not remove a real package or change a desktop account's menu.
 
 ### Portable release contract
 
@@ -22,7 +38,7 @@ portable-update.json
 `version.txt` contains the exact release version followed by a newline. The marker is generated from Cargo metadata and has this schema:
 
 ```json
-{"format":1,"product":"Bardwidth","distribution":"portable-linux-x64","version":"0.18.0"}
+{"format":1,"product":"Bardwidth","distribution":"portable-linux-x64","version":"0.19.0"}
 ```
 
 The validator rejects links, special files, repeated or unsupported paths, unknown marker fields, mismatched versions, an executable with the wrong ELF architecture, and oversized archive contents. It assigns known file permissions instead of trusting archive modes. The updater accepts user-owned writable portable folders and rejects system-managed installation paths. It never requests elevated privileges or changes package-manager trust.
@@ -45,11 +61,15 @@ Portable update metadata and checksums are independent of the signed APT, RPM an
 
 ## Recognition model maintenance
 
-The release archives keep the original detector and recognizer model files, with the same pinned sizes and SHA-256 values. `src/game_text.rs` verifies them before loading. Attribution and the exact hashes are recorded in [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).
+The v0.19.0 packaging configuration uses the unchanged official PP-OCRv6 tiny ONNX model as `vision/text-recognition.onnx`, with the original Robert Knight detector at `vision/text-detection.onnx`. The unchanged English PP-OCRv5 mobile ONNX model is embedded from `assets/models/en-ppocrv5-rec.onnx` for bounded retries of queue text and sparse racing banners. The archives still contain exactly two external model filenames, preserving the existing Windows and Linux updater file contracts.
 
-From v0.18.0, `src/game_text/detector_model.rs` adapts the verified detector in memory from a spatial shape of 800 rows by 600 columns to 384 rows by 640 columns. It adjusts the twelve corresponding INT64 crop endpoints. Learned weights, biases, operator attributes and classification thresholds remain unchanged. The recognizer is unchanged, and the original detector file is never rewritten.
+`windows/store-assets.json` records the exact external and embedded model sizes, SHA-256 values, and pinned upstream recognition revisions. Both desktop packaging jobs and Store packaging use those external download pins. `tools/gameplay/fetch.py --models` fetches the same v0.19.0 pair for reproduction. The application verifies model bytes before loading. Attribution, upstream configurations, dictionaries and the complete PaddleOCR Apache 2.0 license are recorded in [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md). The detector retains its separate CC BY-SA 4.0 notice.
 
-The adapter rejects an unexpected model layout. Its tests verify the exact permitted edits and compare every other model field represented by RTen, including operator nodes, tensor attributes, opset imports and metadata. Both platform packaging jobs run the retained-tensor check against the actual packaged model. Model loading, original-image recognition, current capture timestamps and fresh-reader latency remain separate validation gates. Model-byte preservation alone does not establish recognition accuracy or latency.
+The portable installer selects fixed model pins by the requested release family. v0.18.x accepts the original 9,713,177-byte recognizer with SHA-256 `86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5`. v0.19.x accepts the 4,462,639-byte v6 recognizer with SHA-256 `9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6`. Both require the same 2,499,479-byte detector. Fresh installation and validation of an existing portable copy use the same version-specific size and hash checks. This lets the installer on main continue to install or migrate v0.18 while v0.19 is under review. Unknown release families and model substitutions are rejected until their pins receive an explicit maintenance update.
+
+From v0.18.0, `src/game_text/detector_model.rs` adapts the verified detector in memory from a spatial shape of 800 rows by 600 columns to 384 rows by 640 columns. It adjusts the twelve corresponding INT64 crop endpoints. Learned weights, biases, operator attributes and classification thresholds remain unchanged, and the original detector file is never rewritten.
+
+The adapter rejects an unexpected model layout. Its tests verify the exact permitted edits and compare every other model field represented by RTen, including operator nodes, tensor attributes, opset imports and metadata. Desktop and Store packaging run the retained-tensor check against the actual packaged detector. The v0.19.0 model replacement may ship only after its integrated corpus and asynchronous Reader gates pass. Model loading, original-image recognition, current capture timestamps and fresh-reader latency remain separate validation gates. Packaging preparation or model-byte preservation alone does not establish recognition accuracy or latency. Historical reports retain the original model hashes for the versions they measured.
 
 ## Linux package updates
 
@@ -121,4 +141,6 @@ Record the prior version, new version, distro version, successful signature vali
 
 ### Current recovery dependency
 
-Production package-feed publication was still blocked for v0.17.1 because `BARDWIDTH_SIGNING_KEY` was unavailable. The existing feed remained at v0.9.0. The original restoration workflow is ready if that key is found. Otherwise, the replacement identity and explicit trust migration above must be implemented, reviewed and verified before system updates can resume for migrated clients. Neither recovery path has completed. Use the verified portable Linux installer and its app update path while package-feed recovery is pending. The system-package installer checks for an out-of-date feed before making repository changes.
+The [v0.18.0 desktop release run](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/49140150237) completed its package construction and validation jobs while production feed publication was skipped. The original `BARDWIDTH_SIGNING_KEY` remained unavailable, and the signed feed remained at v0.9.0. The original restoration workflow is ready if that key is found. Otherwise, the replacement identity and explicit trust migration above must be implemented, reviewed and verified before system updates can resume for migrated clients. Neither signing recovery path has completed.
+
+The explicit package-to-portable migration is the available user-level upgrade path. It gives the account a current portable application with native future updates while preserving the existing package trust. It does not claim that the system package was upgraded or that its feed has resumed. The legacy system installer continues to reject an out-of-date feed before making repository changes.

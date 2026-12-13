@@ -1,4 +1,4 @@
-# Bardwidth v0.14.0
+# Bardwidth v0.19.0
 # Publishing regression checks without an Azure identity or signing certificate.
 [CmdletBinding()]
 param()
@@ -25,11 +25,57 @@ $pins = @(Get-PinnedRuntimeAssets (Join-Path $root 'src/youtube_runtime.rs'))
 if ($pins.Count -ne 2 -or @($pins | Where-Object { $_.Bytes -le 0 }).Count) {
     throw 'Windows runtime asset parsing failed.'
 }
-if ((Get-StoreVersion '0.14.0') -ne '1.14.0.0' -or (Get-StoreVersion '1.0.2') -ne '2.0.2.0') {
+if ((Get-StoreVersion '0.19.0') -ne '1.19.0.0' -or (Get-StoreVersion '1.0.2') -ne '2.0.2.0') {
     throw 'MSIX version mapping changed unexpectedly.'
 }
 Assert-Rejected { Get-StoreVersion '0.14.0-preview' }
 Assert-Rejected { Get-StoreVersion '65535.0.0' }
+Assert-Rejected { Get-StoreVersion '00.19.0' }
+Assert-Rejected { Get-StoreVersion '0.019.0' }
+Assert-Rejected { Get-StoreVersion '0.19.00' }
+
+$packageDirectory = Join-Path ([IO.Path]::GetTempPath()) ('Bardwidth-msix-build-test-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $packageDirectory | Out-Null
+try {
+    $expectedExecutable = Join-Path $packageDirectory 'expected.exe'
+    $expectedBytes = [Text.Encoding]::ASCII.GetBytes('Current application build fixture')
+    [IO.File]::WriteAllBytes($expectedExecutable, $expectedBytes)
+    $cases = @(
+        @{ Name = 'correct'; Entry = 'Bardwidth.exe'; Bytes = $expectedBytes; Accepted = $true },
+        @{ Name = 'changed'; Entry = 'Bardwidth.exe'; Bytes = [Text.Encoding]::ASCII.GetBytes('Changed application build fixture'); Accepted = $false },
+        @{ Name = 'short'; Entry = 'Bardwidth.exe'; Bytes = [byte[]]@(1, 2, 3); Accepted = $false },
+        @{ Name = 'missing'; Entry = 'other.exe'; Bytes = $expectedBytes; Accepted = $false },
+        @{ Name = 'duplicate'; Entry = 'Bardwidth.exe'; Bytes = $expectedBytes; Accepted = $false }
+    )
+    foreach ($case in $cases) {
+        $packagePath = Join-Path $packageDirectory ($case.Name + '.msix')
+        $image = [IO.Compression.ZipFile]::Open($packagePath, [IO.Compression.ZipArchiveMode]::Create)
+        try {
+            $copies = if ($case.Name -eq 'duplicate') { 2 } else { 1 }
+            for ($index = 0; $index -lt $copies; $index++) {
+                $stream = $image.CreateEntry($case.Entry).Open()
+                try { $stream.Write($case.Bytes, 0, $case.Bytes.Length) } finally { $stream.Dispose() }
+            }
+        } finally {
+            $image.Dispose()
+        }
+        $image = [IO.Compression.ZipFile]::OpenRead($packagePath)
+        try {
+            if ($case.Accepted) {
+                $verified = Assert-PackagedExecutable -Archive $image -Executable $expectedExecutable
+                if ($verified.Bytes -ne $expectedBytes.Length -or $verified.Sha256 -ne (Get-FileHash -LiteralPath $expectedExecutable -Algorithm SHA256).Hash.ToLowerInvariant()) {
+                    throw 'The expected application build was not verified.'
+                }
+            } else {
+                Assert-Rejected { Assert-PackagedExecutable -Archive $image -Executable $expectedExecutable }
+            }
+        } finally {
+            $image.Dispose()
+        }
+    }
+} finally {
+    Remove-Item -LiteralPath $packageDirectory -Recurse -Force
+}
 
 $signature = [pscustomobject]@{
     Status = 'Valid'
@@ -65,7 +111,7 @@ if ($IsWindows) {
     } finally {
         Remove-Item -LiteralPath $directory -Recurse -Force
     }
-    Write-Output 'Passed publishing parser, asset, version, signature-policy and Windows signature integration checks.'
+    Write-Output 'Passed publishing parser, asset, version, packaged-build, signature-policy and Windows signature integration checks.'
 } else {
-    Write-Output 'Passed publishing parser, asset, version and signature-policy checks. Windows signature integration requires a Windows SDK runner.'
+    Write-Output 'Passed publishing parser, asset, version, packaged-build and signature-policy checks. Windows signature integration requires a Windows SDK runner.'
 }

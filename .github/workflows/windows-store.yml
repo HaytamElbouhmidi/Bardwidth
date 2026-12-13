@@ -1,4 +1,4 @@
-# Bardwidth v0.14.0
+# Bardwidth v0.19.0
 name: Prepare Microsoft Store package
 on:
   workflow_dispatch:
@@ -49,7 +49,10 @@ jobs:
         run: |
           $env:BARDWIDTH_TEST_VISION_DIR = (Resolve-Path store-dist/package/vision).Path
           $env:RTEN_NUM_THREADS = '1'
+          cargo test --release --locked verified_detector_specialization_keeps_all_learned_tensors -- --ignored
+          if ($LASTEXITCODE -ne 0) { throw 'The packaged OCR detector specialization check failed.' }
           cargo test --release --locked bundled_models_read_final_lap -- --ignored
+          if ($LASTEXITCODE -ne 0) { throw 'The packaged OCR model check failed.' }
       - uses: actions/upload-artifact@v4
         with:
           name: Bardwidth-Microsoft-Store-input

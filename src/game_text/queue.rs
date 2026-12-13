@@ -1,4 +1,4 @@
-//! Bardwidth 0.18.0 | Corroborated matchmaking, ready checks and selection phases.
+//! Bardwidth 0.19.0 | Corroborated matchmaking, ready checks and selection phases.
 
 use super::{GameGenre, HudLine, Situation};
 
@@ -212,6 +212,29 @@ fn centered_search_clock(genre: GameGenre, status: &HudLine, lines: &[HudLine]) 
 }
 
 pub(super) fn canonical_label(phrase: &str) -> &str {
+    // Recognition can omit spaces while preserving every status character.
+    // Restore only exact status spellings, then require their usual evidence.
+    for label in [
+        "finding match",
+        "finding a match",
+        "finding match x",
+        "finding a match x",
+        "searching for match",
+        "searching for a match",
+        "in queue",
+        "match found",
+        "game found",
+        "ready check",
+        "waiting for players",
+    ] {
+        if phrase
+            .bytes()
+            .filter(|byte| *byte != b' ')
+            .eq(label.bytes().filter(|byte| *byte != b' '))
+        {
+            return label;
+        }
+    }
     match phrase {
         "buscando partida"
         | "buscando una partida"
@@ -419,6 +442,35 @@ mod tests {
 
     fn line(text: &str, bounds: [i32; 4]) -> HudLine {
         HudLine::new(text, bounds).unwrap()
+    }
+
+    #[test]
+    fn missing_spaces_preserve_exact_status_letters_and_corroboration() {
+        for status in ["FINDINGMATCHX", "FINDING MATCHX", "F I N D I N G MATCH X"] {
+            let make = || line(status, [790, 915, 970, 950]);
+            assert!(!waiting(&[make()]));
+            assert!(waiting(&[
+                make(),
+                line(
+                    "NORMAL MATCH / ALL PICK / EUROPE WEST 3:29",
+                    [700, 875, 970, 905],
+                )
+            ]));
+        }
+        for status in [
+            "FINDMATCH",
+            "FINDINGMACH",
+            "NOTFINDINGMATCH",
+            "FINDINGMATCHNOW",
+        ] {
+            assert!(!waiting(&[
+                line(status, [790, 915, 970, 950]),
+                line(
+                    "NORMAL MATCH / ALL PICK / EUROPE WEST 3:29",
+                    [700, 875, 970, 905]
+                ),
+            ]));
+        }
     }
 
     #[test]

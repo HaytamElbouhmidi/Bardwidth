@@ -1,6 +1,6 @@
 [package]
 name = "bardwidth"
-version = "0.18.0"
+version = "0.19.0"
 edition = "2024"
 authors = ["Haytam Elbouhmidi"]
 description = "An adaptive music player for gaming"
@@ -15,11 +15,14 @@ lofty = "0.22.4"
 ocrs = { version = "0.14.0", default-features = false, features = ["onnx"] }
 rten = { version = "0.28.0", default-features = false, features = ["onnx_format"] }
 rten-onnx = "=0.28.0"
+rten-tensor = "=0.28.0"
+rten-imageproc = "=0.28.0"
 rodio = { version = "0.21.1", default-features = false, features = ["playback", "symphonia-all"] }
 rusty-chromaprint = "=0.3.0"
 rusqlite = { version = "0.44", features = ["bundled", "hooks", "limits"] }
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = "1"
+sha2 = "0.10"
 url = "2"
 
 [dev-dependencies]
@@ -29,7 +32,6 @@ tempfile = "3.27"
 [target.'cfg(windows)'.dependencies]
 zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2"] }
 tempfile = "3.27"
-sha2 = "0.10"
 ureq = { version = "3.6", default-features = false, features = ["native-tls"] }
 rfd = { version = "0.15", default-features = false }
 windows = { version = "=0.54.0", features = [
@@ -62,7 +64,6 @@ x11rb = { version = "0.13", features = ["render", "randr", "screensaver"] }
 zbus = { version = "=5.19.0", default-features = false, features = ["async-io", "blocking-api"] }
 libpulse-binding = "=2.30.1"
 libc = "0.2"
-sha2 = "0.10"
 ureq = { version = "3.6", default-features = false, features = ["native-tls"] }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]

@@ -1,4 +1,4 @@
-//! Bardwidth 0.18.0 | Original public queue screenshot evaluation.
+//! Bardwidth 0.19.0 | Original public queue screenshot evaluation.
 
 use super::*;
 use serde::Deserialize;
@@ -58,7 +58,7 @@ fn public_queue_screenshots() {
             image::imageops::FilterType::Triangle,
         );
         let started = Instant::now();
-        let lines = recognize_hud_lines_region(&engine, &frame, region);
+        let lines = recognize_hud_lines_region(&engine, sample.genre, &frame, region);
         let recognized: Vec<_> = lines.as_ref().map_or_else(Vec::new, |lines| {
             lines
                 .iter()

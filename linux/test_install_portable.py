@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bardwidth v0.18.0 | Portable archive safety and existing-file preservation."""
+"""Bardwidth v0.19.0 | Portable archive and explicit package migration safety."""
 
 import copy
 import gzip
@@ -48,8 +48,21 @@ class PortableInstallTests(unittest.TestCase):
             "vision/text-recognition.onnx": b"fixture recognition model",
             "docs/release-v0.18.0.md": b"Fixture release notes\n",
         }
-        model_hashes = {name: hashlib.sha256(self.files[name]).hexdigest() for name in installer.MODEL_HASHES}
-        self.model_patch = patch.object(installer, "MODEL_HASHES", model_hashes)
+        self.recognizers = {
+            (0, 18): self.files["vision/text-recognition.onnx"],
+            (0, 19): b"fixture newer recognition",
+        }
+        model_pins = {
+            version: {
+                "vision/text-detection.onnx": (
+                    len(self.files["vision/text-detection.onnx"]),
+                    hashlib.sha256(self.files["vision/text-detection.onnx"]).hexdigest(),
+                ),
+                "vision/text-recognition.onnx": (len(content), hashlib.sha256(content).hexdigest()),
+            }
+            for version, content in self.recognizers.items()
+        }
+        self.model_patch = patch.object(installer, "MODEL_PINS", model_pins)
         self.model_patch.start()
         self.addCleanup(self.model_patch.stop)
 
@@ -67,6 +80,43 @@ class PortableInstallTests(unittest.TestCase):
 
     def install(self, archive):
         installer.install_archive(archive, "0.18.0", self.destination, self.desktop, self.home)
+
+    def versioned_files(self, version, recognizer_version):
+        marker = json.loads(self.files["portable-update.json"])
+        marker["version"] = version
+        return self.files | {
+            "version.txt": (version + "\n").encode(),
+            "portable-update.json": json.dumps(marker).encode(),
+            "vision/text-recognition.onnx": self.recognizers[recognizer_version],
+        }
+
+    def package(self, location="usr/lib/bardwidth"):
+        system = self.home / "system"
+        wrapper = (
+            b'#!/bin/sh\nexec /usr/lib/bardwidth/Bardwidth "$@"\n'
+            if location == "usr/lib/bardwidth"
+            else b'#!/bin/sh\nexec "/usr/libexec/bardwidth/Bardwidth" "$@"\n'
+        )
+        files = {
+            "usr/share/applications/bardwidth.desktop": installer.PACKAGE_DESKTOP,
+            "usr/bin/bardwidth": wrapper,
+            f"{location}/Bardwidth": self.files["Bardwidth"],
+            f"{location}/bardwidth-bin": self.files["bardwidth-bin"],
+            "etc/apt/sources.list.d/bardwidth.list": b"the existing signed package feed",
+            "etc/apt/keyrings/bardwidth.asc": b"the existing trusted public key",
+        }
+        for relative, content in files.items():
+            path = system / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(content)
+        return system
+
+    @staticmethod
+    def tree_bytes(directory):
+        return {str(path.relative_to(directory)): path.read_bytes() for path in directory.rglob("*") if path.is_file()}
+
+    def prepare_migration(self, system):
+        return installer.prepare_package_migration(self.destination, self.desktop, self.home, system, os.geteuid())
 
     def test_installs_verified_files_and_launcher_without_changing_library(self):
         library = self.home / ".local" / "share" / "Bardwidth" / "library.json"
@@ -97,6 +147,48 @@ class PortableInstallTests(unittest.TestCase):
             self.install(archive)
         self.assertEqual(self.desktop.read_bytes(), b"existing desktop entry")
         self.assertFalse(self.destination.exists())
+
+    def test_v018_and_v019_install_and_migrate_with_their_own_model_pins(self):
+        system = self.package()
+        for version, family in (("0.18.0", (0, 18)), ("0.19.0", (0, 19))):
+            with self.subTest(version=version):
+                destination = self.home / version / "app"
+                desktop = self.home / version / "applications" / "bardwidth-portable.desktop"
+                files = self.versioned_files(version, family)
+                archive = self.archive(files, name=f"{version}.tar.gz")
+                installer.install_archive(archive, version, destination, desktop, self.home)
+                original = self.tree_bytes(destination)
+                target, source = installer.prepare_package_migration(destination, desktop, self.home, system, os.geteuid())
+                self.assertEqual(source, desktop)
+                installer.move_generated_launcher(source, target, destination, self.home)
+                self.assertEqual(self.tree_bytes(destination), original)
+                self.assertEqual((destination / "vision/text-recognition.onnx").read_bytes(), self.recognizers[family])
+                self.assertEqual(target.read_text(), installer.desktop_entry(destination / "Bardwidth"))
+
+    def test_rejects_cross_version_models_and_unknown_versions_before_publication(self):
+        for version, family in (("0.18.0", (0, 19)), ("0.19.0", (0, 18)), ("0.20.0", (0, 19))):
+            with self.subTest(version=version, models=family):
+                archive = self.archive(self.versioned_files(version, family), name=f"mismatched-{version}.tar.gz")
+                with self.assertRaises(installer.InstallError):
+                    installer.install_archive(archive, version, self.destination, self.desktop, self.home)
+                self.assertFalse(self.destination.exists())
+                self.assertFalse(self.desktop.exists())
+
+    def test_migration_preserves_installed_files_when_version_and_models_disagree(self):
+        system = self.package()
+        self.install(self.archive())
+        for version in ("0.19.0", "0.20.0"):
+            with self.subTest(version=version):
+                files = self.versioned_files(version, (0, 18))
+                for name in ("version.txt", "portable-update.json"):
+                    (self.destination / name).write_bytes(files[name])
+                original = self.tree_bytes(self.destination)
+                launcher = self.desktop.read_bytes()
+                with self.assertRaises(installer.InstallError):
+                    self.prepare_migration(system)
+                self.assertEqual(self.tree_bytes(self.destination), original)
+                self.assertEqual(self.desktop.read_bytes(), launcher)
+                self.assertFalse(self.desktop.with_name("bardwidth.desktop").exists())
 
     def test_sync_failure_preserves_library_and_leaves_application_unpublished(self):
         self.destination.parent.mkdir(parents=True)
@@ -213,6 +305,16 @@ class PortableInstallTests(unittest.TestCase):
                 "digest": "sha256:" + "a" * 64,
             }],
         }
+        for tag in ("v0.18.0", "v0.19.0", "v0.20.0"):
+            metadata = copy.deepcopy(good)
+            metadata["tag_name"] = tag
+            metadata["assets"][0]["browser_download_url"] = good["assets"][0]["browser_download_url"].replace("v0.18.0", tag)
+            with self.subTest(tag=tag), patch.object(installer, "open_https", return_value=io.BytesIO(json.dumps(metadata).encode())):
+                if tag == "v0.20.0":
+                    with self.assertRaisesRegex(installer.InstallError, "no reviewed model pins"):
+                        installer.latest_release()
+                else:
+                    self.assertEqual(installer.latest_release()[0], tag[1:])
         for changes in ({"digest": None}, {"browser_download_url": "https://example.org/release.tar.gz"}, {"size": installer.MAX_ARCHIVE + 1}):
             metadata = copy.deepcopy(good)
             metadata["assets"][0].update(changes)
@@ -227,11 +329,160 @@ class PortableInstallTests(unittest.TestCase):
                 with self.assertRaisesRegex(installer.InstallError, "leading zeros"):
                     installer.latest_release()
 
+    def test_fresh_package_migration_and_reversal_preserve_package_trust_and_library(self):
+        system = self.package()
+        original_system = self.tree_bytes(system)
+        library = self.home / ".local/state/Bardwidth/library.json"
+        library.parent.mkdir(parents=True)
+        library.write_bytes(b"the existing queue, profiles and appearance")
+        desktop, source = self.prepare_migration(system)
+        self.assertIsNone(source)
+        installer.install_archive(self.archive(), "0.18.0", self.destination, desktop, self.home)
+        installed = self.tree_bytes(self.destination)
+        self.assertEqual(desktop.name, "bardwidth.desktop")
+        self.assertFalse(self.desktop.exists())
+        backup = installer.restore_package_launcher(self.destination, self.desktop, self.home, system, os.geteuid())
+        self.assertFalse(desktop.exists())
+        self.assertFalse(backup.name.endswith(".desktop"))
+        self.assertEqual(backup.read_text(), installer.desktop_entry(self.destination / "Bardwidth"))
+        selected_desktop, selected_source = self.prepare_migration(system)
+        self.assertEqual(selected_source, backup)
+        installer.move_generated_launcher(selected_source, selected_desktop, self.destination, self.home)
+        self.assertTrue(desktop.is_file())
+        self.assertFalse(backup.exists())
+        self.assertEqual(self.tree_bytes(self.destination), installed)
+        self.assertEqual(self.tree_bytes(system), original_system)
+        self.assertEqual(library.read_bytes(), b"the existing queue, profiles and appearance")
+
+    def test_existing_portable_migration_only_moves_its_generated_launcher(self):
+        system = self.package("usr/libexec/bardwidth")
+        self.install(self.archive())
+        original_application = self.tree_bytes(self.destination)
+        original_system = self.tree_bytes(system)
+        original_launcher = self.desktop.read_bytes()
+        desktop, source = self.prepare_migration(system)
+        self.assertEqual(source, self.desktop)
+        installer.move_generated_launcher(source, desktop, self.destination, self.home)
+        self.assertEqual(desktop.read_bytes(), original_launcher)
+        self.assertFalse(self.desktop.exists())
+        self.assertEqual(self.tree_bytes(self.destination), original_application)
+        self.assertEqual(self.tree_bytes(system), original_system)
+
+    def test_migration_preserves_custom_launchers_and_restore_collisions(self):
+        system = self.package()
+        self.install(self.archive())
+        generated = self.desktop.read_bytes()
+        self.desktop.write_bytes(b"a customized portable launcher")
+        with self.assertRaises(installer.InstallError):
+            self.prepare_migration(system)
+        self.assertEqual(self.desktop.read_bytes(), b"a customized portable launcher")
+        self.desktop.write_bytes(generated)
+        desktop = self.desktop.with_name("bardwidth.desktop")
+        desktop.write_bytes(b"a customized user package launcher")
+        with self.assertRaises(installer.InstallError):
+            self.prepare_migration(system)
+        self.assertEqual(desktop.read_bytes(), b"a customized user package launcher")
+        desktop.unlink()
+        target, source = self.prepare_migration(system)
+        installer.move_generated_launcher(source, target, self.destination, self.home)
+        backup = desktop.with_name("bardwidth.desktop.portable-backup")
+        backup.write_bytes(b"a preexisting backup")
+        with self.assertRaises(FileExistsError):
+            installer.restore_package_launcher(self.destination, self.desktop, self.home, system, os.geteuid())
+        self.assertEqual(backup.read_bytes(), b"a preexisting backup")
+        self.assertEqual(desktop.read_bytes(), generated)
+
+    def test_migration_rejects_unsafe_or_incomplete_existing_portable_copy(self):
+        system = self.package()
+        self.install(self.archive())
+        expected_launcher = self.desktop.read_bytes()
+        model = self.destination / "vision/text-detection.onnx"
+        model.write_bytes(b"unverified recognition model")
+        with self.assertRaises(installer.InstallError):
+            self.prepare_migration(system)
+        model.write_bytes(self.files["vision/text-detection.onnx"])
+        executable = self.destination / "bardwidth-bin"
+        executable.unlink()
+        foreign = self.home / "foreign-executable"
+        foreign.write_bytes(self.files["bardwidth-bin"])
+        executable.symlink_to(foreign)
+        with self.assertRaises(installer.InstallError):
+            self.prepare_migration(system)
+        executable.unlink()
+        executable.write_bytes(self.files["bardwidth-bin"])
+        executable.chmod(0o755)
+        self.destination.chmod(0o777)
+        with self.assertRaises(installer.InstallError):
+            self.prepare_migration(system)
+        self.destination.chmod(0o755)
+        (self.destination / "README.md").unlink()
+        with self.assertRaises(installer.InstallError):
+            self.prepare_migration(system)
+        self.assertEqual(self.desktop.read_bytes(), expected_launcher)
+        self.assertFalse(self.desktop.with_name("bardwidth.desktop").exists())
+        self.assertEqual(foreign.read_bytes(), self.files["bardwidth-bin"])
+
+    def test_migration_rejects_custom_system_layout_without_changing_it(self):
+        system = self.package()
+        package_desktop = system / "usr/share/applications/bardwidth.desktop"
+        package_desktop.write_bytes(b"a customized system launcher")
+        before = self.tree_bytes(system)
+        with self.assertRaises(installer.InstallError):
+            self.prepare_migration(system)
+        self.assertEqual(self.tree_bytes(system), before)
+        self.assertFalse(self.destination.exists())
+        package_desktop.write_bytes(installer.PACKAGE_DESKTOP)
+        wrapper = system / "usr/bin/bardwidth"
+        wrapper.chmod(0o666)
+        with self.assertRaises(installer.InstallError):
+            self.prepare_migration(system)
+        self.assertEqual(stat.S_IMODE(wrapper.stat().st_mode), 0o666)
+        self.assertFalse(self.desktop.exists())
+
+    def test_older_install_collision_explains_fresh_install_recovery(self):
+        self.destination.mkdir(parents=True)
+        old_executable = self.destination / "bardwidth-bin"
+        old_executable.write_bytes(b"old app without native update controls")
+        with self.assertRaisesRegex(installer.InstallError, "older release.*close Bardwidth.*backup names"):
+            self.install(self.archive())
+        self.assertEqual(old_executable.read_bytes(), b"old app without native update controls")
+        self.assertFalse(self.desktop.exists())
+
+
+class ModelManifestTests(unittest.TestCase):
+    def test_current_packaging_and_reproduction_match_installer_model_pins(self):
+        root = Path(__file__).resolve().parents[1]
+        manifest = json.loads((root / "windows/store-assets.json").read_text())
+        assets = {asset["file"]: asset for asset in manifest["assets"] if asset["kind"] == "model"}
+        self.assertEqual(set(assets), {"text-detection.onnx", "text-recognition.onnx"})
+        expected = installer.model_pins(manifest["version"])
+        self.assertEqual({"vision/" + name: (asset["bytes"], asset["sha256"]) for name, asset in assets.items()}, expected)
+        spec = importlib.util.spec_from_file_location("gameplay_fetch", root / "tools/gameplay/fetch.py")
+        fetcher = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(fetcher)
+        self.assertEqual(fetcher.MODELS, {name: asset["sha256"] for name, asset in assets.items()})
+        self.assertEqual(fetcher.MODEL_URLS, {name: asset["url"] for name, asset in assets.items()})
+        self.assertEqual(installer.model_pins("0.18.0")["vision/text-recognition.onnx"], (
+            9_713_177, "86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5",
+        ))
+
+    def test_embedded_model_matches_the_pinned_source_asset(self):
+        root = Path(__file__).resolve().parents[1]
+        manifest = json.loads((root / "windows/store-assets.json").read_text())
+        self.assertEqual(len(manifest["embedded_models"]), 1)
+        model = manifest["embedded_models"][0]
+        self.assertEqual(model["file"], "assets/models/en-ppocrv5-rec.onnx")
+        path = root / model["file"]
+        self.assertFalse(path.is_symlink())
+        with path.open("rb") as source:
+            installer.verify_model(source, (model["bytes"], model["sha256"]))
+
 
 @unittest.skipUnless(os.environ.get("BARDWIDTH_TEST_LINUX_ARCHIVE"), "Set BARDWIDTH_TEST_LINUX_ARCHIVE to check the built portable release.")
 class BuiltPortableArchiveTests(unittest.TestCase):
     def test_built_archive_installs_native_layout_and_desktop_entry(self):
         archive = Path(os.environ["BARDWIDTH_TEST_LINUX_ARCHIVE"]).resolve(strict=True)
+        version = os.environ.get("BARDWIDTH_TEST_LINUX_VERSION", installer.VERSION)
         with tempfile.TemporaryDirectory(prefix="bardwidth-package-test-") as temporary:
             home = Path(temporary)
             destination = home / ".local" / "opt" / "Bardwidth"
@@ -239,17 +490,17 @@ class BuiltPortableArchiveTests(unittest.TestCase):
             library = home / ".local" / "share" / "Bardwidth" / "library.json"
             library.parent.mkdir(parents=True)
             library.write_bytes(b"disposable library preservation check")
-            installer.install_archive(archive, installer.VERSION, destination, desktop, home)
+            installer.install_archive(archive, version, destination, desktop, home)
             for relative in installer.FILE_LIMITS:
                 self.assertTrue((destination / relative).is_file(), relative)
             for relative in ("Bardwidth", "bardwidth-bin"):
                 self.assertEqual(stat.S_IMODE((destination / relative).stat().st_mode), 0o755)
-            self.assertEqual((destination / "version.txt").read_text(), installer.VERSION + "\n")
+            self.assertEqual((destination / "version.txt").read_text(), version + "\n")
             self.assertEqual(json.loads((destination / "portable-update.json").read_bytes()), {
                 "format": 1,
                 "product": "Bardwidth",
                 "distribution": "portable-linux-x64",
-                "version": installer.VERSION,
+                "version": version,
             })
             self.assertEqual(desktop.read_text(), installer.desktop_entry(destination / "Bardwidth"))
             self.assertEqual(stat.S_IMODE(desktop.stat().st_mode), 0o644)

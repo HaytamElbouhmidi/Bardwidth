@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bardwidth 0.16.0 | Fetch verified evaluation inputs by Haytam Elbouhmidi."""
+"""Bardwidth 0.19.0 | Fetch verified evaluation inputs by Haytam Elbouhmidi."""
 
 import argparse
 import concurrent.futures
@@ -14,12 +14,16 @@ import urllib.request
 import zlib
 
 
-VERSION = "0.16.0"
+VERSION = "0.19.0"
 ROOT = Path(__file__).resolve().parents[2]
 MAX_BYTES = 16 * 1024 * 1024
 MODELS = {
     "text-detection.onnx": "a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe",
-    "text-recognition.onnx": "86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5",
+    "text-recognition.onnx": "9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6",
+}
+MODEL_URLS = {
+    "text-detection.onnx": "https://ocrs-models.s3-accelerate.amazonaws.com/text-detection.onnx",
+    "text-recognition.onnx": "https://huggingface.co/PaddlePaddle/PP-OCRv6_tiny_rec_onnx/resolve/2612ab37152ae0a677521bae4e1e3d4fb4cf7c30/inference.onnx",
 }
 
 
@@ -118,7 +122,7 @@ def main():
         items.append((cache / "frames" / name, sample["source_url"], sample["sha256"]))
     if args.models:
         items.extend(
-            (cache / "vision" / name, f"https://ocrs-models.s3-accelerate.amazonaws.com/{name}", digest)
+            (cache / "vision" / name, MODEL_URLS[name], digest)
             for name, digest in MODELS.items()
         )
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:

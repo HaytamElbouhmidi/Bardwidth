@@ -1,8 +1,9 @@
-# Bardwidth v0.14.0
-# Verify Store identity, block-map digest and unmodified packaged components.
+# Bardwidth v0.19.0
+# Verify Store identity, expected application build and unmodified components.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Package,
+    [Parameter(Mandatory)][string]$Executable,
     [Parameter(Mandatory)][string]$IdentityName,
     [Parameter(Mandatory)][string]$Publisher,
     [Parameter(Mandatory)][string]$AppVersion
@@ -20,6 +21,7 @@ try {
             throw 'The MSIX contains an unsafe or duplicate member name.'
         }
     }
+    Assert-PackagedExecutable -Archive $archive -Executable $Executable | Out-Null
     function Read-PackageXml {
         param([string]$Name)
         $entry = $archive.GetEntry($Name)
@@ -78,4 +80,4 @@ try {
 } finally {
     $archive.Dispose()
 }
-Write-Output 'Verified the Store package identity and pinned components. Store certification remains pending.'
+Write-Output 'Verified the Store package identity, expected application build and pinned components. Store certification remains pending.'

@@ -1,6 +1,6 @@
 # Bardwidth
 
-**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip)** · **[Linux setup](#linux-setup)** · **[Appearance](#appearance)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.18.0
+**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip)** · **[Linux setup](#linux-setup)** · **[Appearance](#appearance)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.19.0
 
 Bardwidth is a Rust music player that follows the pace of your game. A quiet stretch of exploration can bring in a slower song. When the action picks up, Bardwidth can crossfade to something faster.
 
@@ -42,11 +42,31 @@ curl --proto '=https' --fail --show-error --location \
 python3 bardwidth-install-portable.py
 ```
 
-The installer checks the current official release, verifies its published SHA-256 checksum and archive contents, and installs to `~/.local/opt/Bardwidth`. Open **Bardwidth** from your application menu afterward. It runs under your normal account without `sudo`, keeps saved library data separate, and refuses to replace an existing installation or desktop launcher. Use the app's update controls for later releases.
+The installer checks the current official release, verifies its published SHA-256 checksum and archive contents, and installs to `~/.local/opt/Bardwidth`. Open **Bardwidth** from your application menu afterward. It runs under your normal account without `sudo`, keeps saved library data separate, and refuses to replace an existing installation or desktop launcher. Use the app's update controls for later releases. If an old or incomplete copy already occupies that folder, close Bardwidth and move that application folder and its desktop launcher to separate backup names before running the installer again. Keep your saved library and preferences in their existing location.
 
 For a manual portable installation, extract the [Linux x64 archive](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Linux-x64.tar.gz) into a folder you own, such as a Bardwidth folder inside your home folder. Open **Bardwidth** there, or run `./Bardwidth` from a terminal opened in that folder. Keep the extracted files together. Your music folders, queue, profiles and appearance preferences are stored separately.
 
 The portable build requires glibc 2.35 or newer, OpenSSL 3, desktop graphics libraries, PipeWire, the PulseAudio client library and ALSA output support. PipeWire's PulseAudio compatibility service can provide audio activity information. The archive includes the recognition models. Linux obtains and verifies its music helpers on first YouTube use.
+
+### Move a package installation to portable updates
+
+If you installed Bardwidth through the original APT, RPM or pacman feed, close Bardwidth, download the installer above, and run:
+
+```bash
+python3 bardwidth-install-portable.py --migrate-package
+```
+
+This explicitly switches your account's **Bardwidth** menu entry to the verified portable copy. It preserves the installed system package, repository configuration, trusted key, music files, saved library and preferences. Later updates use **Settings → App updates**, with automatic checks still off by default. Running `/usr/bin/bardwidth` continues to open the system package. Use the application menu or `~/.local/opt/Bardwidth/Bardwidth` to open the portable copy.
+
+The migration recognizes the original package layout and refuses customized or colliding launchers. A supported portable copy already installed in `~/.local/opt/Bardwidth` can be reused when its files, permissions, model hashes and generated launcher pass validation. The installer leaves its application files in place.
+
+To restore the system package's menu entry:
+
+```bash
+python3 bardwidth-install-portable.py --restore-package-launcher
+```
+
+The portable launcher moves to an inactive `.portable-backup` file. Its application folder and your saved data remain in place. Run `--migrate-package` again to return the menu entry to the portable copy. Restoring a launcher does not roll back saved data. Customized installations can use the manual portable path above and maintain their own launcher.
 
 ### Update on Linux
 
@@ -63,7 +83,7 @@ For a manual update, close Bardwidth, extract the current portable archive into 
 
 If you have v0.17.1 or earlier, use that manual update once to get the native update controls. Copies installed through a Linux package manager, and copies in managed system locations, use the distribution's software updater instead of replacing files inside the application.
 
-**Production package feeds still need signing-key recovery.** The original Linux package-signing key is unavailable. Existing feed configuration does not deliver v0.18.0 through your package manager. The system installer now rejects a feed that does not match the current release before changing package configuration. Restoring those feeds requires recovery of that key or a reviewed replacement identity with a one-time trust migration. Use the portable installer or archive and its built-in updater for this release. The portable updater does not alter package-manager trust settings. Maintainer recovery steps remain in [release maintenance](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/release-maintenance.md).
+**Production package feeds still need signing-key recovery.** The original Linux package-signing key is unavailable, so the existing feed cannot deliver current releases through your package manager. The system installer rejects a feed that does not match the current release before changing package configuration. The explicit migration above provides current releases and future native updates while retaining that feed and its trusted key. Resuming system package updates requires recovery of the original key or a reviewed replacement identity with a separate trust migration. Maintainer recovery steps remain in [release maintenance](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/release-maintenance.md).
 
 ### Screen recognition on Linux
 
@@ -376,7 +396,7 @@ Enter comma-separated genres in **Filters** or choose **More → Block** on a so
 
 ## Privacy and playback
 
-Bardwidth samples motion at 64 × 36 and reads HUD geometry at 192 × 108 up to four times per second. On-device text recognition uses separate snapshots of the followed window or the source you shared through the desktop picker. If a game blocks screen capture, try borderless mode. Bardwidth loads art for visible tracks and caches up to 96 small thumbnails in memory. For YouTube links, it requests the image for the saved video ID from `i.ytimg.com`. The YouTube label stays visible if the image is unavailable. Personal files are read locally.
+Bardwidth samples motion at 64 × 36 and reads HUD geometry at 384 × 216 up to four times per second. On-device text recognition uses separate snapshots of the followed window or the source you shared through the desktop picker. If a game blocks screen capture, try borderless mode. Bardwidth loads art for visible tracks and caches up to 96 small thumbnails in memory. For YouTube links, it requests the image for the saved video ID from `i.ytimg.com`. The YouTube label stays visible if the image is unavailable. Personal files are read locally.
 
 The default local crossfade is 4 seconds, adjustable from 0.5 to 12 seconds. A sustained jump to Intense can trigger a 0.75-second fade. Short songs can shorten the overlap. Fades follow elapsed time without beat matching.
 

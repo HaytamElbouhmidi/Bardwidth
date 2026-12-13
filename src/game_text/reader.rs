@@ -1,4 +1,4 @@
-//! Bardwidth v0.18.0 | Bounded, timestamped lifecycle and gameplay recognition.
+//! Bardwidth v0.19.0 | Bounded, timestamped lifecycle and gameplay recognition.
 
 use super::{HudText, load_engine, read_situation_region};
 use crate::profile::GameGenre;
@@ -276,7 +276,14 @@ impl Worker {
                 }
                 while let Ok(job) = incoming.recv() {
                     let started = Instant::now();
-                    let text = read_situation_region(&engine, job.genre, &job.frame, job.viewport);
+                    let deadline = job.captured.checked_add(Duration::from_millis(2400));
+                    let text = read_situation_region(
+                        &engine,
+                        job.genre,
+                        &job.frame,
+                        job.viewport,
+                        deadline,
+                    );
                     if outgoing
                         .send(WorkerEvent::Finished(Reading {
                             epoch: job.epoch,
@@ -631,6 +638,123 @@ mod tests {
             region.viewport(),
             "original legacy League V7.20 designer preview at production top-right geometry",
         );
+    }
+
+    #[test]
+    #[ignore = "requires the supplementary low-resolution League clip frames and release OCR models"]
+    fn warmed_reader_confirms_supplementary_tiny_league_queue() {
+        let original = supplementary_league_image(79);
+        let region = crate::game::TextRegion::QueueTop;
+        let frame = sample_frame(&original, region);
+        assert_eq!(frame.dimensions(), (249, 61));
+        measure_two_readings(
+            frame,
+            GameGenre::Moba,
+            HudText::Scene(Situation::Waiting),
+            region.viewport(),
+            "supplementary low-resolution League frame 79, two top-region observations from one retained same-session clip frame",
+        );
+    }
+
+    #[test]
+    #[ignore = "requires the supplementary low-resolution League clip frames and release OCR models"]
+    fn warmed_reader_rejects_supplementary_tiny_league_lobby_queue() {
+        let original = supplementary_league_image(0);
+        let region = crate::game::TextRegion::QueueTop;
+        let frame = sample_frame(&original, region);
+        assert_eq!(frame.dimensions(), (249, 61));
+        measure_two_readings(
+            frame,
+            GameGenre::Moba,
+            HudText::Unknown,
+            region.viewport(),
+            "supplementary low-resolution League frame 0 lobby control, two top-region observations from the same session as frame 79",
+        );
+    }
+
+    #[test]
+    #[ignore = "requires the original VALORANT result previews and release OCR models"]
+    fn warmed_reader_confirms_recorded_valorant_results_one() {
+        let original = recorded_reader_image(
+            "valorant-interface-1.jpg",
+            226_049,
+            "7da301cf339a1dddcb613a88347d769931544e22cca6a63b8f233edf9154fd4b",
+            (1920, 1080),
+        );
+        let region = crate::game::TextRegion::Full;
+        measure_two_readings(
+            sample_frame(&original, region),
+            GameGenre::Shooter,
+            HudText::Scene(Situation::Results),
+            region.viewport(),
+            "original VALORANT interface-1 result preview at production Full geometry, Results without inferring a winner",
+        );
+    }
+
+    #[test]
+    #[ignore = "requires the original VALORANT result previews and release OCR models"]
+    fn warmed_reader_confirms_recorded_valorant_results_two() {
+        let original = recorded_reader_image(
+            "valorant-interface-2.jpg",
+            216_732,
+            "56437161b7cbaa6defea4e0fb17e75739c7a237dd524b3289b113c6545a23c31",
+            (1920, 1080),
+        );
+        let region = crate::game::TextRegion::Full;
+        measure_two_readings(
+            sample_frame(&original, region),
+            GameGenre::Shooter,
+            HudText::Scene(Situation::Results),
+            region.viewport(),
+            "original VALORANT interface-2 result preview at production Full geometry, Results without inferring a winner",
+        );
+    }
+
+    fn recorded_reader_image(
+        name: &str,
+        expected_bytes: usize,
+        expected_sha256: &str,
+        dimensions: (u32, u32),
+    ) -> RgbImage {
+        use sha2::{Digest, Sha256};
+        use std::io::Read;
+
+        let directory = env::var_os("BARDWIDTH_QUEUE_DIR").expect("set BARDWIDTH_QUEUE_DIR");
+        let file = std::fs::File::open(Path::new(&directory).join(name)).unwrap();
+        assert_eq!(file.metadata().unwrap().len(), expected_bytes as u64);
+        let mut bytes = Vec::with_capacity(expected_bytes);
+        file.take(expected_bytes as u64 + 1)
+            .read_to_end(&mut bytes)
+            .unwrap();
+        assert_eq!(bytes.len(), expected_bytes);
+        assert_eq!(format!("{:x}", Sha256::digest(&bytes)), expected_sha256);
+        let original = image::load_from_memory(&bytes).unwrap().to_rgb8();
+        assert_eq!(original.dimensions(), dimensions);
+        original
+    }
+
+    fn supplementary_league_image(frame: u8) -> RgbImage {
+        use sha2::{Digest, Sha256};
+
+        let (name, png_sha256, rgb_sha256) = match frame {
+            0 => (
+                "league-player-2026-frame-0.png",
+                "7bcfa229f5a6da3acc46d17a04748b6fff69bc6daff888941218f86adbf3b083",
+                "1f02ee56139c1179db5e03184cb958f7e0e1922319b8c33940b6a2f3df5d9aec",
+            ),
+            79 => (
+                "league-player-2026-frame-79.png",
+                "3866276a3b12baa73377ec18b357aa3ff89b2d421f7bef96503fa8f079da0efa",
+                "f57250140cccb590197f2faf2fdefa55532c9cbbe2b51dddf38a98213990059e",
+            ),
+            _ => panic!("only the two pinned supplementary League frames are Reader fixtures"),
+        };
+        let original = recorded_reader_image(name, 420_193, png_sha256, (498, 281));
+        assert_eq!(
+            format!("{:x}", Sha256::digest(original.as_raw())),
+            rgb_sha256
+        );
+        original
     }
 
     #[test]

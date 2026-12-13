@@ -1,11 +1,19 @@
-//! Bardwidth v0.16.0 | Conservative visible HUD cues without motion-based phase claims.
+//! Bardwidth v0.19.0 | Conservative visible HUD cues without motion-based phase claims.
 
-use crate::{
-    cue::{FRAME_HEIGHT, FRAME_WIDTH},
-    profile::{GameGenre, Situation},
-};
+use crate::profile::{GameGenre, Situation};
 use image::{GenericImageView, Rgb, RgbImage};
 use std::borrow::Cow;
+
+mod combat;
+mod health;
+
+pub(crate) use combat::CombatTracker;
+
+#[cfg(test)]
+mod publisher_tests;
+
+pub(crate) const SAMPLE_WIDTH: u32 = 384;
+pub(crate) const SAMPLE_HEIGHT: u32 = 216;
 
 /// Inspect the same small RGB frame used by game sync. The caller confirms
 /// detections across frames before using them to change the music.
@@ -29,10 +37,14 @@ pub fn detect(genre: GameGenre, frame: &RgbImage) -> Option<Situation> {
     if !(known_health_effect || boss_possible) || frame.width() < 64 || frame.height() < 36 {
         return None;
     }
-    let frame = if frame.dimensions() == (FRAME_WIDTH, FRAME_HEIGHT) {
+    let frame = if frame.width() <= SAMPLE_WIDTH && frame.height() <= SAMPLE_HEIGHT {
         Cow::Borrowed(frame)
     } else {
-        Cow::Owned(image::imageops::thumbnail(frame, FRAME_WIDTH, FRAME_HEIGHT))
+        Cow::Owned(image::imageops::thumbnail(
+            frame,
+            SAMPLE_WIDTH,
+            SAMPLE_HEIGHT,
+        ))
     };
     let (x, y, width, height) = viewport(&frame);
     if width < 64 || height < 36 {
@@ -40,7 +52,7 @@ pub fn detect(genre: GameGenre, frame: &RgbImage) -> Option<Situation> {
     }
     let active = frame.view(x, y, width, height);
     if (known_health_effect || genre == GameGenre::Auto)
-        && red_edge_vignette(&*active, !known_health_effect)
+        && (health::critical_meter(&*active) || red_edge_vignette(&*active, !known_health_effect))
     {
         return Some(Situation::LowHealth);
     }
@@ -98,6 +110,12 @@ fn neutral_highlight([r, g, b]: [u8; 3]) -> bool {
     minimum >= 138 && maximum - minimum <= 64
 }
 
+fn neutral_cap([r, g, b]: [u8; 3]) -> bool {
+    let maximum = r.max(g).max(b);
+    let minimum = r.min(g).min(b);
+    minimum >= 80 && maximum - minimum <= 40
+}
+
 fn color_gap(left: [u8; 3], right: [u8; 3]) -> u8 {
     left.into_iter()
         .zip(right)
@@ -108,14 +126,13 @@ fn color_gap(left: [u8; 3], right: [u8; 3]) -> u8 {
 
 fn boss_bar(frame: &impl GenericImageView<Pixel = Rgb<u8>>) -> bool {
     let (width, height) = frame.dimensions();
+    let mut compact = Vec::new();
     // Screen-aligned bars usually sit above the action or near the lower HUD.
-    [
+    for (top, bottom) in [
         (height / 24, height / 3),
         (height * 3 / 5, height * 19 / 20),
-    ]
-    .into_iter()
-    .any(|(top, bottom)| {
-        (top..=bottom).any(|y| {
+    ] {
+        for y in top..=bottom {
             let mut x = width / 35;
             while x < width * 34 / 35 {
                 if !bar_fill(frame.get_pixel(x, y).0) {
@@ -133,13 +150,45 @@ fn boss_bar(frame: &impl GenericImageView<Pixel = Rgb<u8>>) -> bool {
                 {
                     x += 1;
                 }
-                if x - start >= (width * 3 / 100).max(4) && rectangular_bar(frame, y, start, x) {
-                    return true;
+                if x - start >= (width * 3 / 100).max(4) {
+                    if rectangular_bar(frame, y, start, x, false).is_some() {
+                        return true;
+                    }
+                    if let Some(bar) = rectangular_bar(frame, y, start, x, true) {
+                        compact.push(bar);
+                    }
                 }
             }
-            false
+        }
+    }
+    compact.iter().enumerate().any(|(index, left)| {
+        compact[index + 1..].iter().any(|right| {
+            let (left, right) = if left.start < right.start {
+                (left, right)
+            } else {
+                (right, left)
+            };
+            let left_width = left.end - left.start;
+            let right_width = right.end - right.start;
+            let aligned = left.top.abs_diff(right.top) <= (height / 100).max(1)
+                && left.bottom.abs_diff(right.bottom) <= (height / 100).max(1);
+            // Separate, equally sized and named meters form one centered HUD group.
+            // A repeated scan line or two unrelated progress widgets cannot form a pair.
+            aligned
+                && left.end + width / 40 <= right.start
+                && right.start - left.end <= width / 4
+                && left_width.min(right_width) * 3 >= left_width.max(right_width) * 2
+                && centered_span(width, left.start, right.end)
+                && (left.top < height / 5 || left.top > height * 3 / 5)
         })
     })
+}
+
+struct Bar {
+    start: u32,
+    end: u32,
+    top: u32,
+    bottom: u32,
 }
 
 fn rectangular_bar(
@@ -147,11 +196,24 @@ fn rectangular_bar(
     y: u32,
     start: u32,
     fill_end: u32,
-) -> bool {
+    compact: bool,
+) -> Option<Bar> {
     let (width, height) = frame.dimensions();
     let mut end = fill_end;
+    let mut track_cap = false;
     if fill_end < width {
-        let track_color = frame.get_pixel(fill_end, y).0;
+        // Some meters draw a narrow bright cap between the fill and the empty track.
+        // Only cross it when a real dark track immediately follows.
+        let cap_limit = (height / 100).max(1);
+        while end < (fill_end + cap_limit).min(width - 1) && neutral_cap(frame.get_pixel(end, y).0)
+        {
+            end += 1;
+        }
+        if !dark_track(frame.get_pixel(end, y).0) {
+            end = fill_end;
+        }
+        let track_color = frame.get_pixel(end, y).0;
+        track_cap = end > fill_end && color_gap(frame.get_pixel(fill_end, y).0, track_color) >= 40;
         while end < width {
             let color = frame.get_pixel(end, y).0;
             if !dark_track(color) || color_gap(color, track_color) > 18 {
@@ -161,12 +223,23 @@ fn rectangular_bar(
         }
     }
     // A fully filled bar may have a short dark border or no empty portion.
-    let end = if bar_span(width, start, end) {
+    let valid_span = |end| {
+        if compact {
+            let span = end - start;
+            span >= width * 12 / 100
+                && span <= width * 26 / 100
+                && start >= width / 20
+                && end <= width * 19 / 20
+        } else {
+            bar_span(width, start, end)
+        }
+    };
+    let end = if valid_span(end) {
         end
-    } else if bar_span(width, start, fill_end) {
+    } else if valid_span(fill_end) {
         fill_end
     } else {
-        return false;
+        return None;
     };
     let fill_width = fill_end - start;
     let probes = [
@@ -191,7 +264,7 @@ fn rectangular_bar(
         bottom += 1;
     }
     if bottom - top + 1 > max_thickness || top <= 1 || bottom + 1 >= height {
-        return false;
+        return None;
     }
     // Reject uneven stripes across the 2D scene. The red strip must end along
     // the same rows and contrast with the pixels just outside it.
@@ -206,7 +279,7 @@ fn rectangular_bar(
     });
     let aligned_probes = shape.count();
     if aligned_probes < 2 {
-        return false;
+        return None;
     }
     let fill_reference = frame.get_pixel(probes[1], y).0;
     let characteristic_bar = centered_span(width, start, end)
@@ -217,15 +290,21 @@ fn rectangular_bar(
         });
     // Small, offset or alternate-color bars need an outline and end caps.
     let outlined = outlined_bar(frame, start, fill_end, end, top, bottom);
-    if !characteristic_bar && !outlined {
-        return false;
+    let capped = compact
+        && aligned_probes == 3
+        && color_gap(frame.get_pixel(start, y).0, frame.get_pixel(start - 1, y).0) >= 40
+        && (color_gap(frame.get_pixel(end - 1, y).0, frame.get_pixel(end, y).0) >= 25
+            || (track_cap && end - fill_end >= width / 24));
+    if !characteristic_bar && !outlined && !capped {
+        return None;
     }
     // Player health bars are commonly paired with a blue or green meter.
     if has_stacked_meter(frame, bottom, start, end) {
-        return false;
+        return None;
     }
     // A light outline can also show through scaling. Require intact ends and a dark empty track.
     let framed = outlined
+        || capped
         || (characteristic_bar
             && aligned_probes == 3
             && end - fill_end >= width / 12
@@ -234,7 +313,12 @@ fn rectangular_bar(
                 frame.get_pixel(start.saturating_sub(3), y).0,
             ) >= 25
             && color_gap(frame.get_pixel(end - 1, y).0, frame.get_pixel(end, y).0) >= 25);
-    looks_like_label(frame, top, start, end, framed)
+    looks_like_label(frame, top, start, end, framed, compact).then_some(Bar {
+        start,
+        end,
+        top,
+        bottom,
+    })
 }
 
 fn bar_span(width: u32, start: u32, end: u32) -> bool {
@@ -306,9 +390,23 @@ fn looks_like_label(
     start: u32,
     end: u32,
     framed: bool,
+    dim: bool,
+) -> bool {
+    label_rows(frame, bar_top, start, end, framed, false)
+        || (dim && label_rows(frame, bar_top, start, end, framed, true))
+}
+
+fn label_rows(
+    frame: &impl GenericImageView<Pixel = Rgb<u8>>,
+    bar_top: u32,
+    start: u32,
+    end: u32,
+    framed: bool,
+    dim: bool,
 ) -> bool {
     let min_y = bar_top.saturating_sub(frame.height() / 11);
     let width = end - start;
+    let contrast_radius = (frame.height() / 72).max(2);
     let mut previous_row = None;
     (min_y..bar_top).any(|y| {
         let mut count = 0;
@@ -317,7 +415,29 @@ fn looks_like_label(
         let mut first = None;
         let mut last = 0;
         for x in start..end {
-            let bright = neutral_highlight(frame.get_pixel(x, y).0);
+            let color = frame.get_pixel(x, y).0;
+            let maximum = color.into_iter().max().unwrap();
+            let minimum = color.into_iter().min().unwrap();
+            // An inactive member of a paired boss HUD can dim its name. Keep
+            // separate letter strokes and require contrast on both sides of
+            // the text row instead of accepting a darker flat background.
+            let contrasted = dim
+                && minimum >= 65
+                && maximum - minimum <= 32
+                && [
+                    y.saturating_sub(contrast_radius),
+                    (y + contrast_radius).min(bar_top - 1),
+                ]
+                .into_iter()
+                .all(|row| {
+                    let background = frame.get_pixel(x, row).0.into_iter().max().unwrap();
+                    maximum.saturating_sub(background) >= 18
+                });
+            let bright = if dim {
+                contrasted
+            } else {
+                neutral_highlight(color)
+            };
             if bright {
                 count += 1;
                 if !previous {
@@ -449,6 +569,7 @@ fn red_edge_vignette(frame: &impl GenericImageView<Pixel = Rgb<u8>>, strict: boo
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::cue::{FRAME_HEIGHT, FRAME_WIDTH};
 
     fn test_frame() -> RgbImage {
         RgbImage::from_fn(FRAME_WIDTH, FRAME_HEIGHT, |x, y| {
@@ -562,6 +683,62 @@ mod tests {
             }
             assert_eq!(detect(GameGenre::Auto, &frame), None);
         }
+    }
+
+    #[test]
+    fn split_boss_meters_need_two_named_aligned_members() {
+        for top in [14, 86] {
+            let mut frame = test_frame();
+            outlined_meter(&mut frame, (50, top, 32), 25, Rgb([184, 43, 37]));
+            assert_eq!(detect(GameGenre::ActionRpg, &frame), None);
+            outlined_meter(&mut frame, (110, top, 32), 19, Rgb([184, 43, 37]));
+            assert_eq!(detect(GameGenre::ActionRpg, &frame), Some(Situation::Boss));
+            for y in top - 5..top - 3 {
+                for x in 110..142 {
+                    frame.put_pixel(x, y, Rgb([51, 66, 59]));
+                }
+            }
+            assert_eq!(detect(GameGenre::ActionRpg, &frame), None);
+        }
+        let mut staggered = test_frame();
+        outlined_meter(&mut staggered, (50, 14, 32), 25, Rgb([184, 43, 37]));
+        outlined_meter(&mut staggered, (110, 23, 32), 19, Rgb([184, 43, 37]));
+        assert_eq!(detect(GameGenre::ActionRpg, &staggered), None);
+    }
+
+    #[test]
+    fn a_dim_paired_label_needs_separate_contrasting_strokes() {
+        let mut frame = test_frame();
+        outlined_meter(&mut frame, (50, 14, 32), 25, Rgb([184, 43, 37]));
+        outlined_meter(&mut frame, (110, 14, 32), 19, Rgb([184, 43, 37]));
+        for y in 9..11 {
+            for offset in [5, 6, 8, 11, 12, 15, 17, 22] {
+                frame.put_pixel(50 + offset, y, Rgb([94, 96, 95]));
+            }
+        }
+        assert_eq!(detect(GameGenre::ActionRpg, &frame), Some(Situation::Boss));
+        for y in 9..11 {
+            for x in 55..73 {
+                frame.put_pixel(x, y, Rgb([94, 96, 95]));
+            }
+        }
+        assert_eq!(detect(GameGenre::ActionRpg, &frame), None);
+    }
+
+    #[test]
+    fn a_bright_fill_cap_must_lead_into_a_real_empty_track() {
+        let mut frame = test_frame();
+        outlined_meter(&mut frame, (44, 82, 104), 41, Rgb([184, 43, 37]));
+        for y in 82..85 {
+            frame.put_pixel(85, y, Rgb([220, 216, 211]));
+        }
+        assert_eq!(detect(GameGenre::ActionRpg, &frame), Some(Situation::Boss));
+        for y in 81..=85 {
+            for x in 86..=148 {
+                frame.put_pixel(x, y, Rgb([41, 82, 111]));
+            }
+        }
+        assert_eq!(detect(GameGenre::ActionRpg, &frame), None);
     }
 
     #[test]

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bardwidth 0.18.0 | Run publisher-frame evaluation by Haytam Elbouhmidi."""
+"""Bardwidth 0.19.0 | Run publisher-frame evaluation by Haytam Elbouhmidi."""
 
 import argparse
 import os
@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 
 
-VERSION = "0.18.0"
+VERSION = "0.19.0"
 ROOT = Path(__file__).resolve().parents[2]
 OPTIMIZED = (
     "rten", "rten-tensor", "rten-gemm", "rten-simd", "rten-vecmath",
@@ -26,10 +26,14 @@ def main():
     parser.add_argument("--scale", type=int, choices=(1, 2), default=1, help="OCR scale, 1 uses production dimensions")
     parser.add_argument("--strict", action="store_true", help="Fail on every missed or wrong scene")
     parser.add_argument("--baseline", action="store_true", help="Use the original detector and former landscape capture size with the current classifiers")
+    parser.add_argument("--discovery", action="store_true", help="Scan each still image through the production Full and focused region order until OCR returns a scene or inactivity")
+    parser.add_argument("--unseen", action="store_true", help="Record that the caller declares these frozen inputs unused during detector development, without changing evaluation behavior")
     parser.add_argument("--cargo", default="cargo")
     args = parser.parse_args()
     if args.baseline and (args.size or args.scale != 1):
         parser.error("The paired baseline cannot use size or scale overrides")
+    if args.discovery and (args.baseline or args.size or args.scale != 1):
+        parser.error("Discovery requires current production geometry without baseline, size or scale overrides")
     cache = args.cache_dir.resolve()
     models = (args.models_dir or cache / "vision").resolve()
     if not (cache / "frames").is_dir() or not models.is_dir():
@@ -44,6 +48,8 @@ def main():
     environment["BARDWIDTH_GAMEPLAY_STRICT"] = "1" if args.strict else "0"
     environment["BARDWIDTH_GAMEPLAY_SCALE"] = str(args.scale)
     environment["BARDWIDTH_GAMEPLAY_BASELINE"] = "1" if args.baseline else "0"
+    environment["BARDWIDTH_GAMEPLAY_DISCOVERY"] = "1" if args.discovery else "0"
+    environment["BARDWIDTH_GAMEPLAY_UNSEEN"] = "1" if args.unseen else "0"
     if args.manifest:
         environment["BARDWIDTH_GAMEPLAY_MANIFEST"] = str(args.manifest.resolve())
     else:

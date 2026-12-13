@@ -1,16 +1,18 @@
-//! Bardwidth 0.18.0 | Corroborated lifecycle, menu and gameplay text recognition.
+//! Bardwidth 0.19.0 | Corroborated lifecycle, menu and gameplay text recognition.
 
 use crate::{
     auto_cues,
     profile::{GameGenre, Situation},
 };
 use image::RgbImage;
-use ocrs::{ImageSource, OcrEngine, OcrEngineParams, TextItem};
-use rten::{Model, ModelOptions};
-use std::{fs, path::Path};
+use ocrs::{ImageSource, OcrEngine, OcrEngineParams};
+use rten::ModelOptions;
+use rten_imageproc::{BoundingRect, RotatedRect};
+use std::{cell::OnceCell, fs, path::Path, time::Instant};
 
 const DETECTOR: (&str, u64) = ("text-detection.onnx", 2_499_479);
-const RECOGNIZER: (&str, u64) = ("text-recognition.onnx", 9_713_177);
+const RECOGNIZER: (&str, u64) = ("text-recognition.onnx", recognizer::PRIMARY_BYTES as u64);
+const MIN_TEXT_SCORE: f32 = 0.70;
 
 #[cfg(all(test, any(windows, target_os = "linux")))]
 #[path = "../tests/gameplay/evaluator.rs"]
@@ -25,15 +27,26 @@ pub(crate) enum HudText {
 }
 
 mod detector_model;
+mod layout;
+#[cfg(test)]
+mod pipeline_tests;
 mod reader;
+mod recognizer;
+mod sidebar;
 pub use reader::Reader;
 
-fn load_engine(directory: &Path) -> Option<OcrEngine> {
+struct Engine {
+    detector: OcrEngine,
+    recognizer: recognizer::Recognizer,
+    english_fallback: OnceCell<Option<recognizer::Recognizer>>,
+}
+
+fn load_engine(directory: &Path) -> Option<Engine> {
     load_engine_mode(directory, true)
 }
 
-fn load_engine_mode(directory: &Path, optimized: bool) -> Option<OcrEngine> {
-    fn model(directory: &Path, (name, bytes): (&str, u64), optimized: bool) -> Option<Model> {
+fn load_engine_mode(directory: &Path, optimized: bool) -> Option<Engine> {
+    fn model_bytes(directory: &Path, (name, bytes): (&str, u64)) -> Option<Vec<u8>> {
         let path = directory.join(name);
         let metadata = fs::metadata(&path).ok()?;
         if !metadata.is_file() || metadata.len() != bytes {
@@ -49,61 +62,72 @@ fn load_engine_mode(directory: &Path, optimized: bool) -> Option<OcrEngine> {
         if data.len() as u64 != bytes {
             return None;
         }
-        #[cfg(any(windows, target_os = "linux"))]
-        {
-            use sha2::{Digest, Sha256};
-            // These are the unmodified ONNX assets distributed with Bardwidth.
-            let expected = match name {
-                "text-detection.onnx" => {
-                    "a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe"
-                }
-                "text-recognition.onnx" => {
-                    "86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5"
-                }
-                _ => return None,
-            };
-            if format!("{:x}", Sha256::digest(&data)) != expected {
-                return None;
+        use sha2::{Digest, Sha256};
+        let expected = match name {
+            "text-detection.onnx" => {
+                "a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe"
             }
-        }
-        let data = if optimized && name == DETECTOR.0 {
-            detector_model::specialize(&data)?
-        } else {
-            data
+            "text-recognition.onnx" => recognizer::PRIMARY_SHA256,
+            _ => return None,
         };
-        ModelOptions::with_all_ops()
-            .prepack_weights(optimized)
-            .load(data)
-            .ok()
+        (format!("{:x}", Sha256::digest(&data)) == expected).then_some(data)
     }
 
-    OcrEngine::new(OcrEngineParams {
-        detection_model: Some(model(directory, DETECTOR, optimized)?),
-        recognition_model: Some(model(directory, RECOGNIZER, optimized)?),
+    let detection = model_bytes(directory, DETECTOR)?;
+    let detection = if optimized {
+        detector_model::specialize(&detection)?
+    } else {
+        detection
+    };
+    let detector = OcrEngine::new(OcrEngineParams {
+        detection_model: Some(
+            ModelOptions::with_all_ops()
+                .prepack_weights(optimized)
+                .load(detection)
+                .ok()?,
+        ),
+        recognition_model: None,
         ..Default::default()
     })
-    .ok()
+    .ok()?;
+    Some(Engine {
+        detector,
+        recognizer: recognizer::Recognizer::primary(
+            model_bytes(directory, RECOGNIZER)?,
+            optimized,
+        )?,
+        english_fallback: OnceCell::new(),
+    })
 }
 
 #[cfg(test)]
-fn read_situation(engine: &OcrEngine, genre: GameGenre, frame: &RgbImage) -> HudText {
+fn read_situation(engine: &Engine, genre: GameGenre, frame: &RgbImage) -> HudText {
     recognize_hud(engine, genre, frame).unwrap_or(HudText::Unknown)
 }
 
 fn read_situation_region(
-    engine: &OcrEngine,
+    engine: &Engine,
     genre: GameGenre,
     frame: &RgbImage,
     viewport: [u16; 4],
+    deadline: Option<Instant>,
 ) -> HudText {
-    recognize_hud_lines_region(engine, frame, viewport).map_or(HudText::Unknown, |lines| {
-        classify_region(genre, lines, viewport)
-    })
+    recognize_hud_lines_until(engine, genre, frame, viewport, deadline)
+        .map_or(HudText::Unknown, |lines| {
+            classify_region(genre, lines, viewport)
+        })
 }
 
 fn classify_region(genre: GameGenre, lines: Vec<HudLine>, viewport: [u16; 4]) -> HudText {
     if viewport == [0, 0, 1000, 1000] {
         return classify(genre, lines);
+    }
+    if viewport == sidebar::VIEWPORT {
+        return if menus::visible_controls(genre, &lines) {
+            HudText::Scene(Situation::Menu)
+        } else {
+            HudText::Unknown
+        };
     }
     // Focused captures omit surrounding menus and gameplay. They can confirm
     // a queue status but cannot safely establish another kind of scene.
@@ -115,77 +139,328 @@ fn classify_region(genre: GameGenre, lines: Vec<HudLine>, viewport: [u16; 4]) ->
 }
 
 #[cfg(test)]
-fn recognize_hud(engine: &OcrEngine, genre: GameGenre, frame: &RgbImage) -> Option<HudText> {
-    Some(classify(genre, recognize_hud_lines(engine, frame)?))
+fn recognize_hud(engine: &Engine, genre: GameGenre, frame: &RgbImage) -> Option<HudText> {
+    Some(classify(genre, recognize_hud_lines(engine, genre, frame)?))
 }
 
 #[cfg(test)]
-fn recognize_hud_lines(engine: &OcrEngine, frame: &RgbImage) -> Option<Vec<HudLine>> {
-    recognize_hud_lines_region(engine, frame, [0, 0, 1000, 1000])
+fn recognize_hud_lines(
+    engine: &Engine,
+    genre: GameGenre,
+    frame: &RgbImage,
+) -> Option<Vec<HudLine>> {
+    recognize_hud_lines_region(engine, genre, frame, [0, 0, 1000, 1000])
 }
 
+#[cfg(test)]
 fn recognize_hud_lines_region(
-    engine: &OcrEngine,
+    engine: &Engine,
+    genre: GameGenre,
     frame: &RgbImage,
     viewport: [u16; 4],
 ) -> Option<Vec<HudLine>> {
+    recognize_hud_lines_until(engine, genre, frame, viewport, None)
+}
+
+fn recognize_hud_lines_until(
+    engine: &Engine,
+    genre: GameGenre,
+    frame: &RgbImage,
+    viewport: [u16; 4],
+    deadline: Option<Instant>,
+) -> Option<Vec<HudLine>> {
+    let fresh = || deadline.is_none_or(|limit| Instant::now() < limit);
     if viewport[0] >= viewport[2]
         || viewport[1] >= viewport[3]
         || viewport[2] > 1000
         || viewport[3] > 1000
+        || !fresh()
     {
         return None;
     }
-    let input = engine
-        .prepare_input(ImageSource::from_bytes(frame.as_raw(), frame.dimensions()).ok()?)
-        .ok()?;
-    let mut words = engine.detect_words(&input).ok()?;
-    // Keep layout and recognition bounded on text-heavy screens. Header,
-    // sidebar and footer controls can remain readable beside a help paragraph.
-    if words.len() > 512 {
+    if frame.width() == 0 || frame.height() < 2 {
         return None;
     }
+    let sidebar = viewport == sidebar::VIEWPORT;
+    let focused_queue = viewport != [0, 0, 1000, 1000] && !sidebar;
+    let packed = sidebar.then(|| sidebar::pack(frame));
+    let source = packed.as_ref().unwrap_or(frame);
+    // Enlargement helps the detector locate very small native glyphs. The
+    // recognizer always reads the original pixels after coordinates are restored.
+    let scale = if focused_queue {
+        (960 / source.width())
+            .min(216 / source.height())
+            .clamp(1, 3)
+    } else {
+        1
+    };
+    let enlarged = (scale > 1).then(|| {
+        image::imageops::resize(
+            source,
+            source.width() * scale,
+            source.height() * scale,
+            image::imageops::FilterType::Triangle,
+        )
+    });
+    let detection_source = enlarged.as_ref().unwrap_or(source);
+    let input = engine
+        .detector
+        .prepare_input(
+            ImageSource::from_bytes(detection_source.as_raw(), detection_source.dimensions())
+                .ok()?,
+        )
+        .ok()?;
+    let mut words = engine.detector.detect_words(&input).ok()?;
+    if !fresh() || words.len() > 512 {
+        return None;
+    }
+    // Keep layout and recognition bounded on text-heavy screens. Header,
+    // sidebar and footer controls can remain readable beside a help paragraph.
     if words.len() > 100 {
         words.sort_by_cached_key(|word| {
             let center = word.center();
-            let edge = center.x <= frame.width() as f32 * 0.26
-                || center.y <= frame.height() as f32 * 0.18
-                || center.y >= frame.height() as f32 * 0.80;
+            let [x, y] = if sidebar {
+                sidebar::original_center([center.x, center.y], frame.width(), frame.height())
+            } else {
+                [center.x / scale as f32, center.y / scale as f32]
+            };
+            let edge = x <= frame.width() as f32 * 0.26
+                || y <= frame.height() as f32 * 0.18
+                || y >= frame.height() as f32 * 0.80;
             std::cmp::Reverse((edge, (word.height() * 100.0) as u32))
         });
         words.truncate(100);
     }
-    let mut lines = engine.find_text_lines(&input, &words);
+    let mut groups = if sidebar {
+        let seam = frame.width() as f32;
+        let (left, right): (Vec<_>, Vec<_>) = words
+            .into_iter()
+            .filter(|word| {
+                let bounds = word.bounding_rect();
+                bounds.right() <= seam || bounds.left() >= seam
+            })
+            .partition(|word| word.center().x < seam);
+        let mut groups = engine.detector.find_text_lines(&input, &left);
+        groups.extend(engine.detector.find_text_lines(&input, &right));
+        groups
+    } else {
+        engine.detector.find_text_lines(&input, &words)
+    };
+    // Keep the detector's geometry through grouping. The upstream line
+    // grouper requires five pixels of overlap, which tiny native glyphs lack.
+    if scale > 1 {
+        for word in groups.iter_mut().flatten() {
+            *word = layout::detected_to_native(*word, scale)?;
+        }
+    }
+    let groups = layout::merge_overlapping_lines(groups);
+    let mut lines = layout::split_controls(groups, source.width());
     if lines.len() > 36 {
-        // Favor visible HUD banners over tiny labels in crowded frames.
         lines.sort_by_cached_key(|words| {
             let size = words.iter().map(|word| word.height() as i32).max();
             std::cmp::Reverse(size)
         });
         lines.truncate(36);
     }
-    let recognized = engine.recognize_text(&input, &lines).ok()?;
-    let (x, y, width, height) = auto_cues::viewport(frame);
-    let (x, y, width, height) = (x as i32, y as i32, width as i32, height as i32);
+    let mut recognized = engine.recognizer.read_lines(source, &lines, deadline)?;
+    #[cfg(test)]
+    if std::env::var("BARDWIDTH_OCR_TRACE").as_deref() == Ok("1") {
+        eprintln!("ocr_primary scale={scale} viewport={viewport:?} lines={recognized:?}");
+    }
+    let retry_indices = if focused_queue {
+        let visible: Vec<_> = recognized
+            .iter()
+            .flatten()
+            .filter_map(|line| map_recognized(line, frame, viewport))
+            .collect();
+        let known_queue = queue::phase(genre, &visible).is_some();
+        if known_queue {
+            Vec::new()
+        } else {
+            queue_retry_indices(&recognized, &lines, frame, viewport)
+        }
+    } else if viewport == [0, 0, 1000, 1000] && genre == GameGenre::Racing && lines.len() <= 3 {
+        let visible: Vec<_> = recognized
+            .iter()
+            .flatten()
+            .filter_map(|line| map_recognized(line, frame, viewport))
+            .collect();
+        if classify(genre, visible) == HudText::Unknown {
+            // A sparse racing HUD gets at most one independent banner read.
+            // The second model must still produce an exact supported label.
+            recognized
+                .iter()
+                .enumerate()
+                .filter_map(|(index, line)| {
+                    let line = map_recognized(line.as_ref()?, frame, viewport)?;
+                    (line.banner()
+                        && (5..=32).contains(&line.text.len())
+                        && line.text.split_whitespace().count() <= 3
+                        && line.right - line.left >= 150)
+                        .then_some((line.line_height, index))
+                })
+                .max()
+                .map(|(_, index)| vec![index])
+                .unwrap_or_default()
+        } else {
+            Vec::new()
+        }
+    } else {
+        Vec::new()
+    };
+    #[cfg(test)]
+    if std::env::var("BARDWIDTH_OCR_TRACE").as_deref() == Ok("1") {
+        eprintln!("ocr_english_retry indices={retry_indices:?}");
+    }
+    if !retry_indices.is_empty() {
+        if !fresh() {
+            return None;
+        }
+        let fallback = engine
+            .english_fallback
+            .get_or_init(recognizer::Recognizer::english_fallback)
+            .as_ref()?;
+        let selected: Vec<_> = retry_indices
+            .iter()
+            .map(|&index| lines[index].clone())
+            .collect();
+        let retries = fallback.read_lines(source, &selected, deadline)?;
+        #[cfg(test)]
+        if std::env::var("BARDWIDTH_OCR_TRACE").as_deref() == Ok("1") {
+            eprintln!("ocr_english_fallback lines={retries:?}");
+        }
+        for (index, retry) in retry_indices.into_iter().zip(retries) {
+            if retry
+                .as_ref()
+                .is_some_and(|line| line.mean_character_probability >= 0.75)
+            {
+                recognized[index] = retry;
+            }
+        }
+    }
+    if !fresh() {
+        return None;
+    }
+    Some(
+        recognized
+            .iter()
+            .flatten()
+            .filter_map(|line| map_recognized(line, frame, viewport))
+            .collect(),
+    )
+}
+
+fn map_recognized(
+    line: &recognizer::RecognizedLine,
+    frame: &RgbImage,
+    viewport: [u16; 4],
+) -> Option<HudLine> {
+    if line.mean_character_probability < MIN_TEXT_SCORE {
+        return None;
+    }
+    HudLine::new(&line.text, map_bounds(line.bounds, frame, viewport)?)
+}
+
+fn map_bounds(bounds: [i32; 4], frame: &RgbImage, viewport: [u16; 4]) -> Option<[i32; 4]> {
+    let [left, top, right, bottom] = if viewport == sidebar::VIEWPORT {
+        sidebar::unpack_bounds(bounds, frame.width(), frame.height())?
+    } else {
+        bounds
+    };
+    let (x, y, width, height) = if viewport == [0, 0, 1000, 1000] {
+        auto_cues::viewport(frame)
+    } else {
+        (0, 0, frame.width(), frame.height())
+    };
     if width == 0 || height == 0 {
         return None;
     }
-    let visible_lines = recognized.into_iter().flatten().filter_map(|line| {
-        let bounds = line.bounding_rect();
-        let left = bounds.left() - x;
-        let top = bounds.top() - y;
-        HudLine::new(
-            &line.to_string(),
-            [
-                left * 1000 / width,
-                top * 1000 / height,
-                (left + bounds.width()) * 1000 / width,
-                (top + bounds.height()) * 1000 / height,
-            ],
-        )
-        .and_then(|line| line.in_viewport(viewport))
-    });
-    Some(visible_lines.collect())
+    let (x, y, width, height) = (x as i32, y as i32, width as i32, height as i32);
+    let [vl, vt, vr, vb] = viewport.map(i32::from);
+    let mapped = [
+        vl + ((left - x) * 1000 / width).clamp(0, 1000) * (vr - vl) / 1000,
+        vt + ((top - y) * 1000 / height).clamp(0, 1000) * (vb - vt) / 1000,
+        vl + ((right - x) * 1000 / width).clamp(0, 1000) * (vr - vl) / 1000,
+        vt + ((bottom - y) * 1000 / height).clamp(0, 1000) * (vb - vt) / 1000,
+    ];
+    (mapped[0] < mapped[2] && mapped[1] < mapped[3]).then_some(mapped)
+}
+
+// A native queue retry needs an independently read colon clock and nearby text.
+// It retries real detected boxes without correcting words or inventing a status.
+fn queue_retry_indices(
+    recognized: &[Option<recognizer::RecognizedLine>],
+    lines: &[Vec<RotatedRect>],
+    frame: &RgbImage,
+    viewport: [u16; 4],
+) -> Vec<usize> {
+    let clocks: Vec<_> = recognized
+        .iter()
+        .flatten()
+        .filter(|line| line.mean_character_probability >= 0.85)
+        .filter_map(|line| map_recognized(line, frame, viewport))
+        .filter(|line| {
+            line.queue_clock
+                && line
+                    .text
+                    .bytes()
+                    .all(|byte| byte.is_ascii_digit() || byte == b' ')
+        })
+        .collect();
+    let mut candidates: Vec<_> = lines
+        .iter()
+        .enumerate()
+        .filter_map(|(index, words)| {
+            if recognized
+                .get(index)
+                .and_then(Option::as_ref)
+                .is_some_and(|line| queue::has_clock(&line.text))
+            {
+                return None;
+            }
+            let mut bounds = [
+                f32::INFINITY,
+                f32::INFINITY,
+                f32::NEG_INFINITY,
+                f32::NEG_INFINITY,
+            ];
+            for word in words {
+                let rect = word.bounding_rect();
+                bounds[0] = bounds[0].min(rect.left());
+                bounds[1] = bounds[1].min(rect.top());
+                bounds[2] = bounds[2].max(rect.right());
+                bounds[3] = bounds[3].max(rect.bottom());
+            }
+            if bounds.iter().any(|value| !value.is_finite()) {
+                return None;
+            }
+            let native = [
+                bounds[0].floor() as i32,
+                bounds[1].floor() as i32,
+                bounds[2].ceil() as i32,
+                bounds[3].ceil() as i32,
+            ];
+            let [left, top, right, bottom] = map_bounds(native, frame, viewport)?;
+            if !(10..=100).contains(&(bottom - top)) {
+                return None;
+            }
+            clocks
+                .iter()
+                .filter_map(|clock| {
+                    let dx = ((left + right) / 2 - clock.center_x()).abs();
+                    let dy = ((top + bottom) / 2 - clock.center_y()).abs();
+                    (dx <= 160
+                        && (8..=140).contains(&dy)
+                        && right - left >= (clock.right - clock.left) * 3 / 4)
+                        .then_some(dx + dy)
+                })
+                .min()
+                .map(|distance| (distance, index))
+        })
+        .collect();
+    candidates.sort_unstable();
+    candidates.truncate(2);
+    candidates.into_iter().map(|(_, index)| index).collect()
 }
 
 /// OCR bounds in thousandths of the visible game viewport.
@@ -304,6 +579,7 @@ impl HudLine {
         })
     }
 
+    #[cfg(test)]
     fn in_viewport(mut self, viewport: [u16; 4]) -> Option<Self> {
         let [left, top, right, bottom] = viewport.map(i32::from);
         self.left = left + self.left * (right - left) / 1000;
@@ -391,9 +667,7 @@ mod queue_evaluation;
 fn classify(genre: GameGenre, lines: impl IntoIterator<Item = HudLine>) -> HudText {
     let lines: Vec<HudLine> = lines.into_iter().collect();
     let phase = lifecycle::phase(genre, &lines);
-    if let Some(phase) =
-        phase.filter(|phase| matches!(phase, Situation::Reconnecting | Situation::Results))
-    {
+    if let Some(phase) = phase.filter(|phase| matches!(phase, Situation::Reconnecting)) {
         return HudText::Scene(phase);
     }
     let loading = lines.iter().any(loading_banner);
@@ -426,6 +700,9 @@ fn classify(genre: GameGenre, lines: impl IntoIterator<Item = HudLine>) -> HudTe
     }
     if let Some((_, outcome)) = outcome {
         return outcome.map_or(HudText::Unknown, HudText::Scene);
+    }
+    if lifecycle::scorecard(genre, &lines) {
+        return HudText::Scene(Situation::Results);
     }
     if let Some(phase) = phase {
         return HudText::Scene(phase);
@@ -1074,6 +1351,64 @@ mod tests {
 
     fn hud(text: &str, bounds: [i32; 4]) -> HudLine {
         HudLine::new(text, bounds).unwrap()
+    }
+
+    #[test]
+    fn sidebar_details_need_a_complete_menu_and_cannot_establish_gameplay() {
+        let controls = || {
+            vec![
+                hud("Truck configurator", [40, 30, 190, 50]),
+                hud("Total to pay", [10, 890, 100, 915]),
+                hud("Confirm order", [60, 940, 200, 965]),
+            ]
+        };
+        assert_eq!(
+            classify_region(GameGenre::Simulation, controls(), sidebar::VIEWPORT),
+            HudText::Scene(Situation::Menu)
+        );
+        assert_eq!(
+            classify_region(GameGenre::Shooter, controls(), sidebar::VIEWPORT),
+            HudText::Unknown
+        );
+        assert_eq!(
+            classify_region(
+                GameGenre::Simulation,
+                controls().into_iter().skip(1).collect(),
+                sidebar::VIEWPORT
+            ),
+            HudText::Unknown
+        );
+        for text in ["Victory", "Boss", "Low health", "Searching"] {
+            assert_eq!(
+                classify_region(
+                    GameGenre::Simulation,
+                    vec![hud(text, [20, 100, 230, 160])],
+                    sidebar::VIEWPORT
+                ),
+                HudText::Unknown
+            );
+        }
+    }
+
+    #[test]
+    fn explicit_outcome_precedes_a_generic_results_heading() {
+        for (label, expected) in [
+            ("Victory", Situation::Victory),
+            ("Defeat", Situation::Defeat),
+        ] {
+            assert_eq!(
+                classify(
+                    GameGenre::Shooter,
+                    [
+                        hud("Match results", [350, 100, 650, 150]),
+                        hud(label, [300, 200, 700, 300]),
+                        hud("Final score", [400, 500, 600, 540]),
+                        hud("Play again", [420, 700, 580, 740]),
+                    ]
+                ),
+                HudText::Scene(expected),
+            );
+        }
     }
 
     #[test]

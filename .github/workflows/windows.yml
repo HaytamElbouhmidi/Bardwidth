@@ -1,4 +1,4 @@
-# Bardwidth v0.18.0
+# Bardwidth v0.19.0
 name: Desktop builds
 on:
   push:
@@ -90,19 +90,11 @@ jobs:
       - name: Add verified on-device recognition models
         shell: pwsh
         run: |
-          $ProgressPreference = 'SilentlyContinue'
+          . ./windows/publishing-common.ps1
           $vision = New-Item -ItemType Directory -Path dist/vision
-          $models = @{
-            'text-detection.onnx' = 'a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe'
-            'text-recognition.onnx' = '86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5'
-          }
-          foreach ($model in $models.GetEnumerator()) {
-            $path = Join-Path $vision.FullName $model.Key
-            $url = 'https://ocrs-models.s3-accelerate.amazonaws.com/' + $model.Key
-            Invoke-WebRequest -Uri $url -OutFile $path -TimeoutSec 120 -MaximumRetryCount 2 -RetryIntervalSec 2
-            if ((Get-FileHash -Path $path -Algorithm SHA256).Hash.ToLowerInvariant() -ne $model.Value) {
-              throw "OCR model checksum did not match for $($model.Key)"
-            }
+          $manifest = Get-Content -LiteralPath windows/store-assets.json -Raw | ConvertFrom-Json
+          foreach ($model in $manifest.assets | Where-Object { $_.kind -eq 'model' }) {
+            Invoke-VerifiedDownload -Uri $model.url -Destination (Join-Path $vision.FullName $model.file) -Sha256 $model.sha256 -ExpectedBytes $model.bytes
           }
       - name: Test the packaged recognition models
         shell: pwsh
@@ -117,6 +109,14 @@ jobs:
       - name: Verify full download and v0.13 update compatibility
         shell: pwsh
         run: ./windows/test-portable-package.ps1 -Directory dist
+      - name: Set up Python for verified Reader fixtures
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Install the pinned Reader image decoder
+        run: |
+          python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: -r tools/gameplay/requirements-reader-ci.txt
       - name: Verify original-image queue readings
         shell: pwsh
         run: |
@@ -132,7 +132,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: Bardwidth-Reader-Windows-0.18.0
+          name: Bardwidth-Reader-Windows-0.19.0
           path: artifacts/reader/windows.txt
           if-no-files-found: warn
       - uses: actions/upload-artifact@v4
@@ -185,12 +185,12 @@ jobs:
       - name: Render the current native interface
         if: ${{ !cancelled() }}
         run: |
-          xvfb-run -a -s '-screen 0 1280x800x24' env LIBGL_ALWAYS_SOFTWARE=1 BARDWIDTH_SCREENSHOT_DIR="$PWD/artifacts/ui-0.18.0" cargo test --locked ui::screenshots::native_ui_screenshots -- --ignored --exact --test-threads=1
+          xvfb-run -a -s '-screen 0 1280x800x24' env LIBGL_ALWAYS_SOFTWARE=1 BARDWIDTH_SCREENSHOT_DIR="$PWD/artifacts/ui-0.19.0" cargo test --locked ui::screenshots::native_ui_screenshots -- --ignored --exact --test-threads=1
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: Bardwidth-UI-0.18.0
-          path: artifacts/ui-0.18.0
+          name: Bardwidth-UI-0.19.0
+          path: artifacts/ui-0.19.0
           if-no-files-found: error
       - name: Verify automatic YouTube setup on Linux
         continue-on-error: true
@@ -206,6 +206,7 @@ jobs:
           install -m 755 linux/Bardwidth "$folder/Bardwidth"
           cp -r README.md LICENSE THIRD-PARTY-NOTICES.md docs "$folder/"
           python3 - "$folder" <<'PY'
+          import hashlib
           import json
           import subprocess
           import sys
@@ -216,18 +217,39 @@ jobs:
           directory.joinpath("version.txt").write_text(version + "\n")
           marker = {"format": 1, "product": "Bardwidth", "distribution": "portable-linux-x64", "version": version}
           directory.joinpath("portable-update.json").write_text(json.dumps(marker, sort_keys=True) + "\n")
+          manifest = json.loads(Path("windows/store-assets.json").read_text())
+          for asset in manifest["assets"]:
+              if asset["kind"] != "model":
+                  continue
+              target = directory / "vision" / asset["file"]
+              subprocess.run([
+                  "curl", "--fail", "--silent", "--show-error", "--location", "--retry", "2",
+                  "--proto", "=https", "--proto-redir", "=https", "--max-time", "120",
+                  "--max-filesize", str(asset["bytes"]), "--output", str(target), asset["url"],
+              ], check=True)
+              if target.stat().st_size != asset["bytes"]:
+                  raise SystemExit(f"OCR model size did not match for {asset['file']}")
+              digest = hashlib.sha256()
+              with target.open("rb") as source:
+                  for block in iter(lambda: source.read(65536), b""):
+                      digest.update(block)
+              if digest.hexdigest() != asset["sha256"]:
+                  raise SystemExit(f"OCR model checksum did not match for {asset['file']}")
           PY
-          origin=https://ocrs-models.s3-accelerate.amazonaws.com
-          curl --fail --silent --show-error --location --retry 2 --max-time 120 --output "$folder/vision/text-detection.onnx" "$origin/text-detection.onnx"
-          curl --fail --silent --show-error --location --retry 2 --max-time 120 --output "$folder/vision/text-recognition.onnx" "$origin/text-recognition.onnx"
-          echo "a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe  $folder/vision/text-detection.onnx" | sha256sum --check
-          echo "86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5  $folder/vision/text-recognition.onnx" | sha256sum --check
           RTEN_NUM_THREADS=1 BARDWIDTH_TEST_VISION_DIR="$PWD/$folder/vision" cargo test --release --locked verified_detector_specialization_keeps_all_learned_tensors -- --ignored
           RTEN_NUM_THREADS=1 BARDWIDTH_TEST_VISION_DIR="$PWD/$folder/vision" cargo test --release --locked bundled_models_read_final_lap -- --ignored
           RTEN_NUM_THREADS=1 BARDWIDTH_TEST_VISION_DIR="$PWD/$folder/vision" cargo test --release --locked warmed_reader_emits_two_real_readings_with_capture_timestamps -- --ignored --nocapture
           tar -czf "$folder.tar.gz" "$folder"
           BARDWIDTH_TEST_LINUX_ARCHIVE="$PWD/$folder.tar.gz" cargo test --release --locked update::linux::tests::published_linux_archive_is_validated -- --ignored --exact
           BARDWIDTH_TEST_LINUX_ARCHIVE="$PWD/$folder.tar.gz" python3 linux/test_install_portable.py
+      - name: Set up Python for verified Reader fixtures
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Install the pinned Reader image decoder
+        run: |
+          python3 -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: -r tools/gameplay/requirements-reader-ci.txt
       - name: Verify original-image queue readings
         run: |
           set -euo pipefail
@@ -237,7 +259,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: Bardwidth-Reader-Linux-0.18.0
+          name: Bardwidth-Reader-Linux-0.19.0
           path: artifacts/reader/linux.txt
           if-no-files-found: warn
       - uses: actions/upload-artifact@v4
