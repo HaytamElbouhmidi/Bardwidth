@@ -11,7 +11,11 @@ pub(super) fn visible_controls(genre: GameGenre, lines: &[HudLine]) -> bool {
     help_browser(lines)
         || collection_browser(genre, lines)
         || configurator(genre, lines)
-        || opposed_choice_menu(lines)
+        || (opposed_choice_menu(lines)
+            && !matches!(
+                super::lifecycle::phase(genre, lines),
+                Some(super::Situation::Dialogue | super::Situation::Cinematic)
+            ))
         || inventory_browser(lines)
 }
 
@@ -813,6 +817,29 @@ mod tests {
         assert_eq!(
             classify(GameGenre::TurnBased, dialogue),
             HudText::Scene(Situation::Dialogue),
+        );
+    }
+
+    #[test]
+    fn explicit_dialogue_and_cinematic_controls_keep_their_phase_with_valid_choices() {
+        for (text, phase) in [
+            ("Skip dialogue", Situation::Dialogue),
+            ("Skip cinematic", Situation::Cinematic),
+        ] {
+            let mut choices = recorded_choices();
+            choices.push(line(text, [600, 900, 780, 940]));
+            assert!(opposed_choice_menu(&choices));
+            assert_eq!(
+                classify(GameGenre::TurnBased, choices),
+                HudText::Scene(phase),
+                "{text}",
+            );
+        }
+        let mut choices = recorded_choices();
+        choices.push(line("Skip", [600, 900, 780, 940]));
+        assert_eq!(
+            classify(GameGenre::TurnBased, choices),
+            HudText::Scene(Situation::Menu),
         );
     }
 
