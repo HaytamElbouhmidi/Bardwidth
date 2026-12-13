@@ -125,7 +125,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libasound2-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev libssl-dev libpipewire-0.3-dev libspa-0.2-dev libpulse-dev pulseaudio pulseaudio-utils libclang-dev pkg-config xvfb xauth
+          sudo apt-get install -y libasound2-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libgl1-mesa-dev libssl-dev libpipewire-0.3-dev libspa-0.2-dev libpulse-dev pulseaudio pulseaudio-utils libclang-dev pkg-config xvfb xauth
       - name: Check formatting
         run: cargo fmt --check
       - name: Check Linux code
