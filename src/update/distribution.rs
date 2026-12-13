@@ -1,4 +1,4 @@
-//! Bardwidth v0.14.0 | Distinguish portable updates from Windows package management.
+//! Bardwidth v0.18.0 | Distinguish portable updates from operating system packages.
 
 /// Package identity does not prove Store acquisition. Sideloaded MSIX uses the same guard.
 pub(crate) fn packaged_installation() -> Result<bool, String> {
@@ -13,9 +13,9 @@ pub(crate) fn packaged_installation() -> Result<bool, String> {
         let result = unsafe { GetCurrentPackageFullName(&mut length, std::ptr::null_mut()) };
         package_result(result)
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
     {
-        Ok(false)
+        super::linux::packaged_installation()
     }
 }
 

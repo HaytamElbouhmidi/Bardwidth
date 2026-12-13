@@ -1,4 +1,4 @@
-//! Bardwidth v0.16.0 | Bounded, timestamped lifecycle and gameplay recognition.
+//! Bardwidth v0.18.0 | Bounded, timestamped lifecycle and gameplay recognition.
 
 use super::{HudText, load_engine, read_situation_region};
 use crate::profile::GameGenre;
@@ -296,7 +296,8 @@ mod tests {
     }
 
     fn frame() -> RgbImage {
-        RgbImage::new(384, 216)
+        let [width, height] = crate::game::text_sample_size(1920, 1080);
+        RgbImage::new(width.into(), height.into())
     }
 
     fn result(captured: Instant, elapsed: Duration, text: HudText) -> WorkerEvent {
@@ -323,6 +324,7 @@ mod tests {
         reader.submit_at(GameGenre::Moba, frame(), now);
         let job = requests.try_recv().unwrap();
         assert_eq!(job.captured, now);
+        assert_eq!(job.frame.dimensions(), (640, 360));
         assert!(!reader.wants_sample_at(now + Duration::from_secs(10)));
     }
 
@@ -510,7 +512,7 @@ mod tests {
         ] {
             reader.queue_at(GameGenre::Moba, frame(), now, now, viewport);
         }
-        for frame in [RgbImage::new(0, 216), RgbImage::new(641, 360)] {
+        for frame in [RgbImage::new(0, 360), RgbImage::new(641, 360)] {
             reader.queue_at(GameGenre::Moba, frame, now, now, FULL_VIEWPORT);
         }
         assert!(matches!(requests.try_recv(), Err(TryRecvError::Empty)));
@@ -541,12 +543,13 @@ mod tests {
     #[test]
     #[ignore = "requires the release OCR models"]
     fn warmed_reader_emits_two_real_readings_with_capture_timestamps() {
+        let [width, height] = crate::game::text_sample_size(1920, 1080).map(u32::from);
         measure_two_readings(
-            super::super::tests::final_lap_frame(384, 216, 111, 51),
+            super::super::tests::final_lap_frame(width, height, width / 2 - 81, height / 4),
             GameGenre::Racing,
             HudText::Scene(Situation::RacePressure),
             FULL_VIEWPORT,
-            "rendered Final Lap at production 384x216",
+            &format!("rendered Final Lap at production {width}x{height}"),
         );
     }
 
@@ -561,6 +564,30 @@ mod tests {
             HudText::Scene(Situation::Waiting),
             region.viewport(),
             "original dota2-queue-2023 bottom-right region with production geometry",
+        );
+    }
+
+    #[test]
+    #[ignore = "requires the original shooter queue preview and release OCR models"]
+    fn warmed_reader_confirms_recorded_shooter_queue_with_original_viewport() {
+        use sha2::{Digest, Sha256};
+
+        let directory = env::var_os("BARDWIDTH_QUEUE_DIR").expect("set BARDWIDTH_QUEUE_DIR");
+        let bytes = std::fs::read(Path::new(&directory).join("valorant-interface-3.jpg")).unwrap();
+        assert_eq!(bytes.len(), 175_544);
+        assert_eq!(
+            format!("{:x}", Sha256::digest(&bytes)),
+            "4d4b7558c4363faa622d80ec6e6db08e5cfcbe57563cbaeb27178e265d43d4c8"
+        );
+        let original = image::load_from_memory(&bytes).unwrap().to_rgb8();
+        assert_eq!(original.dimensions(), (1920, 1080));
+        let region = crate::game::TextRegion::QueueCenter;
+        measure_two_readings(
+            sample_frame(&original, region),
+            GameGenre::Shooter,
+            HudText::Scene(Situation::Waiting),
+            region.viewport(),
+            "original VALORANT interface preview at production top-center geometry",
         );
     }
 

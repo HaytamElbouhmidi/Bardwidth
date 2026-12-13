@@ -1,4 +1,4 @@
-# Bardwidth v0.17.1
+# Bardwidth v0.18.0
 name: Desktop builds
 on:
   push:
@@ -109,14 +109,15 @@ jobs:
         run: |
           $env:BARDWIDTH_TEST_VISION_DIR = (Resolve-Path dist/vision).Path
           $env:RTEN_NUM_THREADS = '1'
+          cargo test --release --locked verified_detector_specialization_keeps_all_learned_tensors -- --ignored
+          if ($LASTEXITCODE -ne 0) { throw 'The packaged OCR detector specialization check failed.' }
           cargo test --release --locked bundled_models_read_final_lap -- --ignored
           if ($LASTEXITCODE -ne 0) { throw 'The packaged OCR model check failed.' }
           cargo test --release --locked warmed_reader_emits_two_real_readings_with_capture_timestamps -- --ignored --nocapture
       - name: Verify full download and v0.13 update compatibility
         shell: pwsh
         run: ./windows/test-portable-package.ps1 -Directory dist
-      - name: Measure original-image queue readings
-        continue-on-error: true
+      - name: Verify original-image queue readings
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force artifacts/reader | Out-Null
@@ -131,7 +132,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: Bardwidth-Reader-Windows-0.17.1
+          name: Bardwidth-Reader-Windows-0.18.0
           path: artifacts/reader/windows.txt
           if-no-files-found: warn
       - uses: actions/upload-artifact@v4
@@ -169,6 +170,10 @@ jobs:
         run: cargo fmt --check
       - name: Check Linux code
         run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Verify the portable Linux installer
+        run: |
+          python3 linux/test_install_portable.py
+          bash -n linux/install.sh
       - name: Test
         run: cargo test --locked
       - name: Verify native PipeWire compatibility
@@ -180,12 +185,12 @@ jobs:
       - name: Render the current native interface
         if: ${{ !cancelled() }}
         run: |
-          xvfb-run -a -s '-screen 0 1280x800x24' env LIBGL_ALWAYS_SOFTWARE=1 BARDWIDTH_SCREENSHOT_DIR="$PWD/artifacts/ui-0.17.1" cargo test --locked ui::screenshots::native_ui_screenshots -- --ignored --exact --test-threads=1
+          xvfb-run -a -s '-screen 0 1280x800x24' env LIBGL_ALWAYS_SOFTWARE=1 BARDWIDTH_SCREENSHOT_DIR="$PWD/artifacts/ui-0.18.0" cargo test --locked ui::screenshots::native_ui_screenshots -- --ignored --exact --test-threads=1
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: Bardwidth-UI-0.17.1
-          path: artifacts/ui-0.17.1
+          name: Bardwidth-UI-0.18.0
+          path: artifacts/ui-0.18.0
           if-no-files-found: error
       - name: Verify automatic YouTube setup on Linux
         continue-on-error: true
@@ -200,16 +205,30 @@ jobs:
           install -m 755 target/release/bardwidth "$folder/bardwidth-bin"
           install -m 755 linux/Bardwidth "$folder/Bardwidth"
           cp -r README.md LICENSE THIRD-PARTY-NOTICES.md docs "$folder/"
+          python3 - "$folder" <<'PY'
+          import json
+          import subprocess
+          import sys
+          from pathlib import Path
+          metadata = json.loads(subprocess.check_output(["cargo", "metadata", "--format-version", "1", "--no-deps", "--locked"], text=True))
+          version = next(item["version"] for item in metadata["packages"] if item["name"] == "bardwidth")
+          directory = Path(sys.argv[1])
+          directory.joinpath("version.txt").write_text(version + "\n")
+          marker = {"format": 1, "product": "Bardwidth", "distribution": "portable-linux-x64", "version": version}
+          directory.joinpath("portable-update.json").write_text(json.dumps(marker, sort_keys=True) + "\n")
+          PY
           origin=https://ocrs-models.s3-accelerate.amazonaws.com
           curl --fail --silent --show-error --location --retry 2 --max-time 120 --output "$folder/vision/text-detection.onnx" "$origin/text-detection.onnx"
           curl --fail --silent --show-error --location --retry 2 --max-time 120 --output "$folder/vision/text-recognition.onnx" "$origin/text-recognition.onnx"
           echo "a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe  $folder/vision/text-detection.onnx" | sha256sum --check
           echo "86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5  $folder/vision/text-recognition.onnx" | sha256sum --check
+          RTEN_NUM_THREADS=1 BARDWIDTH_TEST_VISION_DIR="$PWD/$folder/vision" cargo test --release --locked verified_detector_specialization_keeps_all_learned_tensors -- --ignored
           RTEN_NUM_THREADS=1 BARDWIDTH_TEST_VISION_DIR="$PWD/$folder/vision" cargo test --release --locked bundled_models_read_final_lap -- --ignored
           RTEN_NUM_THREADS=1 BARDWIDTH_TEST_VISION_DIR="$PWD/$folder/vision" cargo test --release --locked warmed_reader_emits_two_real_readings_with_capture_timestamps -- --ignored --nocapture
           tar -czf "$folder.tar.gz" "$folder"
-      - name: Measure original-image queue readings
-        continue-on-error: true
+          BARDWIDTH_TEST_LINUX_ARCHIVE="$PWD/$folder.tar.gz" cargo test --release --locked update::linux::tests::published_linux_archive_is_validated -- --ignored --exact
+          BARDWIDTH_TEST_LINUX_ARCHIVE="$PWD/$folder.tar.gz" python3 linux/test_install_portable.py
+      - name: Verify original-image queue readings
         run: |
           set -euo pipefail
           mkdir -p artifacts/reader
@@ -218,7 +237,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: Bardwidth-Reader-Linux-0.17.1
+          name: Bardwidth-Reader-Linux-0.18.0
           path: artifacts/reader/linux.txt
           if-no-files-found: warn
       - uses: actions/upload-artifact@v4

@@ -1,4 +1,4 @@
-//! Bardwidth v0.14.0 | Verify complete Windows releases and legacy update assets.
+//! Bardwidth v0.18.0 | Verify official Windows and Linux release assets.
 
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -18,11 +18,16 @@ use url::Url;
 
 const RELEASE_API: &str = "https://api.github.com/repos/HaytamElbouhmidi/Bardwidth/releases/latest";
 const RELEASE_ROOT: &str = "https://github.com/HaytamElbouhmidi/Bardwidth/releases/download";
+#[cfg(any(windows, test))]
 const ASSET_NAME: &str = "Bardwidth-Windows-x64-full.zip";
+#[cfg(any(windows, test))]
 const LEGACY_ASSET_NAME: &str = "Bardwidth-Windows-x64.zip";
+#[cfg(target_os = "linux")]
+const LINUX_ASSET_NAME: &str = "Bardwidth-Linux-x64.tar.gz";
 const USER_AGENT: &str = concat!("Bardwidth/", env!("CARGO_PKG_VERSION"));
 const METADATA_BYTES: u64 = 1024 * 1024;
 const MAX_ZIP_BYTES: u64 = 256 * 1024 * 1024;
+#[cfg(any(windows, test))]
 const MAX_LEGACY_ZIP_BYTES: u64 = 96 * 1024 * 1024;
 const CHECK_TIMEOUT: Duration = Duration::from_secs(18);
 const ZIP_TIMEOUT: Duration = Duration::from_secs(300);
@@ -31,6 +36,7 @@ const MAX_REDIRECTS: usize = 3;
 #[derive(Clone, Debug)]
 pub(crate) struct Release {
     pub(crate) version: String,
+    #[cfg(any(windows, test))]
     pub(super) includes_runtime: bool,
     url: Url,
     size: u64,
@@ -54,10 +60,27 @@ struct AssetMetadata {
 }
 
 pub(super) fn check() -> Result<Option<Release>, String> {
-    check_for(env!("CARGO_PKG_VERSION"))
+    #[cfg(target_os = "linux")]
+    let platform = Platform::Linux;
+    #[cfg(not(target_os = "linux"))]
+    let platform = Platform::Windows;
+    fetch_for(env!("CARGO_PKG_VERSION"), platform)
 }
 
+#[cfg(test)]
 fn check_for(installed: &str) -> Result<Option<Release>, String> {
+    fetch_for(installed, Platform::Windows)
+}
+
+#[derive(Clone, Copy)]
+enum Platform {
+    #[cfg(any(windows, test))]
+    Windows,
+    #[cfg(target_os = "linux")]
+    Linux,
+}
+
+fn fetch_for(installed: &str, platform: Platform) -> Result<Option<Release>, String> {
     let response = agent(CHECK_TIMEOUT)
         .get(RELEASE_API)
         .header("User-Agent", USER_AGENT)
@@ -75,10 +98,19 @@ fn check_for(installed: &str) -> Result<Option<Release>, String> {
         .limit(METADATA_BYTES)
         .read_to_vec()
         .map_err(|_| "Could not read the Bardwidth release details.")?;
-    select_release(&bytes, installed).map_err(str::to_owned)
+    select_platform(&bytes, installed, platform).map_err(str::to_owned)
 }
 
+#[cfg(test)]
 fn select_release(bytes: &[u8], installed: &str) -> Result<Option<Release>, &'static str> {
+    select_platform(bytes, installed, Platform::Windows)
+}
+
+fn select_platform(
+    bytes: &[u8],
+    installed: &str,
+    platform: Platform,
+) -> Result<Option<Release>, &'static str> {
     let metadata: ReleaseMetadata =
         serde_json::from_slice(bytes).map_err(|_| "GitHub returned invalid release details.")?;
     if metadata.draft || metadata.prerelease {
@@ -96,11 +128,17 @@ fn select_release(bytes: &[u8], installed: &str) -> Result<Option<Release>, &'st
         return Ok(None);
     }
 
-    let includes_runtime = metadata.assets.iter().any(|asset| asset.name == ASSET_NAME);
-    let asset_name = if includes_runtime {
-        ASSET_NAME
-    } else {
-        LEGACY_ASSET_NAME
+    let (asset_name, maximum) = match platform {
+        #[cfg(any(windows, test))]
+        Platform::Windows => {
+            if metadata.assets.iter().any(|asset| asset.name == ASSET_NAME) {
+                (ASSET_NAME, MAX_ZIP_BYTES)
+            } else {
+                (LEGACY_ASSET_NAME, MAX_LEGACY_ZIP_BYTES)
+            }
+        }
+        #[cfg(target_os = "linux")]
+        Platform::Linux => (LINUX_ASSET_NAME, MAX_ZIP_BYTES),
     };
     let mut matching = metadata
         .assets
@@ -108,40 +146,36 @@ fn select_release(bytes: &[u8], installed: &str) -> Result<Option<Release>, &'st
         .filter(|asset| asset.name == asset_name);
     let asset = matching
         .next()
-        .ok_or("The latest release has no Windows update ZIP.")?;
+        .ok_or("The latest release has no update archive.")?;
     if matching.next().is_some() {
-        return Err("The latest release has multiple Windows update ZIPs.");
+        return Err("The latest release has multiple update archives.");
     }
     let exact_url = format!("{RELEASE_ROOT}/{}/{asset_name}", metadata.tag_name);
     if asset.browser_download_url != exact_url {
-        return Err("The update ZIP does not belong to the expected Bardwidth release.");
+        return Err("The update archive does not belong to the expected Bardwidth release.");
     }
-    let maximum = if includes_runtime {
-        MAX_ZIP_BYTES
-    } else {
-        MAX_LEGACY_ZIP_BYTES
-    };
     if asset.size == 0 || asset.size > maximum {
-        return Err("The Windows update ZIP has an unsupported size.");
+        return Err("The update archive has an unsupported size.");
     }
     let sha256 = asset
         .digest
         .as_deref()
         .and_then(|digest| digest.strip_prefix("sha256:"))
         .filter(|digest| digest.len() == 64 && digest.bytes().all(|byte| byte.is_ascii_hexdigit()))
-        .ok_or("The Windows update ZIP is missing a valid SHA-256 checksum.")?
+        .ok_or("The update archive is missing a valid SHA-256 checksum.")?
         .to_ascii_lowercase();
-    let url = Url::parse(&exact_url).map_err(|_| "The update ZIP link is invalid.")?;
+    let url = Url::parse(&exact_url).map_err(|_| "The update archive link is invalid.")?;
     Ok(Some(Release {
         version: version.to_owned(),
-        includes_runtime,
+        #[cfg(any(windows, test))]
+        includes_runtime: asset_name == ASSET_NAME,
         url,
         size: asset.size,
         sha256,
     }))
 }
 
-fn version_parts(version: &str) -> Option<[u32; 3]> {
+pub(super) fn version_parts(version: &str) -> Option<[u32; 3]> {
     let mut components = version.split('.');
     let mut numbers = [0; 3];
     for number in &mut numbers {
@@ -182,7 +216,7 @@ pub(super) fn download(release: &Release, path: &Path) -> Result<(), String> {
         let response = follow_asset(&release.url, |url| {
             let remaining = deadline.saturating_duration_since(Instant::now());
             if remaining.is_zero() {
-                return Err("Downloading the Windows update timed out.");
+                return Err("Downloading the update timed out.");
             }
             client
                 .get(url.as_str())
@@ -193,7 +227,7 @@ pub(super) fn download(release: &Release, path: &Path) -> Result<(), String> {
                 .header("Accept", "application/octet-stream")
                 .header("Accept-Encoding", "identity")
                 .call()
-                .map_err(|_| "Could not download the Windows update ZIP from GitHub.")
+                .map_err(|_| "Could not download the update archive from GitHub.")
         })?;
         verify_content_length(&response, release.size)?;
         let reader = response
@@ -222,15 +256,15 @@ fn follow_asset<B>(
                     .and_then(|value| value.to_str().ok())
                     .ok_or("GitHub returned an invalid update redirect.")?;
                 current = asset_redirect(&current, location)
-                    .ok_or("The Windows update redirected outside GitHub’s release storage.")?;
+                    .ok_or("The update redirected outside GitHub’s release storage.")?;
             }
             301 | 302 | 303 | 307 | 308 => {
-                return Err("The Windows update redirected too many times.");
+                return Err("The update redirected too many times.");
             }
-            _ => return Err("GitHub did not return the Windows update ZIP."),
+            _ => return Err("GitHub did not return the update archive."),
         }
     }
-    Err("The Windows update redirected too many times.")
+    Err("The update redirected too many times.")
 }
 
 fn asset_redirect(from: &Url, location: &str) -> Option<Url> {
@@ -251,7 +285,7 @@ fn verify_content_length<B>(response: &Response<B>, expected: u64) -> Result<(),
     if let Some(length) = response.headers().get("Content-Length")
         && length.to_str().ok().and_then(|value| value.parse().ok()) != Some(expected)
     {
-        return Err("The update ZIP does not match the published size.");
+        return Err("The update archive does not match the published size.");
     }
     Ok(())
 }
@@ -264,10 +298,10 @@ fn write_new(
         .write(true)
         .create_new(true)
         .open(path)
-        .map_err(|_| "Could not create a new file for the Windows update.")?;
+        .map_err(|_| "Could not create a new file for the update.")?;
     let result = write(&mut file).and_then(|()| {
         file.sync_all()
-            .map_err(|_| "Could not save the Windows update ZIP.")
+            .map_err(|_| "Could not save the update archive.")
     });
     drop(file);
     if result.is_err() {
@@ -288,24 +322,24 @@ fn copy_verified(
         let max = (release.size - total + 1).min(buffer.len() as u64) as usize;
         let read = reader
             .read(&mut buffer[..max])
-            .map_err(|_| "Could not read the Windows update ZIP.")?;
+            .map_err(|_| "Could not read the update archive.")?;
         if read == 0 {
             break;
         }
         total += read as u64;
         if total > release.size {
-            return Err("The update ZIP does not match the published size.");
+            return Err("The update archive does not match the published size.");
         }
         digest.update(&buffer[..read]);
         destination
             .write_all(&buffer[..read])
-            .map_err(|_| "Could not save the Windows update ZIP.")?;
+            .map_err(|_| "Could not save the update archive.")?;
     }
     if total != release.size {
-        return Err("The update ZIP does not match the published size.");
+        return Err("The update archive does not match the published size.");
     }
     if format!("{:x}", digest.finalize()) != release.sha256 {
-        return Err("The update ZIP did not pass SHA-256 verification.");
+        return Err("The update archive did not pass SHA-256 verification.");
     }
     Ok(())
 }
@@ -415,6 +449,36 @@ mod tests {
             select(&data).is_err(),
             "invalid full assets cannot downgrade to a legacy asset"
         );
+    }
+
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn linux_requires_its_exact_unique_asset_without_windows_fallback() {
+        let mut data = metadata("v1.0.0");
+        let select_linux = |data: &Value| {
+            select_platform(
+                &serde_json::to_vec(data).unwrap(),
+                "0.18.0",
+                Platform::Linux,
+            )
+        };
+        assert!(select_linux(&data).is_err());
+        let mut asset = data["assets"][0].clone();
+        asset["name"] = json!(LINUX_ASSET_NAME);
+        asset["browser_download_url"] = json!(format!("{RELEASE_ROOT}/v1.0.0/{LINUX_ASSET_NAME}"));
+        data["assets"].as_array_mut().unwrap().push(asset.clone());
+        let selected = select_linux(&data).unwrap().unwrap();
+        assert!(selected.url.path().ends_with(LINUX_ASSET_NAME));
+        assert!(!selected.includes_runtime);
+        data["assets"].as_array_mut().unwrap().push(asset.clone());
+        assert!(select_linux(&data).is_err());
+        data["assets"] = json!([asset]);
+        data["assets"][0]["digest"] = Value::Null;
+        assert!(select_linux(&data).is_err());
+        data["assets"][0]["digest"] = json!(format!("sha256:{GOOD_DIGEST}"));
+        data["assets"][0]["browser_download_url"] =
+            json!(format!("{RELEASE_ROOT}/v0.18.1/{LINUX_ASSET_NAME}"));
+        assert!(select_linux(&data).is_err());
     }
 
     #[test]

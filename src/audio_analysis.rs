@@ -1,4 +1,4 @@
-//! Bardwidth v0.16.0 | Local, bounded recording fingerprints and static track levels.
+//! Bardwidth v0.18.0 | Local, bounded recording fingerprints and static track levels.
 
 use crate::audio::AudioLevel;
 use rodio::{Decoder, Source};
@@ -78,20 +78,23 @@ impl RecordingSignature {
     }
 }
 
-pub fn local(path: &Path, cancel: &AtomicBool) -> Analysis {
-    let Some(_guard) = acquire_worker(cancel, ANALYSIS_BUDGET) else {
-        return Analysis::default();
-    };
-    let Ok(file) = File::open(path) else {
-        return Analysis::default();
-    };
+pub fn local(path: &Path, cancel: &AtomicBool) -> Result<Analysis, String> {
     if cancel.load(Ordering::Relaxed) {
-        return Analysis::default();
+        return Ok(Analysis::default());
     }
-    let Ok(source) = Decoder::try_from(file) else {
-        return Analysis::default();
+    let file = File::open(path).map_err(|error| format!("Could not open the track. {error}"))?;
+    if cancel.load(Ordering::Relaxed) {
+        return Ok(Analysis::default());
+    }
+    let source = Decoder::try_from(file)
+        .map_err(|error| format!("Could not read this audio format. {error}"))?;
+    if source.channels() == 0 || source.sample_rate() == 0 {
+        return Err("The track has an invalid audio format.".into());
+    }
+    let Some(_guard) = acquire_worker(cancel, ANALYSIS_BUDGET) else {
+        return Ok(Analysis::default());
     };
-    analyze_source(source, cancel, ANALYSIS_BUDGET)
+    Ok(analyze_source(source, cancel, ANALYSIS_BUDGET))
 }
 
 fn acquire_worker(cancel: &AtomicBool, budget: Duration) -> Option<MutexGuard<'static, ()>> {

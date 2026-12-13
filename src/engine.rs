@@ -1,4 +1,4 @@
-//! Bardwidth v0.17.0 | Responsive screen context, playback and saved appearance.
+//! Bardwidth v0.18.0 | Responsive screen context, playback and saved appearance.
 #[cfg(test)]
 use crate::installed_games::DetectedGame;
 use crate::{
@@ -151,7 +151,7 @@ enum OnlineState {
 struct LocalPreparation {
     id: String,
     start: TrackStart,
-    result: Receiver<crate::audio_analysis::Analysis>,
+    result: Receiver<Result<crate::audio_analysis::Analysis, String>>,
     cancel: Arc<AtomicBool>,
 }
 
@@ -179,11 +179,12 @@ struct SceneTransition {
     rule: SituationRule,
 }
 
-fn next_text_region(viewport: [u16; 4], text: HudText) -> TextRegion {
+fn next_text_region(genre: GameGenre, viewport: [u16; 4], text: HudText) -> TextRegion {
     let completed = [
         TextRegion::Full,
         TextRegion::QueueBottom,
         TextRegion::QueueTop,
+        TextRegion::QueueCenter,
     ]
     .into_iter()
     .find(|region| region.viewport() == viewport)
@@ -191,7 +192,7 @@ fn next_text_region(viewport: [u16; 4], text: HudText) -> TextRegion {
     match text {
         HudText::Scene(scene) if scene.is_queue_phase() => completed,
         HudText::Scene(_) => TextRegion::Full,
-        HudText::Inactive | HudText::Unknown => completed.next(),
+        HudText::Inactive | HudText::Unknown => completed.next(genre),
     }
 }
 
@@ -1977,9 +1978,7 @@ impl Session {
             }
             let requested = start.requested;
             if let Err(error) = self.start_track(&song, requested, start) {
-                self.view.playback_error = error.clone();
-                self.view.message = error;
-                self.unavailable.insert(song.id);
+                self.local_start_failed(song, start, error);
             }
         }
     }
@@ -2059,15 +2058,15 @@ impl Session {
             self.view.preparing_local = None;
             return self.fetch_online(song, Some(start));
         }
-        if self.local_prepared.as_deref() != Some(&song.id) {
-            return self.prepare_local(song, start);
-        }
         if self
             .online
             .as_ref()
             .is_some_and(|task| task.start.is_some())
         {
             self.clear_online_start();
+        }
+        if self.local_prepared.as_deref() != Some(&song.id) {
+            return self.prepare_local(song, start);
         }
         let level = self.view.db.track_level(&song.id);
         let output = self.output();
@@ -2123,10 +2122,12 @@ impl Session {
         let Some(task) = &self.local_preparation else {
             return;
         };
-        let analysis = match task.result.try_recv() {
-            Ok(analysis) => analysis,
+        let result = match task.result.try_recv() {
+            Ok(result) => result,
             Err(TryRecvError::Empty) => return,
-            Err(TryRecvError::Disconnected) => crate::audio_analysis::Analysis::default(),
+            Err(TryRecvError::Disconnected) => {
+                Err("Could not prepare the selected audio file.".to_owned())
+            }
         };
         let task = self.local_preparation.take().unwrap();
         self.view.preparing_local = None;
@@ -2134,13 +2135,6 @@ impl Session {
             self.view.pending_playback = false;
             return;
         };
-        let duplicate = Arc::make_mut(&mut self.view.db).record_analysis(&song.id, analysis);
-        if !task.start.requested && (duplicate || self.view.db.recently_played(&song)) {
-            self.view.message = "Skipped another copy of a recently played recording.".into();
-            self.view.pending_playback = false;
-            self.advance_with_origin(task.start.fade, task.start.automatic);
-            return;
-        }
         if task
             .start
             .scene
@@ -2149,17 +2143,73 @@ impl Session {
             self.view.pending_playback = false;
             return;
         }
+        let analysis = match result {
+            Ok(analysis) => analysis,
+            Err(error) => {
+                self.local_start_failed(song, task.start, error);
+                return;
+            }
+        };
+        let duplicate = Arc::make_mut(&mut self.view.db).record_analysis(&song.id, analysis);
+        if !task.start.requested && (duplicate || self.view.db.recently_played(&song)) {
+            self.view.message = "Skipped another copy of a recently played recording.".into();
+            self.view.pending_playback = false;
+            self.advance_with_origin(task.start.fade, task.start.automatic);
+            return;
+        }
         self.local_prepared = Some(song.id.clone());
         if self.view.paused || self.view.away_paused || self.view.playback_response.paused() {
             self.pending_start = Some((song, task.start));
             return;
         }
         if let Err(error) = self.start_track(&song, task.start.requested, task.start) {
-            self.unavailable.insert(song.id);
+            self.local_start_failed(song, task.start, error);
+        }
+    }
+
+    fn local_start_failed(&mut self, mut song: Track, mut start: TrackStart, mut error: String) {
+        loop {
+            self.unavailable.insert(song.id.clone());
+            self.local_prepared = None;
             self.view.playback_error = error.clone();
-            self.view.message = error;
+            self.view.message = format!("{} · {error}", song.title);
             self.view.pending_playback = false;
             self.reselect = true;
+            if self.view.paused
+                || self.view.away_paused
+                || self.view.playback_response.paused()
+                || start.scene.is_some()
+            {
+                return;
+            }
+            if self.view.current.is_none()
+                && self
+                    .resume_seek
+                    .as_ref()
+                    .is_some_and(|(id, _)| id == &song.id)
+            {
+                self.resume_seek = None;
+                self.view.message.clear();
+                self.start_new_from_context();
+                return;
+            }
+            let Some((next, retry)) = self.next_start_after_failure(&song, start) else {
+                return;
+            };
+            let requested = self
+                .view
+                .db
+                .requests
+                .iter()
+                .any(|request| request.id == next.id);
+            match self.start_track(&next, requested, retry) {
+                Ok(()) => return,
+                Err(next_error) => {
+                    song = next;
+                    start = retry;
+                    error = next_error;
+                }
+            }
         }
     }
 
@@ -2334,7 +2384,14 @@ impl Session {
         self.clear_online_start();
         self.reselect = true;
 
-        let mut start = start?;
+        self.next_start_after_failure(song, start?)
+    }
+
+    fn next_start_after_failure(
+        &self,
+        song: &Track,
+        mut start: TrackStart,
+    ) -> Option<(Track, TrackStart)> {
         // A contextual Play request can try another result without leaving the player idle.
         if start.startup_retries == 0
             || self.view.current.is_some()
@@ -2922,6 +2979,7 @@ impl Session {
                     .cloned()
                 {
                     self.cancel_discovery();
+                    self.resume_seek = None;
                     self.view.playback_error.clear();
                     self.view.paused = false;
                     self.view.away_paused = false;
@@ -3417,6 +3475,7 @@ impl Session {
                 self.seen_target = false;
                 self.unavailable.remove(&id);
                 if let Some(song) = db.playable(&id).cloned() {
+                    self.resume_seek = None;
                     self.view.paused = false;
                     self.view.away_paused = false;
                     let fade = db.fade;
@@ -3440,6 +3499,7 @@ impl Session {
                 return;
             }
             Next => {
+                self.resume_seek = None;
                 if let Some(task) = self.local_preparation.take() {
                     Arc::make_mut(db).played(&task.id);
                     self.view.preparing_local = None;
@@ -3721,7 +3781,7 @@ impl Session {
         let now = Instant::now();
         self.text_reader.prepare();
         if let Some(reading) = self.text_reader.take_result() {
-            self.text_region = next_text_region(reading.viewport, reading.text);
+            self.text_region = next_text_region(genre, reading.viewport, reading.text);
             self.scene_tracker
                 .observe_text_at(now, reading.captured, reading.text);
         }
@@ -3733,7 +3793,7 @@ impl Session {
                     frame.captured,
                     frame.viewport,
                 ),
-                TextCapture::Unavailable => self.text_region = self.text_region.next(),
+                TextCapture::Unavailable => self.text_region = self.text_region.next(genre),
                 TextCapture::Deferred => {}
             }
         }
@@ -4408,20 +4468,38 @@ mod tests {
             TextRegion::QueueTop,
             TextRegion::Full,
         ] {
-            region = next_text_region(region.viewport(), HudText::Unknown);
+            region = next_text_region(GameGenre::Moba, region.viewport(), HudText::Unknown);
+            assert_eq!(region, expected);
+        }
+        for expected in [
+            TextRegion::QueueCenter,
+            TextRegion::QueueBottom,
+            TextRegion::QueueTop,
+            TextRegion::Full,
+        ] {
+            region = next_text_region(GameGenre::Shooter, region.viewport(), HudText::Unknown);
             assert_eq!(region, expected);
         }
         for region in [
             TextRegion::Full,
             TextRegion::QueueBottom,
             TextRegion::QueueTop,
+            TextRegion::QueueCenter,
         ] {
             assert_eq!(
-                next_text_region(region.viewport(), HudText::Scene(Situation::Waiting)),
+                next_text_region(
+                    GameGenre::Shooter,
+                    region.viewport(),
+                    HudText::Scene(Situation::Waiting),
+                ),
                 region,
             );
             assert_eq!(
-                next_text_region(region.viewport(), HudText::Scene(Situation::Combat)),
+                next_text_region(
+                    GameGenre::Shooter,
+                    region.viewport(),
+                    HudText::Scene(Situation::Combat),
+                ),
                 TextRegion::Full,
             );
         }

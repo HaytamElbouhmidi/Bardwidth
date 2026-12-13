@@ -1,4 +1,4 @@
-//! Bardwidth v0.16.0 | Regression checks for playback setup and current screen readings.
+//! Bardwidth v0.18.0 | Regression checks for playback setup and current screen readings.
 
 use super::*;
 
@@ -2157,5 +2157,219 @@ fn prepared_local_song_does_not_advance_history_while_the_session_is_locked() {
     assert!(session.pending_start.is_some());
     assert!(session.view.current.is_none());
     assert!(!session.view.db.recently_played(&song));
+    assert!(session.audio.is_none());
+}
+
+fn finish_local_preparation(session: &mut Session) {
+    let deadline = Instant::now() + Duration::from_secs(6);
+    while session.local_preparation.is_some() {
+        if session.output_missing {
+            session.last_output_retry = Some(Instant::now());
+        }
+        session.collect_local();
+        assert!(
+            Instant::now() < deadline,
+            "local preparation did not complete"
+        );
+        if session.local_preparation.is_some() {
+            thread::sleep(Duration::from_millis(5));
+        }
+    }
+}
+
+#[test]
+fn automatic_local_start_skips_unreadable_files_and_prepares_the_next_song() {
+    for corrupt in [false, true] {
+        let (directory, mut session) = session();
+        let mut bad = local("unreadable", "Artist", "Ambient", 0, Mood::Ambient);
+        bad.path = directory.path().join("unreadable.m4a");
+        if corrupt {
+            std::fs::write(&bad.path, b"This is not an audio file").unwrap();
+        }
+        let mut good = local("playable", "Artist", "Ambient", 0, Mood::Ambient);
+        good.path = directory.path().join("playable.m4a");
+        std::fs::write(&good.path, include_bytes!("../tests/audio/aac-lc-flat.m4a")).unwrap();
+        let db = Arc::make_mut(&mut session.view.db);
+        db.set_mode(SourceMode::Personal);
+        db.merge(vec![bad.clone(), good.clone()]);
+        session.view.auto_queue = vec![bad.id.clone(), good.id.clone()];
+        session.output_missing = true;
+        session.last_output_retry = Some(Instant::now());
+        session.view.audio_device_error = "No physical output is part of this regression.".into();
+
+        session.advance_with_origin(0., true);
+        assert_eq!(session.local_preparation.as_ref().unwrap().id, bad.id);
+        finish_local_preparation(&mut session);
+
+        assert!(session.unavailable.contains(&bad.id));
+        assert!(!session.unavailable.contains(&good.id));
+        let (pending, start) = session.pending_start.as_ref().unwrap();
+        assert_eq!(pending.id, good.id);
+        assert_eq!(start.startup_retries, MAX_START_RETRIES - 1);
+        assert!(start.automatic);
+        assert!(!start.requested);
+        assert_eq!(session.local_prepared.as_deref(), Some(good.id.as_str()));
+        assert!(session.view.db.track_level(&good.id).is_some());
+        assert!(session.view.current.is_none());
+        assert!(session.history.is_empty());
+        assert!(!session.view.db.recently_played(&good));
+        assert!(session.audio.is_none());
+    }
+}
+
+#[test]
+fn explicit_local_file_failure_keeps_its_error_without_selecting_another_song() {
+    let (directory, mut session) = session();
+    let mut chosen = local("chosen-bad", "Artist", "Ambient", 0, Mood::Ambient);
+    chosen.path = directory.path().join("chosen-bad.m4a");
+    std::fs::write(&chosen.path, b"Unreadable audio").unwrap();
+    let other = local("other", "Artist", "Ambient", 0, Mood::Ambient);
+    let db = Arc::make_mut(&mut session.view.db);
+    db.set_mode(SourceMode::Personal);
+    db.merge(vec![chosen.clone(), other.clone()]);
+    session.view.auto_queue = vec![other.id.clone()];
+    session.resume_seek = Some((chosen.id.clone(), 42.));
+
+    session.handle(Command::Play(chosen.id.clone()));
+    assert!(session.local_preparation.as_ref().unwrap().start.requested);
+    finish_local_preparation(&mut session);
+
+    assert!(
+        session
+            .view
+            .playback_error
+            .contains("Could not read this audio format")
+    );
+    assert!(session.view.message.contains(&chosen.title));
+    assert!(session.unavailable.contains(&chosen.id));
+    assert!(!session.unavailable.contains(&other.id));
+    assert!(session.pending_start.is_none());
+    assert!(session.local_prepared.is_none());
+    assert!(session.resume_seek.is_none());
+    assert!(!session.view.pending_playback);
+    assert!(session.view.current.is_none());
+    assert!(session.audio.is_none());
+}
+
+#[test]
+fn unreadable_local_start_retries_are_bounded_and_stop_when_paused() {
+    for paused in [false, true] {
+        let (directory, mut session) = session();
+        let songs: Vec<_> = (0..MAX_START_RETRIES + 2)
+            .map(|index| {
+                let mut song = local(
+                    &format!("missing-{index}"),
+                    "Artist",
+                    "Ambient",
+                    0,
+                    Mood::Ambient,
+                );
+                song.path = directory.path().join(format!("missing-{index}.m4a"));
+                song
+            })
+            .collect();
+        let db = Arc::make_mut(&mut session.view.db);
+        db.set_mode(SourceMode::Personal);
+        db.merge(songs.clone());
+        session.view.auto_queue = songs.iter().map(|song| song.id.clone()).collect();
+        session.advance_with_origin(0., true);
+        session.view.paused = paused;
+        finish_local_preparation(&mut session);
+
+        assert_eq!(
+            session.unavailable.len(),
+            if paused {
+                1
+            } else {
+                usize::from(MAX_START_RETRIES) + 1
+            },
+        );
+        assert!(!session.unavailable.contains(&songs.last().unwrap().id));
+        assert!(
+            session
+                .view
+                .playback_error
+                .contains("Could not open the track")
+        );
+        assert!(session.pending_start.is_none());
+        assert!(!session.view.pending_playback);
+        assert_eq!(session.view.paused, paused);
+        assert!(session.audio.is_none());
+    }
+}
+
+#[test]
+fn manual_local_selection_cancels_superseded_online_start_and_keeps_prefetch() {
+    for active_start in [false, true] {
+        let (_directory, mut session) = session();
+        let previous = online("oldstart001");
+        let chosen = local("new-local", "Artist", "Ambient", 0, Mood::Ambient);
+        Arc::make_mut(&mut session.view.db).merge(vec![previous.clone(), chosen.clone()]);
+        let (mut task, sender) = pending_song(&previous);
+        task.start = active_start.then_some(TrackStart {
+            requested: true,
+            ..TrackStart::default()
+        });
+        let cancelled = task.cancel.clone();
+        session.online = Some(task);
+
+        session.handle(Command::Play(chosen.id.clone()));
+
+        assert_eq!(cancelled.load(Ordering::Relaxed), active_start);
+        assert_eq!(session.online.is_none(), active_start);
+        let local = session.local_preparation.as_ref().unwrap();
+        assert_eq!(local.id, chosen.id);
+        assert!(local.start.requested);
+        assert!(session.view.loading.is_none());
+        assert!(session.view.pending_playback);
+        if active_start {
+            assert!(sender.send(Err("Superseded request".into())).is_err());
+        }
+        session.collect_online();
+        assert!(session.view.current.is_none());
+        assert!(session.audio.is_none());
+    }
+}
+
+#[test]
+fn deleted_saved_local_resume_falls_back_to_a_playable_contextual_song() {
+    let (directory, mut session) = session();
+    let mut saved = local("deleted-resume", "Artist", "Ambient", 0, Mood::Ambient);
+    saved.path = directory.path().join("deleted-resume.m4a");
+    let mut replacement = local("replacement", "Artist", "Ambient", 0, Mood::Ambient);
+    replacement.path = directory.path().join("replacement.m4a");
+    std::fs::write(
+        &replacement.path,
+        include_bytes!("../tests/audio/aac-lc-flat.m4a"),
+    )
+    .unwrap();
+    let db = Arc::make_mut(&mut session.view.db);
+    db.set_mode(SourceMode::Personal);
+    db.adaptive = false;
+    db.merge(vec![saved.clone(), replacement.clone()]);
+    db.resume = Some(ResumePlayback {
+        track: saved.clone(),
+        position: 42.,
+    });
+    session.output_missing = true;
+    session.last_output_retry = Some(Instant::now());
+    session.view.audio_device_error = "No physical output is part of this regression.".into();
+
+    assert!(session.resume_previous());
+    assert!(session.local_preparation.as_ref().unwrap().start.requested);
+    finish_local_preparation(&mut session);
+
+    assert!(session.unavailable.contains(&saved.id));
+    assert!(session.resume_seek.is_none());
+    let (pending, start) = session.pending_start.as_ref().unwrap();
+    assert_eq!(pending.id, replacement.id);
+    assert!(!start.requested);
+    assert_eq!(start.startup_retries, MAX_START_RETRIES);
+    assert_eq!(
+        session.local_prepared.as_deref(),
+        Some(replacement.id.as_str())
+    );
+    assert!(session.view.current.is_none());
+    assert!(session.history.is_empty());
     assert!(session.audio.is_none());
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bardwidth 0.16.0 | Run publisher-frame evaluation by Haytam Elbouhmidi."""
+"""Bardwidth 0.18.0 | Run publisher-frame evaluation by Haytam Elbouhmidi."""
 
 import argparse
 import os
@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 
 
-VERSION = "0.16.0"
+VERSION = "0.18.0"
 ROOT = Path(__file__).resolve().parents[2]
 OPTIMIZED = (
     "rten", "rten-tensor", "rten-gemm", "rten-simd", "rten-vecmath",
@@ -25,8 +25,11 @@ def main():
     parser.add_argument("--filter", help="Evaluate fixture IDs containing this text")
     parser.add_argument("--scale", type=int, choices=(1, 2), default=1, help="OCR scale, 1 uses production dimensions")
     parser.add_argument("--strict", action="store_true", help="Fail on every missed or wrong scene")
+    parser.add_argument("--baseline", action="store_true", help="Use the original detector and former landscape capture size with the current classifiers")
     parser.add_argument("--cargo", default="cargo")
     args = parser.parse_args()
+    if args.baseline and (args.size or args.scale != 1):
+        parser.error("The paired baseline cannot use size or scale overrides")
     cache = args.cache_dir.resolve()
     models = (args.models_dir or cache / "vision").resolve()
     if not (cache / "frames").is_dir() or not models.is_dir():
@@ -40,6 +43,7 @@ def main():
     environment["BARDWIDTH_GAMEPLAY_PROFILE"] = "test profile with OCR dependencies optimized at level 2"
     environment["BARDWIDTH_GAMEPLAY_STRICT"] = "1" if args.strict else "0"
     environment["BARDWIDTH_GAMEPLAY_SCALE"] = str(args.scale)
+    environment["BARDWIDTH_GAMEPLAY_BASELINE"] = "1" if args.baseline else "0"
     if args.manifest:
         environment["BARDWIDTH_GAMEPLAY_MANIFEST"] = str(args.manifest.resolve())
     else:

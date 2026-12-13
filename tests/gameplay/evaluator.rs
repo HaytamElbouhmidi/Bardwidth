@@ -1,4 +1,4 @@
-//! Bardwidth 0.16.0 | Reproducible publisher-frame evaluation by Haytam Elbouhmidi.
+//! Bardwidth 0.18.0 | Reproducible publisher-frame evaluation by Haytam Elbouhmidi.
 
 use super::*;
 use serde::Deserialize;
@@ -24,12 +24,45 @@ struct Sample {
     split: String,
 }
 
+fn capture_size(width: u32, height: u32, baseline: bool) -> [u16; 2] {
+    let current = crate::game::text_sample_size(width, height);
+    if baseline && current == [640, 360] {
+        [384, 216]
+    } else {
+        current
+    }
+}
+
+#[test]
+fn paired_capture_geometry_changes_only_the_ordinary_landscape_preset() {
+    for (width, height) in [(1280, 720), (1920, 1080), (3840, 2160)] {
+        assert_eq!(capture_size(width, height, false), [640, 360]);
+        assert_eq!(capture_size(width, height, true), [384, 216]);
+    }
+    for (width, height) in [
+        (1080, 1920),
+        (1440, 1440),
+        (1440, 1080),
+        (3440, 1440),
+        (5120, 1440),
+    ] {
+        assert_eq!(
+            capture_size(width, height, false),
+            capture_size(width, height, true)
+        );
+    }
+}
+
 #[test]
 #[ignore = "requires verified publisher images and release OCR models"]
 fn publisher_gameplay_corpus() {
     let images = env::var_os("BARDWIDTH_GAMEPLAY_DIR").expect("set BARDWIDTH_GAMEPLAY_DIR");
     let models = env::var_os("BARDWIDTH_TEST_VISION_DIR").expect("set BARDWIDTH_TEST_VISION_DIR");
-    let engine = load_engine(Path::new(&models)).expect("release OCR models must load");
+    let baseline = env::var("BARDWIDTH_GAMEPLAY_BASELINE").as_deref() == Ok("1");
+    let loaded = Instant::now();
+    let engine =
+        load_engine_mode(Path::new(&models), !baseline).expect("release OCR models must load");
+    let model_load_ms = loaded.elapsed().as_millis();
     let manifest = env::var_os("BARDWIDTH_GAMEPLAY_MANIFEST")
         .map(|path| fs::read_to_string(path).expect("read the selected manifest"))
         .unwrap_or_else(|| include_str!("corpus-0.16.0.json").to_owned());
@@ -48,6 +81,10 @@ fn publisher_gameplay_corpus() {
         value.parse::<u32>().expect("scale must be 1 or 2")
     });
     assert!((1..=2).contains(&scale), "scale must be 1 or 2");
+    assert!(
+        !baseline || diagnostic_size.is_none() && scale == 1,
+        "paired baseline mode uses the former capture presets without size or scale overrides",
+    );
     let mut rows = Vec::new();
     let mut abstention_cases = 0;
     let mut false_triggers = 0;
@@ -68,7 +105,7 @@ fn publisher_gameplay_corpus() {
         assert_eq!(format!("{:x}", Sha256::digest(&bytes)), sample.sha256);
         let original = image::load_from_memory(&bytes).unwrap().to_rgb8();
         let [width, height] = diagnostic_size
-            .unwrap_or_else(|| crate::game::text_sample_size(original.width(), original.height()));
+            .unwrap_or_else(|| capture_size(original.width(), original.height(), baseline));
         let frame = image::imageops::resize(
             &original,
             u32::from(width) * scale,
@@ -98,15 +135,13 @@ fn publisher_gameplay_corpus() {
             }
         };
         let matched = sample.label == predicted;
+        let inference_ms = started.elapsed().as_millis();
         let counts = categories.entry(sample.label.clone()).or_default();
         counts.0 += 1;
         counts.1 += usize::from(matched);
         eprintln!(
             "{}: {} -> {} in {} ms",
-            sample.id,
-            sample.label,
-            predicted,
-            started.elapsed().as_millis()
+            sample.id, sample.label, predicted, inference_ms,
         );
         if sample.label == "Abstain" {
             abstention_cases += 1;
@@ -127,9 +162,10 @@ fn publisher_gameplay_corpus() {
             "ocr": format!("{text:?}"),
             "visual": visual,
             "recognized": recognized,
+            "original_size": [original.width(), original.height()],
             "ocr_size": [frame.width(), frame.height()],
             "matched": matched,
-            "inference_ms": started.elapsed().as_millis(),
+            "inference_ms": inference_ms,
         }));
     }
     assert!(!rows.is_empty(), "the corpus filter selected no frames");
@@ -139,13 +175,26 @@ fn publisher_gameplay_corpus() {
     let report = serde_json::json!({
         "version": env!("CARGO_PKG_VERSION"),
         "method": "single-frame visual and OCR detector evaluation",
+        "comparison": "Current-classifier paired diagnostic. Both modes use this checkout's normalization and scene classifiers. The baseline uses the original pinned detector and former landscape capture preset. This does not replay a frozen previous release.",
+        "development_exposure": "These frames and their prior failure reports were inspected while developing this revision. Original manifest split labels remain provenance and do not represent fresh holdouts.",
+        "baseline_mode": baseline,
+        "detector_input_nchw": if baseline { [1, 1, 800, 600] } else { [1, 1, detector_model::SIZE[0], detector_model::SIZE[1]] },
+        "prepacked_weights": !baseline,
+        "ordinary_landscape_capture_width_height": if baseline { [384, 216] } else { [640, 360] },
+        "capture_override": diagnostic_size.is_some() || scale != 1,
+        "model_load_ms": model_load_ms,
+        "model_load_included_in_inference": false,
+        "live_reader_freshness_applied": false,
         "manifest_version": corpus.version,
         "build_profile": env::var("BARDWIDTH_GAMEPLAY_PROFILE").unwrap_or_else(|_| "unspecified".to_owned()),
         "rten_threads": env::var("RTEN_NUM_THREADS").unwrap_or_else(|_| "default".to_owned()),
         "ocr_scale": scale,
         "diagnostic_size": diagnostic_size,
         "manifest_sha256": format!("{:x}", Sha256::digest(manifest.as_bytes())),
+        "detector_source_model_sha256": format!("{:x}", Sha256::digest(fs::read(Path::new(&models).join(DETECTOR.0)).unwrap())),
+        "recognizer_source_model_sha256": format!("{:x}", Sha256::digest(fs::read(Path::new(&models).join(RECOGNIZER.0)).unwrap())),
         "game_text_sha256": format!("{:x}", Sha256::digest(include_bytes!("../../src/game_text.rs"))),
+        "detector_adapter_sha256": format!("{:x}", Sha256::digest(include_bytes!("../../src/game_text/detector_model.rs"))),
         "menu_classifier_sha256": format!("{:x}", Sha256::digest(include_bytes!("../../src/game_text/menus.rs"))),
         "queue_classifier_sha256": format!("{:x}", Sha256::digest(include_bytes!("../../src/game_text/queue.rs"))),
         "lifecycle_classifier_sha256": format!("{:x}", Sha256::digest(include_bytes!("../../src/game_text/lifecycle.rs"))),

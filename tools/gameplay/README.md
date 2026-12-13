@@ -1,6 +1,6 @@
 # Gameplay recognition evaluation
 
-Version 0.16.0
+Version 0.18.0
 
 Haytam Elbouhmidi, Mechanical Engineer
 
@@ -47,9 +47,25 @@ python tools/gameplay/evaluate_queue.py --frames-dir ../bardwidth-gameplay-cache
 python tools/gameplay/evaluate_queue.py --frames-dir ../bardwidth-gameplay-cache/queue-frames --models-dir ../bardwidth-gameplay-cache/vision --region top --report tests/gameplay/local-queue-top.json
 ```
 
-Each mode uses production `text_sample_geometry` and the same region-aware OCR classifier as the application. A focused pass samples the original screenshot before resizing. Coordinates are restored to the original viewport before applying the queue rules. The bottom region spans 50 to 100 percent of the width and 78 to 100 percent of the height. The top region spans 50 to 100 percent of the width and 0 to 22 percent of the height. Focused samples preserve aspect ratio, stay within 640 by 216 pixels, and do not upscale.
+Each mode uses production `text_sample_geometry` and the same region-aware OCR classifier as the application. A focused pass samples the original screenshot before resizing. Coordinates are restored to the original viewport before applying the queue rules. The bottom region spans 50 to 100 percent of the width and 78 to 100 percent of the height. The top region spans 50 to 100 percent of the width and 0 to 22 percent of the height. The center region spans 25 to 75 percent of the width and 0 to 22 percent of the height. Focused samples preserve aspect ratio, stay within 640 by 216 pixels, and do not upscale.
 
-Partial regions can return `Waiting`, `ReadyCheck`, `Selection` or `Unknown`. Each accepted phase still needs its specific status, geometry and supporting controls. They cannot establish another gameplay situation from an isolated caption. Full frames retain the normal scene classifier. The queue evaluator fails if any of its five ordinary gameplay controls produces any of those three queue phases. Positive misses remain visible in the report's `positive_matches` and individual rows.
+Partial regions can return `Waiting`, `ReadyCheck`, `Selection` or `Unknown`. Each accepted phase still needs its specific status, geometry and supporting controls. They cannot establish another gameplay situation from an isolated caption. Full frames retain the normal scene classifier. The queue evaluator fails if any queue-control image produces any of those three queue phases. Positive misses remain visible in the report's `positive_matches` and individual rows.
+
+The [centered shooter manifest](../../tests/gameplay/shooter-queue-corpus-0.18.0.json) reuses the five original VALORANT interface previews. One shows an explicit searching status and elapsed clock at the top center. The other four are queue controls, with their original full-scene labels retained in the manifest. These are development fixtures inspected while adding the center crop and its compact status rule. They do not establish current-client or live-game coverage.
+
+```sh
+python tools/gameplay/evaluate_queue.py --fetch --manifest tests/gameplay/shooter-queue-corpus-0.18.0.json --frames-dir ../bardwidth-gameplay-cache/frames --models-dir ../bardwidth-gameplay-cache/vision --region center --report tests/gameplay/local-shooter-queue-center.json
+```
+
+The ignored Reader test below requires two accepted `Waiting` observations from that unchanged original image. It uses production center-region sampling, original viewport coordinates and the normal lifecycle freshness limit. Its results concern asynchronous delivery from retained pixels.
+
+```sh
+BARDWIDTH_QUEUE_DIR=../bardwidth-gameplay-cache/frames \
+BARDWIDTH_TEST_VISION_DIR=../bardwidth-gameplay-cache/vision \
+RTEN_NUM_THREADS=1 cargo test --release --locked \
+  warmed_reader_confirms_recorded_shooter_queue_with_original_viewport \
+  -- --ignored --nocapture --test-threads=1
+```
 
 The [v0.16 capture and recognition findings](../../tests/gameplay/REPORT-0.16.0.md) separate raw screenshot recognition from accepted Reader delivery. The supplementary League clip below is now included as separate low-resolution evidence, and its queue frame remains a miss. It does not validate a current native League client. The [v0.15 lifecycle findings](../../tests/gameplay/REPORT-0.15.0.md), [v0.14.1 queue findings](../../tests/gameplay/QUEUE-0.14.1.md) and all earlier reports remain unchanged.
 
@@ -67,7 +83,8 @@ RTEN_NUM_THREADS=1 cargo test --locked \
   --config profile.dev.package.rten-imageproc.opt-level=2 \
   --config profile.dev.package.ocrs.opt-level=2 \
   warmed_reader_ -- --ignored --nocapture --test-threads=1 \
-  --skip warmed_reader_confirms_legacy_league_queue_with_original_viewport
+  --skip warmed_reader_confirms_legacy_league_queue_with_original_viewport \
+  --skip warmed_reader_confirms_recorded_shooter_queue_with_original_viewport
 ```
 
 These tests measure model warmup, capture-relative inference and Reader scheduling using supplied pixels. They do not time native screen capture, monitor selection, the UI or audio playback.
@@ -99,7 +116,7 @@ RTEN_NUM_THREADS=1 cargo test --release --locked \
 
 
 
-For the same four Reader cases on a CI runner, fetch only their two original source images:
+For the same five Reader cases on a CI runner, fetch their three original source images:
 
 ```sh
 python tools/gameplay/fetch_reader_fixtures.py --directory artifacts/reader/frames
@@ -117,7 +134,20 @@ The [report](../../tests/gameplay/REPORT-0.16.0.md) and [execution provenance](.
 
 ## What is measured
 
-The evaluator calls the production `game::text_sample_size` function, which currently selects 384 by 216 pixels for a 16:9 frame. It resizes each verified screenshot with a triangle filter and runs the production OCR normalization and classifier. It also runs the visual HUD detector at its production resolution. Recognized menu, loading and lifecycle text takes precedence over visual event cues, with `Abstain` recorded when neither supplies a cue. Every report records the classifier, lifecycle rules, profile, evaluator and capture-geometry source hashes.
+The evaluator calls the production `game::text_sample_size` function, which selects 640 by 360 pixels for the ordinary landscape preset in v0.18.0. Portrait, square, 4:3 and ultrawide presets retain their previous dimensions. It resizes each verified screenshot with a triangle filter and runs the production OCR normalization and classifier. It also runs the visual HUD detector at its production resolution. Recognized menu, loading and lifecycle text takes precedence over visual event cues, with `Abstain` recorded when neither supplies a cue. Every report records the classifier, lifecycle rules, profile, evaluator, detector adapter, capture geometry and source-model hashes.
+
+### Paired current-classifier diagnostic
+
+The `--baseline` mode loads the original pinned detector without weight prepacking and uses the former 384 by 216 ordinary landscape capture preset. The default mode uses the specialized detector with prepacking and the current 640 by 360 preset. Other aspect-ratio presets are identical in the two modes. The detector input shapes are recorded in NCHW order, with height before width. The original shape is `[1, 1, 800, 600]` and the specialized shape is `[1, 1, 384, 640]`.
+
+```sh
+python tools/gameplay/run.py --cache-dir ../bardwidth-gameplay-cache --baseline --report tests/gameplay/paired-baseline-0.18.0.json
+python tools/gameplay/run.py --cache-dir ../bardwidth-gameplay-cache --report tests/gameplay/paired-optimized-0.18.0.json
+```
+
+Both commands use the current checkout's normalization, scene classifiers and original corpus expectations. This comparison measures the current revision's two OCR and capture configurations. It does not reproduce the executable or timing of a frozen previous release. Run the commands under the same build profile and thread settings without concurrent builds or inference. The report records model-loading time separately from per-frame inference and identifies any diagnostic capture override. Baseline mode rejects size and scale overrides.
+
+The retained images and their earlier failure reports were inspected during development. Their original manifest split labels remain historical provenance. These measurements are development regressions and do not establish performance on fresh held-out images or live gameplay. Original positive expectations remain in the corpus even when the current detector has no supported cue for them.
 
 Use `--scale 2` for a diagnostic at twice the production width and height. This does not change application capture sizes. Each report records the exact OCR dimensions. Screenshot resizing approximates the input to the recognizer and does not emulate every platform capture driver's scaling filter.
 
@@ -156,6 +186,7 @@ The six-locale file is a separate text regression corpus. Its exact strings come
 | [reader-release-0.16.0.json](../../tests/gameplay/reader-release-0.16.0.json) | Final local release-profile sequence attempts and nonzero parser regressions |
 | [league-legacy-top-after-0.16.0.json](../../tests/gameplay/league-legacy-top-after-0.16.0.json) | One corrected legacy queue on unchanged pixels and OCR output |
 | [dota-queue-bottom-0.16.0.json](../../tests/gameplay/dota-queue-bottom-0.16.0.json) | Four Dota queue positives and five controls at production bottom geometry |
+| [shooter-queue-corpus-0.18.0.json](../../tests/gameplay/shooter-queue-corpus-0.18.0.json) | Five original VALORANT development fixtures for centered queue recognition |
 | [league-queue-corpus-0.16.0.json](../../tests/gameplay/league-queue-corpus-0.16.0.json) | Original GIF and exact reproducible frame extraction records |
 | [league-legacy-corpus-0.16.0.json](../../tests/gameplay/league-legacy-corpus-0.16.0.json), [full](../../tests/gameplay/league-legacy-full-0.16.0.json), [top](../../tests/gameplay/league-legacy-top-0.16.0.json) | Separate legacy designer preview and preserved before-fix observations |
 | [league-queue-full-0.16.0.json](../../tests/gameplay/league-queue-full-0.16.0.json), [league-queue-bottom-0.16.0.json](../../tests/gameplay/league-queue-bottom-0.16.0.json), [league-queue-top-0.16.0.json](../../tests/gameplay/league-queue-top-0.16.0.json) | Separate supplementary League observations, including the missed queue |

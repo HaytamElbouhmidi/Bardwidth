@@ -1,4 +1,4 @@
-//! Bardwidth 0.16.0 | Explicit native sources and bounded capture diagnostics.
+//! Bardwidth 0.18.0 | Explicit native sources and bounded capture diagnostics.
 
 use crate::{
     desktop_context::{self, ContextKind, DesktopContext},
@@ -282,6 +282,7 @@ pub(crate) enum TextRegion {
     Full,
     QueueBottom,
     QueueTop,
+    QueueCenter,
 }
 
 impl TextRegion {
@@ -290,12 +291,15 @@ impl TextRegion {
             Self::Full => [0, 0, 1_000, 1_000],
             Self::QueueBottom => [500, 780, 1_000, 1_000],
             Self::QueueTop => [500, 0, 1_000, 220],
+            Self::QueueCenter => [250, 0, 750, 220],
         }
     }
 
-    pub(crate) fn next(self) -> Self {
+    pub(crate) fn next(self, genre: GameGenre) -> Self {
         match self {
+            Self::Full if genre == GameGenre::Shooter => Self::QueueCenter,
             Self::Full => Self::QueueBottom,
+            Self::QueueCenter => Self::QueueBottom,
             Self::QueueBottom => Self::QueueTop,
             Self::QueueTop => Self::Full,
         }
@@ -584,7 +588,7 @@ pub(crate) fn text_sample_size(width: u32, height: u32) -> [u16; 2] {
     } else if width * 10 > height * 21 {
         [448, 184]
     } else {
-        [384, 216]
+        [640, 360]
     }
 }
 
@@ -4276,10 +4280,27 @@ mod tests {
             (1440, 1440),
         ] {
             let [sample_width, sample_height] = text_sample_size(width, height);
-            assert!(u32::from(sample_width) * u32::from(sample_height) <= 384 * 216);
+            assert!(sample_width <= 640 && sample_height <= 384);
+            assert!(u32::from(sample_width) * u32::from(sample_height) <= 640 * 360);
             let aspect = width as f32 / height as f32;
             let captured = f32::from(sample_width) / f32::from(sample_height);
             assert!((1. - captured / aspect).abs() < 0.05);
+        }
+    }
+
+    #[test]
+    fn text_capture_increases_the_landscape_preset_without_expanding_other_shapes() {
+        for (width, height) in [(1280, 720), (1920, 1080), (2560, 1440), (3840, 2160)] {
+            assert_eq!(text_sample_size(width, height), [640, 360]);
+        }
+        for ((width, height), expected) in [
+            ((1080, 1920), [216, 384]),
+            ((1440, 1440), [288, 288]),
+            ((1440, 1080), [332, 248]),
+            ((3440, 1440), [448, 184]),
+            ((5120, 1440), [544, 152]),
+        ] {
+            assert_eq!(text_sample_size(width, height), expected);
         }
     }
 
@@ -4288,6 +4309,10 @@ mod tests {
         assert_eq!(
             text_sample_geometry(1440, 900, TextRegion::QueueBottom),
             ([720, 702, 720, 198], [640, 176]),
+        );
+        assert_eq!(
+            text_sample_geometry(1920, 1080, TextRegion::QueueCenter),
+            ([480, 0, 960, 237], [640, 158]),
         );
         for (width, height) in [
             (320, 180),
@@ -4301,7 +4326,11 @@ mod tests {
             (7680, 2160),
             (1080, 1920),
         ] {
-            for region in [TextRegion::QueueBottom, TextRegion::QueueTop] {
+            for region in [
+                TextRegion::QueueBottom,
+                TextRegion::QueueTop,
+                TextRegion::QueueCenter,
+            ] {
                 let ([left, top, w, h], [sample_w, sample_h]) =
                     text_sample_geometry(width, height, region);
                 assert!(left + w <= width && top + h <= height);

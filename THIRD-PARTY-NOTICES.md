@@ -1,5 +1,7 @@
 # Third-party notices
 
+Version 0.18.0
+
 Bardwidth is distributed under the GNU General Public License, version 3 only.
 
 ## ytm-rs
@@ -8,7 +10,7 @@ Bardwidth incorporates portions of the ytm-rs AAC playback preparation code by g
 
 ## Playback components
 
-For v0.16.0, the full Windows download includes unmodified official yt-dlp and Node.js releases with their upstream license notices. Bardwidth validates the executable hashes before use. Linux, compatibility downloads and source builds can obtain the same pinned components from their upstream sites on first use. The exact release versions and hashes appear in `src/youtube_runtime.rs`.
+For v0.18.0, the full Windows download includes unmodified official yt-dlp and Node.js releases with their upstream license notices. Bardwidth validates the executable hashes before use. Linux, compatibility downloads and source builds can obtain the same pinned components from their upstream sites on first use. The exact release versions and hashes appear in `src/youtube_runtime.rs`.
 
 - [yt-dlp release source and licenses](https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.12)
 - [Node.js release source and notices](https://github.com/nodejs/node/tree/v24.24.0)
@@ -16,7 +18,17 @@ For v0.16.0, the full Windows download includes unmodified official yt-dlp and N
 
 ## On-device text recognition
 
-The Windows and Linux packages include unmodified OCR model weights from [ocrs by Robert Knight](https://huggingface.co/robertknight/ocrs), separately licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The workflow records the upstream files and their SHA-256 checksums. The [ocrs engine](https://github.com/robertknight/ocrs) uses the MIT or Apache-2.0 license.
+The Windows and Linux packages include the original OCR model files from [ocrs by Robert Knight](https://huggingface.co/robertknight/ocrs), separately licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). These files remain unmodified on disk. Bardwidth verifies their exact sizes and SHA-256 values before loading them.
+
+| Original model file | SHA-256 |
+| --- | --- |
+| `text-detection.onnx` | `a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe` |
+| `text-recognition.onnx` | `86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5` |
+
+Bardwidth v0.18.0 adapts the verified detector in memory to a spatial shape of 384 rows by 640 columns, from the original 800 rows by 600 columns. The adaptation changes the input and output spatial dimensions and twelve integer crop endpoints. Learned weights, biases, operator attributes and classification thresholds remain unchanged. The recognizer is unchanged. The source for this Bardwidth adaptation by Haytam Elbouhmidi is `src/game_text/detector_model.rs`.
+
+This notice identifies the model adaptation and retains Robert Knight's attribution. The original and adapted model content remains available under CC BY-SA 4.0. The [ocrs engine](https://github.com/robertknight/ocrs), [RTen runtime and rten-onnx parser](https://github.com/robertknight/rten) use the MIT or Apache-2.0 license. Their original licenses and notices remain applicable.
+
 
 ## Local audio fingerprints
 

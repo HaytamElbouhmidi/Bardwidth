@@ -1,4 +1,4 @@
-//! Bardwidth v0.17.0 | Native player, appearance and live game readings.
+//! Bardwidth v0.18.0 | Native player, appearance and desktop updates.
 use crate::{
     appearance::{
         self, Mode as AppearanceMode, Preferences as AppearancePreferences,
@@ -275,9 +275,9 @@ impl Search {
 }
 
 pub struct App {
-    #[cfg(windows)]
-    startup_frames: u8,
-    #[cfg(any(windows, test))]
+    #[cfg(any(windows, target_os = "linux"))]
+    startup_confirmed: bool,
+    #[cfg(any(windows, target_os = "linux", test))]
     updates: crate::update::Updates,
     engine: Engine,
     covers: Covers,
@@ -302,9 +302,9 @@ impl App {
     pub fn new(ctx: &Context) -> Self {
         style(ctx);
         Self {
-            #[cfg(windows)]
-            startup_frames: 0,
-            #[cfg(any(windows, test))]
+            #[cfg(any(windows, target_os = "linux"))]
+            startup_confirmed: false,
+            #[cfg(any(windows, target_os = "linux", test))]
             updates: crate::update::Updates::new(ctx),
             engine: Engine::start(ctx.clone()),
             covers: Covers::default(),
@@ -673,7 +673,7 @@ impl App {
             }
         });
         ui.add_space(8.);
-        #[cfg(any(windows, test))]
+        #[cfg(any(windows, target_os = "linux", test))]
         if self.tab != Tab::Settings
             && let crate::update::Status::Available(release) = &self.updates.status
         {
@@ -1472,7 +1472,7 @@ impl App {
                 self.output_settings(ui, v);
                 self.playback_settings(ui, v);
                 self.recovery_settings(ui, v);
-                #[cfg(any(windows, test))]
+                #[cfg(any(windows, target_os = "linux", test))]
                 self.update_settings(ui, v);
             });
     }
@@ -1780,16 +1780,25 @@ impl App {
         }
     }
 
-    #[cfg(any(windows, test))]
+    #[cfg(any(windows, target_os = "linux", test))]
     fn update_settings(&mut self, ui: &mut Ui, v: &View) {
         let p = appearance::palette(ui);
         use crate::update::Status;
         ui.add_space(12.);
         ui.separator();
         ui.add_space(8.);
-        ui.label(RichText::new("Windows updates").size(20.).strong());
+        ui.label(RichText::new("App updates").size(20.).strong());
         if matches!(self.updates.status, Status::PackageManaged) {
+            #[cfg(windows)]
             ui.label("Updates are managed by Microsoft Store or the package provider.");
+            #[cfg(target_os = "linux")]
+            ui.label("This copy is managed by your Linux package manager. Use your distribution's software updater to update Bardwidth.");
+            return;
+        }
+        if !self.updates.portable_allowed() {
+            if let Status::Error(error) = &self.updates.status {
+                ui.colored_label(p.error, error);
+            }
             return;
         }
         ui.horizontal_wrapped(|ui| {
@@ -1830,7 +1839,9 @@ impl App {
                     format!("Version {} is available.", release.version),
                 );
                 ui.label("Playback will stop when the update is ready. Your library and settings will be kept.");
-                let ready = !v.scanning
+                let ready = v.library_writable
+                    && !v.scanning
+                    && !v.scanning_games
                     && !v.importing_playlist
                     && !v.teaching
                     && v.storage_error.is_empty();
@@ -1841,11 +1852,11 @@ impl App {
                     self.updates.install(ui.ctx());
                 }
                 if !ready {
-                    ui.label("Finish any imports or resolve the library warning before updating.");
+                    ui.label("Finish any scans or imports, or resolve the library warning before updating.");
                 }
             }
             Status::Installing => {
-                ui.label("Downloading and checking the Windows update…");
+                ui.label("Downloading and checking the Bardwidth update…");
             }
             Status::Restarting => {
                 ui.label("Restarting Bardwidth…");
@@ -3112,18 +3123,20 @@ impl App {
 }
 impl eframe::App for App {
     fn update(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
-        #[cfg(any(windows, test))]
+        #[cfg(any(windows, target_os = "linux", test))]
         self.updates.poll(ctx);
         let view = self.engine.view.lock().unwrap().clone();
         self.paint(ctx, &view);
-        #[cfg(windows)]
-        {
-            self.startup_frames = self.startup_frames.saturating_add(1);
-            if self.startup_frames == 2 {
+        #[cfg(any(windows, target_os = "linux"))]
+        if !self.startup_confirmed {
+            // Glow reports frame time only after painting and a successful buffer swap.
+            // A repeated egui layout pass alone cannot confirm replacement startup.
+            if _frame.info().cpu_usage.is_some() {
+                self.startup_confirmed = true;
                 if let Err(error) = crate::update::confirm_startup() {
                     self.updates.status = crate::update::Status::Error(error);
                 }
-            } else if self.startup_frames < 2 {
+            } else {
                 ctx.request_repaint();
             }
         }

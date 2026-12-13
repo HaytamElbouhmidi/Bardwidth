@@ -1,4 +1,4 @@
-//! Bardwidth 0.16.0 | Explicit shared sources with typed capture diagnostics.
+//! Bardwidth 0.18.0 | Explicit shared sources with typed capture diagnostics.
 
 use super::{
     CaptureIssue, ScreenShareStatus, TextRegion, has_visible_pixels, text_sample_geometry,
@@ -28,7 +28,7 @@ const CHOOSER_TIMEOUT: Duration = Duration::from_secs(180);
 const MAX_DIMENSION: u32 = 16_384;
 const MAX_BUFFER_BYTES: usize = 512 * 1024 * 1024;
 const MAX_DRAIN_BUFFERS: usize = 32;
-type FrameImages = (RgbImage, [Option<Arc<RgbImage>>; 2]);
+type FrameImages = (RgbImage, [Option<Arc<RgbImage>>; 3]);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct FrameTicket {
@@ -39,7 +39,7 @@ struct FrameTicket {
 #[derive(Clone)]
 pub(super) struct SharedFrame {
     pub(super) image: Arc<RgbImage>,
-    queue_images: [Option<Arc<RgbImage>>; 2],
+    queue_images: [Option<Arc<RgbImage>>; 3],
     pub(super) sequence: u64,
     pub(super) generation: u64,
     pub(super) label: &'static str,
@@ -52,6 +52,7 @@ impl SharedFrame {
             TextRegion::Full => Some(&self.image),
             TextRegion::QueueBottom => self.queue_images[0].as_ref(),
             TextRegion::QueueTop => self.queue_images[1].as_ref(),
+            TextRegion::QueueCenter => self.queue_images[2].as_ref(),
         }
     }
 }
@@ -941,7 +942,12 @@ fn capture_pipewire(
                         format,
                         TextRegion::Full,
                     )?;
-                    let focused = [TextRegion::QueueBottom, TextRegion::QueueTop].map(|region| {
+                    let focused = [
+                        TextRegion::QueueBottom,
+                        TextRegion::QueueTop,
+                        TextRegion::QueueCenter,
+                    ]
+                    .map(|region| {
                         preview_region(bytes, offset, size, stride, dimensions, format, region)
                             .map(Arc::new)
                     });
@@ -995,7 +1001,7 @@ mod tests {
     fn frame_images() -> Option<FrameImages> {
         Some((
             RgbImage::from_pixel(384, 216, Rgb([70, 120, 90])),
-            [None, None],
+            [None, None, None],
         ))
     }
 
@@ -1237,15 +1243,19 @@ mod tests {
             format,
         )
         .unwrap();
-        assert_eq!(image.dimensions(), (384, 216));
-        assert!(image.len() <= 384 * 216 * 3);
+        assert_eq!(image.dimensions(), (640, 360));
+        assert!(image.len() <= 640 * 360 * 3);
     }
 
     #[test]
     fn focused_previews_use_native_pixels_and_keep_their_screen_coordinates() {
         let original = RgbImage::from_fn(640, 360, |x, y| Rgb([(x / 3) as u8, (y / 2) as u8, 90]));
         let format = PixelFormat::from_spa(spa::param::video::VideoFormat::RGB).unwrap();
-        for region in [TextRegion::QueueBottom, TextRegion::QueueTop] {
+        for region in [
+            TextRegion::QueueBottom,
+            TextRegion::QueueTop,
+            TextRegion::QueueCenter,
+        ] {
             let image = preview_region(
                 original.as_raw(),
                 0,
@@ -1310,7 +1320,7 @@ mod tests {
             state.status.active = true;
             state.frame = Some(SharedFrame {
                 image: Arc::new(RgbImage::new(2, 2)),
-                queue_images: [None, None],
+                queue_images: [None, None, None],
                 sequence: 1,
                 generation: 1,
                 label: "Shared screen",
@@ -1337,7 +1347,7 @@ mod tests {
             state.status.restore_token = Some("next session".into());
             state.frame = Some(SharedFrame {
                 image: Arc::new(RgbImage::from_pixel(384, 216, Rgb([70, 120, 90]))),
-                queue_images: [None, None],
+                queue_images: [None, None, None],
                 sequence: 1,
                 generation: 1,
                 label: "Shared game window",
@@ -1403,7 +1413,7 @@ mod tests {
                 state.status.active = true;
                 state.frame = Some(SharedFrame {
                     image: pixels.clone(),
-                    queue_images: [None, None],
+                    queue_images: [None, None, None],
                     sequence,
                     generation: 1,
                     label: "Shared game window",

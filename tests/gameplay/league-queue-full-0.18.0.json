@@ -1,0 +1,712 @@
+{
+  "build_profile": "test profile with OCR dependencies optimized at level 2",
+  "capture_geometry_source_sha256": "856da496d5c49107263bcc9c65240131c19489046600b33474066cb62a9f2f55",
+  "capture_region": "full",
+  "classifier_sha256": "3b196108c79467b527b8bba71541e0e1776e21eb76d469c850d14732d4767470",
+  "control_cases": 1,
+  "evaluator_sha256": "c278f113f44d3d01a56f3ea77794db2805ec2b2c674f939046714eb46ac6c490",
+  "false_queue_phases": 0,
+  "false_waiting": 0,
+  "frames": 2,
+  "lifecycle_classifier_sha256": "c3c97861ad0e8a915d51acec38ffe5bf3952756f9de59c3e12daf141f3ce6397",
+  "manifest_sha256": "f6d6a2f77a73da6b87a6e349c8565f37f57551790a6ccf7cce1e5720caf5751a",
+  "manifest_version": "0.16.0",
+  "matches": 1,
+  "method": "Single-frame OCR over original public screenshots using production capture geometry and original coordinate restoration. Live window capture, scheduling and playback are outside this evaluation.",
+  "positive_cases": 1,
+  "positive_matches": 0,
+  "profile_sha256": "5afa88c135a37a5ec0f52a003079e9d558771934a2857e74dcac74fe186145b3",
+  "reader_mapping_sha256": "a7c8735ec82f80fe91e98c97e8a965bfbbb753a40e4ee079e6603bfe5a4acb0d",
+  "rows": [
+    {
+      "expected": "NotQueuePhase",
+      "id": "league-player-2026-frame-0",
+      "inference_ms": 1277,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr_size": [
+        640,
+        360
+      ],
+      "original_size": [
+        498,
+        281
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "queue_phase": false,
+      "recognized": [
+        {
+          "bounds": [
+            295,
+            41,
+            329,
+            66
+          ],
+          "height": 25,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "qud"
+        },
+        {
+          "bounds": [
+            176,
+            44,
+            223,
+            66
+          ],
+          "height": 22,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "league"
+        },
+        {
+          "bounds": [
+            426,
+            36,
+            523,
+            72
+          ],
+          "height": 36,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "t"
+        },
+        {
+          "bounds": [
+            620,
+            36,
+            679,
+            75
+          ],
+          "height": 39,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "u"
+        },
+        {
+          "bounds": [
+            100,
+            136,
+            295,
+            166
+          ],
+          "height": 30,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "sr rankedsolo/duodeaft"
+        },
+        {
+          "bounds": [
+            125,
+            136,
+            178,
+            158
+          ],
+          "height": 22,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "ranked"
+        },
+        {
+          "bounds": [
+            721,
+            127,
+            781,
+            169
+          ],
+          "height": 42,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "me"
+        },
+        {
+          "bounds": [
+            835,
+            166,
+            853,
+            202
+          ],
+          "height": 36,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "7"
+        },
+        {
+          "bounds": [
+            857,
+            325,
+            912,
+            350
+          ],
+          "height": 25,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "sone th"
+        },
+        {
+          "bounds": [
+            864,
+            388,
+            898,
+            408
+          ],
+          "height": 20,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "srant"
+        },
+        {
+          "bounds": [
+            857,
+            430,
+            928,
+            455
+          ],
+          "height": 25,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "nck snades"
+        },
+        {
+          "bounds": [
+            832,
+            327,
+            856,
+            366
+          ],
+          "height": 39,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "c"
+        },
+        {
+          "bounds": [
+            829,
+            433,
+            853,
+            469
+          ],
+          "height": 36,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "3"
+        },
+        {
+          "bounds": [
+            831,
+            500,
+            853,
+            527
+          ],
+          "height": 27,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "m"
+        },
+        {
+          "bounds": [
+            829,
+            563,
+            856,
+            608
+          ],
+          "height": 45,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "a2"
+        },
+        {
+          "bounds": [
+            831,
+            636,
+            850,
+            661
+          ],
+          "height": 25,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "n"
+        },
+        {
+          "bounds": [
+            829,
+            700,
+            893,
+            727
+          ],
+          "height": 27,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "na seragh"
+        },
+        {
+          "bounds": [
+            831,
+            763,
+            857,
+            802
+          ],
+          "height": 39,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "a"
+        },
+        {
+          "bounds": [
+            406,
+            519,
+            435,
+            538
+          ],
+          "height": 19,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "aver"
+        },
+        {
+          "bounds": [
+            879,
+            830,
+            910,
+            847
+          ],
+          "height": 17,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "torl"
+        },
+        {
+          "bounds": [
+            868,
+            938,
+            910,
+            986
+          ],
+          "height": 48,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "d"
+        },
+        {
+          "bounds": [
+            832,
+            875,
+            857,
+            913
+          ],
+          "height": 38,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "o"
+        },
+        {
+          "bounds": [
+            373,
+            925,
+            548,
+            961
+          ],
+          "height": 36,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "endmatch oo"
+        },
+        {
+          "bounds": [
+            403,
+            930,
+            450,
+            955
+          ],
+          "height": 25,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "match"
+        }
+      ],
+      "region": [
+        0,
+        0,
+        1000,
+        1000
+      ]
+    },
+    {
+      "expected": "Waiting",
+      "id": "league-player-2026-frame-79",
+      "inference_ms": 1338,
+      "label_migration_reason": null,
+      "matched": false,
+      "ocr_size": [
+        640,
+        360
+      ],
+      "original_size": [
+        498,
+        281
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "queue_phase": false,
+      "recognized": [
+        {
+          "bounds": [
+            885,
+            38,
+            914,
+            55
+          ],
+          "height": 17,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "acer"
+        },
+        {
+          "bounds": [
+            87,
+            41,
+            329,
+            66
+          ],
+          "height": 25,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "srty league tft d"
+        },
+        {
+          "bounds": [
+            429,
+            33,
+            523,
+            80
+          ],
+          "height": 47,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "t 1"
+        },
+        {
+          "bounds": [
+            620,
+            36,
+            678,
+            75
+          ],
+          "height": 39,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "ug apt"
+        },
+        {
+          "bounds": [
+            731,
+            69,
+            764,
+            86
+          ],
+          "height": 17,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "11 3%"
+        },
+        {
+          "bounds": [
+            721,
+            125,
+            796,
+            163
+          ],
+          "height": 38,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "f o"
+        },
+        {
+          "bounds": [
+            101,
+            127,
+            296,
+            166
+          ],
+          "height": 39,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "ar ranked sol/buo deaft"
+        },
+        {
+          "bounds": [
+            148,
+            191,
+            164,
+            233
+          ],
+          "height": 42,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "e"
+        },
+        {
+          "bounds": [
+            29,
+            188,
+            468,
+            591
+          ],
+          "height": 403,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "blole"
+        },
+        {
+          "bounds": [
+            396,
+            447,
+            429,
+            491
+          ],
+          "height": 44,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "ns"
+        },
+        {
+          "bounds": [
+            403,
+            516,
+            437,
+            538
+          ],
+          "height": 22,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "aserd"
+        },
+        {
+          "bounds": [
+            868,
+            161,
+            904,
+            194
+          ],
+          "height": 33,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "0 0"
+        },
+        {
+          "bounds": [
+            832,
+            244,
+            868,
+            266
+          ],
+          "height": 22,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "wui"
+        },
+        {
+          "bounds": [
+            854,
+            288,
+            884,
+            311
+          ],
+          "height": 23,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "agh"
+        },
+        {
+          "bounds": [
+            859,
+            336,
+            901,
+            352
+          ],
+          "height": 16,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "sonr"
+        },
+        {
+          "bounds": [
+            865,
+            394,
+            901,
+            413
+          ],
+          "height": 19,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "orant"
+        },
+        {
+          "bounds": [
+            829,
+            430,
+            928,
+            480
+          ],
+          "height": 50,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "ao mack soades"
+        },
+        {
+          "bounds": [
+            879,
+            463,
+            893,
+            483
+          ],
+          "height": 20,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "ae"
+        },
+        {
+          "bounds": [
+            900,
+            505,
+            917,
+            527
+          ],
+          "height": 22,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "oon"
+        },
+        {
+          "bounds": [
+            829,
+            500,
+            898,
+            541
+          ],
+          "height": 41,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "m tode"
+        },
+        {
+          "bounds": [
+            825,
+            566,
+            853,
+            616
+          ],
+          "height": 50,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "2"
+        },
+        {
+          "bounds": [
+            825,
+            702,
+            851,
+            747
+          ],
+          "height": 45,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "3"
+        },
+        {
+          "bounds": [
+            832,
+            772,
+            856,
+            808
+          ],
+          "height": 36,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "q"
+        },
+        {
+          "bounds": [
+            387,
+            727,
+            434,
+            763
+          ],
+          "height": 36,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "g"
+        },
+        {
+          "bounds": [
+            873,
+            836,
+            910,
+            852
+          ],
+          "height": 16,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "sonl"
+        },
+        {
+          "bounds": [
+            832,
+            880,
+            885,
+            922
+          ],
+          "height": 42,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "o"
+        },
+        {
+          "bounds": [
+            864,
+            938,
+            910,
+            988
+          ],
+          "height": 50,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "p"
+        },
+        {
+          "bounds": [
+            523,
+            930,
+            548,
+            955
+          ],
+          "height": 25,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "i"
+        },
+        {
+          "bounds": [
+            398,
+            927,
+            521,
+            966
+          ],
+          "height": 39,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "ouul o"
+        }
+      ],
+      "region": [
+        0,
+        0,
+        1000,
+        1000
+      ]
+    }
+  ],
+  "rten_threads": "1",
+  "version": "0.18.0"
+}

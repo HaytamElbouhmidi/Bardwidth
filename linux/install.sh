@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Bardwidth 0.9.0 | Install and subscribe to package-manager updates.
+# Bardwidth v0.18.0 | Install only a current package feed with its existing signing identity.
 set -euo pipefail
 
 repository=https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/packages
@@ -19,6 +19,53 @@ if [[ $glibc =~ ^glibc[[:space:]]+([0-9]+)\.([0-9]+) ]]; then
         exit 1
     fi
 fi
+
+# Refuse stale feeds before requesting privileges or changing package configuration.
+if ! command -v python3 >/dev/null; then
+    printf 'Python 3 is required to verify the current Bardwidth release before package installation.\n' >&2
+    exit 1
+fi
+python3 - "$repository/version.txt" <<'PY'
+import json
+import re
+import sys
+import urllib.error
+import urllib.request
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, request, response, code, message, headers, url):
+        return None
+
+
+def read(url, maximum):
+    request = urllib.request.Request(url, headers={"User-Agent": "Bardwidth/0.18.0"})
+    with urllib.request.build_opener(NoRedirect()).open(request, timeout=30) as response:
+        result = response.read(maximum + 1)
+    if len(result) > maximum:
+        raise ValueError("Unexpected package-feed metadata size.")
+    return result
+
+
+try:
+    release = json.loads(read("https://api.github.com/repos/HaytamElbouhmidi/Bardwidth/releases/latest", 1024 * 1024))
+    tag = release.get("tag_name", "")
+    if not isinstance(tag, str) or not re.fullmatch(r"v[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}", tag):
+        raise ValueError("The current release version is invalid.")
+    if any(component != str(int(component)) for component in tag[1:].split(".")):
+        raise ValueError("The current release version contains unexpected leading zeros.")
+    if release.get("draft") is not False or release.get("prerelease") is not False:
+        raise ValueError("The current release is not a stable release.")
+    feed = read(sys.argv[1], 64).decode("ascii").strip()
+    if not re.fullmatch(r"[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}", feed):
+        raise ValueError("The Linux package feed version is invalid.")
+    if feed != tag[1:]:
+        raise ValueError(f"The Linux package feed reports v{feed}, but the current official release is {tag}.")
+except (OSError, ValueError, AttributeError, urllib.error.URLError) as error:
+    print(f"Bardwidth package installation stopped: {error}", file=sys.stderr)
+    print("No package configuration has been changed. Use the verified portable installer described at https://github.com/HaytamElbouhmidi/Bardwidth#linux-setup", file=sys.stderr)
+    sys.exit(1)
+PY
 
 # shellcheck disable=SC1091
 . /etc/os-release

@@ -1,4 +1,4 @@
-//! Bardwidth 0.16.0 | Original public queue screenshot evaluation.
+//! Bardwidth 0.18.0 | Original public queue screenshot evaluation.
 
 use super::*;
 use serde::Deserialize;
@@ -37,7 +37,8 @@ fn public_queue_screenshots() {
         "full" => crate::game::TextRegion::Full,
         "bottom" => crate::game::TextRegion::QueueBottom,
         "top" => crate::game::TextRegion::QueueTop,
-        _ => panic!("BARDWIDTH_QUEUE_REGION must be full, bottom or top"),
+        "center" => crate::game::TextRegion::QueueCenter,
+        _ => panic!("BARDWIDTH_QUEUE_REGION must be full, bottom, top or center"),
     };
     let mut rows = Vec::new();
     for sample in corpus.samples {

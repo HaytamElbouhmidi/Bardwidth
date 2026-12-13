@@ -1,4 +1,4 @@
-//! Bardwidth 0.16.0 | Corroborated lifecycle, menu and gameplay text recognition.
+//! Bardwidth 0.18.0 | Corroborated lifecycle, menu and gameplay text recognition.
 
 use crate::{
     auto_cues,
@@ -6,7 +6,7 @@ use crate::{
 };
 use image::RgbImage;
 use ocrs::{ImageSource, OcrEngine, OcrEngineParams, TextItem};
-use rten::Model;
+use rten::{Model, ModelOptions};
 use std::{fs, path::Path};
 
 const DETECTOR: (&str, u64) = ("text-detection.onnx", 2_499_479);
@@ -24,11 +24,16 @@ pub(crate) enum HudText {
     Unknown,
 }
 
+mod detector_model;
 mod reader;
 pub use reader::Reader;
 
 fn load_engine(directory: &Path) -> Option<OcrEngine> {
-    fn model(directory: &Path, (name, bytes): (&str, u64)) -> Option<Model> {
+    load_engine_mode(directory, true)
+}
+
+fn load_engine_mode(directory: &Path, optimized: bool) -> Option<OcrEngine> {
+    fn model(directory: &Path, (name, bytes): (&str, u64), optimized: bool) -> Option<Model> {
         let path = directory.join(name);
         let metadata = fs::metadata(&path).ok()?;
         if !metadata.is_file() || metadata.len() != bytes {
@@ -61,12 +66,20 @@ fn load_engine(directory: &Path) -> Option<OcrEngine> {
                 return None;
             }
         }
-        Model::load(data).ok()
+        let data = if optimized && name == DETECTOR.0 {
+            detector_model::specialize(&data)?
+        } else {
+            data
+        };
+        ModelOptions::with_all_ops()
+            .prepack_weights(optimized)
+            .load(data)
+            .ok()
     }
 
     OcrEngine::new(OcrEngineParams {
-        detection_model: Some(model(directory, DETECTOR)?),
-        recognition_model: Some(model(directory, RECOGNIZER)?),
+        detection_model: Some(model(directory, DETECTOR, optimized)?),
+        recognition_model: Some(model(directory, RECOGNIZER, optimized)?),
         ..Default::default()
     })
     .ok()

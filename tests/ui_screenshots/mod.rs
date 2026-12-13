@@ -1,4 +1,4 @@
-//! Bardwidth v0.17.0 | Native appearance samples and actual settings interactions.
+//! Bardwidth v0.18.0 | Native appearance samples and actual settings interactions.
 
 use super::*;
 use crate::{
@@ -378,6 +378,7 @@ fn fixture_app(ctx: &Context, view: &View) -> App {
     style(ctx);
     ctx.set_pixels_per_point(1.0);
     App {
+        startup_confirmed: false,
         updates: crate::update::Updates::fixture(),
         engine: Engine::fixture(view.clone()),
         covers: Covers::default(),

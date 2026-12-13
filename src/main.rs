@@ -1,5 +1,5 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
-//! Bardwidth 0.17.1 | Haytam Elbouhmidi, Mechanical Engineer
+//! Bardwidth 0.18.0 | Haytam Elbouhmidi, Mechanical Engineer
 mod appearance;
 mod audio;
 mod audio_analysis;
@@ -36,7 +36,7 @@ mod steam_tags;
 mod storage;
 mod system_context;
 mod ui;
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "linux", test))]
 mod update;
 mod youtube;
 mod youtube_playlist;
@@ -50,7 +50,7 @@ fn main() -> eframe::Result<()> {
         // SAFETY: Set the inference default at entry before starting UI or worker threads.
         unsafe { std::env::set_var("RTEN_NUM_THREADS", "1") };
     }
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     update::finish_restart();
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
@@ -65,23 +65,28 @@ fn main() -> eframe::Result<()> {
         options,
         Box::new(|cc| Ok(Box::new(ui::App::new(&cc.egui_ctx)))),
     );
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     if let Err(error) = &result {
         update::recover_startup_failure();
-        use windows_sys::{Win32::UI::WindowsAndMessaging::*, w};
-        let text: Vec<u16> = format!("Bardwidth could not open its window.\n\n{error}")
-            .encode_utf16()
-            .chain([0])
-            .collect();
-        // The strings remain valid until the native message box closes.
-        unsafe {
-            MessageBoxW(
-                std::ptr::null_mut(),
-                text.as_ptr(),
-                w!("Bardwidth"),
-                MB_OK | MB_ICONERROR,
-            );
+        #[cfg(windows)]
+        {
+            use windows_sys::{Win32::UI::WindowsAndMessaging::*, w};
+            let text: Vec<u16> = format!("Bardwidth could not open its window.\n\n{error}")
+                .encode_utf16()
+                .chain([0])
+                .collect();
+            // The strings remain valid until the native message box closes.
+            unsafe {
+                MessageBoxW(
+                    std::ptr::null_mut(),
+                    text.as_ptr(),
+                    w!("Bardwidth"),
+                    MB_OK | MB_ICONERROR,
+                );
+            }
         }
+        #[cfg(target_os = "linux")]
+        eprintln!("Bardwidth could not open its window. {error}");
     }
     result
 }

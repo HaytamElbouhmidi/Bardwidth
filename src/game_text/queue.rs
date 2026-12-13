@@ -1,4 +1,4 @@
-//! Bardwidth 0.16.0 | Corroborated matchmaking, ready checks and selection phases.
+//! Bardwidth 0.18.0 | Corroborated matchmaking, ready checks and selection phases.
 
 use super::{GameGenre, HudLine, Situation};
 
@@ -47,8 +47,14 @@ pub(super) fn phase(genre: GameGenre, lines: &[HudLine]) -> Option<Situation> {
 }
 
 fn waiting_status(genre: GameGenre, status: &HudLine, lines: &[HudLine]) -> Option<Situation> {
+    if centered_search_clock(genre, status, lines) {
+        return Some(Situation::Waiting);
+    }
     if !status_position(status) {
         return None;
+    }
+    if lower_right_match_icon(genre, status, lines) {
+        return Some(Situation::Waiting);
     }
     // Some HUDs place their close control on the same OCR line as the label.
     let label = status.text.strip_suffix(" x").unwrap_or(&status.text);
@@ -176,6 +182,33 @@ fn waiting_status(genre: GameGenre, status: &HudLine, lines: &[HudLine]) -> Opti
         return (countdown && control).then_some(Situation::Selection);
     }
     None
+}
+
+// A compact shooter queue can put a small status below a prominent elapsed clock.
+// Keep the actual colon, scale contrast and shared top-center alignment as evidence.
+fn centered_search_clock(genre: GameGenre, status: &HudLine, lines: &[HudLine]) -> bool {
+    genre == GameGenre::Shooter
+        && status.text == "searching"
+        && (430..=570).contains(&status.center_x())
+        && (30..=180).contains(&status.center_y())
+        && (10..=36).contains(&status.line_height)
+        && (40..=180).contains(&(status.right - status.left))
+        && lines.iter().any(|clock| {
+            clock.queue_clock
+                && (clock
+                    .text
+                    .split_whitespace()
+                    .all(|word| word.bytes().all(|byte| byte.is_ascii_digit()))
+                    || clock.text.strip_prefix("x ").is_some_and(|tail| {
+                        tail.split_whitespace().count() == 2 && normalized_clock_tail(tail)
+                    }))
+                && clock.line_height >= status.line_height * 2
+                && clock.line_height <= 100
+                && (30..=180).contains(&(clock.right - clock.left))
+                && clock.bottom <= status.top
+                && status.top - clock.bottom <= 40
+                && (clock.center_x() - status.center_x()).abs() <= 40
+        })
 }
 
 pub(super) fn canonical_label(phrase: &str) -> &str {
@@ -315,6 +348,22 @@ fn queue_summary(genre: GameGenre, status: &HudLine, line: &HudLine, lines: &[Hu
             }))
 }
 
+// OCR can read a close icon as 3. Keep this single-token exception tied to an
+// explicit lower-right finding-match status and a separate mode summary clock.
+fn lower_right_match_icon(genre: GameGenre, status: &HudLine, lines: &[HudLine]) -> bool {
+    status
+        .text
+        .strip_suffix(" 3")
+        .is_some_and(|phrase| matches!(phrase, "finding match" | "finding a match"))
+        && lines.iter().any(|summary| {
+            support_position(summary)
+                && summary.queue_clock
+                && normalized_clock_tail(&summary.text)
+                && summary.bottom <= status.top
+                && queue_summary(genre, status, summary, lines)
+        })
+}
+
 fn normalized_clock_tail(text: &str) -> bool {
     let mut words = text.split_whitespace().rev();
     let (Some(seconds), Some(minutes)) = (words.next(), words.next()) else {
@@ -385,6 +434,174 @@ mod tests {
             assert!(waiting(&[make(), line("0:49", [795, 180, 885, 212])]));
             assert!(waiting(&[make(), line("CANCEL", [760, 240, 910, 272])]));
             assert!(!waiting(&[make(), line("0:49", [320, 750, 400, 782])]));
+        }
+    }
+
+    #[test]
+    fn compact_shooter_searching_requires_its_own_prominent_clock() {
+        use crate::{game::TextRegion, game_text::HudText, profile::Situation};
+
+        let viewport = TextRegion::QueueCenter.viewport();
+        let make = || {
+            vec![
+                line("05:25", [440, 90, 560, 270])
+                    .in_viewport(viewport)
+                    .unwrap(),
+                line("SEARCHING...", [450, 335, 550, 400])
+                    .in_viewport(viewport)
+                    .unwrap(),
+            ]
+        };
+        assert_eq!(
+            super::super::classify_region(GameGenre::Shooter, make(), viewport),
+            HudText::Scene(Situation::Waiting),
+        );
+        assert_eq!(
+            super::super::classify(GameGenre::Shooter, make()),
+            HudText::Scene(Situation::Waiting),
+        );
+        for genre in [GameGenre::Moba, GameGenre::Auto, GameGenre::Racing] {
+            assert!(super::phase(genre, &make()).is_none());
+        }
+        for clock in ["05 25", "5:9", "05:70", "13/11", "Estimated 05:25"] {
+            assert!(
+                super::phase(
+                    GameGenre::Shooter,
+                    &[
+                        line(clock, [470, 20, 530, 60]),
+                        line("Searching", [475, 73, 525, 88]),
+                    ],
+                )
+                .is_none(),
+                "{clock}",
+            );
+        }
+    }
+
+    #[test]
+    fn compact_searching_cannot_borrow_an_unrelated_timer_or_menu_label() {
+        let status = || line("Searching", [475, 73, 525, 88]);
+        assert!(super::phase(GameGenre::Shooter, &[status()]).is_none());
+        for bounds in [
+            [470, 40, 530, 60],
+            [620, 20, 680, 60],
+            [470, 110, 530, 150],
+            [470, 0, 530, 30],
+        ] {
+            assert!(
+                super::phase(GameGenre::Shooter, &[line("05:25", bounds), status()]).is_none(),
+                "{bounds:?}",
+            );
+        }
+        for label in [
+            "Search",
+            "Start search",
+            "Searching files",
+            "Searching for treasure",
+        ] {
+            assert!(
+                super::phase(
+                    GameGenre::Shooter,
+                    &[
+                        line("05:25", [470, 20, 530, 60]),
+                        line(label, [475, 73, 525, 88]),
+                    ],
+                )
+                .is_none(),
+                "{label}",
+            );
+        }
+        for (clock, status) in [
+            ([30, 720, 90, 760], [35, 773, 85, 788]),
+            ([470, 420, 530, 460], [475, 473, 525, 488]),
+            ([700, 20, 760, 60], [705, 73, 755, 88]),
+        ] {
+            assert!(
+                super::phase(
+                    GameGenre::Shooter,
+                    &[line("05:25", clock), line("Searching", status)],
+                )
+                .is_none(),
+            );
+        }
+    }
+
+    #[test]
+    fn recorded_shooter_close_icon_clock_keeps_its_original_viewport() {
+        use crate::{game::TextRegion, game_text::HudText, profile::Situation};
+
+        let labels = || {
+            vec![
+                line("x 05:25", [450, 18, 525, 62]),
+                line("SEARCHING...", [471, 69, 524, 84]),
+            ]
+        };
+        assert_eq!(
+            super::super::classify_region(
+                GameGenre::Shooter,
+                labels(),
+                TextRegion::QueueCenter.viewport(),
+            ),
+            HudText::Scene(Situation::Waiting),
+        );
+        for genre in [GameGenre::Moba, GameGenre::Auto, GameGenre::Racing] {
+            assert!(super::phase(genre, &labels()).is_none());
+        }
+    }
+
+    #[test]
+    fn shooter_close_icon_cannot_replace_clock_or_layout_evidence() {
+        let status = || line("Searching", [471, 69, 524, 84]);
+        for clock in [
+            "x 05 25",
+            "x 5:9",
+            "x 05:70",
+            "x 05:25 remaining",
+            "x x 05:25",
+            "a 05:25",
+            "3 05:25 x",
+            "xx 05:25",
+            "x 13/11",
+            "x 1:05:25",
+            "Estimated x 05:25",
+        ] {
+            assert!(
+                super::phase(
+                    GameGenre::Shooter,
+                    &[line(clock, [450, 18, 525, 62]), status()],
+                )
+                .is_none(),
+                "{clock}",
+            );
+        }
+        for bounds in [
+            [450, 42, 525, 62],
+            [600, 18, 675, 62],
+            [450, 90, 525, 134],
+            [450, 0, 525, 28],
+        ] {
+            assert!(
+                super::phase(GameGenre::Shooter, &[line("x 05:25", bounds), status()]).is_none(),
+                "{bounds:?}",
+            );
+        }
+        for label in [
+            "Search",
+            "Start search",
+            "Searching files",
+            "Searching for treasure",
+        ] {
+            assert!(
+                super::phase(
+                    GameGenre::Shooter,
+                    &[
+                        line("x 05:25", [450, 18, 525, 62]),
+                        line(label, [471, 69, 524, 84]),
+                    ],
+                )
+                .is_none(),
+                "{label}",
+            );
         }
     }
 
@@ -516,6 +733,87 @@ mod tests {
             line("BOT MATCH / ALL PICK / REGIONS", [721, 904, 926, 923]),
             line("0 02", [500, 904, 570, 918]),
         ]));
+    }
+
+    #[test]
+    fn recorded_dota_close_icon_requires_its_mode_summary_clock() {
+        use crate::{game::TextRegion, game_text::HudText, profile::Situation};
+
+        let labels = || {
+            vec![
+                line("FINDING MATCH 3", [792, 933, 983, 973]),
+                line(
+                    "NORMAL MATCH ALL PICK / EUROPE WEST EUROPE EAST 91:02",
+                    [696, 912, 963, 929],
+                ),
+            ]
+        };
+        assert_eq!(
+            super::super::classify_region(
+                GameGenre::Moba,
+                labels(),
+                TextRegion::QueueBottom.viewport(),
+            ),
+            HudText::Scene(Situation::Waiting),
+        );
+        for genre in [GameGenre::Shooter, GameGenre::Auto, GameGenre::Racing] {
+            assert!(super::phase(genre, &labels()).is_none());
+        }
+    }
+
+    #[test]
+    fn dota_close_icon_ambiguity_cannot_strip_arbitrary_tokens_or_borrow_evidence() {
+        let summary_text = "NORMAL MATCH ALL PICK / EUROPE WEST EUROPE EAST 91:02";
+        let summary = || line(summary_text, [696, 912, 963, 929]);
+        let status = || line("FINDING MATCH 3", [792, 933, 983, 973]);
+        assert!(!waiting(&[status()]));
+        for label in [
+            "FINDING MATCH 4",
+            "FINDING MATCH 33",
+            "FINDING MATCH 3 3",
+            "FINDING MATCH PLAYER 3",
+            "FIND MATCH 3",
+            "SEARCHING 3",
+            "SEARCHING FOR MATCH 3",
+            "IN QUEUE 3",
+            "WAITING FOR PLAYERS 3",
+            "PROFILE FINDING MATCH 3",
+        ] {
+            assert!(
+                !waiting(&[line(label, [792, 933, 983, 973]), summary()]),
+                "{label}"
+            );
+        }
+        for text in [
+            "NORMAL MATCH ALL PICK / EUROPE WEST EUROPE EAST 91 02",
+            "NORMAL MATCH ALL PICK / EUROPE WEST EUROPE EAST 91:72",
+            "NORMAL MATCH ALL PICK / EUROPE WEST EUROPE EAST 91:02 FRIENDS",
+            "ALL PICK / EUROPE WEST EUROPE EAST 91:02",
+            "PROFILE 91:02",
+            "91:02",
+            "CANCEL",
+        ] {
+            assert!(
+                !waiting(&[status(), line(text, [696, 912, 963, 929])]),
+                "{text}"
+            );
+        }
+        for bounds in [
+            [150, 400, 450, 420],
+            [696, 974, 963, 991],
+            [696, 920, 963, 929],
+        ] {
+            assert!(
+                !waiting(&[status(), line(summary_text, bounds)]),
+                "{bounds:?}"
+            );
+        }
+        for bounds in [[792, 133, 983, 173], [350, 933, 541, 973]] {
+            assert!(
+                !waiting(&[line("FINDING MATCH 3", bounds), summary()]),
+                "{bounds:?}"
+            );
+        }
     }
 
     #[test]

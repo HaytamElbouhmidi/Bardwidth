@@ -1,6 +1,6 @@
 # Bardwidth
 
-**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip)** · **[Linux setup](#linux-setup)** · **[Appearance](#appearance)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.17.1
+**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip)** · **[Linux setup](#linux-setup)** · **[Appearance](#appearance)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.18.0
 
 Bardwidth is a Rust music player that follows the pace of your game. A quiet stretch of exploration can bring in a slower song. When the action picks up, Bardwidth can crossfade to something faster.
 
@@ -18,7 +18,7 @@ If you have v0.8.1 or earlier, close that copy and download the ZIP once to get 
 
 ### Update on Windows
 
-1. Open **Settings** and select **Check for updates**.
+1. Open **Settings → App updates** and select **Check for updates**.
 2. If a newer version is available, select **Update and restart** when you are ready to stop playback. Bardwidth downloads the Windows ZIP, verifies its SHA-256 checksum and bundled components, replaces the app files and reopens.
 
 Updates initiated from v0.16 keep a durable recovery record and retain the old files until the replacement has rendered its window. If startup fails, the recovery worker rolls back. After an interrupted file replacement, the retained **Bardwidth-recovery.exe** can complete recovery. An older updater cannot retroactively gain this protection while it installs v0.16.
@@ -33,11 +33,37 @@ Existing v0.13 installations receive a compatible update ZIP through the same co
 
 ## Linux setup
 
-On a 64-bit Intel or AMD PC, extract the [portable Linux x64 archive](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Linux-x64.tar.gz) and run **Bardwidth** in that folder, or run `./Bardwidth` from a terminal opened there. Keep the files together. Update the portable copy by extracting a newer release. Your music folders, queue and profiles are stored separately.
+For a new installation on a 64-bit Intel or AMD Linux desktop, use Python 3.9 or newer and run:
+
+```bash
+curl --proto '=https' --fail --show-error --location \
+  https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/main/linux/install-portable.py \
+  --output bardwidth-install-portable.py &&
+python3 bardwidth-install-portable.py
+```
+
+The installer checks the current official release, verifies its published SHA-256 checksum and archive contents, and installs to `~/.local/opt/Bardwidth`. Open **Bardwidth** from your application menu afterward. It runs under your normal account without `sudo`, keeps saved library data separate, and refuses to replace an existing installation or desktop launcher. Use the app's update controls for later releases.
+
+For a manual portable installation, extract the [Linux x64 archive](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Linux-x64.tar.gz) into a folder you own, such as a Bardwidth folder inside your home folder. Open **Bardwidth** there, or run `./Bardwidth` from a terminal opened in that folder. Keep the extracted files together. Your music folders, queue, profiles and appearance preferences are stored separately.
 
 The portable build requires glibc 2.35 or newer, OpenSSL 3, desktop graphics libraries, PipeWire, the PulseAudio client library and ALSA output support. PipeWire's PulseAudio compatibility service can provide audio activity information. The archive includes the recognition models. Linux obtains and verifies its music helpers on first YouTube use.
 
-**System update feeds are currently blocked.** The original Linux package-signing key is unavailable. Updates require either recovery of that key or a reviewed replacement identity with a one-time trust migration for existing installations. The replacement path is documented but has not been executed. Existing feed configuration does not deliver v0.17.1 through your package manager. Use the portable archive for this release. Maintainer recovery steps are in [release maintenance](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/release-maintenance.md).
+### Update on Linux
+
+Portable installations from v0.18.0 can update through the app:
+
+1. Open **Settings → App updates** and select **Check for updates**.
+2. When a newer release is available, select **Update and restart**. Bardwidth checks the release checksum and archive contents before replacing its application files and reopening.
+
+**Automatic checks are off by default.** Enable **Check automatically when Bardwidth starts** to check once at launch. Downloading and installing still requires **Update and restart**. The updater runs with your normal account and does not ask for administrator access.
+
+The portable updater keeps the previous application files until the replacement renders its window. Startup failure triggers recovery to the previous build. If an interrupted update prevents the app from reopening, run `./bardwidth-recovery` from the portable folder when that recovery file is present. Your saved library, music files and preferences remain separate from the application update.
+
+For a manual update, close Bardwidth, extract the current portable archive into a new empty folder you own, and open **Bardwidth** from that folder. The new copy reuses your saved library and preferences. If you created a desktop launcher for the old copy, point it to the new folder's **Bardwidth** file.
+
+If you have v0.17.1 or earlier, use that manual update once to get the native update controls. Copies installed through a Linux package manager, and copies in managed system locations, use the distribution's software updater instead of replacing files inside the application.
+
+**Production package feeds still need signing-key recovery.** The original Linux package-signing key is unavailable. Existing feed configuration does not deliver v0.18.0 through your package manager. The system installer now rejects a feed that does not match the current release before changing package configuration. Restoring those feeds requires recovery of that key or a reviewed replacement identity with a one-time trust migration. Use the portable installer or archive and its built-in updater for this release. The portable updater does not alter package-manager trust settings. Maintainer recovery steps remain in [release maintenance](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/release-maintenance.md).
 
 ### Screen recognition on Linux
 
@@ -74,6 +100,8 @@ Use **Reset appearance** to restore the original light mode and green accent. Ap
 ## Start playing
 
 Open your game, then press **Play** in Bardwidth. If there is a saved song from your previous session, Play returns to that song first. Local songs resume from the saved position. Supported online songs resume after their audio is prepared. If the saved song is no longer available, Bardwidth can choose another eligible song.
+
+During automatic queue startup, a missing or unreadable local file can trigger a limited retry with another eligible song. If the saved local song cannot open, Play returns to normal selection for the current context. A failed direct song selection keeps the file's playback error visible. Switching to a local song cancels an earlier online start that is still being prepared.
 
 When there is no saved song to resume, Bardwidth uses the visible game or app identity and available HUD cues to choose starting music. You do not need to teach it screenshots or configure a cue before pressing Play. When it has too little information, it starts with a steady mix and adjusts as cues become clear. These are the same game, window and HUD signals shown in **Game sync**.
 
@@ -368,11 +396,11 @@ Open **Settings → Library backup and recovery** to export, import or restore a
 
 The automated checks cover playback state, saved sessions, queue cancellation, scan exclusions, package validation and update rollback. The v0.16.0 regressions add independent call and media handling, output scope, pinned source identity, controller activity, recording fingerprints, connection retries, library recovery and startup-confirmed update transactions. The [scenario verification matrix](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/scenarios-v0.16.0.md) records the specific paths and remaining live-hardware checks. These checks do not establish reliable gameplay recognition for every game or scene.
 
-The current OCR evaluation contains **54 original images across 11 titles**. On identical inputs, the v0.15 baseline and v0.16 candidate each recognized **2 of 19 labeled situation cases**, with **0 false event triggers across 35 controls**. Both recognized cases are menus. The 17 positive misses are a substantial limitation of current cue coverage. A larger menu-reading experiment improved six development examples but took too long on the evaluation host, so that larger capture pass was not enabled. The [v0.16 recognition report](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/gameplay/REPORT-0.16.0.md) preserves the actual candidate source hashes, original-image provenance, removed experiment and remaining misses. Installed-game identification and genre metadata do not prove that a boss, victory or low-health moment will be recognized.
+The published v0.16 OCR evaluation contains **54 original images across 11 titles**. On identical inputs, the v0.15 baseline and v0.16 candidate each recognized **2 of 19 labeled situation cases**, with **0 false event triggers across 35 controls**. Both recognized cases are menus. The 17 positive misses remain a substantial limitation of that evaluation. A larger menu-reading experiment improved six development examples but took too long on the evaluation host, so that larger capture pass was not enabled. The [v0.16 recognition report](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/gameplay/REPORT-0.16.0.md) preserves the actual candidate source hashes, original-image provenance, removed experiment and remaining misses. Installed-game identification and genre metadata do not prove that a boss, victory or low-health moment will be recognized.
 
-The separate matchmaking set contains four original Dota 2 queue screenshots and five gameplay controls. Bottom-region OCR recognizes **4 of 4 queue examples**, with **0 false queue phases across the 5 controls**. Single-frame recognition is separate from whether the live worker can deliver a fresh result on time. The v0.16 report records asynchronous worker measurements and failures without treating an expired observation as a current mood. A separate low-resolution League clip still misses its queue frame in every tested region. Neither this small set nor the older League interface supplement validates the user's current client or every matchmaking layout.
+The v0.16 matchmaking set contains four original Dota 2 queue screenshots and five gameplay controls. Bottom-region OCR recognized **4 of 4 queue examples**, with **0 false queue phases across the 5 controls**. Single-frame recognition is separate from whether the live worker can deliver a fresh result on time. The v0.16 report records asynchronous worker measurements and failures without treating an expired observation as a current mood. A separate low-resolution League clip missed its queue frame in every tested region. Neither this small set nor the older League interface supplement validates the user's current client or every matchmaking layout.
 
-The [controlled resource workload](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/resources/README.md) measures repeated selection from 5,000 song records, a bounded five-song queue, recent history and local audio analysis. It does not measure gameplay frame rates or complete application memory. The current interface images are actual native renders with sample data and [recorded capture provenance](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/ui_screenshots/manifest-0.16.0.json).
+The [controlled resource workload](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/resources/README.md) measures repeated selection from 5,000 song records, a bounded five-song queue, recent history and local audio analysis. It does not measure gameplay frame rates or complete application memory. The reviewed v0.17.0 interface images are actual native renders with sample data and [recorded capture provenance](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/ui_screenshots/manifest-0.17.0.json).
 
 The metadata coverage audit is also incomplete. Verified Steam Store metadata and partial public SteamDB observations are recorded separately in the [coverage audit](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/data/coverage/AUDIT.md). This release does not claim complete current rankings or complete gameplay recognition across Steam tags.
 

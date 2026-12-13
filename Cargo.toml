@@ -1,6 +1,6 @@
 [package]
 name = "bardwidth"
-version = "0.17.1"
+version = "0.18.0"
 edition = "2024"
 authors = ["Haytam Elbouhmidi"]
 description = "An adaptive music player for gaming"
@@ -14,6 +14,7 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg"]
 lofty = "0.22.4"
 ocrs = { version = "0.14.0", default-features = false, features = ["onnx"] }
 rten = { version = "0.28.0", default-features = false, features = ["onnx_format"] }
+rten-onnx = "=0.28.0"
 rodio = { version = "0.21.1", default-features = false, features = ["playback", "symphonia-all"] }
 rusty-chromaprint = "=0.3.0"
 rusqlite = { version = "0.44", features = ["bundled", "hooks", "limits"] }
@@ -47,6 +48,9 @@ windows-sys = { version = "0.59.0", features = [
 ] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
+tempfile = "3.27"
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+tar = "0.4"
 ashpd = { version = "0.14.3", default-features = false, features = ["async-io", "screencast"] }
 async-channel = "2"
 async-io = "2"
@@ -65,7 +69,6 @@ ureq = { version = "3.6", default-features = false, features = ["native-tls"] }
 winit = { version = "0.30", default-features = false, features = ["x11"] }
 
 [target.'cfg(all(target_os = "linux", target_arch = "x86_64", target_env = "gnu"))'.dependencies]
-tar = "0.4"
 xz2 = { version = "0.1", features = ["static"] }
 
 [profile.release]

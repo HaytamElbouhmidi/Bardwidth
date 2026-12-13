@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bardwidth 0.16.0 | Evaluate public matchmaking screenshots and gameplay controls."""
+"""Bardwidth 0.18.0 | Evaluate public matchmaking screenshots and gameplay controls."""
 
 import argparse
 import json
@@ -11,7 +11,7 @@ from run import OPTIMIZED, ROOT
 from fetch import fetch_sample
 
 
-VERSION = "0.16.0"
+VERSION = "0.18.0"
 
 
 def main():
@@ -20,7 +20,7 @@ def main():
     parser.add_argument("--models-dir", type=Path, required=True)
     parser.add_argument("--report", type=Path, required=True)
     parser.add_argument("--manifest", type=Path, default=ROOT / "tests/gameplay/queue-corpus.json")
-    parser.add_argument("--region", choices=("full", "bottom", "top"), default="full")
+    parser.add_argument("--region", choices=("full", "bottom", "top", "center"), default="full")
     parser.add_argument("--fetch", action="store_true", help="Retrieve and verify original public screenshots")
     parser.add_argument("--cargo", default="cargo")
     args = parser.parse_args()

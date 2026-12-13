@@ -1,13 +1,26 @@
-//! Bardwidth v0.16.0 | Recoverable portable updates and Windows package management.
+//! Bardwidth v0.18.0 | Recoverable portable updates with package management guards.
 mod distribution;
+// Keep Windows recovery tests available in the Linux test build.
+#[cfg(any(windows, test))]
+#[cfg_attr(all(test, not(windows)), allow(dead_code))]
 mod install;
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(any(windows, test))]
 mod package;
 mod release;
+#[cfg(any(windows, test))]
 mod transaction;
 
 pub(crate) use distribution::packaged_installation;
 #[cfg(windows)]
+use install as platform;
+#[cfg(windows)]
 pub(crate) use install::{confirm_startup, finish_restart, recover_startup_failure};
+#[cfg(target_os = "linux")]
+use linux as platform;
+#[cfg(target_os = "linux")]
+pub(crate) use linux::{confirm_startup, finish_restart, recover_startup_failure};
 
 use eframe::egui::{Context, ViewportCommand};
 use std::{
@@ -33,7 +46,7 @@ pub(crate) enum Status {
 
 enum Outcome {
     Checked(Option<release::Release>),
-    Downloaded(install::Prepared),
+    Downloaded(platform::Prepared),
 }
 
 type ResultMessage = Result<Outcome, String>;
@@ -54,13 +67,15 @@ impl Updates {
     }
 
     pub(crate) fn new(ctx: &Context) -> Self {
+        #[cfg(windows)]
         let preference = std::env::var_os("LOCALAPPDATA")
             .map(PathBuf::from)
             .filter(|p| p.is_absolute())
             .map(|p| p.join("Bardwidth").join("update-checks.enabled"));
+        #[cfg(target_os = "linux")]
+        let preference = linux::preference_path();
         let mut updates = Self::for_distribution(preference, packaged_installation());
-        #[cfg(windows)]
-        if let Some(notice) = install::take_startup_notice() {
+        if let Some(notice) = platform::take_startup_notice() {
             updates.status = Status::Error(notice);
         }
         if updates.automatic && !matches!(updates.status, Status::Error(_)) {
@@ -132,6 +147,10 @@ impl Updates {
         }
     }
 
+    pub(crate) fn portable_allowed(&self) -> bool {
+        self.portable_allowed
+    }
+
     pub(crate) fn busy(&self) -> bool {
         matches!(
             self.status,
@@ -178,7 +197,7 @@ impl Updates {
         };
         let release = release.clone();
         self.run(ctx, Status::Installing, move || {
-            install::prepare(&release).map(Outcome::Downloaded)
+            platform::prepare(&release).map(Outcome::Downloaded)
         });
     }
 

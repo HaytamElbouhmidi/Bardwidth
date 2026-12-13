@@ -1,0 +1,3801 @@
+{
+  "abstention_cases": 35,
+  "auto_cues_sha256": "1d7c3a399525e54fb1e8ad7bc3a3f1dc4e12ecd6b7a7e934ee2a305beed6a524",
+  "baseline_mode": true,
+  "build_profile": "test profile with OCR dependencies optimized at level 2",
+  "capture_geometry_source_sha256": "856da496d5c49107263bcc9c65240131c19489046600b33474066cb62a9f2f55",
+  "capture_override": false,
+  "categories": [
+    {
+      "cases": 35,
+      "label": "Abstain",
+      "matches": 35,
+      "misses": 0
+    },
+    {
+      "cases": 2,
+      "label": "Boss",
+      "matches": 0,
+      "misses": 2
+    },
+    {
+      "cases": 3,
+      "label": "Combat",
+      "matches": 0,
+      "misses": 3
+    },
+    {
+      "cases": 1,
+      "label": "Defeat",
+      "matches": 0,
+      "misses": 1
+    },
+    {
+      "cases": 1,
+      "label": "Loading",
+      "matches": 0,
+      "misses": 1
+    },
+    {
+      "cases": 1,
+      "label": "LowHealth",
+      "matches": 0,
+      "misses": 1
+    },
+    {
+      "cases": 9,
+      "label": "Menu",
+      "matches": 2,
+      "misses": 7
+    },
+    {
+      "cases": 1,
+      "label": "Victory",
+      "matches": 0,
+      "misses": 1
+    },
+    {
+      "cases": 1,
+      "label": "Waiting",
+      "matches": 0,
+      "misses": 1
+    }
+  ],
+  "comparison": "Current-classifier paired diagnostic. Both modes use this checkout's normalization and scene classifiers. The baseline uses the original pinned detector and former landscape capture preset. This does not replay a frozen previous release.",
+  "detector_adapter_sha256": "44a25d14d5b5c5576cdbfd2c51d0b18db82f98b1937add727953bb40b75f75a6",
+  "detector_input_nchw": [
+    1,
+    1,
+    800,
+    600
+  ],
+  "detector_source_model_sha256": "a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe",
+  "development_exposure": "These frames and their prior failure reports were inspected while developing this revision. Original manifest split labels remain provenance and do not represent fresh holdouts.",
+  "diagnostic_size": null,
+  "evaluator_sha256": "a6875284313b164abf0189f7d75b063046b7ff990fe586eb1aa2fd3e4377f65f",
+  "false_triggers": 0,
+  "frames": 54,
+  "game_text_sha256": "a7c8735ec82f80fe91e98c97e8a965bfbbb753a40e4ee079e6603bfe5a4acb0d",
+  "lifecycle_classifier_sha256": "c3c97861ad0e8a915d51acec38ffe5bf3952756f9de59c3e12daf141f3ce6397",
+  "live_reader_freshness_applied": false,
+  "manifest_sha256": "45d97bf767f1215293f5f4300400e0b0d3136b8b1a1948dd433ae800969dff92",
+  "manifest_version": "0.16.0",
+  "menu_classifier_sha256": "29e51d0858d80bb02208df26b1b4f88d0ef1ffac01fe9d9541e6dfe0daeb6776",
+  "method": "single-frame visual and OCR detector evaluation",
+  "model_load_included_in_inference": false,
+  "model_load_ms": 201,
+  "ocr_scale": 1,
+  "ordinary_landscape_capture_width_height": [
+    384,
+    216
+  ],
+  "positive_cases": 19,
+  "positive_matches": 2,
+  "positive_misses": 17,
+  "prepacked_weights": false,
+  "profile_sha256": "5afa88c135a37a5ec0f52a003079e9d558771934a2857e74dcac74fe186145b3",
+  "queue_classifier_sha256": "3b196108c79467b527b8bba71541e0e1776e21eb76d469c850d14732d4767470",
+  "recognizer_source_model_sha256": "86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5",
+  "rows": [
+    {
+      "expected": "Abstain",
+      "game": "Terraria",
+      "id": "105600-0",
+      "inference_ms": 1882,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1280,
+        720
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            760,
+            27,
+            968,
+            69
+          ],
+          "text": "co0000000o"
+        },
+        {
+          "bounds": [
+            763,
+            69,
+            968,
+            106
+          ],
+          "text": "0o000000o0"
+        },
+        {
+          "bounds": [
+            958,
+            111,
+            989,
+            277
+          ],
+          "text": "i"
+        },
+        {
+          "bounds": [
+            937,
+            328,
+            966,
+            375
+          ],
+          "text": "18r"
+        },
+        {
+          "bounds": [
+            15,
+            23,
+            356,
+            92
+          ],
+          "text": "g8000000"
+        },
+        {
+          "bounds": [
+            83,
+            106,
+            109,
+            138
+          ],
+          "text": "ln"
+        },
+        {
+          "bounds": [
+            419,
+            180,
+            562,
+            263
+          ],
+          "text": "po r"
+        },
+        {
+          "bounds": [
+            424,
+            476,
+            510,
+            523
+          ],
+          "text": "f"
+        },
+        {
+          "bounds": [
+            726,
+            569,
+            848,
+            652
+          ],
+          "text": "mrma"
+        },
+        {
+          "bounds": [
+            234,
+            574,
+            375,
+            657
+          ],
+          "text": "polllinee"
+        },
+        {
+          "bounds": [
+            531,
+            703,
+            606,
+            740
+          ],
+          "text": "seh"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Terraria",
+      "id": "105600-1",
+      "inference_ms": 1051,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1280,
+        720
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            122,
+            18,
+            351,
+            87
+          ],
+          "text": "sa2aan"
+        },
+        {
+          "bounds": [
+            18,
+            101,
+            52,
+            157
+          ],
+          "text": "b"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Terraria",
+      "id": "105600-2",
+      "inference_ms": 1102,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1280,
+        720
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Terraria",
+      "id": "105600-3",
+      "inference_ms": 1180,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1280,
+        720
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            7,
+            23,
+            354,
+            92
+          ],
+          "text": "doopaariaoa"
+        },
+        {
+          "bounds": [
+            885,
+            152,
+            898,
+            180
+          ],
+          "text": "e"
+        },
+        {
+          "bounds": [
+            864,
+            236,
+            958,
+            277
+          ],
+          "text": "wcc"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Terraria",
+      "id": "105600-4",
+      "inference_ms": 955,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1280,
+        720
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            895,
+            4,
+            903,
+            32
+          ],
+          "text": "h"
+        },
+        {
+          "bounds": [
+            18,
+            97,
+            54,
+            152
+          ],
+          "text": "m"
+        },
+        {
+          "bounds": [
+            192,
+            27,
+            348,
+            92
+          ],
+          "text": "wrae"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Baldur's Gate 3",
+      "id": "1086940-0",
+      "inference_ms": 1239,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            882,
+            0,
+            955,
+            55
+          ],
+          "text": "m"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Baldur's Gate 3",
+      "id": "1086940-1",
+      "inference_ms": 1238,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            937,
+            393,
+            968,
+            467
+          ],
+          "text": "s"
+        },
+        {
+          "bounds": [
+            0,
+            523,
+            44,
+            657
+          ],
+          "text": "s"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Baldur's Gate 3",
+      "id": "1086940-2",
+      "inference_ms": 1045,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Baldur's Gate 3",
+      "id": "1086940-3",
+      "inference_ms": 1183,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Baldur's Gate 3",
+      "id": "1086940-4",
+      "inference_ms": 1192,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "ELDEN RING",
+      "id": "1245620-0",
+      "inference_ms": 1264,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            932,
+            578,
+            953,
+            629
+          ],
+          "text": "s"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "ELDEN RING",
+      "id": "1245620-1",
+      "inference_ms": 1207,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "ELDEN RING",
+      "id": "1245620-2",
+      "inference_ms": 1035,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "ELDEN RING",
+      "id": "1245620-3",
+      "inference_ms": 1123,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "ELDEN RING",
+      "id": "1245620-4",
+      "inference_ms": 1230,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            541,
+            23,
+            591,
+            60
+          ],
+          "text": "4"
+        },
+        {
+          "bounds": [
+            554,
+            87,
+            651,
+            171
+          ],
+          "text": "tlllh"
+        },
+        {
+          "bounds": [
+            596,
+            166,
+            802,
+            254
+          ],
+          "text": "li"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Euro Truck Simulator 2",
+      "id": "227300-0",
+      "inference_ms": 911,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            750,
+            634,
+            781,
+            689
+          ],
+          "text": "p"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Euro Truck Simulator 2",
+      "id": "227300-1",
+      "inference_ms": 888,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Euro Truck Simulator 2",
+      "id": "227300-2",
+      "inference_ms": 994,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            658,
+            731,
+            721,
+            768
+          ],
+          "text": "irn0"
+        },
+        {
+          "bounds": [
+            859,
+            763,
+            901,
+            824
+          ],
+          "text": "t"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Euro Truck Simulator 2",
+      "id": "227300-3",
+      "inference_ms": 953,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            364,
+            842,
+            528,
+            902
+          ],
+          "text": "fo e"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Menu",
+      "game": "Euro Truck Simulator 2",
+      "id": "227300-4",
+      "inference_ms": 1004,
+      "label_migration_reason": "The original label reason identifies an open setup, map, customization, help, settings or online menu. Menu is now a separate situation instead of the legacy inactive category.",
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": "Inactive",
+      "recognized": [
+        {
+          "bounds": [
+            382,
+            13,
+            458,
+            83
+          ],
+          "text": "i c"
+        },
+        {
+          "bounds": [
+            505,
+            13,
+            614,
+            78
+          ],
+          "text": "r86"
+        },
+        {
+          "bounds": [
+            460,
+            175,
+            500,
+            236
+          ],
+          "text": "a"
+        },
+        {
+          "bounds": [
+            539,
+            333,
+            575,
+            393
+          ],
+          "text": "u"
+        },
+        {
+          "bounds": [
+            367,
+            490,
+            414,
+            541
+          ],
+          "text": "scr"
+        },
+        {
+          "bounds": [
+            955,
+            564,
+            981,
+            625
+          ],
+          "text": "w"
+        },
+        {
+          "bounds": [
+            880,
+            597,
+            916,
+            652
+          ],
+          "text": "1"
+        },
+        {
+          "bounds": [
+            291,
+            944,
+            330,
+            981
+          ],
+          "text": "8"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Hollow Knight",
+      "id": "367520-0",
+      "inference_ms": 1167,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            169,
+            148,
+            221,
+            199
+          ],
+          "text": "3400"
+        },
+        {
+          "bounds": [
+            0,
+            194,
+            28,
+            263
+          ],
+          "text": "m"
+        },
+        {
+          "bounds": [
+            0,
+            268,
+            41,
+            337
+          ],
+          "text": "e"
+        },
+        {
+          "bounds": [
+            0,
+            435,
+            59,
+            486
+          ],
+          "text": "m"
+        },
+        {
+          "bounds": [
+            841,
+            351,
+            867,
+            402
+          ],
+          "text": "9"
+        },
+        {
+          "bounds": [
+            432,
+            462,
+            463,
+            537
+          ],
+          "text": "a"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Hollow Knight",
+      "id": "367520-1",
+      "inference_ms": 1307,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            127,
+            74,
+            190,
+            120
+          ],
+          "text": "5"
+        },
+        {
+          "bounds": [
+            161,
+            143,
+            210,
+            194
+          ],
+          "text": "278"
+        },
+        {
+          "bounds": [
+            479,
+            564,
+            510,
+            625
+          ],
+          "text": "d"
+        },
+        {
+          "bounds": [
+            208,
+            712,
+            596,
+            763
+          ],
+          "text": "u matnovarnorexriyary"
+        },
+        {
+          "bounds": [
+            690,
+            712,
+            729,
+            768
+          ],
+          "text": "ha"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Boss",
+      "game": "Hollow Knight",
+      "id": "367520-2",
+      "inference_ms": 1263,
+      "label_migration_reason": null,
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            151,
+            64,
+            190,
+            120
+          ],
+          "text": "5"
+        },
+        {
+          "bounds": [
+            596,
+            287,
+            622,
+            356
+          ],
+          "text": "c"
+        },
+        {
+          "bounds": [
+            307,
+            513,
+            346,
+            569
+          ],
+          "text": "dy"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Hollow Knight",
+      "id": "367520-3",
+      "inference_ms": 1542,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            127,
+            74,
+            190,
+            120
+          ],
+          "text": "5"
+        },
+        {
+          "bounds": [
+            130,
+            134,
+            166,
+            194
+          ],
+          "text": "4"
+        },
+        {
+          "bounds": [
+            390,
+            467,
+            427,
+            518
+          ],
+          "text": "1"
+        },
+        {
+          "bounds": [
+            393,
+            500,
+            429,
+            555
+          ],
+          "text": "c"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Menu",
+      "game": "Hollow Knight",
+      "id": "367520-4",
+      "inference_ms": 1210,
+      "label_migration_reason": "The original label reason identifies an open setup, map, customization, help, settings or online menu. Menu is now a separate situation instead of the legacy inactive category.",
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": "Inactive",
+      "recognized": [
+        {
+          "bounds": [
+            122,
+            64,
+            226,
+            120
+          ],
+          "text": "s9"
+        },
+        {
+          "bounds": [
+            161,
+            143,
+            216,
+            185
+          ],
+          "text": "1927"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Stardew Valley",
+      "id": "413150-0",
+      "inference_ms": 1398,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            682,
+            240,
+            716,
+            305
+          ],
+          "text": "i"
+        },
+        {
+          "bounds": [
+            630,
+            384,
+            786,
+            458
+          ],
+          "text": "noea"
+        },
+        {
+          "bounds": [
+            786,
+            583,
+            822,
+            634
+          ],
+          "text": "o"
+        },
+        {
+          "bounds": [
+            497,
+            638,
+            914,
+            712
+          ],
+          "text": "918080008050608880500000"
+        },
+        {
+          "bounds": [
+            0,
+            337,
+            20,
+            407
+          ],
+          "text": "5"
+        },
+        {
+          "bounds": [
+            0,
+            472,
+            28,
+            546
+          ],
+          "text": "h"
+        },
+        {
+          "bounds": [
+            622,
+            342,
+            661,
+            398
+          ],
+          "text": "ih"
+        },
+        {
+          "bounds": [
+            619,
+            870,
+            648,
+            930
+          ],
+          "text": "69"
+        },
+        {
+          "bounds": [
+            252,
+            597,
+            286,
+            666
+          ],
+          "text": "c"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Stardew Valley",
+      "id": "413150-1",
+      "inference_ms": 1047,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            625,
+            157,
+            684,
+            194
+          ],
+          "text": "2io"
+        },
+        {
+          "bounds": [
+            713,
+            199,
+            752,
+            259
+          ],
+          "text": "s0"
+        },
+        {
+          "bounds": [
+            903,
+            277,
+            966,
+            328
+          ],
+          "text": "1"
+        },
+        {
+          "bounds": [
+            885,
+            347,
+            971,
+            435
+          ],
+          "text": "h 8"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Stardew Valley",
+      "id": "413150-2",
+      "inference_ms": 1123,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            364,
+            74,
+            434,
+            111
+          ],
+          "text": "102a"
+        },
+        {
+          "bounds": [
+            166,
+            203,
+            197,
+            250
+          ],
+          "text": "fs"
+        },
+        {
+          "bounds": [
+            101,
+            310,
+            468,
+            416
+          ],
+          "text": "m"
+        },
+        {
+          "bounds": [
+            80,
+            425,
+            182,
+            476
+          ],
+          "text": "prr"
+        },
+        {
+          "bounds": [
+            398,
+            236,
+            429,
+            300
+          ],
+          "text": "s"
+        },
+        {
+          "bounds": [
+            684,
+            319,
+            848,
+            407
+          ],
+          "text": "ebem"
+        },
+        {
+          "bounds": [
+            213,
+            527,
+            255,
+            587
+          ],
+          "text": "5"
+        },
+        {
+          "bounds": [
+            0,
+            537,
+            28,
+            597
+          ],
+          "text": "c"
+        },
+        {
+          "bounds": [
+            93,
+            712,
+            164,
+            782
+          ],
+          "text": "em"
+        },
+        {
+          "bounds": [
+            572,
+            949,
+            708,
+            1000
+          ],
+          "text": "teezron"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Stardew Valley",
+      "id": "413150-3",
+      "inference_ms": 1403,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1828,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            585,
+            500,
+            716,
+            546
+          ],
+          "text": "egaaadee"
+        },
+        {
+          "bounds": [
+            645,
+            555,
+            682,
+            606
+          ],
+          "text": "2"
+        },
+        {
+          "bounds": [
+            611,
+            550,
+            718,
+            615
+          ],
+          "text": "a5 a5 ad"
+        },
+        {
+          "bounds": [
+            648,
+            601,
+            718,
+            671
+          ],
+          "text": "as ad"
+        },
+        {
+          "bounds": [
+            270,
+            490,
+            315,
+            569
+          ],
+          "text": "e"
+        },
+        {
+          "bounds": [
+            552,
+            657,
+            619,
+            726
+          ],
+          "text": "eg de"
+        },
+        {
+          "bounds": [
+            49,
+            708,
+            101,
+            740
+          ],
+          "text": "ro"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Stardew Valley",
+      "id": "413150-4",
+      "inference_ms": 2508,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            276,
+            0,
+            710,
+            87
+          ],
+          "text": "262"
+        },
+        {
+          "bounds": [
+            804,
+            157,
+            973,
+            226
+          ],
+          "text": "m"
+        },
+        {
+          "bounds": [
+            476,
+            324,
+            945,
+            495
+          ],
+          "text": "1epdere"
+        },
+        {
+          "bounds": [
+            486,
+            453,
+            809,
+            537
+          ],
+          "text": "mereseees"
+        },
+        {
+          "bounds": [
+            187,
+            652,
+            533,
+            708
+          ],
+          "text": "occasion it s alvags"
+        },
+        {
+          "bounds": [
+            93,
+            717,
+            536,
+            782
+          ],
+          "text": "0a0aa jy to visit stardew"
+        },
+        {
+          "bounds": [
+            182,
+            782,
+            286,
+            847
+          ],
+          "text": "valleg"
+        },
+        {
+          "bounds": [
+            44,
+            64,
+            104,
+            106
+          ],
+          "text": "sem"
+        },
+        {
+          "bounds": [
+            5,
+            64,
+            143,
+            120
+          ],
+          "text": "ba"
+        },
+        {
+          "bounds": [
+            239,
+            504,
+            289,
+            541
+          ],
+          "text": "ko"
+        },
+        {
+          "bounds": [
+            187,
+            583,
+            398,
+            643
+          ],
+          "text": "uhat a lovoly"
+        },
+        {
+          "bounds": [
+            369,
+            518,
+            429,
+            574
+          ],
+          "text": "e"
+        },
+        {
+          "bounds": [
+            812,
+            574,
+            851,
+            648
+          ],
+          "text": "c"
+        },
+        {
+          "bounds": [
+            72,
+            620,
+            153,
+            671
+          ],
+          "text": "5000m"
+        },
+        {
+          "bounds": [
+            111,
+            842,
+            138,
+            921
+          ],
+          "text": "a"
+        },
+        {
+          "bounds": [
+            10,
+            675,
+            49,
+            736
+          ],
+          "text": "so"
+        },
+        {
+          "bounds": [
+            625,
+            879,
+            760,
+            925
+          ],
+          "text": "governor"
+        },
+        {
+          "bounds": [
+            687,
+            958,
+            763,
+            1000
+          ],
+          "text": "by"
+        },
+        {
+          "bounds": [
+            947,
+            939,
+            973,
+            986
+          ],
+          "text": "e"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Combat",
+      "game": "Dota 2",
+      "id": "570-0",
+      "inference_ms": 1364,
+      "label_migration_reason": null,
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            356,
+            0,
+            606,
+            37
+          ],
+          "text": "sevrve"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Dota 2",
+      "id": "570-1",
+      "inference_ms": 1421,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            304,
+            0,
+            710,
+            46
+          ],
+          "text": "whnn"
+        },
+        {
+          "bounds": [
+            578,
+            870,
+            645,
+            912
+          ],
+          "text": "35"
+        },
+        {
+          "bounds": [
+            312,
+            888,
+            609,
+            958
+          ],
+          "text": "sea"
+        },
+        {
+          "bounds": [
+            500,
+            865,
+            541,
+            930
+          ],
+          "text": "8"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Dota 2",
+      "id": "570-2",
+      "inference_ms": 1347,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Dota 2",
+      "id": "570-3",
+      "inference_ms": 1315,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            546,
+            0,
+            643,
+            41
+          ],
+          "text": "e e"
+        },
+        {
+          "bounds": [
+            161,
+            134,
+            184,
+            217
+          ],
+          "text": "s"
+        },
+        {
+          "bounds": [
+            937,
+            949,
+            994,
+            986
+          ],
+          "text": "g06"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Combat",
+      "game": "Dota 2",
+      "id": "570-4",
+      "inference_ms": 1244,
+      "label_migration_reason": null,
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            546,
+            0,
+            682,
+            37
+          ],
+          "text": "wse"
+        },
+        {
+          "bounds": [
+            7,
+            60,
+            44,
+            106
+          ],
+          "text": "b"
+        },
+        {
+          "bounds": [
+            575,
+            865,
+            627,
+            907
+          ],
+          "text": "pe"
+        },
+        {
+          "bounds": [
+            536,
+            865,
+            572,
+            925
+          ],
+          "text": "sar"
+        },
+        {
+          "bounds": [
+            505,
+            870,
+            541,
+            925
+          ],
+          "text": "n"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Counter-Strike 2",
+      "id": "730-0",
+      "inference_ms": 1413,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            786,
+            856,
+            947,
+            944
+          ],
+          "text": "cs2"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Counter-Strike 2",
+      "id": "730-1",
+      "inference_ms": 1487,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            731,
+            199,
+            799,
+            310
+          ],
+          "text": "r"
+        },
+        {
+          "bounds": [
+            583,
+            240,
+            645,
+            291
+          ],
+          "text": "1"
+        },
+        {
+          "bounds": [
+            239,
+            337,
+            286,
+            393
+          ],
+          "text": "fbi"
+        },
+        {
+          "bounds": [
+            783,
+            856,
+            940,
+            949
+          ],
+          "text": "cse"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Counter-Strike 2",
+      "id": "730-2",
+      "inference_ms": 1574,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            856,
+            222,
+            906,
+            282
+          ],
+          "text": "1"
+        },
+        {
+          "bounds": [
+            747,
+            342,
+            848,
+            416
+          ],
+          "text": "9p97p"
+        },
+        {
+          "bounds": [
+            427,
+            412,
+            843,
+            472
+          ],
+          "text": "ums8sss5"
+        },
+        {
+          "bounds": [
+            783,
+            458,
+            825,
+            504
+          ],
+          "text": "t"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Counter-Strike 2",
+      "id": "730-3",
+      "inference_ms": 1164,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Counter-Strike 2",
+      "id": "730-4",
+      "inference_ms": 1357,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Menu",
+      "game": "SuperTuxKart",
+      "id": "stk-gui-0",
+      "inference_ms": 1404,
+      "label_migration_reason": "The original label reason identifies an open setup, map, customization, help, settings or online menu. Menu is now a separate situation instead of the legacy inactive category.",
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1360,
+        768
+      ],
+      "predicted": "Abstain",
+      "previous_label": "Inactive",
+      "recognized": [
+        {
+          "bounds": [
+            372,
+            9,
+            625,
+            87
+          ],
+          "text": "choosera kart"
+        },
+        {
+          "bounds": [
+            497,
+            217,
+            533,
+            273
+          ],
+          "text": "kg"
+        },
+        {
+          "bounds": [
+            20,
+            370,
+            98,
+            467
+          ],
+          "text": "/"
+        },
+        {
+          "bounds": [
+            39,
+            675,
+            182,
+            768
+          ],
+          "text": "m6"
+        },
+        {
+          "bounds": [
+            39,
+            800,
+            523,
+            925
+          ],
+          "text": "860"
+        },
+        {
+          "bounds": [
+            460,
+            930,
+            533,
+            967
+          ],
+          "text": "standard"
+        },
+        {
+          "bounds": [
+            734,
+            689,
+            861,
+            740
+          ],
+          "text": "2"
+        },
+        {
+          "bounds": [
+            809,
+            805,
+            854,
+            888
+          ],
+          "text": "g"
+        },
+        {
+          "bounds": [
+            781,
+            925,
+            835,
+            962
+          ],
+          "text": "1440"
+        },
+        {
+          "bounds": [
+            533,
+            689,
+            565,
+            768
+          ],
+          "text": "g"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Menu",
+      "game": "SuperTuxKart",
+      "id": "stk-gui-1-2026-12-13",
+      "inference_ms": 2407,
+      "label_migration_reason": "The original label reason identifies an open setup, map, customization, help, settings or online menu. Menu is now a separate situation instead of the legacy inactive category.",
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1360,
+        768
+      ],
+      "predicted": "Abstain",
+      "previous_label": "Inactive",
+      "recognized": [
+        {
+          "bounds": [
+            328,
+            0,
+            669,
+            87
+          ],
+          "text": "supertuxkart held"
+        },
+        {
+          "bounds": [
+            406,
+            111,
+            604,
+            175
+          ],
+          "text": "start the tuteriat"
+        },
+        {
+          "bounds": [
+            278,
+            212,
+            588,
+            273
+          ],
+          "text": "collect blue aift boxes they will give"
+        },
+        {
+          "bounds": [
+            325,
+            273,
+            367,
+            305
+          ],
+          "text": "wups"
+        },
+        {
+          "bounds": [
+            281,
+            375,
+            502,
+            421
+          ],
+          "text": "collecting nitro allows you"
+        },
+        {
+          "bounds": [
+            281,
+            425,
+            494,
+            467
+          ],
+          "text": "appropeiate kev ce button"
+        },
+        {
+          "bounds": [
+            315,
+            472,
+            421,
+            513
+          ],
+          "text": "hettoe right"
+        },
+        {
+          "bounds": [
+            377,
+            560,
+            440,
+            606
+          ],
+          "text": "button"
+        },
+        {
+          "bounds": [
+            411,
+            708,
+            596,
+            759
+          ],
+          "text": "pressing a special kev"
+        },
+        {
+          "bounds": [
+            111,
+            745,
+            703,
+            814
+          ],
+          "text": "dasses itums if you skid long enough you wil get boost"
+        },
+        {
+          "bounds": [
+            278,
+            800,
+            653,
+            842
+          ],
+          "text": "hidding so orient your kart carefully beferel"
+        },
+        {
+          "bounds": [
+            377,
+            912,
+            536,
+            949
+          ],
+          "text": "urent key bindings"
+        },
+        {
+          "bounds": [
+            91,
+            129,
+            158,
+            166
+          ],
+          "text": "geperal"
+        },
+        {
+          "bounds": [
+            70,
+            254,
+            179,
+            296
+          ],
+          "text": "rame modes"
+        },
+        {
+          "bounds": [
+            83,
+            384,
+            169,
+            425
+          ],
+          "text": "peerups"
+        },
+        {
+          "bounds": [
+            88,
+            513,
+            161,
+            550
+          ],
+          "text": "bananas"
+        },
+        {
+          "bounds": [
+            75,
+            638,
+            177,
+            685
+          ],
+          "text": "story mode"
+        },
+        {
+          "bounds": [
+            72,
+            898,
+            179,
+            953
+          ],
+          "text": "multi player"
+        },
+        {
+          "bounds": [
+            796,
+            240,
+            919,
+            282
+          ],
+          "text": "avoid bananas"
+        },
+        {
+          "bounds": [
+            859,
+            379,
+            932,
+            421
+          ],
+          "text": "nressing"
+        },
+        {
+          "bounds": [
+            864,
+            430,
+            919,
+            467
+          ],
+          "text": "gauge"
+        },
+        {
+          "bounds": [
+            880,
+            708,
+            932,
+            750
+          ],
+          "text": "sharp"
+        },
+        {
+          "bounds": [
+            783,
+            759,
+            934,
+            796
+          ],
+          "text": "stop tuming while"
+        },
+        {
+          "bounds": [
+            593,
+            902,
+            846,
+            953
+          ],
+          "text": "seen/changed in menu options"
+        },
+        {
+          "bounds": [
+            554,
+            379,
+            609,
+            421
+          ],
+          "text": "speed"
+        },
+        {
+          "bounds": [
+            606,
+            379,
+            669,
+            421
+          ],
+          "text": "bhoosts"
+        },
+        {
+          "bounds": [
+            601,
+            416,
+            812,
+            467
+          ],
+          "text": "your current level of nitro"
+        },
+        {
+          "bounds": [
+            494,
+            560,
+            919,
+            615
+          ],
+          "text": "lock ke this one you need to complete challenge"
+        },
+        {
+          "bounds": [
+            619,
+            703,
+            776,
+            750
+          ],
+          "text": "button short skids"
+        },
+        {
+          "bounds": [
+            669,
+            379,
+            752,
+            421
+          ],
+          "text": "whenever"
+        },
+        {
+          "bounds": [
+            515,
+            472,
+            572,
+            509
+          ],
+          "text": "erreen"
+        },
+        {
+          "bounds": [
+            218,
+            574,
+            257,
+            629
+          ],
+          "text": "o"
+        },
+        {
+          "bounds": [
+            283,
+            615,
+            338,
+            652
+          ],
+          "text": "unlock"
+        },
+        {
+          "bounds": [
+            20,
+            782,
+            62,
+            833
+          ],
+          "text": "ka"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Menu",
+      "game": "SuperTuxKart",
+      "id": "stk-gui-2",
+      "inference_ms": 1705,
+      "label_migration_reason": "The original label reason identifies an open setup, map, customization, help, settings or online menu. Menu is now a separate situation instead of the legacy inactive category.",
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1360,
+        768
+      ],
+      "predicted": "Abstain",
+      "previous_label": "Inactive",
+      "recognized": [
+        {
+          "bounds": [
+            361,
+            13,
+            645,
+            87
+          ],
+          "text": "northern resort"
+        },
+        {
+          "bounds": [
+            622,
+            125,
+            718,
+            157
+          ],
+          "text": "hghscores"
+        },
+        {
+          "bounds": [
+            411,
+            171,
+            552,
+            226
+          ],
+          "text": "alayan 01 37 364"
+        },
+        {
+          "bounds": [
+            466,
+            226,
+            554,
+            268
+          ],
+          "text": "0137589"
+        },
+        {
+          "bounds": [
+            406,
+            226,
+            468,
+            277
+          ],
+          "text": "alayan"
+        },
+        {
+          "bounds": [
+            484,
+            282,
+            552,
+            319
+          ],
+          "text": "137 633"
+        },
+        {
+          "bounds": [
+            406,
+            282,
+            468,
+            333
+          ],
+          "text": "alayan"
+        },
+        {
+          "bounds": [
+            406,
+            337,
+            552,
+            379
+          ],
+          "text": "alayan 01 39 241"
+        },
+        {
+          "bounds": [
+            406,
+            384,
+            479,
+            435
+          ],
+          "text": "emoty"
+        },
+        {
+          "bounds": [
+            242,
+            263,
+            289,
+            333
+          ],
+          "text": "c"
+        },
+        {
+          "bounds": [
+            507,
+            523,
+            635,
+            578
+          ],
+          "text": "number of laps"
+        },
+        {
+          "bounds": [
+            505,
+            587,
+            572,
+            629
+          ],
+          "text": "number"
+        },
+        {
+          "bounds": [
+            502,
+            648,
+            552,
+            689
+          ],
+          "text": "drive"
+        },
+        {
+          "bounds": [
+            505,
+            717,
+            567,
+            754
+          ],
+          "text": "record"
+        },
+        {
+          "bounds": [
+            91,
+            574,
+            140,
+            611
+          ],
+          "text": "track"
+        },
+        {
+          "bounds": [
+            171,
+            574,
+            218,
+            611
+          ],
+          "text": "canis"
+        },
+        {
+          "bounds": [
+            239,
+            578,
+            268,
+            615
+          ],
+          "text": "cus"
+        },
+        {
+          "bounds": [
+            617,
+            587,
+            664,
+            629
+          ],
+          "text": "karts"
+        },
+        {
+          "bounds": [
+            570,
+            652,
+            638,
+            694
+          ],
+          "text": "ieverse"
+        },
+        {
+          "bounds": [
+            411,
+            643,
+            450,
+            708
+          ],
+          "text": "o"
+        },
+        {
+          "bounds": [
+            411,
+            708,
+            450,
+            777
+          ],
+          "text": "o"
+        },
+        {
+          "bounds": [
+            666,
+            717,
+            718,
+            754
+          ],
+          "text": "ghost"
+        },
+        {
+          "bounds": [
+            716,
+            717,
+            770,
+            759
+          ],
+          "text": "replay"
+        },
+        {
+          "bounds": [
+            453,
+            925,
+            544,
+            972
+          ],
+          "text": "start race"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Menu",
+      "game": "SuperTuxKart",
+      "id": "stk-gui-3",
+      "inference_ms": 1864,
+      "label_migration_reason": "The original label reason identifies an open setup, map, customization, help, settings or online menu. Menu is now a separate situation instead of the legacy inactive category.",
+      "matched": true,
+      "ocr": "Scene(Menu)",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1280,
+        720
+      ],
+      "predicted": "Menu",
+      "previous_label": "Inactive",
+      "recognized": [
+        {
+          "bounds": [
+            299,
+            0,
+            697,
+            92
+          ],
+          "text": "super tuxkart options"
+        },
+        {
+          "bounds": [
+            520,
+            115,
+            666,
+            162
+          ],
+          "text": "ieteret options"
+        },
+        {
+          "bounds": [
+            497,
+            273,
+            578,
+            314
+          ],
+          "text": "statistics"
+        },
+        {
+          "bounds": [
+            216,
+            430,
+            570,
+            486
+          ],
+          "text": "3 enable chatting in networking lobby"
+        },
+        {
+          "bounds": [
+            260,
+            430,
+            518,
+            476
+          ],
+          "text": "enable chatting in networking"
+        },
+        {
+          "bounds": [
+            494,
+            578,
+            692,
+            625
+          ],
+          "text": "miscellaneous options"
+        },
+        {
+          "bounds": [
+            257,
+            643,
+            505,
+            699
+          ],
+          "text": "enable per plaver handicaps"
+        },
+        {
+          "bounds": [
+            15,
+            115,
+            161,
+            171
+          ],
+          "text": "1 l gemeral"
+        },
+        {
+          "bounds": [
+            85,
+            259,
+            164,
+            296
+          ],
+          "text": "graphics"
+        },
+        {
+          "bounds": [
+            98,
+            384,
+            153,
+            421
+          ],
+          "text": "adio"
+        },
+        {
+          "bounds": [
+            98,
+            490,
+            145,
+            527
+          ],
+          "text": "user"
+        },
+        {
+          "bounds": [
+            85,
+            541,
+            166,
+            578
+          ],
+          "text": "interface"
+        },
+        {
+          "bounds": [
+            88,
+            643,
+            158,
+            694
+          ],
+          "text": "players"
+        },
+        {
+          "bounds": [
+            85,
+            773,
+            164,
+            810
+          ],
+          "text": "cnntrols"
+        },
+        {
+          "bounds": [
+            80,
+            902,
+            169,
+            953
+          ],
+          "text": "language"
+        },
+        {
+          "bounds": [
+            213,
+            180,
+            333,
+            250
+          ],
+          "text": "33 conect"
+        },
+        {
+          "bounds": [
+            255,
+            263,
+            408,
+            314
+          ],
+          "text": "send anpeymous"
+        },
+        {
+          "bounds": [
+            244,
+            351,
+            486,
+            398
+          ],
+          "text": "l aways show login screen"
+        },
+        {
+          "bounds": [
+            390,
+            194,
+            460,
+            231
+          ],
+          "text": "internet"
+        },
+        {
+          "bounds": [
+            408,
+            273,
+            494,
+            314
+          ],
+          "text": "hardware"
+        },
+        {
+          "bounds": [
+            216,
+            268,
+            250,
+            324
+          ],
+          "text": "x"
+        },
+        {
+          "bounds": [
+            36,
+            361,
+            72,
+            435
+          ],
+          "text": "d"
+        },
+        {
+          "bounds": [
+            742,
+            472,
+            786,
+            518
+          ],
+          "text": "c"
+        },
+        {
+          "bounds": [
+            33,
+            643,
+            75,
+            712
+          ],
+          "text": "2"
+        },
+        {
+          "bounds": [
+            20,
+            754,
+            59,
+            800
+          ],
+          "text": "pr"
+        },
+        {
+          "bounds": [
+            13,
+            879,
+            54,
+            958
+          ],
+          "text": "i"
+        }
+      ],
+      "split": "calibration",
+      "visual": null
+    },
+    {
+      "expected": "Menu",
+      "game": "SuperTuxKart",
+      "id": "stk-gui-4-2026-12-13",
+      "inference_ms": 1524,
+      "label_migration_reason": "The original label reason identifies an open setup, map, customization, help, settings or online menu. Menu is now a separate situation instead of the legacy inactive category.",
+      "matched": true,
+      "ocr": "Scene(Menu)",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1280,
+        720
+      ],
+      "predicted": "Menu",
+      "previous_label": "Inactive",
+      "recognized": [
+        {
+          "bounds": [
+            304,
+            0,
+            697,
+            97
+          ],
+          "text": "super tuxkart options"
+        },
+        {
+          "bounds": [
+            484,
+            185,
+            585,
+            222
+          ],
+          "text": "hottnm left"
+        },
+        {
+          "bounds": [
+            10,
+            101,
+            158,
+            175
+          ],
+          "text": "1 geral"
+        },
+        {
+          "bounds": [
+            88,
+            259,
+            164,
+            296
+          ],
+          "text": "graphics"
+        },
+        {
+          "bounds": [
+            101,
+            388,
+            153,
+            421
+          ],
+          "text": "auia"
+        },
+        {
+          "bounds": [
+            213,
+            185,
+            289,
+            226
+          ],
+          "text": "minimap"
+        },
+        {
+          "bounds": [
+            257,
+            259,
+            328,
+            300
+          ],
+          "text": "display"
+        },
+        {
+          "bounds": [
+            223,
+            337,
+            580,
+            384
+          ],
+          "text": "x multiplayer sputs screen horizontally"
+        },
+        {
+          "bounds": [
+            85,
+            541,
+            164,
+            578
+          ],
+          "text": "interface"
+        },
+        {
+          "bounds": [
+            91,
+            643,
+            158,
+            685
+          ],
+          "text": "plavers"
+        },
+        {
+          "bounds": [
+            85,
+            773,
+            164,
+            810
+          ],
+          "text": "controls"
+        },
+        {
+          "bounds": [
+            80,
+            902,
+            169,
+            953
+          ],
+          "text": "language"
+        },
+        {
+          "bounds": [
+            20,
+            745,
+            59,
+            791
+          ],
+          "text": "r"
+        },
+        {
+          "bounds": [
+            23,
+            875,
+            49,
+            949
+          ],
+          "text": "e"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Menu",
+      "game": "SuperTuxKart",
+      "id": "stk-gui-5",
+      "inference_ms": 1437,
+      "label_migration_reason": "The original label reason identifies an open setup, map, customization, help, settings or online menu. Menu is now a separate situation instead of the legacy inactive category.",
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1280,
+        720
+      ],
+      "predicted": "Abstain",
+      "previous_label": "Inactive",
+      "recognized": [
+        {
+          "bounds": [
+            440,
+            0,
+            559,
+            92
+          ],
+          "text": "online"
+        },
+        {
+          "bounds": [
+            442,
+            120,
+            552,
+            162
+          ],
+          "text": "aavanastk"
+        },
+        {
+          "bounds": [
+            302,
+            222,
+            638,
+            277
+          ],
+          "text": "eruable sp itscreen or alaver handicaps"
+        },
+        {
+          "bounds": [
+            414,
+            347,
+            585,
+            592
+          ],
+          "text": "far"
+        },
+        {
+          "bounds": [
+            85,
+            842,
+            885,
+            893
+          ],
+          "text": "local networking global netwckingenter server address your profile"
+        },
+        {
+          "bounds": [
+            130,
+            842,
+            567,
+            893
+          ],
+          "text": "networking glcbalecking enter"
+        },
+        {
+          "bounds": [
+            33,
+            384,
+            96,
+            453
+          ],
+          "text": "/"
+        },
+        {
+          "bounds": [
+            632,
+            851,
+            679,
+            888
+          ],
+          "text": "addre"
+        },
+        {
+          "bounds": [
+            781,
+            851,
+            828,
+            888
+          ],
+          "text": "your"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Menu",
+      "game": "VALORANT",
+      "id": "valorant-interface-0",
+      "inference_ms": 1343,
+      "label_migration_reason": "The original image is the agent collection and details menu, with Activate and View Contract controls. It is not an active timed pre-match selection prompt.",
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": "Inactive",
+      "recognized": [
+        {
+          "bounds": [
+            2,
+            0,
+            31,
+            46
+          ],
+          "text": "d"
+        },
+        {
+          "bounds": [
+            710,
+            166,
+            794,
+            259
+          ],
+          "text": "jett"
+        },
+        {
+          "bounds": [
+            119,
+            819,
+            221,
+            898
+          ],
+          "text": "c"
+        },
+        {
+          "bounds": [
+            36,
+            921,
+            130,
+            962
+          ],
+          "text": "meorant"
+        },
+        {
+          "bounds": [
+            888,
+            875,
+            937,
+            930
+          ],
+          "text": "cm"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Victory",
+      "game": "VALORANT",
+      "id": "valorant-interface-1",
+      "inference_ms": 1601,
+      "label_migration_reason": null,
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            111,
+            41,
+            955,
+            120
+          ],
+          "text": "13 11m"
+        },
+        {
+          "bounds": [
+            476,
+            412,
+            518,
+            472
+          ],
+          "text": "wwp"
+        },
+        {
+          "bounds": [
+            315,
+            490,
+            851,
+            541
+          ],
+          "text": "tsack boaster mistic plaver"
+        },
+        {
+          "bounds": [
+            52,
+            907,
+            145,
+            962
+          ],
+          "text": "valorant"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Defeat",
+      "game": "VALORANT",
+      "id": "valorant-interface-2",
+      "inference_ms": 1344,
+      "label_migration_reason": "The original label reason identifies the large Defeat heading. Defeat is now a separate outcome and no longer shares the general Recovery category.",
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": "Recovery",
+      "recognized": [
+        {
+          "bounds": [
+            93,
+            37,
+            135,
+            120
+          ],
+          "text": "13"
+        },
+        {
+          "bounds": [
+            872,
+            46,
+            906,
+            115
+          ],
+          "text": "11"
+        },
+        {
+          "bounds": [
+            481,
+            412,
+            518,
+            453
+          ],
+          "text": "mvp"
+        },
+        {
+          "bounds": [
+            315,
+            486,
+            851,
+            537
+          ],
+          "text": "tsach raster mistic plaver"
+        },
+        {
+          "bounds": [
+            645,
+            620,
+            679,
+            657
+          ],
+          "text": "300"
+        },
+        {
+          "bounds": [
+            927,
+            870,
+            955,
+            925
+          ],
+          "text": "m"
+        },
+        {
+          "bounds": [
+            49,
+            907,
+            145,
+            962
+          ],
+          "text": "malorant"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Waiting",
+      "game": "VALORANT",
+      "id": "valorant-interface-3",
+      "inference_ms": 1337,
+      "label_migration_reason": "The original publisher preview visibly shows SEARCHING with a 05:25 timer and CURRENTLY IN QUEUE. The old pre-match lobby description was broad. The explicit active queue is now a separate situation.",
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": "Inactive",
+      "recognized": [
+        {
+          "bounds": [
+            49,
+            4,
+            934,
+            87
+          ],
+          "text": "competttive 05 25 tor"
+        },
+        {
+          "bounds": [
+            36,
+            875,
+            130,
+            912
+          ],
+          "text": "veorant"
+        },
+        {
+          "bounds": [
+            471,
+            907,
+            520,
+            944
+          ],
+          "text": "starl"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Loading",
+      "game": "VALORANT",
+      "id": "valorant-interface-4",
+      "inference_ms": 1398,
+      "label_migration_reason": "The original description identifies a pre-match loading screen. The image shows the two team rosters and map before the match. Loading is now separate from a menu.",
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": "Inactive",
+      "recognized": [
+        {
+          "bounds": [
+            429,
+            37,
+            565,
+            134
+          ],
+          "text": "ascent"
+        },
+        {
+          "bounds": [
+            195,
+            462,
+            765,
+            532
+          ],
+          "text": "rs"
+        },
+        {
+          "bounds": [
+            127,
+            652,
+            726,
+            726
+          ],
+          "text": "bo"
+        },
+        {
+          "bounds": [
+            49,
+            912,
+            145,
+            949
+          ],
+          "text": "mlorant"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "LowHealth",
+      "game": "Hades",
+      "id": "1145360-0",
+      "inference_ms": 1114,
+      "label_migration_reason": null,
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            770,
+            768,
+            815,
+            847
+          ],
+          "text": "4"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Combat",
+      "game": "Hades",
+      "id": "1145360-2",
+      "inference_ms": 1154,
+      "label_migration_reason": null,
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            132,
+            120,
+            171,
+            189
+          ],
+          "text": "g"
+        },
+        {
+          "bounds": [
+            658,
+            152,
+            700,
+            208
+          ],
+          "text": "ph"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Boss",
+      "game": "Hades",
+      "id": "1145360-5",
+      "inference_ms": 1334,
+      "label_migration_reason": null,
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        384,
+        216
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            580,
+            384,
+            661,
+            467
+          ],
+          "text": "iht"
+        },
+        {
+          "bounds": [
+            223,
+            921,
+            252,
+            953
+          ],
+          "text": "ido"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    }
+  ],
+  "rten_threads": "1",
+  "version": "0.18.0",
+  "wrong_positive_scenes": 0
+}
