@@ -1,4 +1,4 @@
-//! Bardwidth v0.16.0 | Explicit X11 sources with guarded visible viewports.
+//! Bardwidth v0.20.0 | Bounded X11 context capture with guarded visible viewports.
 
 use super::{
     CaptureAccess, CaptureIssue, CaptureView, Executable, Frame, HEIGHT, MAX_START_WINDOWS,
@@ -1996,7 +1996,7 @@ mod tests {
         assert_ne!(picture_id(), old_picture);
         let front = replacement;
 
-        // A 4:3 game retains native glyph proportions, even on a wide monitor.
+        // A small 4:3 game retains its native pixels and glyph proportions.
         conn.configure_window(handle, &ConfigureWindowAux::new().width(400).height(300))
             .unwrap()
             .check()
@@ -2006,7 +2006,7 @@ mod tests {
                 .text_sample(front, TextRegion::Full)
                 .unwrap()
                 .dimensions(),
-            (332, 248)
+            (400, 300)
         );
 
         conn.configure_window(handle, &ConfigureWindowAux::new().x(-200))
