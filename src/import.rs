@@ -1,4 +1,4 @@
-//! Bardwidth v0.7.0 | Local track metadata and library import.
+//! Bardwidth v0.14.0 | Track metadata, source provenance and local library import.
 
 use crate::music_match::lyric_themes;
 use crate::profile::Mood;
@@ -38,6 +38,8 @@ pub struct Track {
     pub bpm_override: bool,
     #[serde(default)]
     pub edited: bool,
+    #[serde(default)]
+    pub music_provenance: crate::music_policy::MusicProvenance,
 }
 
 #[derive(Default)]
@@ -266,6 +268,7 @@ fn read_track(path: &Path) -> Result<Option<Track>, LoftyError> {
         mood_override: None,
         lyric_themes,
         edited: false,
+        music_provenance: crate::music_policy::MusicProvenance::default(),
         genre,
         duration_secs: audio.properties().duration().as_secs_f32(),
     }))

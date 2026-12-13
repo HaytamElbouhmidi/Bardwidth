@@ -1,7 +1,10 @@
-//! Bardwidth 0.9.0 | Validate and stage a Windows release ZIP.
+//! Bardwidth v0.14.0 | Validate and stage legacy and bundled Windows releases.
+
+#[path = "package_runtime.rs"]
+mod runtime;
 
 use std::{
-    collections::HashSet,
+    collections::{BTreeSet, HashSet},
     fs::{self, File, Metadata, OpenOptions},
     io::{self, Read, Seek, SeekFrom},
     path::{Path, PathBuf},
@@ -10,8 +13,8 @@ use std::{
 use zip::{CompressionMethod, ZipArchive, extra_fields::ExtraField, read::ZipFile};
 
 const MIB: u64 = 1024 * 1024;
-const MAX_ARCHIVE_BYTES: u64 = 96 * MIB;
-const MAX_UNPACKED_BYTES: u64 = 128 * MIB;
+const MAX_ARCHIVE_BYTES: u64 = 256 * MIB;
+const MAX_UNPACKED_BYTES: u64 = 384 * MIB;
 const MAX_ENTRIES: usize = 128;
 const MAX_CENTRAL_BYTES: u64 = 512 * 1024;
 const EXECUTABLE: &str = "Bardwidth.exe";
@@ -44,8 +47,14 @@ pub(super) fn unpack(archive: &Path, destination: &Path) -> Result<Vec<PathBuf>,
     let files = validate_entries(&mut zip)?;
 
     // An existing directory is an error in the empty staging area.
-    fs::create_dir(destination.join("docs")).map_err(io_error)?;
-    fs::create_dir(destination.join("vision")).map_err(io_error)?;
+    let directories: BTreeSet<_> = files
+        .iter()
+        .filter_map(|(_, path, _)| path.parent())
+        .filter(|path| !path.as_os_str().is_empty())
+        .collect();
+    for directory in directories {
+        fs::create_dir(destination.join(directory)).map_err(io_error)?;
+    }
     for (index, path, expected_size) in &files {
         let data = zip.by_index(*index).map_err(zip_error)?;
         let mut output = OpenOptions::new()
@@ -60,8 +69,22 @@ pub(super) fn unpack(archive: &Path, destination: &Path) -> Result<Vec<PathBuf>,
         }
     }
     validate_executable(&destination.join(EXECUTABLE))?;
+    runtime::verify(destination, files.iter().map(|(_, path, _)| path.as_path()))?;
 
     Ok(files.into_iter().map(|(_, path, _)| path).collect())
+}
+
+pub(super) fn require_runtime(files: &[PathBuf]) -> Result<(), String> {
+    if files
+        .iter()
+        .any(|path| path == Path::new(runtime::MANIFEST))
+    {
+        Ok(())
+    } else {
+        Err(invalid(
+            "The full Windows download is missing its bundled music helpers.",
+        ))
+    }
 }
 
 fn validate_entries(zip: &mut ZipArchive<File>) -> Result<Vec<(usize, PathBuf, u64)>, String> {
@@ -143,7 +166,8 @@ fn file_limit(name: &str) -> Result<u64, String> {
         "LICENSE" | "README.md" | "THIRD-PARTY-NOTICES.md" => Ok(MIB),
         "vision/text-recognition.onnx" | "vision/text-detection.onnx" => Ok(24 * MIB),
         _ if name.strip_prefix("docs/").is_some_and(is_safe_png_name) => Ok(8 * MIB),
-        _ => Err(invalid("It contains an unexpected or unsafe path.")),
+        _ => runtime::file_limit(name)
+            .ok_or_else(|| invalid("It contains an unexpected or unsafe path.")),
     }
 }
 
@@ -286,6 +310,8 @@ fn zip_error(error: zip::result::ZipError) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::{Value, json};
+    use sha2::{Digest, Sha256};
     use std::io::Write;
     use tempfile::tempdir;
     use zip::{ZipWriter, write::SimpleFileOptions};
@@ -370,7 +396,141 @@ mod tests {
             );
             assert_eq!(fs::read(stage.path().join(EXECUTABLE)).unwrap(), executable);
             assert_eq!(fs::read(stage.path().join(PNG)).unwrap(), DOC_CONTENT);
+            assert!(require_runtime(&paths).is_err());
         }
+    }
+
+    fn runtime_manifest() -> Value {
+        let image = make_pe();
+        let checksum = format!("{:x}", Sha256::digest(&image));
+        json!({
+            "schema_version": 1,
+            "components": [
+                {"name": "yt-dlp", "file": "yt-dlp-2027.01.01.exe", "bytes": image.len(), "sha256": checksum},
+                {"name": "node", "file": "node-25.0.0.exe", "bytes": image.len(), "sha256": checksum}
+            ]
+        })
+    }
+
+    fn add_runtime(zip: &mut ZipWriter<File>, manifest: &Value, omit: Option<&str>) {
+        let data = serde_json::to_vec(manifest).unwrap();
+        let image = make_pe();
+        for (name, bytes) in [
+            (runtime::MANIFEST, data.as_slice()),
+            ("runtime/yt-dlp-2027.01.01.exe", image.as_slice()),
+            ("runtime/node-25.0.0.exe", image.as_slice()),
+            ("licenses/Node-LICENSE.txt", LICENSE_CONTENT),
+            ("licenses/yt-dlp-LICENSE.txt", LICENSE_CONTENT),
+            ("licenses/yt-dlp-THIRD-PARTY-LICENSES.txt", LICENSE_CONTENT),
+        ] {
+            if Some(name) != omit {
+                write_entry(zip, name, bytes, CompressionMethod::Deflated);
+            }
+        }
+    }
+
+    #[test]
+    fn full_release_verifies_runtime_manifest_sizes_hashes_and_architecture() {
+        let root = tempdir().unwrap();
+        let archive = root.path().join("update.zip");
+        let manifest = runtime_manifest();
+        let mut zip = build_zip(&archive, &make_pe(), true, None);
+        add_runtime(&mut zip, &manifest, None);
+        zip.finish().unwrap();
+        let stage = tempdir().unwrap();
+        let files = unpack(&archive, stage.path()).unwrap();
+        require_runtime(&files).unwrap();
+        assert_eq!(
+            fs::read(stage.path().join("runtime/node-25.0.0.exe")).unwrap(),
+            make_pe()
+        );
+
+        for mutation in ["hash", "size", "role", "schema", "extra_field", "path"] {
+            let mut bad = manifest.clone();
+            match mutation {
+                "hash" => bad["components"][0]["sha256"] = json!("0".repeat(64)),
+                "size" => bad["components"][0]["bytes"] = json!(255),
+                "role" => bad["components"][0]["name"] = json!("node"),
+                "schema" => bad["schema_version"] = json!(2),
+                "extra_field" => bad["components"][0]["command"] = json!("untrusted"),
+                "path" => bad["components"][0]["file"] = json!("../Bardwidth.exe"),
+                _ => unreachable!(),
+            }
+            let mut zip = build_zip(&archive, &make_pe(), false, None);
+            add_runtime(&mut zip, &bad, None);
+            zip.finish().unwrap();
+            let stage = tempdir().unwrap();
+            assert!(
+                unpack(&archive, stage.path()).is_err(),
+                "accepted {mutation}"
+            );
+        }
+
+        let mut image = make_pe();
+        image[68..70].copy_from_slice(&0x014c_u16.to_le_bytes());
+        let mut bad = manifest;
+        bad["components"][1]["sha256"] = json!(format!("{:x}", Sha256::digest(&image)));
+        let mut zip = build_zip(&archive, &make_pe(), false, None);
+        add_runtime(&mut zip, &bad, Some("runtime/node-25.0.0.exe"));
+        write_entry(
+            &mut zip,
+            "runtime/node-25.0.0.exe",
+            &image,
+            CompressionMethod::Stored,
+        );
+        zip.finish().unwrap();
+        let stage = tempdir().unwrap();
+        assert!(unpack(&archive, stage.path()).is_err());
+    }
+
+    #[test]
+    fn runtime_bundle_rejects_missing_files_and_unexpected_binaries() {
+        let root = tempdir().unwrap();
+        let archive = root.path().join("update.zip");
+        for omitted in [
+            runtime::MANIFEST,
+            "runtime/node-25.0.0.exe",
+            "runtime/yt-dlp-2027.01.01.exe",
+            "licenses/yt-dlp-THIRD-PARTY-LICENSES.txt",
+        ] {
+            let mut zip = build_zip(&archive, &make_pe(), false, None);
+            add_runtime(&mut zip, &runtime_manifest(), Some(omitted));
+            zip.finish().unwrap();
+            let stage = tempdir().unwrap();
+            assert!(
+                unpack(&archive, stage.path()).is_err(),
+                "accepted without {omitted}"
+            );
+        }
+        for extra in [
+            "runtime/extra.exe",
+            "runtime/node-25.0.1.exe",
+            "runtime/yt-dlp-2027.01.02.exe",
+            "runtime/node-25.0.0.exe:other",
+            "runtime/node-25.0.0.dll",
+            "runtime/sub/node-25.0.0.exe",
+            "licenses/start.exe",
+        ] {
+            let mut zip = build_zip(&archive, &make_pe(), false, None);
+            add_runtime(&mut zip, &runtime_manifest(), None);
+            write_entry(&mut zip, extra, &make_pe(), CompressionMethod::Stored);
+            zip.finish().unwrap();
+            let stage = tempdir().unwrap();
+            assert!(unpack(&archive, stage.path()).is_err(), "accepted {extra}");
+        }
+    }
+
+    #[test]
+    #[ignore = "stages a locally built Windows release ZIP without executing its files"]
+    fn provided_windows_package_can_be_staged() {
+        let archive = std::env::var_os("BARDWIDTH_TEST_UPDATE_ZIP")
+            .expect("Set BARDWIDTH_TEST_UPDATE_ZIP to the package under test");
+        let stage = tempdir().unwrap();
+        let files = unpack(Path::new(&archive), stage.path()).unwrap();
+        if std::env::var("BARDWIDTH_TEST_REQUIRE_RUNTIME").as_deref() == Ok("1") {
+            require_runtime(&files).unwrap();
+        }
+        println!("Verified {} staged package files", files.len());
     }
 
     #[test]

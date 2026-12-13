@@ -1,0 +1,705 @@
+{
+  "schema_version": 1,
+  "version": "0.14.0",
+  "searches": [
+    {
+      "name": "Abyssal Lapidary",
+      "source_url": "https://store.steampowered.com/api/storesearch/?term=Abyssal+Lapidary&l=english&cc=us",
+      "collected_at": "2026-12-13T02:44:59.695803Z",
+      "source_sha256": "ee348edffb57485df3561519a3fe88bab251bd5e8701a7f85d542bb5c88c2fe7",
+      "candidates": [
+        {
+          "appid": 3797790,
+          "name": "Abyssal Lapidary"
+        }
+      ],
+      "exact_candidate_appid": 3797790
+    },
+    {
+      "name": "Asphalt Legends",
+      "source_url": "https://store.steampowered.com/api/storesearch/?term=Asphalt+Legends&l=english&cc=us",
+      "collected_at": "2026-12-13T02:45:02.002423Z",
+      "source_sha256": "54e19d162304ab789991f97c986e05b4003e6e1b3407d6102d6db161f33daa16",
+      "candidates": [
+        {
+          "appid": 1815780,
+          "name": "Asphalt Legends "
+        },
+        {
+          "appid": 4241640,
+          "name": "Asphalt Legends - Single-Player Boost Pack"
+        }
+      ],
+      "exact_candidate_appid": 1815780
+    },
+    {
+      "name": "Assetto Corsa Rally",
+      "source_url": "https://store.steampowered.com/api/storesearch/?term=Assetto+Corsa+Rally&l=english&cc=us",
+      "collected_at": "2026-12-13T02:45:04.334584Z",
+      "source_sha256": "b318e76f042b2bb87dc8efa07a414a7fae5fc5eca880847deb5786bb4b99a423",
+      "candidates": [
+        {
+          "appid": 3917090,
+          "name": "Assetto Corsa Rally"
+        }
+      ],
+      "exact_candidate_appid": 3917090
+    },
+    {
+      "name": "BLOODSTRIKE",
+      "source_url": "https://store.steampowered.com/api/storesearch/?term=BLOODSTRIKE&l=english&cc=us",
+      "collected_at": "2026-12-13T02:45:06.620899Z",
+      "source_sha256": "3e0d81724528cb3e30a89ea0468780e22679e362733ad120e01d99c16e3fb549",
+      "candidates": [
+        {
+          "appid": 3199170,
+          "name": "Blood Strike"
+        }
+      ],
+      "exact_candidate_appid": null
+    },
+    {
+      "name": "BioShock: Legacy Edition",
+      "source_url": "https://store.steampowered.com/api/storesearch/?term=BioShock%3A+Legacy+Edition&l=english&cc=us",
+      "collected_at": "2026-12-13T02:45:09.027051Z",
+      "source_sha256": "9c1bb9b81691bd35eaeb7c837e30ab9dd7313a2df6ddd0da0a35fa9a79bca104",
+      "candidates": [
+        {
+          "appid": 8870,
+          "name": "BioShock Infinite: Legacy Edition"
+        },
+        {
+          "appid": 409710,
+          "name": "BioShock: Legacy Edition"
+        },
+        {
+          "appid": 409720,
+          "name": "BioShock 2: Legacy Edition"
+        }
+      ],
+      "exact_candidate_appid": 409710
+    },
+    {
+      "name": "CPM 2",
+      "source_url": "https://store.steampowered.com/api/storesearch/?term=CPM+2&l=english&cc=us",
+      "collected_at": "2026-12-13T02:45:11.254444Z",
+      "source_sha256": "89fd93f332e978453b1dbba5110e67c1076c9b8c69ecb88a484d5f0920135581",
+      "candidates": [
+        {
+          "appid": 4252340,
+          "name": "CPM 2"
+        }
+      ],
+      "exact_candidate_appid": 4252340
+    },
+    {
+      "name": "Casualties: Unknown",
+      "source_url": "https://store.steampowered.com/api/storesearch/?term=Casualties%3A+Unknown&l=english&cc=us",
+      "collected_at": "2026-12-13T02:45:13.553449Z",
+      "source_sha256": "0173863e48872ffa753af42f86b4b0592da1663eac27aa76e2613b83b42f4dbf",
+      "candidates": [
+        {
+          "appid": 4576490,
+          "name": "Casualties: Unknown"
+        },
+        {
+          "appid": 5326310,
+          "name": "Casualties: Unknown Soundtrack"
+        },
+        {
+          "appid": 4576510,
+          "name": "Casualties: Unknown Demo"
+        }
+      ],
+      "exact_candidate_appid": 4576490
+    },
+    {
+      "name": "Counter-Strike:Global Offensive",
+      "source_url": "https://store.steampowered.com/api/storesearch/?term=Counter-Strike%3AGlobal+Offensive&l=english&cc=us",
+      "collected_at": "2026-12-13T02:45:15.735389Z",
+      "source_sha256": "090d4dcc718619f581456b828b8575597846f214734feef5fa97c7c77f14949a",
+      "candidates": [],
+      "exact_candidate_appid": null
+    },
+    {
+      "name": "Dying Light 2: Reloaded Edition",
+      "source_url": "https://store.steampowered.com/api/storesearch/?term=Dying+Light+2%3A+Reloaded+Edition&l=english&cc=us",
+      "collected_at": "2026-12-13T02:45:17.903205Z",
+      "source_sha256": "5e9a6ce3d9282d3a360d112b8a36a4a09d8d0e0c184a5b45a84dd38665610771",
+      "candidates": [
+        {
+          "appid": 534380,
+          "name": "Dying Light 2 Stay Human: Reloaded Edition"
+        }
+      ],
+      "exact_candidate_appid": null
+    },
+    {
+      "name": "Forza Horizon 4",
+      "source_url": "https://store.steampowered.com/api/storesearch/?term=Forza+Horizon+4&l=english&cc=us",
+      "collected_at": "2026-12-13T02:45:19.903039Z",
+      "source_sha256": "71975bbd4e58ff67334b187e9aca8f180d43d9ee43b0c8d030e1fb7e5a82c261",
+      "candidates": [
+        {
+          "appid": 5067200,
+          "name": "Forza Horizon 6 2024 Mercedes-AMG GT 63 4MATIC+"
+        },
+        {
+          "appid": 1890183,
+          "name": "Forza Horizon 5 2017 #25 Ferrari 488"
+        },
+        {
+          "appid": 1890182,
+          "name": "Forza Horizon 5 2006 Noble M400"
+        },
+        {
+          "appid": 1812152,
+          "name": "Forza Horizon 5 1973 Lamborghini Espada 400 GT"
+        },
+        {
+          "appid": 4610350,
+          "name": "Forza Horizon 6 1998 Nissan Skyline GT-R 40th Anniversary"
+        },
+        {
+          "appid": 5250040,
+          "name": "Forza Horizon 6 1996 Nissan NISMO 400R"
+        }
+      ],
+      "exact_candidate_appid": null
+    },
+    {
+      "name": "Gears of War: E-Day",
+      "source_url": "https://store.steampowered.com/api/storesearch/?term=Gears+of+War%3A+E-Day&l=english&cc=us",
+      "collected_at": "2026-12-13T02:45:21.797582Z",
+      "source_sha256": "061c72fdbf618d129bf09dc84fb4e3b30bc9587b532db957b1579e3b0befbf36",
+      "candidates": [
+        {
+          "appid": 3010850,
+          "name": "Gears of War: E-Day"
+        },
+        {
+          "appid": 4637140,
+          "name": "Gears of War: E-Day Emergence Customization Pack"
+        },
+        {
+          "appid": 4632450,
+          "name": "Gears of War: E-Day Bravo Squad Signature Weapon Pack"
+        },
+        {
+          "appid": 5027470,
+          "name": "Gears of War: E-Day Premium Upgrade"
+        },
+        {
+          "appid": 4637160,
+          "name": "Gears of War: E-Day Legacy Customization Pack"
+        }
+      ],
+      "exact_candidate_appid": 3010850
+    },
+    {
+      "name": "Grounded 2",
+      "source_url": "https://store.steampowered.com/api/storesearch/?term=Grounded+2&l=english&cc=us",
+      "collected_at": "2026-12-13T02:45:23.770836Z",
+      "source_sha256": "8ea684528f534f32f9bc022cdc96a5d5965614b3ea85f31ed16a9c6111afa65c",
+      "candidates": [
+        {
+          "appid": 2661300,
+          "name": "Grounded 2"
+        },
+        {
+          "appid": 3788090,
+          "name": "Grounded 2: Founder’s Pack"
+        },
+        {
+          "appid": 3784940,
+          "name": "Grounded 2 Digital Artbook & Soundtrack"
+        }
+      ],
+      "exact_candidate_appid": 2661300
+    },
+    {
+      "name": "Hunger",
+      "source_url": "https://store.steampowered.com/api/storesearch/?term=Hunger&l=english&cc=us",
+      "collected_at": "2026-12-13T02:45:25.814557Z",
+      "source_sha256": "92f06a113c6262a93f3ae049b7451f16901dc4a35d0d1158aa44353fccb0206d",
+      "candidates": [
+        {
+          "appid": 1752080,
+          "name": "HUNGER"
+        },
+        {
+          "appid": 4421260,
+          "name": "HUNGER - Veteran Pack"
+        },
+        {
+          "appid": 4421420,
+          "name": "HUNGER - Imperial Pack"
+        },
+        {
+          "appid": 1002300,
+          "name": "Fear & Hunger"
+        },
+        {
+          "appid": 2171440,
+          "name": "Fear & Hunger 2: Termina"
+        },
+        {
+          "appid": 1466520,
+          "name": "Omen Exitio: Hunger"
+        },
+        {
+          "appid": 1706540,
+          "name": "Limitless Hunger"
+        },
+        {
+          "appid": 2157710,
+          "name": "Hordes of Hunger"
+        },
+        {
+          "appid": 513560,
+          "name": "Hunger Dungeon"
+        },
+        {
+          "appid": 5430490,
+          "name": "HUNGER - First Helpings"
+        }
+      ],
+      "exact_candidate_appid": 1752080
+    },
+    {
+      "name": "Mewgenics",
+      "source_url": "https://store.steampowered.com/api/storesearch/?term=Mewgenics&l=english&cc=us",
+      "collected_at": "2026-12-13T02:45:27.846685Z",
+      "source_sha256": "83eea19cf54e5806546a873187358ba4df277c7282ac56e3c8ba1a195e406a93",
+      "candidates": [
+        {
+          "appid": 686060,
+          "name": "Mewgenics"
+        },
+        {
+          "appid": 4415490,
+          "name": "Mewgenics ULTIMATE Original Soundtrack Of All Time"
+        }
+      ],
+      "exact_candidate_appid": 686060
+    },
+    {
+      "name": "My Winter Car",
+      "source_url": "https://store.steampowered.com/api/storesearch/?term=My+Winter+Car&l=english&cc=us",
+      "collected_at": "2026-12-13T02:45:29.876371Z",
+      "source_sha256": "62db05fd8ecb33b004a3903482d6c74874eb4469866231aa202dce7745e41141",
+      "candidates": [
+        {
+          "appid": 4164420,
+          "name": "My Winter Car"
+        }
+      ],
+      "exact_candidate_appid": 4164420
+    },
+    {
+      "name": "PEAK",
+      "source_url": "https://store.steampowered.com/api/storesearch/?term=PEAK&l=english&cc=us",
+      "collected_at": "2026-12-13T02:45:32.075183Z",
+      "source_sha256": "f39365208d01d2b109ec895f9f7b1567fff533e959beebb16fc73061a7f01420",
+      "candidates": [
+        {
+          "appid": 3527290,
+          "name": "PEAK"
+        },
+        {
+          "appid": 3886550,
+          "name": "Twin Peaks: The Game"
+        },
+        {
+          "appid": 1947910,
+          "name": "OPUS: Prism Peak"
+        },
+        {
+          "appid": 467360,
+          "name": "Off-Peak"
+        },
+        {
+          "appid": 359940,
+          "name": "Shadows Peak"
+        },
+        {
+          "appid": 1475330,
+          "name": "Peak Darkness"
+        },
+        {
+          "appid": 1093800,
+          "name": "Zeke's Peak"
+        },
+        {
+          "appid": 525380,
+          "name": "Demon Peak"
+        },
+        {
+          "appid": 2457730,
+          "name": "Free.ksPeak"
+        },
+        {
+          "appid": 1074330,
+          "name": "Minesweeper Peak VR"
+        }
+      ],
+      "exact_candidate_appid": 3527290
+    },
+    {
+      "name": "PUKEY GODDESS SHOT TRICK",
+      "source_url": "https://store.steampowered.com/api/storesearch/?term=PUKEY+GODDESS+SHOT+TRICK&l=english&cc=us",
+      "collected_at": "2026-12-13T02:45:34.116137Z",
+      "source_sha256": "ee5580f4cec6d5124bf036d52e78f637b550a732d6d5563f2ab7375aa94858e5",
+      "candidates": [
+        {
+          "appid": 4150720,
+          "name": "Drunken Goddess Reflux"
+        },
+        {
+          "appid": 5614660,
+          "name": "Drunken Goddess Reflux SOUNDTRACK"
+        },
+        {
+          "appid": 5614680,
+          "name": "Drunken Goddess Reflux - DIGITAL ARTWORKS"
+        }
+      ],
+      "exact_candidate_appid": null
+    },
+    {
+      "name": "Quickdrive",
+      "source_url": "https://store.steampowered.com/api/storesearch/?term=Quickdrive&l=english&cc=us",
+      "collected_at": "2026-12-13T02:45:36.221334Z",
+      "source_sha256": "2bab2f03b899fa0e9cc71965fe6ca489fcbdcd448d2619064e53e231ece35029",
+      "candidates": [
+        {
+          "appid": 5643690,
+          "name": "Quickdrive"
+        }
+      ],
+      "exact_candidate_appid": 5643690
+    },
+    {
+      "name": "Resident Evil Requiem",
+      "source_url": "https://store.steampowered.com/api/storesearch/?term=Resident+Evil+Requiem&l=english&cc=us",
+      "collected_at": "2026-12-13T02:45:38.620394Z",
+      "source_sha256": "2a2709e76fc3a9bb1be796d1426fb454994aecfd3cfedb6ef168801229253d61",
+      "candidates": [
+        {
+          "appid": 3764200,
+          "name": "Resident Evil Requiem"
+        },
+        {
+          "appid": 3990820,
+          "name": "Resident Evil Requiem - Deluxe Kit"
+        },
+        {
+          "appid": 4460240,
+          "name": "Resident Evil Requiem Original Soundtrack"
+        },
+        {
+          "appid": 3990800,
+          "name": "Resident Evil Requiem - Grace's Costume: Apocalypse"
+        },
+        {
+          "appid": 4459100,
+          "name": "Resident Evil Requiem - Demo"
+        }
+      ],
+      "exact_candidate_appid": 3764200
+    },
+    {
+      "name": "STAR WARS: Galactic Racer™",
+      "source_url": "https://store.steampowered.com/api/storesearch/?term=STAR+WARS%3A+Galactic+Racer%E2%84%A2&l=english&cc=us",
+      "collected_at": "2026-12-13T02:45:40.715140Z",
+      "source_sha256": "c1b3b093545248a4887978ca6d9e3a825c7524bd230d63cda81dcc2e3d25bf22",
+      "candidates": [
+        {
+          "appid": 4078430,
+          "name": "STAR WARS: Galactic Racer™"
+        },
+        {
+          "appid": 4235250,
+          "name": "STAR WARS: Galactic Racer™ Deluxe Upgrade "
+        },
+        {
+          "appid": 5314040,
+          "name": "STAR WARS: Galactic Racer™ Speed Legends Vehicle Pack"
+        },
+        {
+          "appid": 5314030,
+          "name": "STAR WARS: Galactic Racer™ - The Mandalorian Pack "
+        },
+        {
+          "appid": 4554450,
+          "name": "STAR WARS: Galactic Racer™ Pre-Order Bonus"
+        },
+        {
+          "appid": 4554460,
+          "name": "STAR WARS: Galactic Racer™ Digital Art Book"
+        },
+        {
+          "appid": 5270590,
+          "name": "STAR WARS: Galactic Racer™ M-336 Carmine Landspeeder"
+        },
+        {
+          "appid": 5270600,
+          "name": "STAR WARS: Galactic Racer™ M-68 Landspeeder 'Icon Vehicle'"
+        },
+        {
+          "appid": 5270580,
+          "name": "STAR WARS: Galactic Racer™ M-338 Tempest Skim Speeder"
+        },
+        {
+          "appid": 5270570,
+          "name": "STAR WARS: Galactic Racer™ M-337 Warrior Speeder Bike"
+        }
+      ],
+      "exact_candidate_appid": 4078430
+    },
+    {
+      "name": "Sonic Racing: CrossWorlds",
+      "source_url": "https://store.steampowered.com/api/storesearch/?term=Sonic+Racing%3A+CrossWorlds&l=english&cc=us",
+      "collected_at": "2026-12-13T02:45:42.995571Z",
+      "source_sha256": "5d5e10eb7d3eed857196d8e3faccee15df2a437276b9f125ad5b6fb0dc95f8f0",
+      "candidates": [
+        {
+          "appid": 2486820,
+          "name": "Sonic Racing: CrossWorlds"
+        },
+        {
+          "appid": 4836560,
+          "name": "Sonic Racing: CrossWorlds - Godzilla Pack"
+        },
+        {
+          "appid": 3601140,
+          "name": "Sonic Racing: CrossWorlds Demo"
+        },
+        {
+          "appid": 3565190,
+          "name": "Sonic Racing: CrossWorlds - Minecraft Pack"
+        },
+        {
+          "appid": 4836670,
+          "name": "Sonic Racing: CrossWorlds Season Pass Two"
+        },
+        {
+          "appid": 3592250,
+          "name": "Sonic Racing: CrossWorlds Season Pass"
+        },
+        {
+          "appid": 3601440,
+          "name": "Sonic Racing: CrossWorlds - PAC-MAN Pack"
+        },
+        {
+          "appid": 3601460,
+          "name": "Sonic Racing: CrossWorlds - Avatar Legends Pack"
+        },
+        {
+          "appid": 3601480,
+          "name": "Sonic Racing: CrossWorlds - Mega Man Pack"
+        },
+        {
+          "appid": 3601510,
+          "name": "Sonic Racing: CrossWorlds - \"Blue Star\" Extreme Gear"
+        }
+      ],
+      "exact_candidate_appid": 2486820
+    },
+    {
+      "name": "SpeedRunners 2: King of Speed",
+      "source_url": "https://store.steampowered.com/api/storesearch/?term=SpeedRunners+2%3A+King+of+Speed&l=english&cc=us",
+      "collected_at": "2026-12-13T02:45:45.158289Z",
+      "source_sha256": "a88ba664e5ed2faad738f8f8e5d1c79f17f84bf7b806c20bc31f0a1eec02fe77",
+      "candidates": [
+        {
+          "appid": 3183760,
+          "name": "SpeedRunners 2: King of Speed"
+        },
+        {
+          "appid": 5096980,
+          "name": "SpeedRunners 2: King of Speed Soundtrack"
+        }
+      ],
+      "exact_candidate_appid": 3183760
+    },
+    {
+      "name": "Subnautica 2",
+      "source_url": "https://store.steampowered.com/api/storesearch/?term=Subnautica+2&l=english&cc=us",
+      "collected_at": "2026-12-13T02:45:47.158820Z",
+      "source_sha256": "1e267693bafaf9feae82ff42163868a04f92ed0f0130068a1694bb3e51f8bd96",
+      "candidates": [
+        {
+          "appid": 1962700,
+          "name": "Subnautica 2"
+        },
+        {
+          "appid": 5246570,
+          "name": "DAVE THE DIVER - Subnautica 2 Content Pack"
+        },
+        {
+          "appid": 3803320,
+          "name": "Subnautica 2 Original Soundtrack"
+        }
+      ],
+      "exact_candidate_appid": 1962700
+    },
+    {
+      "name": "Super Battle Golf",
+      "source_url": "https://store.steampowered.com/api/storesearch/?term=Super+Battle+Golf&l=english&cc=us",
+      "collected_at": "2026-12-13T02:45:49.581378Z",
+      "source_sha256": "7f1b8fac9ec6683f6a462fe8cdc218a6e50922524e32df7f2406c4084ffd287c",
+      "candidates": [
+        {
+          "appid": 4069520,
+          "name": "Super Battle Golf"
+        }
+      ],
+      "exact_candidate_appid": 4069520
+    },
+    {
+      "name": "Trackmania",
+      "source_url": "https://store.steampowered.com/api/storesearch/?term=Trackmania&l=english&cc=us",
+      "collected_at": "2026-12-13T02:45:52.089243Z",
+      "source_sha256": "da3774770014de06b063eed5363f6020c40d91953fcea4bad42f6786997c2d42",
+      "candidates": [
+        {
+          "appid": 2225070,
+          "name": "Trackmania"
+        },
+        {
+          "appid": 7200,
+          "name": "Trackmania United Forever"
+        },
+        {
+          "appid": 375900,
+          "name": "Trackmania® Turbo"
+        },
+        {
+          "appid": 600720,
+          "name": "Trackmania² Lagoon"
+        },
+        {
+          "appid": 232910,
+          "name": "TrackMania² Stadium"
+        },
+        {
+          "appid": 228760,
+          "name": "TrackMania² Canyon"
+        },
+        {
+          "appid": 11020,
+          "name": "TrackMania Nations Forever"
+        },
+        {
+          "appid": 243360,
+          "name": "TrackMania² Valley"
+        },
+        {
+          "appid": 456400,
+          "name": "Trackmania Turbo Demo"
+        },
+        {
+          "appid": 264850,
+          "name": "TrackMania² Canyon Demo"
+        }
+      ],
+      "exact_candidate_appid": 2225070
+    },
+    {
+      "name": "Umamusume: Pretty Derby",
+      "source_url": "https://store.steampowered.com/api/storesearch/?term=Umamusume%3A+Pretty+Derby&l=english&cc=us",
+      "collected_at": "2026-12-13T02:45:54.904993Z",
+      "source_sha256": "5637070921c735f4812c8093a903c501132a9c22e75b6469d6548f21a3f97f54",
+      "candidates": [
+        {
+          "appid": 3224770,
+          "name": "Umamusume: Pretty Derby"
+        },
+        {
+          "appid": 2313020,
+          "name": "Umamusume: Pretty Derby - Party Dash"
+        },
+        {
+          "appid": 2696240,
+          "name": "GBVSR - Premium Avatar Set (Umamusume: Pretty Derby)"
+        },
+        {
+          "appid": 3050720,
+          "name": "Umamusume: Pretty Derby - Party Dash Team Bundle"
+        },
+        {
+          "appid": 3050740,
+          "name": "Umamusume: Pretty Derby - Party Dash - DLC Vol. 2: Team Geranium"
+        },
+        {
+          "appid": 3050750,
+          "name": "Umamusume: Pretty Derby - Party Dash - DLC Vol. 3: Team Primrose"
+        },
+        {
+          "appid": 3050730,
+          "name": "Umamusume: Pretty Derby - Party Dash - DLC Vol. 1 Team ＜Iris＞"
+        }
+      ],
+      "exact_candidate_appid": 3224770
+    },
+    {
+      "name": "Wallpaper Animator",
+      "source_url": "https://store.steampowered.com/api/storesearch/?term=Wallpaper+Animator&l=english&cc=us",
+      "collected_at": "2026-12-13T02:45:57.398346Z",
+      "source_sha256": "f2b5fa36d5947c40b9372bac52320651e411b0b441f5e85ef1b6f5ab54f3888f",
+      "candidates": [
+        {
+          "appid": 4484970,
+          "name": "Wallpaper Animator"
+        }
+      ],
+      "exact_candidate_appid": 4484970
+    },
+    {
+      "name": "over the hill",
+      "source_url": "https://store.steampowered.com/api/storesearch/?term=over+the+hill&l=english&cc=us",
+      "collected_at": "2026-12-13T02:46:00.446031Z",
+      "source_sha256": "1efaae47045ddc2ae2bd4bd8b4fb69fb7cbe1dd0f556a5592e6c190b2b676412",
+      "candidates": [
+        {
+          "appid": 2929250,
+          "name": "over the hill"
+        },
+        {
+          "appid": 5208450,
+          "name": "over the hill - Supporter Edition"
+        },
+        {
+          "appid": 5147400,
+          "name": "over the hill Soundtrack"
+        },
+        {
+          "appid": 396860,
+          "name": "Over The Hills And Far Away"
+        },
+        {
+          "appid": 1089166,
+          "name": "Rocksmith® 2014 Edition – Remastered – Nightwish - “Over the Hills and Far Away”"
+        },
+        {
+          "appid": 403210,
+          "name": "Over The Hills And Far Away Demo"
+        },
+        {
+          "appid": 1089197,
+          "name": "Rocksmith® 2014 Edition – Remastered – Gary Moore - “Over the Hills and Far Away”"
+        }
+      ],
+      "exact_candidate_appid": 2929250
+    },
+    {
+      "name": "流亡黯道2",
+      "source_url": "https://store.steampowered.com/api/storesearch/?term=%E6%B5%81%E4%BA%A1%E9%BB%AF%E9%81%932&l=english&cc=us",
+      "collected_at": "2026-12-13T02:46:03.510472Z",
+      "source_sha256": "090d4dcc718619f581456b828b8575597846f214734feef5fa97c7c77f14949a",
+      "candidates": [],
+      "exact_candidate_appid": null
+    }
+  ]
+}

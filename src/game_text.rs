@@ -1,4 +1,4 @@
-//! Bardwidth 0.12.0 | Offline recognition for game HUD messages and menus.
+//! Bardwidth 0.14.0 | Offline recognition for game HUD messages and menus.
 
 use crate::{
     auto_cues,
@@ -22,6 +22,10 @@ const MAX_INTERRUPTION_AGE: Duration = Duration::from_millis(2500);
 const MAX_PIXELS: u64 = 640 * 360;
 const DETECTOR: (&str, u64) = ("text-detection.onnx", 2_499_479);
 const RECOGNIZER: (&str, u64) = ("text-recognition.onnx", 9_713_177);
+
+#[cfg(all(test, any(windows, target_os = "linux")))]
+#[path = "../tests/gameplay/evaluator.rs"]
+mod gameplay_evaluation;
 
 struct Job {
     epoch: u64,
@@ -236,6 +240,10 @@ fn read_situation(engine: &OcrEngine, genre: GameGenre, frame: &RgbImage) -> Hud
 }
 
 fn recognize_hud(engine: &OcrEngine, genre: GameGenre, frame: &RgbImage) -> Option<HudText> {
+    Some(classify(genre, recognize_hud_lines(engine, frame)?))
+}
+
+fn recognize_hud_lines(engine: &OcrEngine, frame: &RgbImage) -> Option<Vec<HudLine>> {
     let input = engine
         .prepare_input(ImageSource::from_bytes(frame.as_raw(), frame.dimensions()).ok()?)
         .ok()?;
@@ -273,7 +281,7 @@ fn recognize_hud(engine: &OcrEngine, genre: GameGenre, frame: &RgbImage) -> Opti
             ],
         )
     });
-    Some(classify(genre, visible_lines))
+    Some(visible_lines.collect())
 }
 
 /// OCR bounds in thousandths of the visible game viewport.
@@ -287,6 +295,88 @@ struct HudLine {
     race_clock: bool,
 }
 
+// Fold common Latin diacritics consistently with the bundled OCR alphabet.
+// Other scripts remain intact so partial Latin fragments cannot become cues.
+fn normalized_label(text: &str) -> String {
+    let folded: String = text
+        .chars()
+        .flat_map(char::to_lowercase)
+        .filter(|character| !('\u{0300}'..='\u{036f}').contains(character))
+        .map(|character| match character {
+            'á' | 'à' | 'â' | 'ä' | 'ã' | 'å' | 'ą' => 'a',
+            'ć' | 'ç' | 'č' => 'c',
+            'é' | 'è' | 'ê' | 'ë' | 'ę' | 'ě' => 'e',
+            'í' | 'ì' | 'î' | 'ï' => 'i',
+            'ł' => 'l',
+            'ń' | 'ñ' | 'ň' => 'n',
+            'ó' | 'ò' | 'ô' | 'ö' | 'õ' | 'ő' => 'o',
+            'ś' | 'š' | 'ş' => 's',
+            'ú' | 'ù' | 'û' | 'ü' | 'ű' => 'u',
+            'ý' | 'ÿ' => 'y',
+            'ź' | 'ż' | 'ž' => 'z',
+            character => character,
+        })
+        .collect();
+    let normalized = folded
+        .split(|character: char| !(character.is_alphanumeric() || matches!(character, '/' | '%')))
+        .filter(|word| !word.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ");
+    canonical_label(&normalized).to_owned()
+}
+
+// Exact translations from the upstream SuperTuxKart and Wesnoth catalogs.
+// The same position, genre, menu and conflicting-result checks still apply.
+fn canonical_label(phrase: &str) -> &str {
+    match phrase {
+        "letzte runde" | "ultima vuelta" | "dernier tour" | "ultimo giro"
+        | "ostatnie okrazenie" | "ultima volta" => "final lap",
+        "sieg" | "victoria" | "victoire" | "vittoria" | "zwyciestwo" | "vitoria" => "victory",
+        "niederlage" | "derrota" | "defaite" | "sconfitta" | "porazka" => "defeat",
+        "du hast das rennen gewonnen"
+        | "has ganado la carrera"
+        | "tu as gagne la course"
+        | "hai vinto la gara"
+        | "wygrales wyscig"
+        | "parabens ganhou a corrida" => "you won the race",
+        "en pausa" | "pausado" => "paused",
+        "pausa" | "pauza" => "pause",
+        "rennen neu starten"
+        | "reiniciar carrera"
+        | "recommencer la course"
+        | "ricomincia gara"
+        | "powtorz wyscig"
+        | "reiniciar partida" => "restart race",
+        "rennen beenden"
+        | "salir de la carrera"
+        | "quitter la course"
+        | "abbandona gara"
+        | "wyjscie z wyscigu"
+        | "sair da corrida" => "exit race",
+        "rennen aufgeben"
+        | "abandonar carrera"
+        | "abandonner la course"
+        | "przerwij wyscig"
+        | "desistir da partida" => "give up race",
+        "zuruck zum rennen"
+        | "volver a la carrera"
+        | "retour a la course"
+        | "torna alla gara"
+        | "powrot do wyscigu"
+        | "retornar ao jogo" => "back to race",
+        "einstellungen" | "opciones" | "opzioni" | "opcje" | "configuracoes" => "options",
+        "grafik" | "graficos" | "graphismes" | "grafica" | "grafika" => "graphics",
+        "ton" | "sonido" | "dzwiek" => "audio",
+        "steuerung" | "controles" | "commandes" | "controlli" | "sterowanie" | "controladores" => {
+            "controls"
+        }
+        "sprache" | "idioma" | "langue" | "lingua" | "jezyk" => "language",
+        "allgemein" | "generale" | "ogolne" | "geral" => "general",
+        "spieler" | "jugadores" | "joueurs" | "giocatori" | "gracze" | "jogadores" => "players",
+        _ => phrase,
+    }
+}
+
 impl HudLine {
     fn new(text: &str, bounds: [i32; 4]) -> Option<Self> {
         let [left, top, right, bottom] = bounds.map(|value| value.clamp(0, 1000));
@@ -294,13 +384,7 @@ impl HudLine {
             return None;
         }
         let race_clock = is_race_clock(text);
-        let text = text
-            .replace(['é', 'É'], "e")
-            .split(|c: char| !(c.is_ascii_alphanumeric() || c == '/' || c == '%'))
-            .filter(|word| !word.is_empty())
-            .collect::<Vec<_>>()
-            .join(" ")
-            .to_ascii_lowercase();
+        let text = normalized_label(text);
         (!text.is_empty()).then_some(Self {
             text,
             left,
@@ -364,7 +448,7 @@ impl HudLine {
             && ((self.center_x() - next.center_x()).abs() <= 85
                 || (self.left - next.left).abs() <= 35);
         (same_row || same_column).then(|| Self {
-            text: format!("{} {}", self.text, next.text),
+            text: canonical_label(&format!("{} {}", self.text, next.text)).to_owned(),
             left: self.left.min(next.left),
             top: self.top.min(next.top),
             right: self.right.max(next.right),
@@ -379,6 +463,7 @@ fn classify(genre: GameGenre, lines: impl IntoIterator<Item = HudLine>) -> HudTe
     let lines: Vec<HudLine> = lines.into_iter().collect();
     if lines.iter().any(|line| inactive_banner(genre, line))
         || navigation_menu(&lines)
+        || settings_menu(&lines)
         || (genre == GameGenre::Racing && racing_navigation_menu(&lines))
     {
         return HudText::Inactive;
@@ -445,6 +530,11 @@ fn split_prefix(phrase: &str) -> bool {
             | "counter"
             | "counter terrorists"
             | "terrorists"
+            | "letzte"
+            | "ultima"
+            | "dernier"
+            | "ultimo"
+            | "ostatnie"
     ) || (phrase.starts_with("your ") || phrase.starts_with("our ") || phrase.starts_with("the "))
         && phrase.split_whitespace().count() <= 5
 }
@@ -538,6 +628,115 @@ fn navigation_menu(lines: &[HudLine]) -> bool {
         }
         controls.count_ones() >= 2
     })
+}
+
+fn settings_menu(lines: &[HudLine]) -> bool {
+    // A title alone is not enough. Require a coherent settings sidebar below it.
+    // This also handles headers near the top edge and light or dark menu themes.
+    lines.iter().any(|title| {
+        let words: Vec<_> = title.text.split_whitespace().collect();
+        let settings_word = |word: &str| matches!(canonical_label(word), "settings" | "options");
+        if words.is_empty()
+            || words.len() > 5
+            || !(settings_word(words[0]) || settings_word(words[words.len() - 1]))
+            || !(180..=820).contains(&title.center_x())
+            || title.center_y() > 150
+            || !(32..=120).contains(&title.line_height)
+        {
+            return false;
+        }
+        let categories: Vec<_> = lines
+            .iter()
+            .filter(|line| {
+                line.top > title.bottom
+                    && line.center_x() <= 320
+                    && line.right - line.left <= 320
+                    && (20..=80).contains(&line.line_height)
+            })
+            .filter_map(|line| {
+                let (category, exact) = settings_category(&line.text)?;
+                Some((line, category, exact))
+            })
+            .collect();
+        categories.iter().any(|(anchor, _, _)| {
+            let mut mask = 0_u8;
+            let mut exact_mask = 0_u8;
+            let mut top = 1000;
+            let mut bottom = 0;
+            for (line, category, exact) in &categories {
+                if (anchor.center_x() - line.center_x()).abs() <= 90 {
+                    mask |= category;
+                    if *exact {
+                        exact_mask |= category;
+                    }
+                    top = top.min(line.top);
+                    bottom = bottom.max(line.bottom);
+                }
+            }
+            exact_mask.count_ones() >= 3 && (mask & 7).count_ones() >= 2 && bottom - top >= 120
+        })
+    })
+}
+
+fn settings_category(phrase: &str) -> Option<(u8, bool)> {
+    let exact = match phrase {
+        "graphics" | "video" => 1_u8,
+        "audio" | "sound" => 2,
+        "controls" | "input" => 4,
+        "general" => 8,
+        "language" => 16,
+        "players" => 32,
+        "accessibility" => 64,
+        "user interface" | "interface" => 128,
+        _ => 0,
+    };
+    if exact != 0 {
+        return Some((exact, true));
+    }
+    // Small HUD text can lose one character. Only longer sidebar categories
+    // may be corrected, and the caller still requires three exact categories.
+    if !phrase.is_ascii() || !(6..=14).contains(&phrase.len()) {
+        return None;
+    }
+    [
+        ("graphics", 1),
+        ("controls", 4),
+        ("general", 8),
+        ("language", 16),
+        ("players", 32),
+        ("accessibility", 64),
+        ("interface", 128),
+    ]
+    .into_iter()
+    .find_map(|(label, category)| {
+        one_character_difference(phrase, label).then_some((category, false))
+    })
+}
+
+fn one_character_difference(left: &str, right: &str) -> bool {
+    let (left, right) = (left.as_bytes(), right.as_bytes());
+    if left.len().abs_diff(right.len()) > 1 {
+        return false;
+    }
+    let (mut a, mut b, mut differences) = (0, 0, 0);
+    while a < left.len() && b < right.len() {
+        if left[a] == right[b] {
+            a += 1;
+            b += 1;
+        } else {
+            differences += 1;
+            if differences > 1 {
+                return false;
+            }
+            if left.len() >= right.len() {
+                a += 1;
+            }
+            if right.len() >= left.len() {
+                b += 1;
+            }
+        }
+    }
+    differences + left.len() - a + right.len() - b == 1
 }
 
 fn racing_navigation_menu(lines: &[HudLine]) -> bool {
@@ -877,6 +1076,221 @@ mod tests {
 
     fn hud(text: &str, bounds: [i32; 4]) -> HudLine {
         HudLine::new(text, bounds).unwrap()
+    }
+
+    #[test]
+    fn localized_publisher_labels_keep_genre_position_and_conflict_gates() {
+        #[derive(serde::Deserialize)]
+        struct LocalizedLabels {
+            locale: String,
+            final_lap: String,
+            race_won: String,
+            victory: String,
+            defeat: String,
+            restart: String,
+            exit: String,
+            resume: String,
+            settings_title: String,
+            graphics: String,
+            audio: String,
+            controls: String,
+        }
+        #[derive(serde::Deserialize)]
+        struct Fixture {
+            locales: Vec<LocalizedLabels>,
+        }
+        let fixture: Fixture =
+            serde_json::from_str(include_str!("../tests/gameplay/localized-labels.json")).unwrap();
+        assert_eq!(fixture.locales.len(), 6);
+        for label in fixture.locales {
+            for (text, genre, expected) in [
+                (&label.final_lap, GameGenre::Racing, Situation::RacePressure),
+                (&label.race_won, GameGenre::Racing, Situation::Victory),
+                (&label.victory, GameGenre::TurnBased, Situation::Victory),
+                (&label.defeat, GameGenre::TurnBased, Situation::Recovery),
+            ] {
+                assert_eq!(
+                    classify(genre, [hud(text, [300, 300, 700, 355])]),
+                    HudText::Scene(expected),
+                    "{}: {text}",
+                    label.locale
+                );
+                assert_eq!(
+                    classify(genre, [hud(text, [10, 800, 220, 825])]),
+                    HudText::Unknown,
+                    "chat must not become a localized cue: {text}"
+                );
+            }
+            assert_eq!(
+                classify(GameGenre::Shooter, lines(&[&label.final_lap])),
+                HudText::Unknown,
+                "a localized lap label must keep its racing genre gate"
+            );
+            assert_eq!(
+                classify(
+                    GameGenre::TurnBased,
+                    lines(&[&label.victory, &label.defeat])
+                ),
+                HudText::Unknown,
+                "conflicting localized outcomes must abstain"
+            );
+            assert_eq!(
+                classify(
+                    GameGenre::Racing,
+                    [
+                        hud(&label.restart, [300, 350, 700, 400]),
+                        hud(&label.exit, [300, 440, 700, 490]),
+                        hud(&label.resume, [300, 530, 700, 580]),
+                    ]
+                ),
+                HudText::Inactive,
+                "{} pause controls",
+                label.locale
+            );
+            assert_eq!(
+                classify(GameGenre::Racing, lines(&[&label.restart])),
+                HudText::Unknown,
+                "one race command must not suppress gameplay"
+            );
+            assert_eq!(
+                classify(
+                    GameGenre::Racing,
+                    [
+                        hud(&label.settings_title, [300, 2, 700, 88]),
+                        hud(&label.graphics, [90, 263, 165, 302]),
+                        hud(&label.audio, [98, 388, 151, 422]),
+                        hud(&label.controls, [89, 780, 164, 808]),
+                    ]
+                ),
+                HudText::Inactive,
+                "{} settings sidebar",
+                label.locale
+            );
+        }
+    }
+
+    #[test]
+    fn settings_sidebar_requires_title_distinct_controls_and_alignment() {
+        let categories = || {
+            [
+                hud("Graphics", [89, 263, 165, 302]),
+                hud("Audio", [98, 388, 151, 422]),
+                hud("Controls", [89, 780, 164, 808]),
+            ]
+        };
+        for title in ["SuperTuxKart Options", "Options", "Game Settings"] {
+            let lines = std::iter::once(hud(title, [300, 2, 700, 88])).chain(categories());
+            assert_eq!(classify(GameGenre::Auto, lines), HudText::Inactive);
+        }
+        assert_eq!(classify(GameGenre::Auto, categories()), HudText::Unknown);
+        for (title, bounds) in [
+            ("The graphics options are improving", [300, 2, 700, 88]),
+            ("Settings", [300, 600, 700, 650]),
+        ] {
+            let lines = std::iter::once(hud(title, bounds)).chain(categories());
+            assert_eq!(classify(GameGenre::Auto, lines), HudText::Unknown);
+        }
+        assert_eq!(
+            classify(
+                GameGenre::Auto,
+                [
+                    hud("Options", [300, 2, 700, 88]),
+                    hud("Graphics", [89, 263, 165, 302]),
+                    hud("Graphics", [89, 388, 165, 422]),
+                    hud("Graphics", [89, 780, 165, 808]),
+                ]
+            ),
+            HudText::Unknown
+        );
+        assert_eq!(
+            classify(
+                GameGenre::Auto,
+                [
+                    hud("Options", [300, 2, 700, 88]),
+                    hud("Graphics", [20, 263, 80, 302]),
+                    hud("Audio", [300, 388, 360, 422]),
+                    hud("Controls", [600, 780, 680, 808]),
+                ]
+            ),
+            HudText::Unknown
+        );
+    }
+
+    #[test]
+    fn sidebar_correction_needs_three_exact_categories_and_does_not_apply_to_events() {
+        let frame = |control: &str| {
+            [
+                hud("Super TuxKart Options", [299, 0, 697, 92]),
+                hud("graphics", [85, 259, 164, 296]),
+                hud("interface", [85, 541, 166, 578]),
+                hud("players", [88, 643, 158, 694]),
+                hud("language", [80, 902, 169, 953]),
+                hud(control, [85, 773, 164, 810]),
+            ]
+        };
+        assert_eq!(
+            classify(GameGenre::Racing, frame("cnntrols")),
+            HudText::Inactive
+        );
+        assert_eq!(
+            classify(GameGenre::Racing, frame("contrals")),
+            HudText::Inactive
+        );
+        assert_eq!(
+            classify(GameGenre::Racing, frame("cnntrals")),
+            HudText::Unknown
+        );
+        assert_eq!(
+            classify(
+                GameGenre::Auto,
+                [
+                    hud("Options", [300, 0, 700, 92]),
+                    hud("graphics", [85, 259, 164, 296]),
+                    hud("language", [80, 902, 169, 953]),
+                    hud("cnntrols", [85, 773, 164, 810]),
+                ]
+            ),
+            HudText::Unknown
+        );
+        assert_eq!(
+            classify(GameGenre::Auto, lines(&["Vctory"])),
+            HudText::Unknown
+        );
+    }
+
+    #[test]
+    fn localized_labels_join_only_close_words_and_preserve_other_scripts() {
+        assert_eq!(normalized_label("¡ÚLTIMA VUELTA!"), "final lap");
+        assert_eq!(normalized_label("U\u{301}ltima vuelta"), "final lap");
+        assert_eq!(normalized_label("勝利victory"), "勝利victory");
+        assert_eq!(normalized_label("勝利 victory"), "勝利 victory");
+        for label in [
+            "Victory Gardens",
+            "Victoria is under attack",
+            "勝利 victory",
+        ] {
+            assert_eq!(classify(GameGenre::Auto, lines(&[label])), HudText::Unknown);
+        }
+        assert_eq!(
+            classify(
+                GameGenre::Racing,
+                [
+                    hud("Última", [300, 300, 440, 350]),
+                    hud("vuelta", [450, 300, 590, 350]),
+                ]
+            ),
+            HudText::Scene(Situation::RacePressure)
+        );
+        assert_eq!(
+            classify(
+                GameGenre::Racing,
+                [
+                    hud("Última", [300, 300, 440, 350]),
+                    hud("vuelta", [700, 500, 900, 550]),
+                ]
+            ),
+            HudText::Unknown
+        );
     }
 
     #[test]

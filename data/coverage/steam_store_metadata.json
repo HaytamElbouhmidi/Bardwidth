@@ -1,0 +1,2534 @@
+{
+  "schema_version": 1,
+  "version": "0.14.0",
+  "apps": [
+    {
+      "appid": 409710,
+      "available": true,
+      "name": "BioShock: Legacy Edition",
+      "type": "game",
+      "source_url": "https://store.steampowered.com/api/appdetails?appids=409710&l=english&cc=us",
+      "collected_at": "2026-12-13T02:46:17.443502Z",
+      "source_sha256": "9207397950d61e8a131fc2e70305d0b9da1899bbeaf74f0b54e23ae177dd7ca5",
+      "tags": [],
+      "tags_source_url": "https://store.steampowered.com/app/409710/?l=english&cc=us",
+      "tags_source_sha256": "cfb6bc28c12cc06b6d74c52340858db34d297c63d6777bc2980ab46a8372600b",
+      "tags_collected_at": "2026-12-13T02:46:21.831623Z"
+    },
+    {
+      "appid": 431960,
+      "available": true,
+      "name": "Wallpaper Engine",
+      "type": "game",
+      "source_url": "https://store.steampowered.com/api/appdetails?appids=431960&l=english&cc=us",
+      "collected_at": "2026-12-13T02:51:34.739238Z",
+      "source_sha256": "b162fa77d47bcadcfe5c688d7f2d54b39d28ae6262612d27641878fe59bc1b8a",
+      "tags": [
+        {
+          "tagid": 87,
+          "name": "Utilities"
+        },
+        {
+          "tagid": 4085,
+          "name": "Anime"
+        },
+        {
+          "tagid": 8013,
+          "name": "Software"
+        },
+        {
+          "tagid": 84,
+          "name": "Design & Illustration"
+        },
+        {
+          "tagid": 872,
+          "name": "Animation & Modeling"
+        },
+        {
+          "tagid": 3839,
+          "name": "First-Person"
+        },
+        {
+          "tagid": 492,
+          "name": "Indie"
+        },
+        {
+          "tagid": 4726,
+          "name": "Cute"
+        },
+        {
+          "tagid": 10397,
+          "name": "Memes"
+        },
+        {
+          "tagid": 19,
+          "name": "Action"
+        },
+        {
+          "tagid": 4182,
+          "name": "Singleplayer"
+        },
+        {
+          "tagid": 4136,
+          "name": "Funny"
+        },
+        {
+          "tagid": 809,
+          "name": "Photo Editing"
+        },
+        {
+          "tagid": 493,
+          "name": "Early Access"
+        },
+        {
+          "tagid": 3810,
+          "name": "Sandbox"
+        },
+        {
+          "tagid": 150626,
+          "name": "Gaming"
+        },
+        {
+          "tagid": 1667,
+          "name": "Horror"
+        },
+        {
+          "tagid": 13906,
+          "name": "Game Development"
+        },
+        {
+          "tagid": 29482,
+          "name": "Souls-like"
+        },
+        {
+          "tagid": 9551,
+          "name": "Dating Sim"
+        }
+      ],
+      "tags_source_url": "https://store.steampowered.com/app/431960/?l=english&cc=us",
+      "tags_source_sha256": "8b493f5a548846d41f7cc444aa666b07307a6e97e7034ee06dfb860b048d6a78",
+      "tags_collected_at": "2026-12-13T02:51:37.786724Z"
+    },
+    {
+      "appid": 489830,
+      "available": true,
+      "name": "The Elder Scrolls V: Skyrim Special Edition",
+      "type": "game",
+      "source_url": "https://store.steampowered.com/api/appdetails?appids=489830&l=english&cc=us",
+      "collected_at": "2026-12-13T02:48:12.632028Z",
+      "source_sha256": "aeeae9e154f9c791496538b305b077c23828f2db3497570da54a495e5604656c",
+      "tags": [],
+      "tags_source_url": "https://store.steampowered.com/app/489830/?l=english&cc=us",
+      "tags_source_sha256": "17bd285845794393c29f1159a7d07866f58ad4c49111cd14e8886fa75d600e0d",
+      "tags_collected_at": "2026-12-13T02:48:17.076414Z"
+    },
+    {
+      "appid": 534380,
+      "available": true,
+      "name": "Dying Light 2 Stay Human: Reloaded Edition",
+      "type": "game",
+      "source_url": "https://store.steampowered.com/api/appdetails?appids=534380&l=english&cc=us",
+      "collected_at": "2026-12-13T02:48:39.842760Z",
+      "source_sha256": "a5754fa4105857ffef02c9c0c58767cb4dfe1f78abb792abb63faa3f5c7d6f56",
+      "tags": [],
+      "tags_source_url": "https://store.steampowered.com/app/534380/?l=english&cc=us",
+      "tags_source_sha256": "704940e4abf85a614410050683b5f8f5ab989427af11bb601d359fcb3f5b09c7",
+      "tags_collected_at": "2026-12-13T02:48:44.706388Z"
+    },
+    {
+      "appid": 686060,
+      "available": true,
+      "name": "Mewgenics",
+      "type": "game",
+      "source_url": "https://store.steampowered.com/api/appdetails?appids=686060&l=english&cc=us",
+      "collected_at": "2026-12-13T02:46:24.528486Z",
+      "source_sha256": "e08f63ea41159c617a0266babbdc8fe79295c807f91064759d16eef1a301e9f0",
+      "tags": [
+        {
+          "tagid": 14139,
+          "name": "Turn-Based Tactics"
+        },
+        {
+          "tagid": 3959,
+          "name": "Roguelite"
+        },
+        {
+          "tagid": 17894,
+          "name": "Cats"
+        },
+        {
+          "tagid": 5923,
+          "name": "Dark Humor"
+        },
+        {
+          "tagid": 1741,
+          "name": "Turn-Based Strategy"
+        },
+        {
+          "tagid": 4325,
+          "name": "Turn-Based Combat"
+        },
+        {
+          "tagid": 122,
+          "name": "RPG"
+        },
+        {
+          "tagid": 4136,
+          "name": "Funny"
+        },
+        {
+          "tagid": 4726,
+          "name": "Cute"
+        },
+        {
+          "tagid": 3871,
+          "name": "2D"
+        },
+        {
+          "tagid": 4195,
+          "name": "Cartoony"
+        },
+        {
+          "tagid": 1751,
+          "name": "Comic Book"
+        },
+        {
+          "tagid": 1756,
+          "name": "Great Soundtrack"
+        },
+        {
+          "tagid": 1667,
+          "name": "Horror"
+        },
+        {
+          "tagid": 1710,
+          "name": "Surreal"
+        },
+        {
+          "tagid": 3835,
+          "name": "Post-apocalyptic"
+        },
+        {
+          "tagid": 6426,
+          "name": "Choices Matter"
+        },
+        {
+          "tagid": 6869,
+          "name": "Nonlinear"
+        },
+        {
+          "tagid": 1708,
+          "name": "Tactical"
+        },
+        {
+          "tagid": 4057,
+          "name": "Magic"
+        }
+      ],
+      "tags_source_url": "https://store.steampowered.com/app/686060/?l=english&cc=us",
+      "tags_source_sha256": "52eea34360985fbce827cc038cdc88b23d26e79dac24e266a9ddc7808e1e296c",
+      "tags_collected_at": "2026-12-13T02:46:26.766580Z"
+    },
+    {
+      "appid": 739630,
+      "available": true,
+      "name": "Phasmophobia",
+      "type": "game",
+      "source_url": "https://store.steampowered.com/api/appdetails?appids=739630&l=english&cc=us",
+      "collected_at": "2026-12-13T02:48:20.283603Z",
+      "source_sha256": "9a87eacaffc2c4828ce2911b0dc8c1c16d5bec77969ed492284e3c0b8f7f3984",
+      "tags": [
+        {
+          "tagid": 1667,
+          "name": "Horror"
+        },
+        {
+          "tagid": 3843,
+          "name": "Online Co-Op"
+        },
+        {
+          "tagid": 3859,
+          "name": "Multiplayer"
+        },
+        {
+          "tagid": 1721,
+          "name": "Psychological Horror"
+        },
+        {
+          "tagid": 1685,
+          "name": "Co-op"
+        },
+        {
+          "tagid": 21978,
+          "name": "VR"
+        },
+        {
+          "tagid": 10808,
+          "name": "Supernatural"
+        },
+        {
+          "tagid": 3839,
+          "name": "First-Person"
+        },
+        {
+          "tagid": 8369,
+          "name": "Investigation"
+        },
+        {
+          "tagid": 4342,
+          "name": "Dark"
+        },
+        {
+          "tagid": 5613,
+          "name": "Detective"
+        },
+        {
+          "tagid": 9541,
+          "name": "Demons"
+        },
+        {
+          "tagid": 5716,
+          "name": "Mystery"
+        },
+        {
+          "tagid": 4064,
+          "name": "Thriller"
+        },
+        {
+          "tagid": 4191,
+          "name": "3D"
+        },
+        {
+          "tagid": 493,
+          "name": "Early Access"
+        },
+        {
+          "tagid": 492,
+          "name": "Indie"
+        },
+        {
+          "tagid": 19,
+          "name": "Action"
+        },
+        {
+          "tagid": 1708,
+          "name": "Tactical"
+        },
+        {
+          "tagid": 4182,
+          "name": "Singleplayer"
+        }
+      ],
+      "tags_source_url": "https://store.steampowered.com/app/739630/?l=english&cc=us",
+      "tags_source_sha256": "593283463c0e15db69973ddbec0229693ac7966c7e5da5e620d930b48158a202",
+      "tags_collected_at": "2026-12-13T02:48:23.364575Z"
+    },
+    {
+      "appid": 1222140,
+      "available": true,
+      "name": "Detroit: Become Human",
+      "type": "game",
+      "source_url": "https://store.steampowered.com/api/appdetails?appids=1222140&l=english&cc=us",
+      "collected_at": "2026-12-13T02:48:26.366417Z",
+      "source_sha256": "956ee8c385cb3b3c25cff801cd2d582805fac63995d602d0a66e0d8832eaced9",
+      "tags": [],
+      "tags_source_url": "https://store.steampowered.com/app/1222140/?l=english&cc=us",
+      "tags_source_sha256": "772d8003ce191e5cf1eb8614e4841bac1e8aee3d80e7e537714115c501b82f2f",
+      "tags_collected_at": "2026-12-13T02:48:31.362850Z"
+    },
+    {
+      "appid": 1293830,
+      "available": true,
+      "name": "Forza Horizon 4",
+      "type": "game",
+      "source_url": "https://store.steampowered.com/api/appdetails?appids=1293830&l=english&cc=us",
+      "collected_at": "2026-12-13T02:48:47.631215Z",
+      "source_sha256": "ce785cf0fd4ae9c0857f5f7c1668e7a565061e15df828c7a8fbdb5c60223c0bf",
+      "tags": [
+        {
+          "tagid": 699,
+          "name": "Racing"
+        },
+        {
+          "tagid": 1695,
+          "name": "Open World"
+        },
+        {
+          "tagid": 1644,
+          "name": "Driving"
+        },
+        {
+          "tagid": 3859,
+          "name": "Multiplayer"
+        },
+        {
+          "tagid": 1100687,
+          "name": "Automobile Sim"
+        },
+        {
+          "tagid": 4175,
+          "name": "Realistic"
+        },
+        {
+          "tagid": 3843,
+          "name": "Online Co-Op"
+        },
+        {
+          "tagid": 4182,
+          "name": "Singleplayer"
+        },
+        {
+          "tagid": 7481,
+          "name": "Controller"
+        },
+        {
+          "tagid": 599,
+          "name": "Simulation"
+        },
+        {
+          "tagid": 1775,
+          "name": "PvP"
+        },
+        {
+          "tagid": 21,
+          "name": "Adventure"
+        },
+        {
+          "tagid": 3834,
+          "name": "Exploration"
+        },
+        {
+          "tagid": 1773,
+          "name": "Arcade"
+        },
+        {
+          "tagid": 4166,
+          "name": "Atmospheric"
+        },
+        {
+          "tagid": 19,
+          "name": "Action"
+        },
+        {
+          "tagid": 701,
+          "name": "Sports"
+        },
+        {
+          "tagid": 1756,
+          "name": "Great Soundtrack"
+        },
+        {
+          "tagid": 3839,
+          "name": "First-Person"
+        },
+        {
+          "tagid": 4136,
+          "name": "Funny"
+        }
+      ],
+      "tags_source_url": "https://store.steampowered.com/app/1293830/?l=english&cc=us",
+      "tags_source_sha256": "7135105a7e4ea935833271e623c3cd6bf46308b23f430a3617f8da96b4d259e0",
+      "tags_collected_at": "2026-12-13T02:48:50.413292Z"
+    },
+    {
+      "appid": 1366800,
+      "available": true,
+      "name": "Crosshair X",
+      "type": "game",
+      "source_url": "https://store.steampowered.com/api/appdetails?appids=1366800&l=english&cc=us",
+      "collected_at": "2026-12-13T02:51:41.962868Z",
+      "source_sha256": "ce2ef354792d6252fe1231f7ffeca5fdf73c044576beedb86b5b0e32cfa7298f",
+      "tags": [
+        {
+          "tagid": 19,
+          "name": "Action"
+        },
+        {
+          "tagid": 87,
+          "name": "Utilities"
+        },
+        {
+          "tagid": 492,
+          "name": "Indie"
+        },
+        {
+          "tagid": 8013,
+          "name": "Software"
+        },
+        {
+          "tagid": 1774,
+          "name": "Shooter"
+        },
+        {
+          "tagid": 1663,
+          "name": "FPS"
+        },
+        {
+          "tagid": 1445,
+          "name": "Software Training"
+        },
+        {
+          "tagid": 3839,
+          "name": "First-Person"
+        },
+        {
+          "tagid": 3859,
+          "name": "Multiplayer"
+        },
+        {
+          "tagid": 3814,
+          "name": "Third-Person Shooter"
+        },
+        {
+          "tagid": 1775,
+          "name": "PvP"
+        },
+        {
+          "tagid": 1708,
+          "name": "Tactical"
+        },
+        {
+          "tagid": 5055,
+          "name": "eSports"
+        },
+        {
+          "tagid": 176981,
+          "name": "Battle Royale"
+        },
+        {
+          "tagid": 5765,
+          "name": "Gun Customization"
+        },
+        {
+          "tagid": 7423,
+          "name": "Sniper"
+        },
+        {
+          "tagid": 3878,
+          "name": "Competitive"
+        },
+        {
+          "tagid": 5711,
+          "name": "Team-Based"
+        },
+        {
+          "tagid": 353880,
+          "name": "Looter Shooter"
+        },
+        {
+          "tagid": 620519,
+          "name": "Hero Shooter"
+        }
+      ],
+      "tags_source_url": "https://store.steampowered.com/app/1366800/?l=english&cc=us",
+      "tags_source_sha256": "3cfe849c56ebd7b087839f91f712427e823589809e627b04238ed446503b0516",
+      "tags_collected_at": "2026-12-13T02:51:45.171802Z"
+    },
+    {
+      "appid": 1752080,
+      "available": true,
+      "name": "HUNGER",
+      "type": "game",
+      "source_url": "https://store.steampowered.com/api/appdetails?appids=1752080&l=english&cc=us",
+      "collected_at": "2026-12-13T02:46:29.060783Z",
+      "source_sha256": "b1926d14a3ce15dbe93ddf9155e0891a99f92aa1b7c0040438a879910d13dc22",
+      "tags": [
+        {
+          "tagid": 493,
+          "name": "Early Access"
+        },
+        {
+          "tagid": 3993,
+          "name": "Combat"
+        },
+        {
+          "tagid": 1775,
+          "name": "PvP"
+        },
+        {
+          "tagid": 1663,
+          "name": "FPS"
+        },
+        {
+          "tagid": 3859,
+          "name": "Multiplayer"
+        },
+        {
+          "tagid": 353880,
+          "name": "Looter Shooter"
+        },
+        {
+          "tagid": 1659,
+          "name": "Zombies"
+        },
+        {
+          "tagid": 1667,
+          "name": "Horror"
+        },
+        {
+          "tagid": 3835,
+          "name": "Post-apocalyptic"
+        },
+        {
+          "tagid": 4598,
+          "name": "Alternate History"
+        },
+        {
+          "tagid": 620519,
+          "name": "Hero Shooter"
+        },
+        {
+          "tagid": 19,
+          "name": "Action"
+        },
+        {
+          "tagid": 3839,
+          "name": "First-Person"
+        },
+        {
+          "tagid": 4191,
+          "name": "3D"
+        },
+        {
+          "tagid": 4236,
+          "name": "Loot"
+        },
+        {
+          "tagid": 4166,
+          "name": "Atmospheric"
+        },
+        {
+          "tagid": 3978,
+          "name": "Survival Horror"
+        },
+        {
+          "tagid": 1708,
+          "name": "Tactical"
+        },
+        {
+          "tagid": 1774,
+          "name": "Shooter"
+        },
+        {
+          "tagid": 4342,
+          "name": "Dark"
+        }
+      ],
+      "tags_source_url": "https://store.steampowered.com/app/1752080/?l=english&cc=us",
+      "tags_source_sha256": "d6f25c6b5963853a736f2a29a57e037c407e6404850c1b2868b241c8e5d7af1d",
+      "tags_collected_at": "2026-12-13T02:46:31.595623Z"
+    },
+    {
+      "appid": 1815780,
+      "available": true,
+      "name": "Asphalt Legends ",
+      "type": "game",
+      "source_url": "https://store.steampowered.com/api/appdetails?appids=1815780&l=english&cc=us",
+      "collected_at": "2026-12-13T02:46:34.107118Z",
+      "source_sha256": "5ff53604c187f3bfd3fdf45678d166b1d0d918eca5619466282321881d00b7ea",
+      "tags": [
+        {
+          "tagid": 699,
+          "name": "Racing"
+        },
+        {
+          "tagid": 113,
+          "name": "Free to Play"
+        },
+        {
+          "tagid": 3859,
+          "name": "Multiplayer"
+        },
+        {
+          "tagid": 7481,
+          "name": "Controller"
+        },
+        {
+          "tagid": 1644,
+          "name": "Driving"
+        },
+        {
+          "tagid": 4182,
+          "name": "Singleplayer"
+        },
+        {
+          "tagid": 1773,
+          "name": "Arcade"
+        },
+        {
+          "tagid": 4175,
+          "name": "Realistic"
+        },
+        {
+          "tagid": 4191,
+          "name": "3D"
+        },
+        {
+          "tagid": 1697,
+          "name": "Third Person"
+        },
+        {
+          "tagid": 5673,
+          "name": "Modern"
+        },
+        {
+          "tagid": 1775,
+          "name": "PvP"
+        },
+        {
+          "tagid": 1695,
+          "name": "Open World"
+        },
+        {
+          "tagid": 19,
+          "name": "Action"
+        },
+        {
+          "tagid": 3968,
+          "name": "Physics"
+        },
+        {
+          "tagid": 21,
+          "name": "Adventure"
+        },
+        {
+          "tagid": 6730,
+          "name": "PvE"
+        },
+        {
+          "tagid": 701,
+          "name": "Sports"
+        },
+        {
+          "tagid": 1734,
+          "name": "Fast-Paced"
+        },
+        {
+          "tagid": 1100687,
+          "name": "Automobile Sim"
+        }
+      ],
+      "tags_source_url": "https://store.steampowered.com/app/1815780/?l=english&cc=us",
+      "tags_source_sha256": "e19450b5727463248ee5f3efb21dcf1cbaf8d728c4512466340240645a3abea3",
+      "tags_collected_at": "2026-12-13T02:46:36.199041Z"
+    },
+    {
+      "appid": 1962700,
+      "available": true,
+      "name": "Subnautica 2",
+      "type": "game",
+      "source_url": "https://store.steampowered.com/api/appdetails?appids=1962700&l=english&cc=us",
+      "collected_at": "2026-12-13T02:46:38.492490Z",
+      "source_sha256": "adcd6ddd6858bbc4192cf941cc88c5da43fcac044d8a0e592c27aa2911e9e90f",
+      "tags": [
+        {
+          "tagid": 3859,
+          "name": "Multiplayer"
+        },
+        {
+          "tagid": 1662,
+          "name": "Survival"
+        },
+        {
+          "tagid": 9157,
+          "name": "Underwater"
+        },
+        {
+          "tagid": 1667,
+          "name": "Horror"
+        },
+        {
+          "tagid": 3834,
+          "name": "Exploration"
+        },
+        {
+          "tagid": 1685,
+          "name": "Co-op"
+        },
+        {
+          "tagid": 1695,
+          "name": "Open World"
+        },
+        {
+          "tagid": 3978,
+          "name": "Survival Horror"
+        },
+        {
+          "tagid": 3839,
+          "name": "First-Person"
+        },
+        {
+          "tagid": 21,
+          "name": "Adventure"
+        },
+        {
+          "tagid": 4166,
+          "name": "Atmospheric"
+        },
+        {
+          "tagid": 493,
+          "name": "Early Access"
+        },
+        {
+          "tagid": 1721,
+          "name": "Psychological Horror"
+        },
+        {
+          "tagid": 3942,
+          "name": "Sci-fi"
+        },
+        {
+          "tagid": 4182,
+          "name": "Singleplayer"
+        },
+        {
+          "tagid": 4191,
+          "name": "3D"
+        },
+        {
+          "tagid": 3810,
+          "name": "Sandbox"
+        },
+        {
+          "tagid": 19,
+          "name": "Action"
+        },
+        {
+          "tagid": 7332,
+          "name": "Base Building"
+        },
+        {
+          "tagid": 597,
+          "name": "Casual"
+        }
+      ],
+      "tags_source_url": "https://store.steampowered.com/app/1962700/?l=english&cc=us",
+      "tags_source_sha256": "0b20f52b36f4c30d499a709b36bb881952b14ae4f7831d61d8d0868434b8d2e1",
+      "tags_collected_at": "2026-12-13T02:46:40.844063Z"
+    },
+    {
+      "appid": 2225070,
+      "available": true,
+      "name": "Trackmania",
+      "type": "game",
+      "source_url": "https://store.steampowered.com/api/appdetails?appids=2225070&l=english&cc=us",
+      "collected_at": "2026-12-13T02:46:43.927560Z",
+      "source_sha256": "47ce62eb8b82c021020648cda249f2d4d41a3e80928cf2d8e4fe25343ea4dca5",
+      "tags": [
+        {
+          "tagid": 699,
+          "name": "Racing"
+        },
+        {
+          "tagid": 3859,
+          "name": "Multiplayer"
+        },
+        {
+          "tagid": 5055,
+          "name": "eSports"
+        },
+        {
+          "tagid": 4182,
+          "name": "Singleplayer"
+        },
+        {
+          "tagid": 4191,
+          "name": "3D"
+        },
+        {
+          "tagid": 4305,
+          "name": "Colorful"
+        },
+        {
+          "tagid": 3878,
+          "name": "Competitive"
+        },
+        {
+          "tagid": 7481,
+          "name": "Controller"
+        },
+        {
+          "tagid": 4252,
+          "name": "Stylized"
+        },
+        {
+          "tagid": 1773,
+          "name": "Arcade"
+        },
+        {
+          "tagid": 10816,
+          "name": "Split Screen"
+        },
+        {
+          "tagid": 8122,
+          "name": "Level Editor"
+        },
+        {
+          "tagid": 1644,
+          "name": "Driving"
+        },
+        {
+          "tagid": 1775,
+          "name": "PvP"
+        },
+        {
+          "tagid": 5390,
+          "name": "Time Attack"
+        },
+        {
+          "tagid": 1685,
+          "name": "Co-op"
+        },
+        {
+          "tagid": 7368,
+          "name": "Local Multiplayer"
+        },
+        {
+          "tagid": 21978,
+          "name": "VR"
+        },
+        {
+          "tagid": 3841,
+          "name": "Local Co-Op"
+        },
+        {
+          "tagid": 113,
+          "name": "Free to Play"
+        }
+      ],
+      "tags_source_url": "https://store.steampowered.com/app/2225070/?l=english&cc=us",
+      "tags_source_sha256": "14876889fbf1d9690f307d54a3f32c4cf404e4cd3174cefa3caa81c5fe325c37",
+      "tags_collected_at": "2026-12-13T02:46:46.366345Z"
+    },
+    {
+      "appid": 2486820,
+      "available": true,
+      "name": "Sonic Racing: CrossWorlds",
+      "type": "game",
+      "source_url": "https://store.steampowered.com/api/appdetails?appids=2486820&l=english&cc=us",
+      "collected_at": "2026-12-13T02:46:48.808400Z",
+      "source_sha256": "489b735bad0a636824a8f07d26e906ce1c422b47e6ee1483d4331acaef683032",
+      "tags": [
+        {
+          "tagid": 699,
+          "name": "Racing"
+        },
+        {
+          "tagid": 3859,
+          "name": "Multiplayer"
+        },
+        {
+          "tagid": 5350,
+          "name": "Family Friendly"
+        },
+        {
+          "tagid": 4102,
+          "name": "Combat Racing"
+        },
+        {
+          "tagid": 4182,
+          "name": "Singleplayer"
+        },
+        {
+          "tagid": 7368,
+          "name": "Local Multiplayer"
+        },
+        {
+          "tagid": 4106,
+          "name": "Action-Adventure"
+        },
+        {
+          "tagid": 1685,
+          "name": "Co-op"
+        },
+        {
+          "tagid": 1775,
+          "name": "PvP"
+        },
+        {
+          "tagid": 3841,
+          "name": "Local Co-Op"
+        },
+        {
+          "tagid": 4840,
+          "name": "4 Player Local"
+        },
+        {
+          "tagid": 3843,
+          "name": "Online Co-Op"
+        },
+        {
+          "tagid": 10816,
+          "name": "Split Screen"
+        },
+        {
+          "tagid": 4191,
+          "name": "3D"
+        },
+        {
+          "tagid": 4508,
+          "name": "Co-op Campaign"
+        },
+        {
+          "tagid": 4562,
+          "name": "Cartoon"
+        },
+        {
+          "tagid": 1773,
+          "name": "Arcade"
+        },
+        {
+          "tagid": 6691,
+          "name": "1990's"
+        },
+        {
+          "tagid": 4747,
+          "name": "Character Customization"
+        },
+        {
+          "tagid": 11104,
+          "name": "Vehicular Combat"
+        }
+      ],
+      "tags_source_url": "https://store.steampowered.com/app/2486820/?l=english&cc=us",
+      "tags_source_sha256": "938f683e4b5d7ab2a494750bef711c62e844497194b20428a05fd42b4bc6f9de",
+      "tags_collected_at": "2026-12-13T02:46:56.326394Z"
+    },
+    {
+      "appid": 2661300,
+      "available": true,
+      "name": "Grounded 2",
+      "type": "game",
+      "source_url": "https://store.steampowered.com/api/appdetails?appids=2661300&l=english&cc=us",
+      "collected_at": "2026-12-13T02:46:58.783269Z",
+      "source_sha256": "8e9e5e64c5c0c640242e07aaaae4fd6682e1d51eea36e204b85ac0b4716503fd",
+      "tags": [
+        {
+          "tagid": 1662,
+          "name": "Survival"
+        },
+        {
+          "tagid": 3859,
+          "name": "Multiplayer"
+        },
+        {
+          "tagid": 7332,
+          "name": "Base Building"
+        },
+        {
+          "tagid": 1695,
+          "name": "Open World"
+        },
+        {
+          "tagid": 21,
+          "name": "Adventure"
+        },
+        {
+          "tagid": 1685,
+          "name": "Co-op"
+        },
+        {
+          "tagid": 19,
+          "name": "Action"
+        },
+        {
+          "tagid": 1100689,
+          "name": "Open World Survival Craft"
+        },
+        {
+          "tagid": 3834,
+          "name": "Exploration"
+        },
+        {
+          "tagid": 1702,
+          "name": "Crafting"
+        },
+        {
+          "tagid": 493,
+          "name": "Early Access"
+        },
+        {
+          "tagid": 3810,
+          "name": "Sandbox"
+        },
+        {
+          "tagid": 3843,
+          "name": "Online Co-Op"
+        },
+        {
+          "tagid": 3839,
+          "name": "First-Person"
+        },
+        {
+          "tagid": 1697,
+          "name": "Third Person"
+        },
+        {
+          "tagid": 122,
+          "name": "RPG"
+        },
+        {
+          "tagid": 4182,
+          "name": "Singleplayer"
+        },
+        {
+          "tagid": 1667,
+          "name": "Horror"
+        },
+        {
+          "tagid": 29482,
+          "name": "Souls-like"
+        },
+        {
+          "tagid": 3841,
+          "name": "Local Co-Op"
+        }
+      ],
+      "tags_source_url": "https://store.steampowered.com/app/2661300/?l=english&cc=us",
+      "tags_source_sha256": "234a3efd4648bdb4d4b4f5328b7ce82607e4234d51ed0ced11fbd0c870c24981",
+      "tags_collected_at": "2026-12-13T02:47:01.007521Z"
+    },
+    {
+      "appid": 2929250,
+      "available": true,
+      "name": "over the hill",
+      "type": "game",
+      "source_url": "https://store.steampowered.com/api/appdetails?appids=2929250&l=english&cc=us",
+      "collected_at": "2026-12-13T02:47:03.095831Z",
+      "source_sha256": "1f4668413319366ae37826f374a0df253ecdcbe8daf5755df49d85cd1c667bb1",
+      "tags": [
+        {
+          "tagid": 1644,
+          "name": "Driving"
+        },
+        {
+          "tagid": 1685,
+          "name": "Co-op"
+        },
+        {
+          "tagid": 21,
+          "name": "Adventure"
+        },
+        {
+          "tagid": 3859,
+          "name": "Multiplayer"
+        },
+        {
+          "tagid": 7622,
+          "name": "Offroad"
+        },
+        {
+          "tagid": 1695,
+          "name": "Open World"
+        },
+        {
+          "tagid": 1654,
+          "name": "Relaxing"
+        },
+        {
+          "tagid": 3834,
+          "name": "Exploration"
+        },
+        {
+          "tagid": 492,
+          "name": "Indie"
+        },
+        {
+          "tagid": 4094,
+          "name": "Minimalist"
+        },
+        {
+          "tagid": 699,
+          "name": "Racing"
+        },
+        {
+          "tagid": 4182,
+          "name": "Singleplayer"
+        },
+        {
+          "tagid": 4166,
+          "name": "Atmospheric"
+        },
+        {
+          "tagid": 701,
+          "name": "Sports"
+        },
+        {
+          "tagid": 30358,
+          "name": "Nature"
+        },
+        {
+          "tagid": 599,
+          "name": "Simulation"
+        },
+        {
+          "tagid": 597,
+          "name": "Casual"
+        },
+        {
+          "tagid": 3843,
+          "name": "Online Co-Op"
+        },
+        {
+          "tagid": 1100687,
+          "name": "Automobile Sim"
+        },
+        {
+          "tagid": 7481,
+          "name": "Controller"
+        }
+      ],
+      "tags_source_url": "https://store.steampowered.com/app/2929250/?l=english&cc=us",
+      "tags_source_sha256": "30cb9c58e7778f48a3d607040d2a9bcdd5ef0b92382a10793bbb72d04d368439",
+      "tags_collected_at": "2026-12-13T02:47:05.067498Z",
+      "additional_verification": [
+        {
+          "source_url": "https://store.steampowered.com/api/appdetails?appids=2929250&l=english&cc=us",
+          "collected_at": "2026-12-13T02:48:06.339717Z",
+          "source_sha256": "1f4668413319366ae37826f374a0df253ecdcbe8daf5755df49d85cd1c667bb1"
+        }
+      ]
+    },
+    {
+      "appid": 3010850,
+      "available": true,
+      "name": "Gears of War: E-Day",
+      "type": "game",
+      "source_url": "https://store.steampowered.com/api/appdetails?appids=3010850&l=english&cc=us",
+      "collected_at": "2026-12-13T02:47:07.175999Z",
+      "source_sha256": "a0e093d99b253face7fcf692fde4c8cb1e295b561767ed74de74b922abd690bd",
+      "tags": [],
+      "tags_source_url": "https://store.steampowered.com/app/3010850/?l=english&cc=us",
+      "tags_source_sha256": "e16e1316199240efe9b283e0637a092d890c6077aa7487907c3efe9b517b8bdb",
+      "tags_collected_at": "2026-12-13T02:47:10.945876Z"
+    },
+    {
+      "appid": 3183760,
+      "available": true,
+      "name": "SpeedRunners 2: King of Speed",
+      "type": "game",
+      "source_url": "https://store.steampowered.com/api/appdetails?appids=3183760&l=english&cc=us",
+      "collected_at": "2026-12-13T02:47:13.195490Z",
+      "source_sha256": "a5a0b06b9d4a6938f10448e1ee864b7db38da6a9e4662eb9c9f94fe2302fce91",
+      "tags": [
+        {
+          "tagid": 5379,
+          "name": "2D Platformer"
+        },
+        {
+          "tagid": 3878,
+          "name": "Competitive"
+        },
+        {
+          "tagid": 3859,
+          "name": "Multiplayer"
+        },
+        {
+          "tagid": 4102,
+          "name": "Combat Racing"
+        },
+        {
+          "tagid": 4036,
+          "name": "Parkour"
+        },
+        {
+          "tagid": 699,
+          "name": "Racing"
+        },
+        {
+          "tagid": 701,
+          "name": "Sports"
+        },
+        {
+          "tagid": 1775,
+          "name": "PvP"
+        },
+        {
+          "tagid": 1625,
+          "name": "Platformer"
+        },
+        {
+          "tagid": 1773,
+          "name": "Arcade"
+        },
+        {
+          "tagid": 3871,
+          "name": "2D"
+        },
+        {
+          "tagid": 4136,
+          "name": "Funny"
+        },
+        {
+          "tagid": 7481,
+          "name": "Controller"
+        },
+        {
+          "tagid": 19,
+          "name": "Action"
+        },
+        {
+          "tagid": 597,
+          "name": "Casual"
+        },
+        {
+          "tagid": 4195,
+          "name": "Cartoony"
+        },
+        {
+          "tagid": 4305,
+          "name": "Colorful"
+        },
+        {
+          "tagid": 5350,
+          "name": "Family Friendly"
+        },
+        {
+          "tagid": 3993,
+          "name": "Combat"
+        },
+        {
+          "tagid": 4840,
+          "name": "4 Player Local"
+        }
+      ],
+      "tags_source_url": "https://store.steampowered.com/app/3183760/?l=english&cc=us",
+      "tags_source_sha256": "ed1ec1eef12aa544eb47c4a99272253dd64e570ffbb701cc2bf09c0368cf279d",
+      "tags_collected_at": "2026-12-13T02:47:15.628397Z"
+    },
+    {
+      "appid": 3199170,
+      "available": true,
+      "name": "Blood Strike",
+      "type": "game",
+      "source_url": "https://store.steampowered.com/api/appdetails?appids=3199170&l=english&cc=us",
+      "collected_at": "2026-12-13T02:48:33.673654Z",
+      "source_sha256": "418979c17b0ac676e2293186ebd339b2f4a684d9ab407546bd354bf7993237b9",
+      "tags": [
+        {
+          "tagid": 113,
+          "name": "Free to Play"
+        },
+        {
+          "tagid": 19,
+          "name": "Action"
+        },
+        {
+          "tagid": 1663,
+          "name": "FPS"
+        },
+        {
+          "tagid": 176981,
+          "name": "Battle Royale"
+        },
+        {
+          "tagid": 3859,
+          "name": "Multiplayer"
+        },
+        {
+          "tagid": 1774,
+          "name": "Shooter"
+        },
+        {
+          "tagid": 620519,
+          "name": "Hero Shooter"
+        },
+        {
+          "tagid": 128,
+          "name": "Massively Multiplayer"
+        },
+        {
+          "tagid": 21,
+          "name": "Adventure"
+        },
+        {
+          "tagid": 1662,
+          "name": "Survival"
+        },
+        {
+          "tagid": 9,
+          "name": "Strategy"
+        },
+        {
+          "tagid": 1775,
+          "name": "PvP"
+        },
+        {
+          "tagid": 7481,
+          "name": "Controller"
+        },
+        {
+          "tagid": 3839,
+          "name": "First-Person"
+        },
+        {
+          "tagid": 1697,
+          "name": "Third Person"
+        },
+        {
+          "tagid": 1685,
+          "name": "Co-op"
+        },
+        {
+          "tagid": 493,
+          "name": "Early Access"
+        },
+        {
+          "tagid": 699,
+          "name": "Racing"
+        },
+        {
+          "tagid": 122,
+          "name": "RPG"
+        },
+        {
+          "tagid": 5547,
+          "name": "Arena Shooter"
+        }
+      ],
+      "tags_source_url": "https://store.steampowered.com/app/3199170/?l=english&cc=us",
+      "tags_source_sha256": "e45c4e5c5d61b20e97b6fe9928e3bd1fcad3426d522a87ff4b3e4fd54430e127",
+      "tags_collected_at": "2026-12-13T02:48:36.016382Z"
+    },
+    {
+      "appid": 3224770,
+      "available": true,
+      "name": "Umamusume: Pretty Derby",
+      "type": "game",
+      "source_url": "https://store.steampowered.com/api/appdetails?appids=3224770&l=english&cc=us",
+      "collected_at": "2026-12-13T02:47:18.714888Z",
+      "source_sha256": "aaaac2783000a094749debe6f4bc9f74e4f40f5c73520b200deab9a6ebdd85e9",
+      "tags": [
+        {
+          "tagid": 4085,
+          "name": "Anime"
+        },
+        {
+          "tagid": 6041,
+          "name": "Horses"
+        },
+        {
+          "tagid": 4726,
+          "name": "Cute"
+        },
+        {
+          "tagid": 113,
+          "name": "Free to Play"
+        },
+        {
+          "tagid": 16250,
+          "name": "Gambling"
+        },
+        {
+          "tagid": 699,
+          "name": "Racing"
+        },
+        {
+          "tagid": 3959,
+          "name": "Roguelite"
+        },
+        {
+          "tagid": 701,
+          "name": "Sports"
+        },
+        {
+          "tagid": 12472,
+          "name": "Management"
+        },
+        {
+          "tagid": 599,
+          "name": "Simulation"
+        },
+        {
+          "tagid": 1716,
+          "name": "Roguelike"
+        },
+        {
+          "tagid": 4136,
+          "name": "Funny"
+        },
+        {
+          "tagid": 3799,
+          "name": "Visual Novel"
+        },
+        {
+          "tagid": 1742,
+          "name": "Story Rich"
+        },
+        {
+          "tagid": 4191,
+          "name": "3D"
+        },
+        {
+          "tagid": 1775,
+          "name": "PvP"
+        },
+        {
+          "tagid": 4182,
+          "name": "Singleplayer"
+        },
+        {
+          "tagid": 5608,
+          "name": "Emotional"
+        },
+        {
+          "tagid": 3859,
+          "name": "Multiplayer"
+        },
+        {
+          "tagid": 7208,
+          "name": "Female Protagonist"
+        }
+      ],
+      "tags_source_url": "https://store.steampowered.com/app/3224770/?l=english&cc=us",
+      "tags_source_sha256": "b3540d60441fc5654a58d146edcf53e6389c79f6bb84e0a2eaf159044abb52fc",
+      "tags_collected_at": "2026-12-13T02:47:21.853539Z",
+      "additional_verification": [
+        {
+          "source_url": "https://store.steampowered.com/api/appdetails?appids=3224770&l=english&cc=us",
+          "collected_at": "2026-12-13T02:47:55.162808Z",
+          "source_sha256": "aaaac2783000a094749debe6f4bc9f74e4f40f5c73520b200deab9a6ebdd85e9"
+        }
+      ]
+    },
+    {
+      "appid": 3527290,
+      "available": true,
+      "name": "PEAK",
+      "type": "game",
+      "source_url": "https://store.steampowered.com/api/appdetails?appids=3527290&l=english&cc=us",
+      "collected_at": "2026-12-13T02:47:24.492572Z",
+      "source_sha256": "58c88d06bae07432082df56a5a62cdc0c324cffc02e9eb8a1911a3e127beb98a",
+      "tags": [
+        {
+          "tagid": 3859,
+          "name": "Multiplayer"
+        },
+        {
+          "tagid": 3843,
+          "name": "Online Co-Op"
+        },
+        {
+          "tagid": 1685,
+          "name": "Co-op"
+        },
+        {
+          "tagid": 21,
+          "name": "Adventure"
+        },
+        {
+          "tagid": 3968,
+          "name": "Physics"
+        },
+        {
+          "tagid": 3834,
+          "name": "Exploration"
+        },
+        {
+          "tagid": 3839,
+          "name": "First-Person"
+        },
+        {
+          "tagid": 1719,
+          "name": "Comedy"
+        },
+        {
+          "tagid": 4191,
+          "name": "3D"
+        },
+        {
+          "tagid": 5125,
+          "name": "Procedural Generation"
+        },
+        {
+          "tagid": 4166,
+          "name": "Atmospheric"
+        },
+        {
+          "tagid": 42804,
+          "name": "Action Roguelike"
+        },
+        {
+          "tagid": 4747,
+          "name": "Character Customization"
+        },
+        {
+          "tagid": 19,
+          "name": "Action"
+        },
+        {
+          "tagid": 16689,
+          "name": "Time Management"
+        },
+        {
+          "tagid": 1625,
+          "name": "Platformer"
+        },
+        {
+          "tagid": 1667,
+          "name": "Horror"
+        },
+        {
+          "tagid": 5716,
+          "name": "Mystery"
+        },
+        {
+          "tagid": 3978,
+          "name": "Survival Horror"
+        },
+        {
+          "tagid": 8369,
+          "name": "Investigation"
+        }
+      ],
+      "tags_source_url": "https://store.steampowered.com/app/3527290/?l=english&cc=us",
+      "tags_source_sha256": "c605d7dbf0e3e49cc5723c1dab6216439d12a3a3dab1fe8c1785514262a602ec",
+      "tags_collected_at": "2026-12-13T02:47:27.363803Z"
+    },
+    {
+      "appid": 3764200,
+      "available": true,
+      "name": "Resident Evil Requiem",
+      "type": "game",
+      "source_url": "https://store.steampowered.com/api/appdetails?appids=3764200&l=english&cc=us",
+      "collected_at": "2026-12-13T02:47:29.355178Z",
+      "source_sha256": "faa26eff06063c0dd59c682c360a939e161f0f2c9ce3d71a630e6ac002ecb20e",
+      "tags": [
+        {
+          "tagid": 3978,
+          "name": "Survival Horror"
+        },
+        {
+          "tagid": 1667,
+          "name": "Horror"
+        },
+        {
+          "tagid": 1659,
+          "name": "Zombies"
+        },
+        {
+          "tagid": 3814,
+          "name": "Third-Person Shooter"
+        },
+        {
+          "tagid": 19,
+          "name": "Action"
+        },
+        {
+          "tagid": 1663,
+          "name": "FPS"
+        },
+        {
+          "tagid": 3839,
+          "name": "First-Person"
+        },
+        {
+          "tagid": 4182,
+          "name": "Singleplayer"
+        },
+        {
+          "tagid": 4106,
+          "name": "Action-Adventure"
+        },
+        {
+          "tagid": 4145,
+          "name": "Cinematic"
+        },
+        {
+          "tagid": 4175,
+          "name": "Realistic"
+        },
+        {
+          "tagid": 1742,
+          "name": "Story Rich"
+        },
+        {
+          "tagid": 4342,
+          "name": "Dark"
+        },
+        {
+          "tagid": 4191,
+          "name": "3D"
+        },
+        {
+          "tagid": 7208,
+          "name": "Female Protagonist"
+        },
+        {
+          "tagid": 3835,
+          "name": "Post-apocalyptic"
+        },
+        {
+          "tagid": 4667,
+          "name": "Violent"
+        },
+        {
+          "tagid": 6276,
+          "name": "Inventory Management"
+        },
+        {
+          "tagid": 5673,
+          "name": "Modern"
+        },
+        {
+          "tagid": 4345,
+          "name": "Gore"
+        }
+      ],
+      "tags_source_url": "https://store.steampowered.com/app/3764200/",
+      "tags_source_sha256": null,
+      "tags_collected_at": "2026-12-13T02:49:23.828146Z",
+      "tags_acquisition": "public_web_retrieval",
+      "tags_retrieval_ref": "turn638790829view1"
+    },
+    {
+      "appid": 3797790,
+      "available": true,
+      "name": "Abyssal Lapidary",
+      "type": "game",
+      "source_url": "https://store.steampowered.com/api/appdetails?appids=3797790&l=english&cc=us",
+      "collected_at": "2026-12-13T02:47:35.751381Z",
+      "source_sha256": "53c722f1289483381cc32f39957eff3e0905200771c29af67b9a6681f5fa85e5",
+      "tags": [
+        {
+          "tagid": 35079,
+          "name": "Job Simulator"
+        },
+        {
+          "tagid": 7432,
+          "name": "Lovecraftian"
+        },
+        {
+          "tagid": 1702,
+          "name": "Crafting"
+        },
+        {
+          "tagid": 122,
+          "name": "RPG"
+        },
+        {
+          "tagid": 9204,
+          "name": "Immersive Sim"
+        },
+        {
+          "tagid": 91114,
+          "name": "Shop Keeper"
+        },
+        {
+          "tagid": 5652,
+          "name": "Collectathon"
+        },
+        {
+          "tagid": 5716,
+          "name": "Mystery"
+        },
+        {
+          "tagid": 1721,
+          "name": "Psychological Horror"
+        },
+        {
+          "tagid": 4191,
+          "name": "3D"
+        },
+        {
+          "tagid": 3839,
+          "name": "First-Person"
+        },
+        {
+          "tagid": 1667,
+          "name": "Horror"
+        },
+        {
+          "tagid": 597,
+          "name": "Casual"
+        },
+        {
+          "tagid": 599,
+          "name": "Simulation"
+        },
+        {
+          "tagid": 4182,
+          "name": "Singleplayer"
+        },
+        {
+          "tagid": 4004,
+          "name": "Retro"
+        },
+        {
+          "tagid": 492,
+          "name": "Indie"
+        },
+        {
+          "tagid": 1710,
+          "name": "Surreal"
+        },
+        {
+          "tagid": 4747,
+          "name": "Character Customization"
+        },
+        {
+          "tagid": 97376,
+          "name": "Cozy"
+        }
+      ],
+      "tags_source_url": "https://store.steampowered.com/app/3797790/?l=english&cc=us",
+      "tags_source_sha256": "606af641d1f35ec165b57ddaf5da8871086c547df6495886716f4dfbdb0bfa18",
+      "tags_collected_at": "2026-12-13T02:47:37.900123Z"
+    },
+    {
+      "appid": 3917090,
+      "available": true,
+      "name": "Assetto Corsa Rally",
+      "type": "game",
+      "source_url": "https://store.steampowered.com/api/appdetails?appids=3917090&l=english&cc=us",
+      "collected_at": "2026-12-13T02:47:41.073422Z",
+      "source_sha256": "9e34561749ac96d9e3c68074e7a39b68597ea02b1df17fedff239790002f9d4e",
+      "tags": [
+        {
+          "tagid": 699,
+          "name": "Racing"
+        },
+        {
+          "tagid": 1100687,
+          "name": "Automobile Sim"
+        },
+        {
+          "tagid": 493,
+          "name": "Early Access"
+        },
+        {
+          "tagid": 3968,
+          "name": "Physics"
+        },
+        {
+          "tagid": 4182,
+          "name": "Singleplayer"
+        },
+        {
+          "tagid": 4191,
+          "name": "3D"
+        },
+        {
+          "tagid": 17770,
+          "name": "Asynchronous Multiplayer"
+        },
+        {
+          "tagid": 4175,
+          "name": "Realistic"
+        },
+        {
+          "tagid": 599,
+          "name": "Simulation"
+        },
+        {
+          "tagid": 5390,
+          "name": "Time Attack"
+        },
+        {
+          "tagid": 5154,
+          "name": "Score Attack"
+        },
+        {
+          "tagid": 1644,
+          "name": "Driving"
+        },
+        {
+          "tagid": 7481,
+          "name": "Controller"
+        },
+        {
+          "tagid": 701,
+          "name": "Sports"
+        },
+        {
+          "tagid": 3859,
+          "name": "Multiplayer"
+        },
+        {
+          "tagid": 9803,
+          "name": "Snow"
+        },
+        {
+          "tagid": 4026,
+          "name": "Difficult"
+        },
+        {
+          "tagid": 9204,
+          "name": "Immersive Sim"
+        },
+        {
+          "tagid": 3934,
+          "name": "Immersive"
+        },
+        {
+          "tagid": 13906,
+          "name": "Game Development"
+        }
+      ],
+      "tags_source_url": "https://store.steampowered.com/app/3917090/?l=english&cc=us",
+      "tags_source_sha256": "1d9d174b88834b26a89af906659e2782a8baf47560337e5922d27f97001c490f",
+      "tags_collected_at": "2026-12-13T02:47:43.482069Z"
+    },
+    {
+      "appid": 4069520,
+      "available": true,
+      "name": "Super Battle Golf",
+      "type": "game",
+      "source_url": "https://store.steampowered.com/api/appdetails?appids=4069520&l=english&cc=us",
+      "collected_at": "2026-12-13T02:47:46.419115Z",
+      "source_sha256": "a76bee1d6fa0043d6349b5af0e2b50ea23d47aee57bfb552d82054254722216c",
+      "tags": [
+        {
+          "tagid": 3859,
+          "name": "Multiplayer"
+        },
+        {
+          "tagid": 3843,
+          "name": "Online Co-Op"
+        },
+        {
+          "tagid": 1685,
+          "name": "Co-op"
+        },
+        {
+          "tagid": 701,
+          "name": "Sports"
+        },
+        {
+          "tagid": 3968,
+          "name": "Physics"
+        },
+        {
+          "tagid": 1719,
+          "name": "Comedy"
+        },
+        {
+          "tagid": 7038,
+          "name": "Golf"
+        },
+        {
+          "tagid": 4136,
+          "name": "Funny"
+        },
+        {
+          "tagid": 3834,
+          "name": "Exploration"
+        },
+        {
+          "tagid": 4191,
+          "name": "3D"
+        },
+        {
+          "tagid": 19,
+          "name": "Action"
+        },
+        {
+          "tagid": 1775,
+          "name": "PvP"
+        },
+        {
+          "tagid": 21,
+          "name": "Adventure"
+        },
+        {
+          "tagid": 4305,
+          "name": "Colorful"
+        },
+        {
+          "tagid": 4726,
+          "name": "Cute"
+        },
+        {
+          "tagid": 4747,
+          "name": "Character Customization"
+        },
+        {
+          "tagid": 1697,
+          "name": "Third Person"
+        },
+        {
+          "tagid": 7178,
+          "name": "Party Game"
+        },
+        {
+          "tagid": 22955,
+          "name": "Mini Golf"
+        },
+        {
+          "tagid": 699,
+          "name": "Racing"
+        }
+      ],
+      "tags_source_url": "https://store.steampowered.com/app/4069520/?l=english&cc=us",
+      "tags_source_sha256": "4f0094338f8722f1dddaebfb501ec9aff3f2034fcfaeb7b064c323197b1890f5",
+      "tags_collected_at": "2026-12-13T02:47:48.660025Z"
+    },
+    {
+      "appid": 4078430,
+      "available": true,
+      "name": "STAR WARS: Galactic Racer™",
+      "type": "game",
+      "source_url": "https://store.steampowered.com/api/appdetails?appids=4078430&l=english&cc=us",
+      "collected_at": "2026-12-13T02:47:52.412030Z",
+      "source_sha256": "f437f12f73909486e9c4008d48766ae816415bd94ac48e59ad174ad972c18677",
+      "tags": [
+        {
+          "tagid": 699,
+          "name": "Racing"
+        },
+        {
+          "tagid": 3859,
+          "name": "Multiplayer"
+        },
+        {
+          "tagid": 1716,
+          "name": "Roguelike"
+        },
+        {
+          "tagid": 4182,
+          "name": "Singleplayer"
+        },
+        {
+          "tagid": 21,
+          "name": "Adventure"
+        },
+        {
+          "tagid": 4145,
+          "name": "Cinematic"
+        },
+        {
+          "tagid": 3878,
+          "name": "Competitive"
+        },
+        {
+          "tagid": 19,
+          "name": "Action"
+        },
+        {
+          "tagid": 1775,
+          "name": "PvP"
+        },
+        {
+          "tagid": 1644,
+          "name": "Driving"
+        },
+        {
+          "tagid": 6426,
+          "name": "Choices Matter"
+        },
+        {
+          "tagid": 3942,
+          "name": "Sci-fi"
+        },
+        {
+          "tagid": 4166,
+          "name": "Atmospheric"
+        },
+        {
+          "tagid": 4711,
+          "name": "Replay Value"
+        },
+        {
+          "tagid": 7481,
+          "name": "Controller"
+        },
+        {
+          "tagid": 4102,
+          "name": "Combat Racing"
+        },
+        {
+          "tagid": 17770,
+          "name": "Asynchronous Multiplayer"
+        },
+        {
+          "tagid": 701,
+          "name": "Sports"
+        },
+        {
+          "tagid": 11104,
+          "name": "Vehicular Combat"
+        },
+        {
+          "tagid": 5363,
+          "name": "Destruction"
+        }
+      ],
+      "tags_source_url": "https://store.steampowered.com/app/4078430/?l=english&cc=us",
+      "tags_source_sha256": "83a5a6ec12a4d69d641611fc2f7e804787e0396cd014870bb7ae071cc35aa615",
+      "tags_collected_at": "2026-12-13T02:47:55.198572Z"
+    },
+    {
+      "appid": 4164420,
+      "available": true,
+      "name": "My Winter Car",
+      "type": "game",
+      "source_url": "https://store.steampowered.com/api/appdetails?appids=4164420&l=english&cc=us",
+      "collected_at": "2026-12-13T02:47:57.786526Z",
+      "source_sha256": "509d91c032e4d91043a8eb0d4405621690b9b34569064f45af1b73c0c36aac7b",
+      "tags": [
+        {
+          "tagid": 599,
+          "name": "Simulation"
+        },
+        {
+          "tagid": 10235,
+          "name": "Life Sim"
+        },
+        {
+          "tagid": 699,
+          "name": "Racing"
+        },
+        {
+          "tagid": 1100687,
+          "name": "Automobile Sim"
+        },
+        {
+          "tagid": 6691,
+          "name": "1990's"
+        },
+        {
+          "tagid": 1644,
+          "name": "Driving"
+        },
+        {
+          "tagid": 4175,
+          "name": "Realistic"
+        },
+        {
+          "tagid": 3839,
+          "name": "First-Person"
+        },
+        {
+          "tagid": 1695,
+          "name": "Open World"
+        },
+        {
+          "tagid": 1662,
+          "name": "Survival"
+        },
+        {
+          "tagid": 9204,
+          "name": "Immersive Sim"
+        },
+        {
+          "tagid": 493,
+          "name": "Early Access"
+        },
+        {
+          "tagid": 4191,
+          "name": "3D"
+        },
+        {
+          "tagid": 4166,
+          "name": "Atmospheric"
+        },
+        {
+          "tagid": 1759,
+          "name": "Perma Death"
+        },
+        {
+          "tagid": 1721,
+          "name": "Psychological Horror"
+        },
+        {
+          "tagid": 492,
+          "name": "Indie"
+        },
+        {
+          "tagid": 5900,
+          "name": "Walking Simulator"
+        },
+        {
+          "tagid": 10383,
+          "name": "Transportation"
+        },
+        {
+          "tagid": 3859,
+          "name": "Multiplayer"
+        }
+      ],
+      "tags_source_url": "https://store.steampowered.com/app/4164420/?l=english&cc=us",
+      "tags_source_sha256": "70b4e47cce2ce8b35e6777f6f1c70aca441ace789f3af328a004c4ea4a4c9f2a",
+      "tags_collected_at": "2026-12-13T02:48:00.087366Z"
+    },
+    {
+      "appid": 4252340,
+      "available": true,
+      "name": "CPM 2",
+      "type": "game",
+      "source_url": "https://store.steampowered.com/api/appdetails?appids=4252340&l=english&cc=us",
+      "collected_at": "2026-12-13T02:48:02.407121Z",
+      "source_sha256": "14726124d2e715bbd7fa675f434efce01e8e878a103e1eddecfb7d97848c027a",
+      "tags": [
+        {
+          "tagid": 599,
+          "name": "Simulation"
+        },
+        {
+          "tagid": 699,
+          "name": "Racing"
+        },
+        {
+          "tagid": 3859,
+          "name": "Multiplayer"
+        },
+        {
+          "tagid": 1695,
+          "name": "Open World"
+        },
+        {
+          "tagid": 4175,
+          "name": "Realistic"
+        },
+        {
+          "tagid": 1100687,
+          "name": "Automobile Sim"
+        },
+        {
+          "tagid": 4191,
+          "name": "3D"
+        },
+        {
+          "tagid": 113,
+          "name": "Free to Play"
+        },
+        {
+          "tagid": 4747,
+          "name": "Character Customization"
+        },
+        {
+          "tagid": 4182,
+          "name": "Singleplayer"
+        },
+        {
+          "tagid": 1685,
+          "name": "Co-op"
+        },
+        {
+          "tagid": 701,
+          "name": "Sports"
+        },
+        {
+          "tagid": 128,
+          "name": "Massively Multiplayer"
+        },
+        {
+          "tagid": 7481,
+          "name": "Controller"
+        },
+        {
+          "tagid": 3839,
+          "name": "First-Person"
+        },
+        {
+          "tagid": 1697,
+          "name": "Third Person"
+        },
+        {
+          "tagid": 9204,
+          "name": "Immersive Sim"
+        },
+        {
+          "tagid": 10383,
+          "name": "Transportation"
+        },
+        {
+          "tagid": 493,
+          "name": "Early Access"
+        },
+        {
+          "tagid": 1775,
+          "name": "PvP"
+        }
+      ],
+      "tags_source_url": "https://store.steampowered.com/app/4252340/?l=english&cc=us",
+      "tags_source_sha256": "a8873309d9564c28fd4df23e806cc43d86ce2096101098d2c3002c20bcccee15",
+      "tags_collected_at": "2026-12-13T02:48:04.703443Z"
+    },
+    {
+      "appid": 4484970,
+      "available": true,
+      "name": "Wallpaper Animator",
+      "type": "game",
+      "source_url": "https://store.steampowered.com/api/appdetails?appids=4484970&l=english&cc=us",
+      "collected_at": "2026-12-13T02:48:07.258937Z",
+      "source_sha256": "4cb2f0aa79a5fbefbd165b8d93d476d1e6b89140adfa7a8179c3dcf8994ed27f",
+      "tags": [
+        {
+          "tagid": 87,
+          "name": "Utilities"
+        },
+        {
+          "tagid": 4085,
+          "name": "Anime"
+        },
+        {
+          "tagid": 8013,
+          "name": "Software"
+        },
+        {
+          "tagid": 7926,
+          "name": "Artificial Intelligence"
+        },
+        {
+          "tagid": 84,
+          "name": "Design & Illustration"
+        },
+        {
+          "tagid": 872,
+          "name": "Animation & Modeling"
+        },
+        {
+          "tagid": 3839,
+          "name": "First-Person"
+        },
+        {
+          "tagid": 492,
+          "name": "Indie"
+        },
+        {
+          "tagid": 4726,
+          "name": "Cute"
+        },
+        {
+          "tagid": 10397,
+          "name": "Memes"
+        },
+        {
+          "tagid": 19,
+          "name": "Action"
+        },
+        {
+          "tagid": 4182,
+          "name": "Singleplayer"
+        },
+        {
+          "tagid": 4136,
+          "name": "Funny"
+        },
+        {
+          "tagid": 809,
+          "name": "Photo Editing"
+        },
+        {
+          "tagid": 3810,
+          "name": "Sandbox"
+        },
+        {
+          "tagid": 150626,
+          "name": "Gaming"
+        },
+        {
+          "tagid": 493,
+          "name": "Early Access"
+        },
+        {
+          "tagid": 1667,
+          "name": "Horror"
+        },
+        {
+          "tagid": 13906,
+          "name": "Game Development"
+        },
+        {
+          "tagid": 29482,
+          "name": "Souls-like"
+        }
+      ],
+      "tags_source_url": "https://store.steampowered.com/app/4484970/?l=english&cc=us",
+      "tags_source_sha256": "e2a06c314109a29a3bf10467bf16e45b64ab3c832cd96f18a4972d530c6f3362",
+      "tags_collected_at": "2026-12-13T02:48:10.603681Z",
+      "additional_verification": [
+        {
+          "source_url": "https://store.steampowered.com/api/appdetails?appids=4484970&l=english&cc=us",
+          "collected_at": "2026-12-13T02:48:01.115010Z",
+          "source_sha256": "4cb2f0aa79a5fbefbd165b8d93d476d1e6b89140adfa7a8179c3dcf8994ed27f"
+        }
+      ]
+    },
+    {
+      "appid": 4576490,
+      "available": true,
+      "name": "Casualties: Unknown",
+      "type": "game",
+      "source_url": "https://store.steampowered.com/api/appdetails?appids=4576490&l=english&cc=us",
+      "collected_at": "2026-12-13T02:48:13.191077Z",
+      "source_sha256": "f13155291ee2e40afabddceb3e6814cfc9c6cebf23ca5babfa95808fe7170203",
+      "tags": [
+        {
+          "tagid": 1662,
+          "name": "Survival"
+        },
+        {
+          "tagid": 1721,
+          "name": "Psychological Horror"
+        },
+        {
+          "tagid": 4026,
+          "name": "Difficult"
+        },
+        {
+          "tagid": 3871,
+          "name": "2D"
+        },
+        {
+          "tagid": 3964,
+          "name": "Pixel Graphics"
+        },
+        {
+          "tagid": 4345,
+          "name": "Gore"
+        },
+        {
+          "tagid": 1759,
+          "name": "Perma Death"
+        },
+        {
+          "tagid": 1702,
+          "name": "Crafting"
+        },
+        {
+          "tagid": 3834,
+          "name": "Exploration"
+        },
+        {
+          "tagid": 4166,
+          "name": "Atmospheric"
+        },
+        {
+          "tagid": 8945,
+          "name": "Resource Management"
+        },
+        {
+          "tagid": 5125,
+          "name": "Procedural Generation"
+        },
+        {
+          "tagid": 21,
+          "name": "Adventure"
+        },
+        {
+          "tagid": 599,
+          "name": "Simulation"
+        },
+        {
+          "tagid": 4182,
+          "name": "Singleplayer"
+        },
+        {
+          "tagid": 1667,
+          "name": "Horror"
+        },
+        {
+          "tagid": 6971,
+          "name": "Multiple Endings"
+        },
+        {
+          "tagid": 6730,
+          "name": "PvE"
+        },
+        {
+          "tagid": 4295,
+          "name": "Futuristic"
+        },
+        {
+          "tagid": 19,
+          "name": "Action"
+        }
+      ],
+      "tags_source_url": "https://store.steampowered.com/app/4576490/?l=english&cc=us",
+      "tags_source_sha256": "1cfd41b1240966519a16681ed51bb7e0db2038ce2deac0bd790de0f3a66aa09e",
+      "tags_collected_at": "2026-12-13T02:48:15.720758Z"
+    },
+    {
+      "appid": 5643690,
+      "available": true,
+      "name": "Quickdrive",
+      "type": "game",
+      "source_url": "https://store.steampowered.com/api/appdetails?appids=5643690&l=english&cc=us",
+      "collected_at": "2026-12-13T02:48:18.173264Z",
+      "source_sha256": "d802511138406934a4894d73bb1b9cb5a166e350720ef6deba0f600b346eeeda",
+      "tags": [
+        {
+          "tagid": 699,
+          "name": "Racing"
+        },
+        {
+          "tagid": 1773,
+          "name": "Arcade"
+        },
+        {
+          "tagid": 7178,
+          "name": "Party Game"
+        },
+        {
+          "tagid": 3839,
+          "name": "First-Person"
+        },
+        {
+          "tagid": 1734,
+          "name": "Fast-Paced"
+        },
+        {
+          "tagid": 3859,
+          "name": "Multiplayer"
+        },
+        {
+          "tagid": 1775,
+          "name": "PvP"
+        },
+        {
+          "tagid": 1644,
+          "name": "Driving"
+        },
+        {
+          "tagid": 4094,
+          "name": "Minimalist"
+        },
+        {
+          "tagid": 597,
+          "name": "Casual"
+        },
+        {
+          "tagid": 5154,
+          "name": "Score Attack"
+        },
+        {
+          "tagid": 4252,
+          "name": "Stylized"
+        },
+        {
+          "tagid": 4136,
+          "name": "Funny"
+        },
+        {
+          "tagid": 4026,
+          "name": "Difficult"
+        },
+        {
+          "tagid": 492,
+          "name": "Indie"
+        },
+        {
+          "tagid": 4305,
+          "name": "Colorful"
+        },
+        {
+          "tagid": 4191,
+          "name": "3D"
+        },
+        {
+          "tagid": 4182,
+          "name": "Singleplayer"
+        },
+        {
+          "tagid": 7926,
+          "name": "Artificial Intelligence"
+        }
+      ],
+      "tags_source_url": "https://store.steampowered.com/app/5643690/?l=english&cc=us",
+      "tags_source_sha256": "0f5c992cbe2b9481b150a6ad993fd4960c81477b556b0431248c340d6f080229",
+      "tags_collected_at": "2026-12-13T02:48:20.384987Z"
+    }
+  ]
+}

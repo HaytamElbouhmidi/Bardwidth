@@ -1,4 +1,4 @@
-//! Bardwidth v0.6.0 | First-use provisioning of verified YouTube helpers.
+//! Bardwidth v0.14.0 | Verified bundled helpers and portable first-use provisioning.
 
 use std::{
     path::PathBuf,
@@ -91,10 +91,10 @@ mod managed {
     #[cfg(windows)]
     const HELPER: Asset = Asset {
         label: "yt-dlp",
-        file: "yt-dlp-2026.12.06.exe",
-        url: "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.06/yt-dlp.exe",
-        bytes: 23_634_477,
-        sha256: "ac8abef21e2c2a6a341cff7969b05497aad40390b22beb5ab1bd1cdcf8792df5",
+        file: "yt-dlp-2026.12.12.exe",
+        url: "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp.exe",
+        bytes: 23_676_803,
+        sha256: "4ecf269cf8d492df9a1e5c8b52658a2b531bb18cb7739045229707fa3d8c76b6",
     };
     #[cfg(windows)]
     const NODE: Asset = Asset {
@@ -108,10 +108,10 @@ mod managed {
     #[cfg(target_os = "linux")]
     const HELPER: Asset = Asset {
         label: "yt-dlp",
-        file: "yt-dlp-linux-2026.12.06",
-        url: "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.06/yt-dlp_linux",
-        bytes: 41_146_552,
-        sha256: "babeaad74de6d6457ea026b3934fff8de57e0d65a353d93895957af07c427046",
+        file: "yt-dlp-linux-2026.12.12",
+        url: "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp_linux",
+        bytes: 41_443_808,
+        sha256: "57fb976d662123be366065e364f0f4a8924007c2988c7b1ca3b309201333cc7a",
     };
     #[cfg(target_os = "linux")]
     const NODE_ARCHIVE: Asset = Asset {
@@ -157,6 +157,22 @@ mod managed {
     }
 
     pub fn setup_needed() -> bool {
+        #[cfg(windows)]
+        {
+            if crate::update::packaged_installation() != Ok(false) {
+                return false;
+            }
+            if env::current_exe()
+                .ok()
+                .and_then(|path| path.parent().map(Path::to_path_buf))
+                .is_some_and(|root| {
+                    let runtime = root.join("runtime");
+                    runtime.join(HELPER.file).is_file() && runtime.join(NODE.file).is_file()
+                })
+            {
+                return false;
+            }
+        }
         READY.get().is_none()
             && directory().is_none_or(|dir| {
                 !dir.join(HELPER.file).is_file() || !dir.join(NODE.file).is_file()
@@ -183,10 +199,48 @@ mod managed {
         if let Some(runtime) = READY.get() {
             return Ok(runtime.clone());
         }
+        #[cfg(windows)]
+        {
+            let packaged = crate::update::packaged_installation()?;
+            let executable = env::current_exe()
+                .map_err(|_| "Bardwidth could not find its installed components.")?;
+            let bundled = executable
+                .parent()
+                .ok_or("Bardwidth could not find its installation folder.")?
+                .join("runtime");
+            if let Some(runtime) = bundled_runtime(&bundled, &HELPER, &NODE, cancel)? {
+                let _ = READY.set(runtime.clone());
+                return Ok(runtime);
+            }
+            if packaged {
+                return Err("The packaged YouTube components are missing or damaged. Repair or update Bardwidth through Microsoft Store or its package provider.".into());
+            }
+        }
         let path = directory().ok_or("Bardwidth could not find a local app data folder.")?;
         let runtime = prepare_in(&path, cancel)?;
         let _ = READY.set(runtime.clone());
         Ok(runtime)
+    }
+
+    #[cfg(any(windows, test))]
+    fn bundled_runtime(
+        directory: &Path,
+        helper: &Asset,
+        node: &Asset,
+        cancel: &AtomicBool,
+    ) -> Result<Option<Runtime>, String> {
+        check_cancel(cancel)?;
+        let helper_path = directory.join(helper.file);
+        let node_path = directory.join(node.file);
+        if !matches_asset(&helper_path, helper, cancel)?
+            || !matches_asset(&node_path, node, cancel)?
+        {
+            return Ok(None);
+        }
+        Ok(Some(Runtime {
+            helper: helper_path,
+            node: Some(node_path),
+        }))
     }
 
     fn prepare_in(directory: &Path, cancel: &AtomicBool) -> Result<Runtime, String> {
@@ -381,6 +435,13 @@ mod managed {
         if !metadata.is_file() || metadata.len() != asset.bytes {
             return Ok(false);
         }
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::MetadataExt;
+            if metadata.file_attributes() & 0x400 != 0 {
+                return Ok(false);
+            }
+        }
         #[cfg(target_os = "linux")]
         {
             use std::os::unix::fs::PermissionsExt;
@@ -475,6 +536,50 @@ mod managed {
     #[cfg(test)]
     mod tests {
         use super::*;
+
+        #[test]
+        fn bundled_helpers_require_both_pinned_files_without_network_setup() {
+            let root = tempfile::tempdir().unwrap();
+            let helper = Asset {
+                label: "test helper",
+                file: "helper.bin",
+                url: "https://invalid.example/unused",
+                bytes: 3,
+                sha256: "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+            };
+            let node = Asset {
+                file: "node.bin",
+                ..helper
+            };
+            let cancel = AtomicBool::new(false);
+            assert!(
+                bundled_runtime(root.path(), &helper, &node, &cancel)
+                    .unwrap()
+                    .is_none()
+            );
+            for file in [helper.file, node.file] {
+                let path = root.path().join(file);
+                fs::write(&path, b"abc").unwrap();
+                #[cfg(target_os = "linux")]
+                {
+                    use std::os::unix::fs::PermissionsExt;
+                    fs::set_permissions(path, fs::Permissions::from_mode(0o700)).unwrap();
+                }
+            }
+            let runtime = bundled_runtime(root.path(), &helper, &node, &cancel)
+                .unwrap()
+                .unwrap();
+            assert_eq!(runtime.helper, root.path().join(helper.file));
+            assert_eq!(runtime.node, Some(root.path().join(node.file)));
+            fs::write(root.path().join(node.file), b"bad").unwrap();
+            assert!(
+                bundled_runtime(root.path(), &helper, &node, &cancel)
+                    .unwrap()
+                    .is_none()
+            );
+            cancel.store(true, Ordering::Relaxed);
+            assert!(bundled_runtime(root.path(), &helper, &node, &cancel).is_err());
+        }
 
         #[test]
         fn verifier_rejects_corruption_and_size_mismatch() {

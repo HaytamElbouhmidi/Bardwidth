@@ -1,4 +1,4 @@
-//! Bardwidth 0.13.0 | Library, session recovery and automatic queue preferences.
+//! Bardwidth v0.14.0 | Library, session recovery and automatic queue preferences.
 pub use crate::music_match::MusicCategory;
 use crate::{
     engine::SceneSettings,
@@ -83,9 +83,14 @@ pub struct Catalog {
     pub requests: VecDeque<Request>,
     pub auto_queue: bool,
     pub auto_queue_mode: AutoQueueMode,
+    pub stream_safe: bool,
+    pub youtube_game_music_only: bool,
     pub resume: Option<ResumePlayback>,
     pub detected_games: Vec<crate::installed_games::DetectedGame>,
     pub excluded_games: BTreeSet<String>,
+    pub screen_share_token: Option<String>,
+    pub screen_share_on_play: bool,
+    pub capture_monitor: Option<String>,
     pub disliked: BTreeSet<String>,
     dislike_labels: Arc<BTreeMap<String, Track>>,
     pub liked: Arc<BTreeMap<String, Option<String>>>,
@@ -115,6 +120,8 @@ pub struct Catalog {
     discovered: Arc<VecDeque<String>>,
     #[serde(skip)]
     music: Arc<Vec<MusicMatch>>,
+    #[serde(skip)]
+    recordings: Arc<Vec<String>>,
 }
 
 impl Default for Catalog {
@@ -128,9 +135,14 @@ impl Default for Catalog {
             requests: VecDeque::new(),
             auto_queue: true,
             auto_queue_mode: AutoQueueMode::default(),
+            stream_safe: false,
+            youtube_game_music_only: false,
             resume: None,
             detected_games: Vec::new(),
             excluded_games: BTreeSet::new(),
+            screen_share_token: None,
+            screen_share_on_play: true,
+            capture_monitor: None,
             disliked: BTreeSet::new(),
             dislike_labels: Arc::default(),
             liked: Arc::default(),
@@ -153,6 +165,7 @@ impl Default for Catalog {
             liked_recordings: Arc::default(),
             discovered: Arc::default(),
             music: Arc::default(),
+            recordings: Arc::default(),
         }
     }
 }
@@ -342,6 +355,27 @@ impl Catalog {
             .filter(|r| self.playable(&r.id).is_some())
     }
 
+    pub fn recording_key(&self, id: &str) -> Option<&str> {
+        self.by_id
+            .get(id)
+            .and_then(|&index| self.recordings.get(index))
+            .map(String::as_str)
+    }
+
+    pub fn block_matching_recordings(&self, blocked: &mut BTreeSet<String>) {
+        let recordings: HashSet<_> = blocked
+            .iter()
+            .filter_map(|id| self.recording_key(id))
+            .collect();
+        blocked.extend(
+            self.songs
+                .iter()
+                .zip(self.recordings.iter())
+                .filter(|(_, key)| recordings.contains(key.as_str()))
+                .map(|(song, _)| song.id.clone()),
+        );
+    }
+
     pub fn is_disliked(&self, song: &Track) -> bool {
         if self.disliked.contains(&song.id) || self.disliked_recordings.contains(&song.id) {
             return true;
@@ -417,6 +451,8 @@ impl Catalog {
         self.allowed(song)
             && (!self.liked_only || self.is_liked(song))
             && self.category_allows(song)
+            && (!self.stream_safe || crate::music_policy::streaming_allowed(song))
+            && (!self.youtube_game_music_only || crate::music_policy::youtube_game_music(song))
     }
 
     fn category_allows(&self, song: &Track) -> bool {
@@ -467,6 +503,12 @@ impl Catalog {
                 .collect(),
         );
         self.liked_recordings = Arc::new(self.liked.values().filter_map(Clone::clone).collect());
+        self.recordings = Arc::new(
+            self.songs
+                .iter()
+                .map(|song| tagged_id(&song.artist, &song.title).unwrap_or_else(|| song.id.clone()))
+                .collect(),
+        );
         self.music = if self.surprise_me || !self.music_categories.is_empty() {
             Arc::new(self.songs.iter().map(MusicMatch::classify).collect())
         } else {
@@ -481,13 +523,23 @@ impl Catalog {
                 .collect(),
         );
         let mut queue = std::mem::take(&mut self.requests);
+        let mut queued_recordings = HashSet::new();
         // Source, category and liked-only switches hide requests. Permanent exclusions remove them.
-        queue.retain(|r| self.find(&r.id).is_some_and(|song| self.allowed(song)));
+        queue.retain(|r| {
+            self.find(&r.id).is_some_and(|song| self.allowed(song))
+                && self
+                    .recording_key(&r.id)
+                    .is_some_and(|key| queued_recordings.insert(key))
+        });
         self.requests = queue;
     }
 
     /// Search results remain in memory unless the user saves or likes a track.
-    pub fn add_discovered(&mut self, tracks: Vec<Track>, current: Option<&str>) {
+    pub fn add_discovered<'a>(
+        &mut self,
+        tracks: Vec<Track>,
+        protected: impl IntoIterator<Item = &'a str>,
+    ) {
         let mut incoming = HashSet::new();
         let filtered: Vec<_> = tracks
             .into_iter()
@@ -503,11 +555,10 @@ impl Catalog {
         let songs = Arc::make_mut(&mut self.songs);
         discovered.extend(filtered.iter().map(|track| track.id.clone()));
         songs.extend(filtered);
-        let protected: HashSet<_> = self
-            .requests
-            .iter()
-            .map(|r| r.id.as_str())
-            .chain(current)
+        let protected: HashSet<_> = protected
+            .into_iter()
+            .map(str::to_owned)
+            .chain(self.requests.iter().map(|request| request.id.clone()))
             .collect();
         let mut old = HashSet::new();
         while discovered.len() > MAX_DISCOVERED {
@@ -661,7 +712,10 @@ impl Catalog {
         if self.playable(&id).is_none() {
             return;
         }
-        self.requests.retain(|r| r.id != id);
+        let key = self.recording_key(&id).map(str::to_owned);
+        let mut requests = std::mem::take(&mut self.requests);
+        requests.retain(|r| self.recording_key(&r.id) != key.as_deref());
+        self.requests = requests;
         let request = Request {
             id,
             next,
@@ -682,15 +736,24 @@ impl Catalog {
         let mut seen = HashSet::new();
         let requests: Vec<_> = ordered_ids
             .iter()
-            .filter(|id| self.playable(id).is_some() && seen.insert(id.as_str()))
+            .filter(|id| {
+                self.playable(id).is_some()
+                    && self
+                        .recording_key(id)
+                        .is_some_and(|key| seen.insert(key.to_owned()))
+            })
             .map(|id| Request {
                 id: id.clone(),
                 next,
                 waited: 0,
             })
             .collect();
-        self.requests
-            .retain(|item| !seen.contains(item.id.as_str()));
+        let mut previous = std::mem::take(&mut self.requests);
+        previous.retain(|item| {
+            self.recording_key(&item.id)
+                .is_none_or(|key| !seen.contains(key))
+        });
+        self.requests = previous;
         let count = requests.len();
         if next {
             for request in requests.into_iter().rev() {
@@ -703,7 +766,10 @@ impl Catalog {
     }
 
     pub fn played(&mut self, id: &str) {
-        self.requests.retain(|r| r.id != id);
+        let key = self.recording_key(id).map(str::to_owned);
+        let mut requests = std::mem::take(&mut self.requests);
+        requests.retain(|r| self.recording_key(&r.id) != key.as_deref());
+        self.requests = requests;
         let active: HashSet<_> = self
             .active_requests()
             .map(|request| request.id.clone())
@@ -844,6 +910,10 @@ impl Catalog {
         let mut best = None;
         let mut score = None;
         let requested: HashSet<_> = self.requests.iter().map(|item| item.id.as_str()).collect();
+        let recent_recordings: HashSet<_> = history
+            .iter()
+            .filter_map(|id| self.recording_key(id))
+            .collect();
         let start = history
             .front()
             .and_then(|id| self.by_id.get(id))
@@ -851,7 +921,11 @@ impl Catalog {
         let split = self.visible.partition_point(|&i| i < start);
         for &i in self.visible[split..].iter().chain(&self.visible[..split]) {
             let song = &self.songs[i];
-            if unavailable.contains(&song.id) || requested.contains(song.id.as_str()) {
+            if unavailable.contains(&song.id)
+                || requested.contains(song.id.as_str())
+                || recent_recordings.contains(self.recordings[i].as_str())
+                || !crate::youtube_playlist::automatic_candidate(song)
+            {
                 continue;
             }
             let rank = (
@@ -1233,7 +1307,7 @@ mod tests {
         let pruned = track(2).id;
         db.add_discovered((0..MAX_DISCOVERED).map(track).collect(), None);
         db.queue(first.clone(), true);
-        db.add_discovered(vec![track(MAX_DISCOVERED)], Some(&current));
+        db.add_discovered(vec![track(MAX_DISCOVERED)], Some(current.as_str()));
         assert!(db.find(&first).is_some());
         assert!(db.find(&current).is_some());
         assert!(db.find(&pruned).is_none());

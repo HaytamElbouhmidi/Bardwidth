@@ -1,0 +1,131 @@
+# Bardwidth v0.14.0
+name: Repair Linux update feeds
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Published stable desktop release, such as v0.14.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  release-archive:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      tag: ${{ steps.release.outputs.tag }}
+    steps:
+      - id: release
+        name: Verify the published Linux archive and signing setup
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          BARDWIDTH_SIGNING_KEY: ${{ secrets.BARDWIDTH_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ -z "$BARDWIDTH_SIGNING_KEY" ]]; then
+            echo '::error::Restore the original Bardwidth package key in BARDWIDTH_SIGNING_KEY before repairing the feeds.'
+            exit 1
+          fi
+          unset BARDWIDTH_SIGNING_KEY
+          gh api "repos/$GH_REPO/releases/tags/$RELEASE_TAG" > release.json
+          jq -e '.draft == false and .prerelease == false' release.json
+          file=Bardwidth-Linux-x64.tar.gz
+          digest=$(jq -er --arg name "$file" '[.assets[] | select(.name == $name)] | if length == 1 then .[0].digest else error("Expected exactly one Linux archive") end' release.json)
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          gh release download "$RELEASE_TAG" --pattern "$file" --dir linux-dist
+          printf '%s  %s\n' "${digest#sha256:}" "linux-dist/$file" | sha256sum --check
+          printf 'version=%s\ntag=%s\n' "${RELEASE_TAG#v}" "$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-linux-release
+          path: linux-dist/Bardwidth-Linux-x64.tar.gz
+          if-no-files-found: error
+
+  packages:
+    needs: release-archive
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - feed: apt
+            image: ubuntu:24.04
+          - feed: rpm
+            image: fedora:44
+          - feed: pacman
+            image: archlinux:base
+    container: ${{ matrix.image }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install packaging tools
+        env:
+          FEED: ${{ matrix.feed }}
+        run: |
+          set -euo pipefail
+          case "$FEED" in
+            apt)
+              apt-get update
+              apt-get install -y ca-certificates git dpkg-dev binutils gnupg
+              ;;
+            rpm)
+              dnf install -y git tar gzip rpm-build rpm-sign gnupg2 createrepo_c
+              ;;
+            pacman)
+              pacman -Syu --noconfirm --needed git python gzip
+              ;;
+          esac
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release-archive.outputs.tag }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-linux-release
+          path: linux-dist
+      - name: Rebuild the signed system package from the released archive
+        env:
+          FEED: ${{ matrix.feed }}
+          RELEASE_VERSION: ${{ needs.release-archive.outputs.version }}
+          BARDWIDTH_SIGNING_KEY: ${{ secrets.BARDWIDTH_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          export GNUPGHOME="$(mktemp -d)"
+          trap 'gpgconf --kill gpg-agent; rm -rf -- "$GNUPGHOME"' EXIT
+          fingerprint=$(gpg --batch --with-colons --show-keys linux/bardwidth.asc | awk -F: '$1=="fpr" && !seen { print $10; seen=1 }')
+          [[ "$fingerprint" == '7D3115D8C32C295E797A1089913D52A2451D1D12' ]]
+          printf '%s\n' "$BARDWIDTH_SIGNING_KEY" | gpg --batch --import
+          unset BARDWIDTH_SIGNING_KEY
+          gpg --batch --list-secret-keys "$fingerprint" >/dev/null
+          "linux/package-$FEED.sh" linux-dist/Bardwidth-Linux-x64.tar.gz "package-feed/$FEED" "$RELEASE_VERSION" "$fingerprint"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: repaired-${{ matrix.feed }}
+          path: package-feed/
+          if-no-files-found: error
+
+  publish:
+    needs: [release-archive, packages]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: bardwidth-linux-feed
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: repaired-*
+          path: package-feeds
+          merge-multiple: true
+      - name: Publish the verified signed feeds
+        env:
+          RELEASE_VERSION: ${{ needs.release-archive.outputs.version }}
+        run: linux/publish-feeds.sh package-feeds "$RELEASE_VERSION"

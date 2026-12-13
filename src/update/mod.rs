@@ -1,8 +1,10 @@
-//! Bardwidth v0.9.0 | Opt-in Windows update checks and user-initiated installation.
+//! Bardwidth v0.14.0 | Portable updates and Windows package management.
+mod distribution;
 mod install;
 mod package;
 mod release;
 
+pub(crate) use distribution::packaged_installation;
 #[cfg(windows)]
 pub(crate) use install::finish_restart;
 
@@ -19,6 +21,7 @@ const OPT_IN: &[u8] = b"check-on-startup\n";
 
 pub(crate) enum Status {
     Idle,
+    PackageManaged,
     Checking,
     Current,
     Available(release::Release),
@@ -40,6 +43,7 @@ pub(crate) struct Updates {
     pub(crate) preference_error: bool,
     preference: Option<PathBuf>,
     pending: Option<Receiver<ResultMessage>>,
+    portable_allowed: bool,
 }
 
 impl Updates {
@@ -48,7 +52,7 @@ impl Updates {
             .map(PathBuf::from)
             .filter(|p| p.is_absolute())
             .map(|p| p.join("Bardwidth").join("update-checks.enabled"));
-        let mut updates = Self::load(preference);
+        let mut updates = Self::for_distribution(preference, packaged_installation());
         if updates.automatic {
             updates.check(ctx);
         }
@@ -66,10 +70,32 @@ impl Updates {
             preference_error: false,
             preference,
             pending: None,
+            portable_allowed: true,
+        }
+    }
+
+    fn for_distribution(preference: Option<PathBuf>, packaged: Result<bool, String>) -> Self {
+        match packaged {
+            Ok(false) => Self::load(preference),
+            other => Self {
+                status: match other {
+                    Ok(true) => Status::PackageManaged,
+                    Err(error) => Status::Error(error),
+                    Ok(false) => unreachable!(),
+                },
+                automatic: false,
+                preference_error: false,
+                preference: None,
+                pending: None,
+                portable_allowed: false,
+            },
         }
     }
 
     pub(crate) fn set_automatic(&mut self, enabled: bool) {
+        if !self.portable_allowed {
+            return;
+        }
         let saved = self.preference.as_ref().is_some_and(|file| {
             if enabled {
                 file.parent().is_some_and(|dir| {
@@ -109,7 +135,7 @@ impl Updates {
         status: Status,
         operation: impl FnOnce() -> ResultMessage + Send + 'static,
     ) {
-        if self.busy() {
+        if self.busy() || !self.portable_allowed {
             return;
         }
         let (tx, rx) = mpsc::channel();
@@ -204,5 +230,30 @@ mod tests {
         updater.poll(&ctx);
         assert!(matches!(updater.status, Status::Current));
         assert!(!updater.busy() && updater.pending.is_none());
+    }
+
+    #[test]
+    fn packaged_installs_never_read_consent_start_network_or_change_files() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("choice");
+        fs::write(&path, OPT_IN).unwrap();
+        let mut updater = Updates::for_distribution(Some(path.clone()), Ok(true));
+        assert!(matches!(updater.status, Status::PackageManaged));
+        assert!(!updater.automatic && updater.preference.is_none());
+        updater.set_automatic(false);
+        updater.check(&Context::default());
+        updater.install(&Context::default());
+        updater.run(&Context::default(), Status::Checking, || {
+            panic!("package network task")
+        });
+        assert!(updater.pending.is_none());
+        assert_eq!(fs::read(path).unwrap(), OPT_IN);
+
+        let mut unknown = Updates::for_distribution(None, Err("identity unavailable".into()));
+        unknown.run(&Context::default(), Status::Checking, || {
+            panic!("unknown installation task")
+        });
+        assert!(matches!(unknown.status, Status::Error(_)));
+        assert!(unknown.pending.is_none());
     }
 }

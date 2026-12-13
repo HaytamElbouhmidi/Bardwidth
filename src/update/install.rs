@@ -1,7 +1,8 @@
-//! Bardwidth v0.13.0 | Stage, replace and restart the portable Windows build.
+//! Bardwidth v0.14.0 | Stage, replace and restart the portable Windows build.
 
 use super::{package, release};
 use std::{
+    collections::BTreeSet,
     env, fs, io,
     path::{Path, PathBuf},
     process::Command,
@@ -20,6 +21,12 @@ pub(super) struct Prepared {
 }
 
 pub(super) fn prepare(release: &release::Release) -> Result<Prepared, String> {
+    if super::packaged_installation()? {
+        return Err(
+            "Update this packaged installation through Microsoft Store or its package provider."
+                .into(),
+        );
+    }
     let executable = env::current_exe().map_err(|_| UNWRITABLE)?;
     if !executable
         .file_name()
@@ -38,6 +45,9 @@ pub(super) fn prepare(release: &release::Release) -> Result<Prepared, String> {
     let new = temp.path().join("new");
     fs::create_dir(&new).map_err(|_| UNWRITABLE)?;
     let files = package::unpack(&archive, &new)?;
+    if release.includes_runtime {
+        package::require_runtime(&files)?;
+    }
     fs::remove_file(archive).map_err(|_| UNWRITABLE)?;
     Ok(Prepared { temp, files })
 }
@@ -99,7 +109,14 @@ impl Prepared {
                 return Err(io::ErrorKind::NotFound.into());
             }
             fs::create_dir(&backup)?;
-            for dir in ["docs", "vision"] {
+            let directories: BTreeSet<_> = self
+                .files
+                .iter()
+                .filter_map(|path| path.parent())
+                .filter(|path| !path.as_os_str().is_empty())
+                .chain([Path::new("docs"), Path::new("vision")])
+                .collect();
+            for dir in directories {
                 let destination = root.join(dir);
                 if !validate_path(&destination, true)? {
                     fs::create_dir(&destination)?;
@@ -255,6 +272,55 @@ mod tests {
             }
             assert_eq!(root.join("docs/menu.png").exists(), !fail);
             assert_eq!(fs::read(root.join("docs/mine.txt")).unwrap(), b"User file");
+        }
+    }
+
+    #[test]
+    fn full_install_rolls_back_runtime_and_licenses_with_the_application() {
+        for fail in [false, true] {
+            let dir = tempfile::tempdir().unwrap();
+            let root = dir.path();
+            fs::write(root.join("Bardwidth.exe"), b"Original").unwrap();
+            fs::create_dir(root.join("runtime")).unwrap();
+            fs::write(root.join("runtime/components.json"), b"Original manifest").unwrap();
+            fs::write(root.join("runtime/node-24.0.0.exe"), b"Old helper").unwrap();
+            let mut prepared = fixture(root);
+            for directory in ["runtime", "licenses"] {
+                fs::create_dir(prepared.temp.path().join("new").join(directory)).unwrap();
+            }
+            for file in [
+                "runtime/components.json",
+                "runtime/node-25.0.0.exe",
+                "licenses/Node-LICENSE.txt",
+            ] {
+                fs::write(prepared.temp.path().join("new").join(file), b"Updated").unwrap();
+                prepared.files.push(PathBuf::from(file));
+            }
+            let result = prepared.apply(|exe, _| {
+                assert_eq!(fs::read(exe)?, b"Updated");
+                assert_eq!(fs::read(root.join("runtime/node-25.0.0.exe"))?, b"Updated");
+                if fail {
+                    Err(io::ErrorKind::PermissionDenied.into())
+                } else {
+                    Ok(())
+                }
+            });
+            assert_eq!(result.is_err(), fail);
+            assert_eq!(
+                fs::read(root.join("runtime/node-24.0.0.exe")).unwrap(),
+                b"Old helper"
+            );
+            assert_eq!(root.join("runtime/node-25.0.0.exe").exists(), !fail);
+            assert_eq!(root.join("licenses/Node-LICENSE.txt").exists(), !fail);
+            let expected: &[u8] = if fail {
+                b"Original manifest"
+            } else {
+                b"Updated"
+            };
+            assert_eq!(
+                fs::read(root.join("runtime/components.json")).unwrap(),
+                expected
+            );
         }
     }
 

@@ -1,6 +1,6 @@
 # Bardwidth
 
-**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64.zip)** · **[Linux terminal install](#linux-setup)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.13.0
+**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip)** · **[Linux setup](#linux-setup)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.14.0
 
 Bardwidth is a Rust music player that follows the pace of your game. A quiet stretch of exploration can bring in a slower song. When the action picks up, Bardwidth can crossfade to something faster.
 
@@ -10,14 +10,18 @@ Bardwidth is a Rust music player that follows the pace of your game. A quiet str
 
 ## Windows setup
 
-Download the [Windows x64 ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64.zip), select **Extract All**, and open **Bardwidth.exe**. Pick a folder you can write to, such as a Bardwidth folder in Documents. Keep the extracted files together and leave the executable named **Bardwidth.exe**.
+Download the [Windows x64 ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip), select **Extract All**, and open **Bardwidth.exe**. Pick a folder you can write to, such as a Bardwidth folder in Documents. Keep the extracted files together and leave the executable named **Bardwidth.exe**. This full download includes the verified YouTube playback helpers and on-device recognition models. You do not need to install Node.js, yt-dlp or Python yourself.
+
+Trusted publisher signing and Microsoft Store publication are not configured yet. Windows may still show an unknown-publisher or SmartScreen warning. The publishing preparation does not remove that warning. Maintainer setup and verification requirements are recorded in the [Windows publishing guide](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/windows-publishing.md).
 
 If you have v0.8.1 or earlier, close that copy and download the ZIP once to get the updater. Your music folders, ratings, queue and profiles are stored separately.
 
 ### Update on Windows
 
 1. Open **Settings** and select **Check for updates**.
-2. If a newer version is available, select **Update and restart** when you are ready to stop playback. Bardwidth downloads the Windows ZIP, verifies its SHA-256 checksum, replaces the app files and reopens.
+2. If a newer version is available, select **Update and restart** when you are ready to stop playback. Bardwidth downloads the Windows ZIP, verifies its SHA-256 checksum and bundled components, replaces the app files and reopens.
+
+Existing v0.13 installations receive a compatible update ZIP through the same controls. That first update can still obtain its verified music helpers when needed. New installations and updates started from v0.14 use the full bundle. Your saved library and settings remain separate from the application files.
 
 **Automatic checks are off by default.** Enable **Check automatically when Bardwidth starts** to check once at launch. You still choose when to download and install. Clear the checkbox to return to manual checks.
 
@@ -27,43 +31,27 @@ If you have v0.8.1 or earlier, close that copy and download the ZIP once to get 
 
 ## Linux setup
 
-On a 64-bit Intel or AMD PC, paste this command into your terminal. It detects your distro, installs Bardwidth, and adds its signed GitHub feed for system updates. Your terminal may ask for your system password. Open **Bardwidth** from your app menu when it finishes.
+On a 64-bit Intel or AMD PC, extract the [portable Linux x64 archive](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Linux-x64.tar.gz) and run **Bardwidth** in that folder, or run `./Bardwidth` from a terminal opened there. Keep the files together. Update the portable copy by extracting a newer release. Your music folders, queue and profiles are stored separately.
 
-```bash
-bash -c '
-installer=$(mktemp) || exit 1
-trap "rm -f -- \"$installer\"" EXIT
-url=https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/packages/install.sh
-if command -v curl >/dev/null; then
-    curl -fsSL "$url" -o "$installer" || exit 1
-else
-    wget -q -O "$installer" "$url" || exit 1
-fi
-bash "$installer"
-'
-```
+The portable build requires glibc 2.35 or newer, OpenSSL 3, desktop graphics libraries, PipeWire and ALSA output support. It includes the recognition models. Linux obtains and verifies its music helpers on first YouTube use.
 
-Run your normal software updates to receive new Bardwidth releases. If you prefer the terminal, use your distro's command below.
+**System update feeds are currently blocked.** The original Linux package-signing key is unavailable to the release workflow. New APT, DNF and pacman updates cannot be published to the existing trusted feeds until that key is restored. Existing feed configuration does not guarantee that v0.14 is available through your package manager. Use the portable archive for this release. Maintainer recovery steps are in [release maintenance](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/release-maintenance.md).
 
-| Distro | System update command |
-| --- | --- |
-| Debian 12+, Ubuntu 22.04+, Linux Mint 21+, Pop!_OS 22.04+ and compatible APT distros | `sudo apt update && sudo apt upgrade` |
-| Arch Linux, CachyOS, EndeavourOS and compatible pacman distros | `sudo pacman -Syu` |
-| Fedora and compatible DNF distros | `sudo dnf upgrade --refresh` |
+### Screen recognition on Linux
 
-On other distros, extract the [portable Linux x64 archive](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Linux-x64.tar.gz) and run **Bardwidth** in that folder, or run `./Bardwidth` from a terminal opened there. It requires glibc 2.35 or newer, OpenSSL 3, desktop graphics libraries, and ALSA or PipeWire with ALSA output. Update the portable copy by extracting a newer release.
+**X11** can follow active game windows directly. **Native Wayland** uses your desktop's screen-sharing picker. Open **Games → Share a game window or screen → Choose window or screen**, then select the game or display in your desktop dialog. The selected source stays active until you choose **Stop sharing**, including while you switch apps.
 
-Game detection and capture work with **X11**. An XWayland game can also work when the compositor exposes its active window. On a native Wayland game, use a fixed music intensity. Playback, playlists and the player window work in both desktop sessions. For full automatic game sync, use an X11 session if your desktop offers one.
+**Reconnect previous source** requests the last saved source. Enable **Reconnect my previous source when I press Play** if you want Bardwidth to request it when playback starts. Your desktop controls permission and may ask you to choose again. A compatible desktop portal and PipeWire service must be available. The selected source is analyzed locally. Native Wayland sharing does not provide the same foreground-window identity and Alt+Tab behavior as X11.
 
-Package and portable updates keep your music folders, queue and profiles.
+Playback, playlists and the player window work in both desktop sessions. If capture is unavailable, choose a fixed music intensity while continuing to use the player.
 
 ## Start playing
 
-Open your game, then press **Play** in Bardwidth. If there is a saved song from your previous session, Play returns to that song first. Local songs resume from the saved position. Online songs restart from the beginning because seeking within online tracks is unavailable.
+Open your game, then press **Play** in Bardwidth. If there is a saved song from your previous session, Play returns to that song first. Local songs resume from the saved position. Supported online songs resume after their audio is prepared. If the saved song is no longer available, Bardwidth can choose another eligible song.
 
-When there is no saved song to resume, Bardwidth uses the visible game or app identity and recognized HUD cues to choose starting music. When it has too little information, it starts with a steady mix and adjusts as cues become clear. These are the same game, window and HUD signals shown in **Game sync**.
+When there is no saved song to resume, Bardwidth uses the visible game or app identity and available HUD cues to choose starting music. You do not need to teach it screenshots or configure a cue before pressing Play. When it has too little information, it starts with a steady mix and adjusts as cues become clear. These are the same game, window and HUD signals shown in **Game sync**.
 
-With **YouTube** or **Both** selected, Bardwidth can find music on YouTube Music itself. You do not need to paste a song link or build a playlist to get started. Your selected sources, likes-only setting, dislikes and category filters still apply. In **Personal** mode, add local music with **Add music** or link folders first.
+With **YouTube** or **Both** selected, Bardwidth can find music on YouTube itself. You do not need to paste a song link or build a playlist to get started. Your selected sources, likes-only setting, dislikes and category filters still apply. In **Personal** mode, add local music with **Add music** or link folders first.
 
 **Auto queue is on by default.** Bardwidth keeps upcoming music ready after playback starts. Open **Queue** or **Settings** to choose **Follow screen**, choose **Related to current song**, or turn Auto queue off. Your own **Play next** requests take priority. See [automatic queue](#automatic-queue) for the controls.
 
@@ -84,14 +72,18 @@ Open **Settings → Playback device** to choose an available audio output. Bardw
 ### Play YouTube audio in Bardwidth
 
 1. Choose **YouTube** or **Both** and press **Play**. Bardwidth can find a starting song using recognized game, app and HUD cues. To choose a particular song instead, use **+ YouTube link** and paste its video or YouTube Music URL.
-2. The first time you play YouTube, Bardwidth gets and verifies the required playback components automatically. Keep the app open while it shows **Preparing YouTube**.
+2. The full Windows download uses its bundled, verified playback components. Linux, source builds and the compatibility Windows ZIP can obtain the required components automatically. Keep the app open if it shows **Preparing YouTube**.
 3. Leave **Auto queue** enabled to keep music coming. You can switch between music related to the current song and music selected for the screen context.
 
 ![Adding a YouTube Music link with a title, artist, genre and energy level](docs/youtube-v0.9.0.png)
 
-Bardwidth stores its verified playback components in your user's application data. Windows uses `%LOCALAPPDATA%\Bardwidth\runtime`. Linux uses `$XDG_DATA_HOME/Bardwidth/runtime` or `~/.local/share/Bardwidth/runtime`. They run only when Bardwidth prepares a YouTube track. After first-time setup, allow up to 30 seconds to prepare a track. A track that loads in time can crossfade with the previous song. A slow request can leave a gap. Personal files work offline.
+The Windows full download loads verified helpers from the `runtime` folder beside the app. The fallback download location is `%LOCALAPPDATA%\Bardwidth\runtime`. Linux uses `$XDG_DATA_HOME/Bardwidth/runtime` or `~/.local/share/Bardwidth/runtime`. These components run when Bardwidth searches for or prepares YouTube audio.
 
-This version supports public videos that yt-dlp can access and decode. Premium-only playback and seeking within online tracks are unavailable. Update Bardwidth if YouTube changes its service. Switching sources puts requests from the disabled source on hold.
+Bardwidth buffers a supported online track before playback, which enables seeking with the progress slider. While playing, it prepares up to two upcoming online tracks when eligible queue items are available. Ready buffers reduce the wait when you skip. Slow requests, unavailable tracks or service changes can still leave a gap. Personal files work offline.
+
+This version supports public audio that yt-dlp can access and Bardwidth can decode. Premium-only playback is unavailable. Automatic discovery avoids obvious long compilations and mixes. Very long or unsupported audio can exceed the playback size limit. A failed request now keeps its error visible so you can identify the cause. Update Bardwidth if YouTube changes its service. Switching sources puts requests from the disabled source on hold.
+
+Discovery requests YouTube's short-video results so long compilations do not fill the search page. Previously saved automatic candidates retain the 15-minute limit. Direct playback still has a 24 MiB audio limit and a 30-second preparation budget after component setup. Manually chosen songs are not rejected solely for exceeding the automatic selection duration.
 
 Use music you own or have permission to play and mix. Supported local formats include MP3, FLAC, WAV, Ogg Vorbis, M4A and AAC. Playback depends on the codec inside the file.
 
@@ -140,13 +132,30 @@ Use the thumbs beside the volume slider to rate the current song. To rate a song
 | **Music categories** | Select one or more categories such as video game music, anime, film and TV soundtracks, pop, or rap. A song can match any selected category. |
 | **Surprise me** | Considers every category and ranks eligible songs by how well their tempo, genre, mood and theme fit the game. It respects the selected sources, **Liked only**, dislikes and blocked genres. |
 
-When YouTube is enabled, starting playback and the automatic queue can search YouTube Music for candidates. Follow screen uses situation terms such as *tense stealth music*. Related to current song uses the available song details to find similar music. Selected categories, dislikes and blocked genres apply to both modes. Local lyrics from audio tags or a same-name `.lrc` file can help match a song’s theme. Bardwidth keeps the lyric text on your PC and uses the available song details when tags are sparse.
+When YouTube is enabled, starting playback and the automatic queue can search YouTube for music candidates. Follow screen uses situation terms such as *tense stealth music*. Related to current song uses the available song details to find similar music. Selected categories, dislikes and blocked genres apply to both modes. Local lyrics from audio tags or a same-name `.lrc` file can help match a song’s theme. Bardwidth keeps the lyric text on your PC and uses the available song details when tags are sparse.
+
+You can select **Video game music** and **Anime music** together. A song may match either selected category. When a search lacks usable metadata, startup can try another selected category and reviewed starter songs while keeping your source, likes-only and exclusion settings. Online discovery retains duration, channel details and a short description so category matching has more evidence than a song title alone. Bardwidth applies your filters while selecting results, preserving eligible songs farther down the results. Reviewed starter choices remain available after an unhelpful search.
+
+**Why this song** shows the selection reason beside the playing song and upcoming entries. The reason can identify your own request, a saved session, a relationship to the current track, or the recognized game situation. **Current mood** shows the latest fresh game mood, energy, event and signal source. **No fresh game reading** appears when that context is unavailable. The selection reason stays beside the playing song while current readings change.
 
 ![Music categories and liked-only filters in Bardwidth](docs/selection-v0.9.0.png)
 
+### Streaming and game-music filters
+
+Open **Filters** to use either of these independent controls.
+
+| Control | What it allows |
+| --- | --- |
+| **Streaming-safe music** | Reviewed official releases with a creator-streaming permission policy and a saved credit. Unreviewed uploads and personal files without that evidence are held while this mode is enabled. |
+| **Only video game music from YouTube** | Reviewed YouTube releases connected to a named game, including identified game covers and remixes. This checkbox leaves personal music under its other filters. |
+
+Both controls can be enabled together. The current source catalog contains 27 reviewed releases. Streaming-safe mode permits 21 GameChops and NCS releases. Enabling both filters permits 17 game-derived releases. Six official anime songs supply category evidence but are excluded from Streaming-safe mode. This is a deliberately limited catalog. A title, genre tag or channel name alone cannot establish permission or game origin.
+
+The player shows **Stream credit** for an approved track. Use **Copy credit** and include the attribution required by the linked creator policy. These policies cover specified background uses in your own content and have additional conditions. They do not guarantee that a platform or composition rights holder will never make a claim. Check the current [GameChops creator policy](https://gamechops.com/about/) or [NCS terms](https://ncs.io/usage-policy/terms) for the intended use. The bundled source review and exact official links are recorded in the [music policy review](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/music-policy-0.14.0.md) and [music source catalog](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/data/music-sources-0.14.0.json).
+
 ## Automatic game music
 
-Bardwidth uses the game genre, HUD shapes and on-screen text to choose music. Detection starts automatically. It can follow installed games, emulator windows, console streams and visible gameplay from a browser or calls. Fullscreen works as a fallback when the app gives Bardwidth too little context. When a game is unfamiliar, the music starts steady and reacts as cues are confirmed. Motion can help choose the next song. Early crossfades require stronger evidence.
+Bardwidth uses the game genre, HUD shapes and on-screen text to choose music. Detection starts automatically and can follow recognized games in fullscreen, borderless and ordinary windowed modes. It also has recognition paths for emulator windows, console streams and visible gameplay in a browser or call. Fullscreen can provide a fallback when window identity is incomplete. When a game is unfamiliar, the music starts steady and reacts as cues are confirmed. Motion can help choose the next song. Early crossfades require stronger evidence.
 
 | Genre | Example cues |
 | --- | --- |
@@ -161,13 +170,13 @@ Bardwidth uses the game genre, HUD shapes and on-screen text to choose music. De
 
 A visible boss health bar can keep the music intense through slow phases. Ordinary movement in a race or platformer stays steady. When Bardwidth recognizes a pause menu or loading screen, it holds the current mix. If a track finishes loading after the moment that triggered it has passed, the player rechecks the situation before switching. The **Game sync** panel shows the situation and its source.
 
-Games with a hidden HUD, blocked capture, or some localized and custom layouts can still have cues that go unrecognized. For a specific game, open **Profiles** and select its executable. Leave **Intensity** on **Automatic** or override it with **Calm**, **Steady** or **Intense**. Other games retain their own settings.
+Games with a hidden HUD, blocked capture, or some localized and custom layouts can still have cues that go unrecognized. You can start without collecting examples or teaching the app a cue. Optional profiles help when the built-in signals are insufficient. For a specific game, open **Profiles** and select its executable. Leave **Intensity** on **Automatic** or override it with **Calm**, **Steady** or **Intense**. Other games retain their own settings.
 
 ![Optional game intensity override and soundtrack rules](docs/profiles-v0.9.0.png)
 
 ### Scan installed games
 
-Open **Games** and select **Scan installed games**. Bardwidth reads supported launcher libraries and adds the games it can identify. The scan runs in the background and does not launch any games. It checks known installation locations rather than searching every file on your computer.
+Open **Games** and select **Scan installed games**. Bardwidth reads supported launcher libraries and adds the games it can identify. The scan runs in the background and does not launch any games. It checks known launcher records and bounded installation folders. Supported sources include Steam, Epic, GOG, Riot, Battle.net and several Minecraft launchers. The exact entries found depend on the launcher metadata available on your computer.
 
 The results appear under **Installed games** and can be followed in **Automatic** or **Selected games** mode. Select **Remove** beside any game you do not want followed. Removed games remain excluded when you scan again. Open **Removed games** and select **Restore** to include one again. Your choices are kept when Bardwidth closes.
 
@@ -175,9 +184,15 @@ The results appear under **Installed games** and can be followed in **Automatic*
 
 For a game outside the supported launcher libraries, use **Selected games** to add its executable. Scanning identifies installed games and their processes. Their moment-to-moment music still depends on the available screen cues.
 
+### Choose a monitor
+
+In **Games → Monitor to follow**, choose the display whose windows should guide the music. **Main display (automatic)** follows the main display configured in your operating system. Use **Refresh monitors** after connecting or disconnecting a display. A saved display that is unavailable falls back to the main display.
+
+For native Wayland, use the desktop sharing picker to choose the window or display. An active shared source takes precedence over the ordinary monitor selector until you stop sharing.
+
 ## Choose what happens when you Alt+Tab
 
-**Automatic** follows detected games and fullscreen apps. **Any fullscreen app** follows the focused app when it fills a monitor, including borderless games. **Selected games** follows your scanned games and any executable files or process names you add yourself. It matches executable names in both fullscreen and windowed mode. **Any active window** also follows ordinary desktop apps.
+**Automatic** follows known fullscreen, borderless and windowed games, with a fullscreen fallback. **Fullscreen / borderless** follows the focused app when it fills a monitor. **Selected games** follows your scanned games and any executable files or process names you add yourself. It matches executable names in both fullscreen and windowed mode. **Any active window** also follows ordinary desktop apps.
 
 ![Game settings with multiple selected executables and the three Alt+Tab options](docs/games-v0.9.0.png)
 
@@ -203,9 +218,11 @@ Switching between two matching apps keeps game sync active. Selecting **Calm**, 
 | **Related to current song** | Choose upcoming music using the current song's available artist, genre, mood and energy details. |
 | **Auto queue off** | Finish the current track and your manual requests, then stop. You can still press Play to choose starting music. |
 
-The **Coming up automatically** list shows the generated selections. Use **Play next** to move a suggestion into your own requests, or its thumbs-down button to exclude it. Your manual requests appear above the automatic list. Changing the automatic queue mode does not remove your manual requests.
+The **Coming up automatically** list shows the generated selections. Use **Play next** to move a suggestion into your own requests, or its thumbs-down button to exclude it. Your manual requests appear above the automatic list. Changing the automatic queue mode does not remove your manual requests. Bardwidth avoids duplicate recordings in the queue using available artist and title details, and automatic picks skip the current song and recently played tracks.
 
 Both modes respect the selected source, music categories, **Liked only**, dislikes and blocked genres. Personal mode uses your local library. YouTube and Both can discover more songs online. Turning Auto queue off clears its generated selections and keeps your manual queue.
+
+**Clear queue** removes every upcoming request and generated selection, then turns Auto queue off so it does not immediately fill again. The current song keeps playing. Turn Auto queue back on when you want continuous music again.
 
 ### Add your own requests
 
@@ -242,17 +259,27 @@ Enter comma-separated genres in **Filters** or choose **More → Block** on a so
 
 ## Privacy and playback
 
-Bardwidth samples motion at 64 × 36 and reads HUD geometry at 192 × 108 up to four times per second. On-device text recognition uses separate snapshots of the active window. If a game blocks screen capture, try borderless mode. Bardwidth loads art for visible tracks and caches up to 96 small thumbnails in memory. For YouTube links, it requests the image for the saved video ID from `i.ytimg.com`. The YouTube label stays visible if the image is unavailable. Personal files are read locally.
+Bardwidth samples motion at 64 × 36 and reads HUD geometry at 192 × 108 up to four times per second. On-device text recognition uses separate snapshots of the followed window or the source you shared through the desktop picker. If a game blocks screen capture, try borderless mode. Bardwidth loads art for visible tracks and caches up to 96 small thumbnails in memory. For YouTube links, it requests the image for the saved video ID from `i.ytimg.com`. The YouTube label stays visible if the image is unavailable. Personal files are read locally.
 
 The default local crossfade is 4 seconds, adjustable from 0.5 to 12 seconds. A sustained jump to Intense can trigger a 0.75-second fade. Short songs can shorten the overlap. Fades follow elapsed time without beat matching.
 
 Windows stores settings, queue and library entries in `%LOCALAPPDATA%\Bardwidth\library.json`. On Linux, they are in `$XDG_STATE_HOME/Bardwidth/library.json` or `~/.local/state/Bardwidth/library.json`. A second instance has read-only access to saved settings.
 
+## What has been verified
+
+The automated checks cover playback state, saved sessions, queue cancellation, scan exclusions, package validation and update rollback. They do not establish reliable gameplay recognition for every game or scene.
+
+The current production-size OCR fixture set contains **54 frames**. Only **2 of 19 positive gameplay cases** were recognized, with **0 triggers across 35 controls**. That result is a limitation of the current cue coverage. Installed-game identification and genre metadata cover a different problem and do not prove that a boss, victory or low-health moment will be recognized. The [fixture report](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/gameplay/resolution-768-0.14.0.json) records those results.
+
+The metadata coverage audit is also incomplete. Verified Steam Store metadata and partial public SteamDB observations are recorded separately in the [coverage audit](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/data/coverage/AUDIT.md). This release does not claim complete current rankings or complete gameplay recognition across Steam tags.
+
+Windows signing and Store distribution still require the maintainer account setup described above. Linux system feed publication remains blocked until the original signing key is restored. These are release requirements that local unit tests cannot resolve.
+
 ## Build from source
 
 Bardwidth includes playback code from [ytm-rs](https://github.com/grapedjuice/ytm-rs) and is distributed under [GPLv3](LICENSE). Each GitHub release includes the exact version's source archive. See [third-party notices](THIRD-PARTY-NOTICES.md) for the upstream code and playback components.
 
-Use stable Rust. On Windows x64, install the Visual Studio C++ build tools and Windows SDK. On Linux x64, install your distribution's ALSA, OpenSSL, Wayland, OpenGL and XKB development packages. For example, on Ubuntu these are `libasound2-dev`, `libssl-dev`, `libwayland-dev`, `libgl1-mesa-dev` and `libxkbcommon-dev`. The desktop build workflow verifies and packages the OCR models. A source build without the models can still read HUD cues and motion.
+Use stable Rust. On Windows x64, install the Visual Studio C++ build tools and Windows SDK. On Linux x64, install your distribution's ALSA, OpenSSL, Wayland, OpenGL and XKB development packages. For example, on Ubuntu these are `libasound2-dev`, `libssl-dev`, `libwayland-dev`, `libgl1-mesa-dev`, `libxkbcommon-dev`, `libpipewire-0.3-dev`, `libspa-0.2-dev` and `libclang-dev`. The desktop build workflow verifies and packages the OCR models. A source build without the models can still read HUD cues and motion.
 
 ```sh
 cargo test --locked

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Bardwidth 0.8.1 | Build a Debian package and sign its flat APT repository.
+# Bardwidth v0.14.0 | Build a Debian package and sign its flat APT repository.
 set -euo pipefail
 export LC_ALL=C
 
@@ -57,7 +57,7 @@ install -m 0755 "$portable/bardwidth-bin" "$portable/Bardwidth" "$libdir/"
 install -m 0644 "$portable/vision/text-detection.onnx" "$portable/vision/text-recognition.onnx" "$libdir/vision/"
 install -m 0644 "$portable/README.md" "$portable/THIRD-PARTY-NOTICES.md" "$docdir/"
 install -d "$docdir/docs"
-install -m 0644 "$portable"/docs/*.png "$docdir/docs/"
+install -m 0644 "$portable"/docs/*.png "$portable"/docs/*.md "$docdir/docs/"
 install -m 0644 "$resources/bardwidth.desktop" "$stage/usr/share/applications/"
 {
     printf 'Bardwidth is licensed under GNU GPL version 3 only.\n'
@@ -81,12 +81,13 @@ Priority: optional
 Architecture: amd64
 Maintainer: Haytam Elbouhmidi <haytamelbouhmidi@users.noreply.github.com>
 Installed-Size: $size
-Depends: libc6 (>= 2.35), libgcc-s1, libstdc++6, zlib1g, libasound2t64 | libasound2, libssl3t64 | libssl3, libegl1, libgl1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libx11-6, libx11-xcb1, libxcb1, ca-certificates
+Depends: libc6 (>= 2.35), libgcc-s1, libstdc++6, zlib1g, libasound2t64 | libasound2, libssl3t64 | libssl3, libegl1, libgl1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libpipewire-0.3-0, libx11-6, libx11-xcb1, libxcb1, ca-certificates
 Recommends: libgl1-mesa-dri, xdg-desktop-portal
 Homepage: https://github.com/HaytamElbouhmidi/Bardwidth
 Description: Adaptive music player for gaming
  Bardwidth plays local music and public YouTube links through a native Rust
- mixer. On X11 it reads visible game cues to shape energy, mood and crossfades.
+ mixer. It reads visible game cues through X11 or a shared Wayland source
+ to shape energy, mood and crossfades.
 CONTROL
 
 dpkg-deb --root-owner-group -Zxz --build "$stage" "$staged_repo/$package"

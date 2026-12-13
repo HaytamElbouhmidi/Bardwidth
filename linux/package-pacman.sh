@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Bardwidth v0.11.0 | Build a signed Arch Linux and CachyOS x86-64 package feed.
+# Bardwidth v0.14.0 | Build a signed Arch Linux and CachyOS x86-64 package feed.
 set -euo pipefail
 export LC_ALL=C
 
@@ -126,7 +126,7 @@ with tarfile.open(source, "r|gz") as image:
             destination, mode = members[name]
         else:
             path = pathlib.PurePosixPath(name)
-            if path.parent != pathlib.PurePosixPath("docs") or path.suffix != ".png":
+            if path.parent != pathlib.PurePosixPath("docs") or path.suffix not in (".png", ".md"):
                 continue
             destination, mode = f"usr/share/doc/bardwidth/docs/{path.name}", 0o644
         if name in seen or not entry.isfile() or entry.size == 0:
@@ -175,13 +175,17 @@ depend = glibc
 depend = libglvnd
 depend = libxkbcommon
 depend = libxkbcommon-x11
-depend = openssl
+depend = libssl.so=3-64
+depend = libcrypto.so=3-64
 depend = wayland
+depend = libpipewire
 depend = libx11
 depend = libxcb
 depend = zlib
 depend = ca-certificates
-optdepend = xdg-desktop-portal: Desktop file and folder picker
+optdepend = xdg-desktop-portal: Screen sharing and desktop file picker
+optdepend = xdg-desktop-portal-kde: KDE Plasma screen sharing
+optdepend = xdg-desktop-portal-gnome: GNOME screen sharing
 optdepend = mesa: OpenGL driver on Mesa-supported hardware
 xdata = pkgtype=pkg
 METADATA

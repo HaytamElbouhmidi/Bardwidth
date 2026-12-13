@@ -1,4 +1,4 @@
-//! Bardwidth 0.12.0 | Local Steam game and tag identification.
+//! Bardwidth v0.14.0 | Local Steam game and tag identification.
 
 use crate::steam_appinfo;
 #[cfg(any(windows, target_os = "linux"))]
@@ -249,22 +249,7 @@ fn insert_unambiguous<K: std::hash::Hash + Eq>(
 }
 
 fn playable_id(id: AppId) -> bool {
-    // Exclude the Steam UI, common utilities, SDK sample, and compatibility tools.
-    id != 0
-        && !matches!(
-            id,
-            480 | 769
-                | 228_980
-                | 250_820
-                | 431_960
-                | 1_070_560
-                | 1_325_860
-                | 1_366_800
-                | 1_391_110
-                | 1_628_350
-                | 1_826_330
-                | 1_905_180
-        )
+    id != 0 && !crate::steam_catalog::is_known_non_game(id)
 }
 
 fn title_key(title: &str) -> String {

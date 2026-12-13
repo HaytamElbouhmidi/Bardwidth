@@ -1,0 +1,141 @@
+{
+  "version": "0.14.0",
+  "kind": "localized-text-regression",
+  "author": "Haytam Elbouhmidi",
+  "sources": [
+    {
+      "url": "https://github.com/supertuxkart/stk-code/blob/d9801c670f13b46e3d522c476ba5550123b03eff/data/po/de.po",
+      "sha256": "1155f221b5338a4e414b66cfd01ff6cc98fd56e1e4e5e020dc315d55cc634390"
+    },
+    {
+      "url": "https://github.com/supertuxkart/stk-code/blob/d9801c670f13b46e3d522c476ba5550123b03eff/data/po/es.po",
+      "sha256": "225d51b77aa1e3338fdf15e097dc9b8f472eb9596e7ae995917d9b2d6526f9f9"
+    },
+    {
+      "url": "https://github.com/supertuxkart/stk-code/blob/d9801c670f13b46e3d522c476ba5550123b03eff/data/po/fr.po",
+      "sha256": "60586628d78a7657d665ca0d41b835527cc73a070131cdbaa452d70912d58c0b"
+    },
+    {
+      "url": "https://github.com/supertuxkart/stk-code/blob/d9801c670f13b46e3d522c476ba5550123b03eff/data/po/it.po",
+      "sha256": "743224c7133a5a5424887dfee433782c41a43a3a1fd2e1743874d2b811e2d2e6"
+    },
+    {
+      "url": "https://github.com/supertuxkart/stk-code/blob/d9801c670f13b46e3d522c476ba5550123b03eff/data/po/pl.po",
+      "sha256": "2bb501c782c26a0f5a124782e6740249e7535076419ac028a1ad5a83846b20a2"
+    },
+    {
+      "url": "https://github.com/supertuxkart/stk-code/blob/d9801c670f13b46e3d522c476ba5550123b03eff/data/po/pt_BR.po",
+      "sha256": "2d94ec5a7eb13c352ecea9d499abc65362b26f58914846ca66503b6fdf87e0f4"
+    },
+    {
+      "url": "https://github.com/wesnoth/wesnoth/blob/b123545fe7ad823c7621b65396285ba24c13fd25/po/wesnoth/de.po",
+      "sha256": "d230a02df292a20b8c12bcaa0a1fd2ffb3bfdf2feec92c2a32c9db1dbbeb1f29"
+    },
+    {
+      "url": "https://github.com/wesnoth/wesnoth/blob/b123545fe7ad823c7621b65396285ba24c13fd25/po/wesnoth/es.po",
+      "sha256": "728de28e6c6fd4640a9342858a2a841564485eafd44f78fa6015f713c2234250"
+    },
+    {
+      "url": "https://github.com/wesnoth/wesnoth/blob/b123545fe7ad823c7621b65396285ba24c13fd25/po/wesnoth/fr.po",
+      "sha256": "f1ccfeebdb30bd68db64f12e4b7af123298ae5f90306e986cb62edb3c958daad"
+    },
+    {
+      "url": "https://github.com/wesnoth/wesnoth/blob/b123545fe7ad823c7621b65396285ba24c13fd25/po/wesnoth/it.po",
+      "sha256": "7ef922cf464b61cc830389732dd4945bfde775462795f9e1adfa0d28b2e04468"
+    },
+    {
+      "url": "https://github.com/wesnoth/wesnoth/blob/b123545fe7ad823c7621b65396285ba24c13fd25/po/wesnoth/pl.po",
+      "sha256": "524cc0f00ee2e8f176cc01e200ee7d5cdbeb2a18217b16e092f78333aceddf6f"
+    },
+    {
+      "url": "https://github.com/wesnoth/wesnoth/blob/b123545fe7ad823c7621b65396285ba24c13fd25/po/wesnoth/pt_BR.po",
+      "sha256": "8def9a55451d0bdbc467f9a4a1af1a1d6e64d641641d1b844fcd6c1aabf2471d"
+    }
+  ],
+  "locales": [
+    {
+      "locale": "de",
+      "final_lap": "Letzte Runde!",
+      "race_won": "Du hast das Rennen gewonnen!",
+      "restart": "Rennen neu starten",
+      "exit": "Rennen beenden",
+      "victory": "Sieg",
+      "defeat": "Niederlage",
+      "resume": "Zurück zum Rennen",
+      "settings_title": "SuperTuxKart-Einstellungen",
+      "graphics": "Grafik",
+      "audio": "Ton",
+      "controls": "Steuerung"
+    },
+    {
+      "locale": "es",
+      "final_lap": "¡Última vuelta!",
+      "race_won": "¡Has ganado la carrera!",
+      "restart": "Reiniciar carrera",
+      "exit": "Salir de la carrera",
+      "victory": "Victoria",
+      "defeat": "Derrota",
+      "resume": "Volver a la carrera",
+      "settings_title": "Opciones de SuperTuxKart",
+      "graphics": "Gráficos",
+      "audio": "Sonido",
+      "controls": "Controles"
+    },
+    {
+      "locale": "fr",
+      "final_lap": "Dernier tour !",
+      "race_won": "Tu as gagné la course !",
+      "restart": "Recommencer la course",
+      "exit": "Quitter la course",
+      "victory": "Victoire",
+      "defeat": "Défaite",
+      "resume": "Retour à la course",
+      "settings_title": "Options SuperTuxKart",
+      "graphics": "Graphismes",
+      "audio": "Audio",
+      "controls": "Commandes"
+    },
+    {
+      "locale": "it",
+      "final_lap": "Ultimo giro!",
+      "race_won": "Hai vinto la gara!",
+      "restart": "Ricomincia gara",
+      "exit": "Abbandona gara",
+      "victory": "Vittoria",
+      "defeat": "Sconfitta",
+      "resume": "Torna alla gara",
+      "settings_title": "Opzioni SuperTuxKart",
+      "graphics": "Grafica",
+      "audio": "Audio",
+      "controls": "Controlli"
+    },
+    {
+      "locale": "pl",
+      "final_lap": "Ostatnie okrążenie!",
+      "race_won": "Wygrałeś wyścig!",
+      "restart": "Powtórz wyscig",
+      "exit": "Wyjście z wyścigu",
+      "victory": "Zwycięstwo",
+      "defeat": "Porażka",
+      "resume": "Powrót do wyścigu",
+      "settings_title": "Opcje gry SuperTuxKart",
+      "graphics": "Grafika",
+      "audio": "Dźwięk",
+      "controls": "Sterowanie"
+    },
+    {
+      "locale": "pt_BR",
+      "final_lap": "Última volta!",
+      "race_won": "Parabéns! Ganhou a corrida!",
+      "restart": "Reiniciar partida",
+      "exit": "Sair da corrida",
+      "victory": "Vitória",
+      "defeat": "Derrota",
+      "resume": "Retornar ao jogo",
+      "settings_title": "Configurações do SuperTuxKart",
+      "graphics": "Gráficos",
+      "audio": "Áudio",
+      "controls": "Controladores"
+    }
+  ]
+}

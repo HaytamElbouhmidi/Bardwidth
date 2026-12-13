@@ -8,9 +8,9 @@ Bardwidth incorporates portions of the ytm-rs AAC playback preparation code by g
 
 ## Playback components
 
-On first YouTube playback, Bardwidth obtains unmodified official yt-dlp and Node.js releases and validates the executable hashes before use. These executables come from their upstream sites. The exact release versions and hashes appear in `src/youtube_runtime.rs`.
+For v0.14.0, the full Windows download includes unmodified official yt-dlp and Node.js releases with their upstream license notices. Bardwidth validates the executable hashes before use. Linux, compatibility downloads and source builds can obtain the same pinned components from their upstream sites on first use. The exact release versions and hashes appear in `src/youtube_runtime.rs`.
 
-- [yt-dlp release source and licenses](https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.06)
+- [yt-dlp release source and licenses](https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.12)
 - [Node.js release source and notices](https://github.com/nodejs/node/tree/v24.24.0)
 
 

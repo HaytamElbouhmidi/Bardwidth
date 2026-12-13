@@ -1,0 +1,82 @@
+{
+  "version": "0.14.0",
+  "yt_dlp_version": "2026.12.12",
+  "network_used": false,
+  "source_sha256": "3edecd17221dcc347d9b07f389c5fa480e585e9d7bad73998829f73bf4cb77e5",
+  "selector": "140[ext=m4a][acodec=mp4a.40.2][audio_channels<=?2][protocol=https]/bestaudio[ext=m4a][acodec=mp4a.40.2][audio_channels<=?2][protocol=https]",
+  "match_filter": "live_status=not_live & filesize <=? 25165824",
+  "results": [
+    {
+      "case": "ordinary_aac_lc",
+      "expected": [
+        "140"
+      ],
+      "actual": [
+        "140"
+      ],
+      "passed": true
+    },
+    {
+      "case": "he_aac_only",
+      "expected": [],
+      "actual": [],
+      "passed": true
+    },
+    {
+      "case": "aac_lc_fallback",
+      "expected": [
+        "140-drc"
+      ],
+      "actual": [
+        "140-drc"
+      ],
+      "passed": true
+    },
+    {
+      "case": "wrong_profile_on_140",
+      "expected": [],
+      "actual": [],
+      "passed": true
+    },
+    {
+      "case": "hls_only",
+      "expected": [],
+      "actual": [],
+      "passed": true
+    },
+    {
+      "case": "unsupported_surround",
+      "expected": [],
+      "actual": [],
+      "passed": true
+    },
+    {
+      "case": "unknown_channel_count",
+      "expected": [
+        "140"
+      ],
+      "actual": [
+        "140"
+      ],
+      "passed": true
+    },
+    {
+      "case": "filesize_None",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "case": "filesize_2000000",
+      "expected": true,
+      "actual": true,
+      "passed": true
+    },
+    {
+      "case": "filesize_60000000",
+      "expected": false,
+      "actual": false,
+      "passed": true
+    }
+  ]
+}

@@ -1,0 +1,874 @@
+{
+  "abstention_cases": 0,
+  "false_triggers": 0,
+  "frames": 6,
+  "method": "single-frame visual and OCR detector evaluation",
+  "positive_cases": 6,
+  "positive_matches": 0,
+  "positive_misses": 6,
+  "rows": [
+    {
+      "expected": "Inactive",
+      "game": "SuperTuxKart",
+      "id": "stk-gui-0",
+      "inference_ms": 1788,
+      "matched": false,
+      "ocr": "Unknown",
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            373,
+            22,
+            625,
+            88
+          ],
+          "text": "choose a kart"
+        },
+        {
+          "bounds": [
+            370,
+            138,
+            414,
+            219
+          ],
+          "text": "o"
+        },
+        {
+          "bounds": [
+            504,
+            238,
+            532,
+            269
+          ],
+          "text": "kg"
+        },
+        {
+          "bounds": [
+            48,
+            372,
+            103,
+            452
+          ],
+          "text": "/"
+        },
+        {
+          "bounds": [
+            481,
+            605,
+            515,
+            636
+          ],
+          "text": "xue"
+        },
+        {
+          "bounds": [
+            545,
+            688,
+            873,
+            747
+          ],
+          "text": "thum c ado"
+        },
+        {
+          "bounds": [
+            743,
+            727,
+            770,
+            777
+          ],
+          "text": "c"
+        },
+        {
+          "bounds": [
+            690,
+            838,
+            948,
+            877
+          ],
+          "text": "2 6"
+        },
+        {
+          "bounds": [
+            781,
+            936,
+            851,
+            966
+          ],
+          "text": "add ons"
+        },
+        {
+          "bounds": [
+            50,
+            691,
+            276,
+            750
+          ],
+          "text": "0 0"
+        },
+        {
+          "bounds": [
+            40,
+            800,
+            187,
+            838
+          ],
+          "text": "dos a"
+        },
+        {
+          "bounds": [
+            39,
+            816,
+            379,
+            900
+          ],
+          "text": "l09"
+        },
+        {
+          "bounds": [
+            176,
+            869,
+            196,
+            894
+          ],
+          "text": "9"
+        },
+        {
+          "bounds": [
+            164,
+            930,
+            534,
+            963
+          ],
+          "text": "all standard"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Inactive",
+      "game": "SuperTuxKart",
+      "id": "stk-gui-1",
+      "inference_ms": 1065,
+      "matched": false,
+      "ocr": "Unknown",
+      "predicted": "Abstain",
+      "recognized": [],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Inactive",
+      "game": "SuperTuxKart",
+      "id": "stk-gui-2",
+      "inference_ms": 1669,
+      "matched": false,
+      "ocr": "Unknown",
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            350,
+            22,
+            648,
+            86
+          ],
+          "text": "inorthern resort"
+        },
+        {
+          "bounds": [
+            625,
+            125,
+            718,
+            163
+          ],
+          "text": "highscores"
+        },
+        {
+          "bounds": [
+            376,
+            177,
+            395,
+            213
+          ],
+          "text": "g"
+        },
+        {
+          "bounds": [
+            370,
+            227,
+            400,
+            266
+          ],
+          "text": "kede"
+        },
+        {
+          "bounds": [
+            376,
+            286,
+            396,
+            327
+          ],
+          "text": "g"
+        },
+        {
+          "bounds": [
+            373,
+            338,
+            398,
+            383
+          ],
+          "text": "c"
+        },
+        {
+          "bounds": [
+            370,
+            391,
+            398,
+            413
+          ],
+          "text": "jt"
+        },
+        {
+          "bounds": [
+            371,
+            405,
+            398,
+            438
+          ],
+          "text": "c"
+        },
+        {
+          "bounds": [
+            410,
+            180,
+            551,
+            216
+          ],
+          "text": "alayan 01 37 364"
+        },
+        {
+          "bounds": [
+            410,
+            236,
+            551,
+            269
+          ],
+          "text": "alayan 01 37 589"
+        },
+        {
+          "bounds": [
+            410,
+            288,
+            551,
+            327
+          ],
+          "text": "alayan 01 37 633"
+        },
+        {
+          "bounds": [
+            409,
+            344,
+            551,
+            380
+          ],
+          "text": "alayan 01 39 241"
+        },
+        {
+          "bounds": [
+            412,
+            400,
+            475,
+            438
+          ],
+          "text": "empty"
+        },
+        {
+          "bounds": [
+            506,
+            527,
+            634,
+            566
+          ],
+          "text": "number of laps"
+        },
+        {
+          "bounds": [
+            507,
+            594,
+            664,
+            625
+          ],
+          "text": "number of al karts"
+        },
+        {
+          "bounds": [
+            509,
+            658,
+            637,
+            688
+          ],
+          "text": "drive in reverse"
+        },
+        {
+          "bounds": [
+            506,
+            716,
+            771,
+            761
+          ],
+          "text": "record the race for ghost replay"
+        },
+        {
+          "bounds": [
+            93,
+            575,
+            268,
+            616
+          ],
+          "text": "track by canis lupus"
+        },
+        {
+          "bounds": [
+            417,
+            650,
+            445,
+            700
+          ],
+          "text": "0"
+        },
+        {
+          "bounds": [
+            417,
+            719,
+            445,
+            769
+          ],
+          "text": "0"
+        },
+        {
+          "bounds": [
+            456,
+            938,
+            543,
+            975
+          ],
+          "text": "start race"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Inactive",
+      "game": "SuperTuxKart",
+      "id": "stk-gui-3",
+      "inference_ms": 1941,
+      "matched": false,
+      "ocr": "Unknown",
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            301,
+            2,
+            696,
+            88
+          ],
+          "text": "supertuxkart options"
+        },
+        {
+          "bounds": [
+            525,
+            122,
+            665,
+            163
+          ],
+          "text": "internet options"
+        },
+        {
+          "bounds": [
+            10,
+            102,
+            70,
+            194
+          ],
+          "text": "ec"
+        },
+        {
+          "bounds": [
+            93,
+            136,
+            162,
+            166
+          ],
+          "text": "general"
+        },
+        {
+          "bounds": [
+            354,
+            194,
+            389,
+            227
+          ],
+          "text": "the"
+        },
+        {
+          "bounds": [
+            220,
+            188,
+            462,
+            238
+          ],
+          "text": "x connect to the internet"
+        },
+        {
+          "bounds": [
+            223,
+            275,
+            578,
+            322
+          ],
+          "text": "xx send anonymous hardware statistics"
+        },
+        {
+          "bounds": [
+            223,
+            355,
+            485,
+            400
+          ],
+          "text": "always show login screen"
+        },
+        {
+          "bounds": [
+            220,
+            430,
+            571,
+            480
+          ],
+          "text": "x enable chatting in networking lobby"
+        },
+        {
+          "bounds": [
+            89,
+            263,
+            165,
+            302
+          ],
+          "text": "graphics"
+        },
+        {
+          "bounds": [
+            98,
+            388,
+            151,
+            422
+          ],
+          "text": "audio"
+        },
+        {
+          "bounds": [
+            104,
+            500,
+            143,
+            527
+          ],
+          "text": "user"
+        },
+        {
+          "bounds": [
+            87,
+            547,
+            165,
+            575
+          ],
+          "text": "interface"
+        },
+        {
+          "bounds": [
+            90,
+            650,
+            159,
+            694
+          ],
+          "text": "players"
+        },
+        {
+          "bounds": [
+            46,
+            391,
+            65,
+            425
+          ],
+          "text": "d"
+        },
+        {
+          "bounds": [
+            21,
+            419,
+            37,
+            447
+          ],
+          "text": "c"
+        },
+        {
+          "bounds": [
+            500,
+            586,
+            692,
+            622
+          ],
+          "text": "miscellaneous options"
+        },
+        {
+          "bounds": [
+            223,
+            655,
+            504,
+            700
+          ],
+          "text": "x enable per player handicaps"
+        },
+        {
+          "bounds": [
+            45,
+            683,
+            68,
+            705
+          ],
+          "text": "ca"
+        },
+        {
+          "bounds": [
+            89,
+            780,
+            164,
+            808
+          ],
+          "text": "controls"
+        },
+        {
+          "bounds": [
+            18,
+            894,
+            64,
+            955
+          ],
+          "text": "a"
+        },
+        {
+          "bounds": [
+            82,
+            911,
+            168,
+            947
+          ],
+          "text": "language"
+        }
+      ],
+      "split": "calibration",
+      "visual": null
+    },
+    {
+      "expected": "Inactive",
+      "game": "SuperTuxKart",
+      "id": "stk-gui-4",
+      "inference_ms": 1525,
+      "matched": false,
+      "ocr": "Unknown",
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            301,
+            5,
+            696,
+            88
+          ],
+          "text": "supertuxkart options"
+        },
+        {
+          "bounds": [
+            489,
+            127,
+            525,
+            150
+          ],
+          "text": "coal"
+        },
+        {
+          "bounds": [
+            429,
+            191,
+            587,
+            227
+          ],
+          "text": "in the bottom lert"
+        },
+        {
+          "bounds": [
+            6,
+            86,
+            73,
+            177
+          ],
+          "text": "e"
+        },
+        {
+          "bounds": [
+            215,
+            127,
+            254,
+            155
+          ],
+          "text": "skin"
+        },
+        {
+          "bounds": [
+            214,
+            191,
+            290,
+            225
+          ],
+          "text": "minimap"
+        },
+        {
+          "bounds": [
+            220,
+            255,
+            365,
+            305
+          ],
+          "text": "display eps"
+        },
+        {
+          "bounds": [
+            223,
+            341,
+            581,
+            383
+          ],
+          "text": "x multiplayer splits screen horizontally"
+        },
+        {
+          "bounds": [
+            92,
+            136,
+            160,
+            166
+          ],
+          "text": "general"
+        },
+        {
+          "bounds": [
+            87,
+            261,
+            165,
+            300
+          ],
+          "text": "graphics"
+        },
+        {
+          "bounds": [
+            101,
+            394,
+            151,
+            422
+          ],
+          "text": "audio"
+        },
+        {
+          "bounds": [
+            104,
+            500,
+            143,
+            527
+          ],
+          "text": "user"
+        },
+        {
+          "bounds": [
+            85,
+            544,
+            165,
+            577
+          ],
+          "text": "interface"
+        },
+        {
+          "bounds": [
+            93,
+            655,
+            159,
+            686
+          ],
+          "text": "players"
+        },
+        {
+          "bounds": [
+            87,
+            777,
+            164,
+            808
+          ],
+          "text": "controls"
+        },
+        {
+          "bounds": [
+            20,
+            900,
+            168,
+            950
+          ],
+          "text": "a language"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Inactive",
+      "game": "SuperTuxKart",
+      "id": "stk-gui-5",
+      "inference_ms": 1773,
+      "matched": false,
+      "ocr": "Unknown",
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            442,
+            5,
+            556,
+            86
+          ],
+          "text": "online"
+        },
+        {
+          "bounds": [
+            445,
+            125,
+            551,
+            161
+          ],
+          "text": "alayan stk"
+        },
+        {
+          "bounds": [
+            306,
+            236,
+            637,
+            275
+          ],
+          "text": "enable splitscreen or player handicaps"
+        },
+        {
+          "bounds": [
+            446,
+            363,
+            548,
+            405
+          ],
+          "text": "super"
+        },
+        {
+          "bounds": [
+            425,
+            430,
+            478,
+            522
+          ],
+          "text": "0"
+        },
+        {
+          "bounds": [
+            418,
+            497,
+            548,
+            577
+          ],
+          "text": "wart"
+        },
+        {
+          "bounds": [
+            43,
+            383,
+            96,
+            452
+          ],
+          "text": "/"
+        },
+        {
+          "bounds": [
+            381,
+            747,
+            410,
+            777
+          ],
+          "text": "s1d"
+        },
+        {
+          "bounds": [
+            375,
+            769,
+            414,
+            802
+          ],
+          "text": "68"
+        },
+        {
+          "bounds": [
+            307,
+            855,
+            467,
+            891
+          ],
+          "text": "global networking"
+        },
+        {
+          "bounds": [
+            128,
+            736,
+            189,
+            805
+          ],
+          "text": "ce"
+        },
+        {
+          "bounds": [
+            87,
+            852,
+            235,
+            891
+          ],
+          "text": "local networking"
+        },
+        {
+          "bounds": [
+            525,
+            852,
+            701,
+            888
+          ],
+          "text": "enter server address"
+        },
+        {
+          "bounds": [
+            784,
+            855,
+            889,
+            888
+          ],
+          "text": "your orofile"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    }
+  ],
+  "version": "0.14.0",
+  "stage": "Before the settings sidebar rule, with localized-label support already present",
+  "preprocessing": "Earlier diagnostic bounded at 640 by 360 pixels, not the production OCR size"
+}

@@ -1,0 +1,114 @@
+# Bardwidth v0.14.0
+name: Sign trusted Windows binaries
+description: Sign first-party files through Azure OIDC and verify the publisher and timestamp
+inputs:
+  client-id:
+    description: Microsoft Entra application client ID
+    required: true
+  tenant-id:
+    description: Microsoft Entra tenant ID
+    required: true
+  subscription-id:
+    description: Azure subscription ID
+    required: true
+  endpoint:
+    description: Artifact Signing regional HTTPS endpoint
+    required: true
+  signing-account-name:
+    description: Existing Artifact Signing account
+    required: true
+  certificate-profile-name:
+    description: Existing public-trust certificate profile
+    required: true
+  expected-publisher:
+    description: Exact full certificate Subject from the validated identity
+    required: true
+  files:
+    description: Newline-separated absolute paths of first-party EXE or DLL files
+    required: true
+  report-path:
+    description: Signature verification report destination
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Validate signing configuration
+      shell: pwsh
+      env:
+        SIGN_CLIENT: ${{ inputs.client-id }}
+        SIGN_TENANT: ${{ inputs.tenant-id }}
+        SIGN_SUBSCRIPTION: ${{ inputs.subscription-id }}
+        SIGN_ENDPOINT: ${{ inputs.endpoint }}
+        SIGN_ACCOUNT: ${{ inputs.signing-account-name }}
+        SIGN_PROFILE: ${{ inputs.certificate-profile-name }}
+        SIGN_PUBLISHER: ${{ inputs.expected-publisher }}
+        SIGN_FILES: ${{ inputs.files }}
+        SIGN_REPORT: ${{ inputs.report-path }}
+      run: |
+        $ErrorActionPreference = 'Stop'
+        if (-not $IsWindows) { throw 'Signing requires a Windows runner.' }
+        if ($env:GITHUB_EVENT_NAME -like 'pull_request*') { throw 'Pull request jobs cannot sign releases.' }
+        foreach ($value in @($env:SIGN_CLIENT, $env:SIGN_TENANT, $env:SIGN_SUBSCRIPTION)) {
+          $parsed = [guid]::Empty
+          if (-not [guid]::TryParse($value, [ref]$parsed) -or $parsed -eq [guid]::Empty) {
+            throw 'Configure the Azure client, tenant and subscription IDs before signing.'
+          }
+        }
+        $endpoint = [uri]$env:SIGN_ENDPOINT
+        if ($endpoint.Scheme -ne 'https' -or $endpoint.Host -notmatch '^[a-z0-9]+\.codesigning\.azure\.net$' -or
+            $endpoint.Port -ne 443 -or $endpoint.UserInfo -or $endpoint.Query -or $endpoint.Fragment) {
+          throw 'Use the regional HTTPS endpoint of the existing Artifact Signing account.'
+        }
+        foreach ($value in @($env:SIGN_ACCOUNT, $env:SIGN_PROFILE, $env:SIGN_PUBLISHER, $env:SIGN_REPORT)) {
+          if ([string]::IsNullOrWhiteSpace($value)) { throw 'The signing profile, publisher and report path must be configured.' }
+        }
+        $files = @($env:SIGN_FILES -split '\r?\n' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+        if ($files.Count -eq 0) { throw 'No first-party files were supplied for signing.' }
+        foreach ($file in $files) {
+          if (-not [IO.Path]::IsPathFullyQualified($file) -or $file.Contains(',') -or
+              [IO.Path]::GetExtension($file).ToLowerInvariant() -notin @('.exe', '.dll')) {
+            throw 'Use absolute paths to first-party EXE or DLL files.'
+          }
+          $item = Get-Item -LiteralPath $file
+          if ($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw 'Signing inputs must be regular files.'
+          }
+        }
+    - name: Authenticate through GitHub OIDC
+      uses: azure/login@v3
+      with:
+        client-id: ${{ inputs.client-id }}
+        tenant-id: ${{ inputs.tenant-id }}
+        subscription-id: ${{ inputs.subscription-id }}
+    - name: Sign with SHA-256 and RFC 3161 timestamping
+      uses: Azure/artifact-signing-action@v2
+      with:
+        endpoint: ${{ inputs.endpoint }}
+        signing-account-name: ${{ inputs.signing-account-name }}
+        certificate-profile-name: ${{ inputs.certificate-profile-name }}
+        files: ${{ inputs.files }}
+        file-digest: SHA256
+        timestamp-rfc3161: http://timestamp.acs.microsoft.com
+        timestamp-digest: SHA256
+        description: Bardwidth
+        description-url: https://github.com/HaytamElbouhmidi/Bardwidth
+        cache-dependencies: false
+        exclude-environment-credential: true
+        exclude-workload-identity-credential: true
+        exclude-managed-identity-credential: true
+        exclude-shared-token-cache-credential: true
+        exclude-visual-studio-credential: true
+        exclude-visual-studio-code-credential: true
+        exclude-azure-cli-credential: false
+        exclude-azure-powershell-credential: true
+        exclude-azure-developer-cli-credential: true
+        exclude-interactive-browser-credential: true
+    - name: Verify trusted publisher and timestamp
+      shell: pwsh
+      env:
+        SIGN_FILES: ${{ inputs.files }}
+        SIGN_PUBLISHER: ${{ inputs.expected-publisher }}
+        SIGN_REPORT: ${{ inputs.report-path }}
+      run: |
+        $files = @($env:SIGN_FILES -split '\r?\n' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+        & ./windows/verify-signature.ps1 -Files $files -ExpectedPublisher $env:SIGN_PUBLISHER -ReportPath $env:SIGN_REPORT

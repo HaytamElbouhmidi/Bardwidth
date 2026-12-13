@@ -1,4 +1,4 @@
-//! Bardwidth 0.7.0 | Music categories and local metadata matching.
+//! Bardwidth v0.14.0 | Music categories and local metadata matching.
 
 use crate::import::Track;
 use crate::profile::{GameGenre, Mood, Situation, SituationRule};
@@ -332,7 +332,10 @@ impl MusicMatch {
         use MusicCategory::*;
 
         let genre = words(&track.genre);
-        let context = words(&format!("{} {} {}", track.title, track.album, track.genre));
+        let context = words(&format!(
+            "{} {} {} {}",
+            track.title, track.album, track.genre, track.music_provenance.youtube_description
+        ));
         // Titles and albums describe a soundtrack's origin even when tags describe its style.
         let anime = mentions_any(&context, &["anime", "anison"]);
         let film = mentions_any(
@@ -379,6 +382,9 @@ impl MusicMatch {
             if matched {
                 categories |= category.bit();
             }
+        }
+        if let Some(category) = crate::music_policy::reviewed_category(track) {
+            categories |= category.bit();
         }
         for (category, cues) in GENRE_CUES {
             if mentions_any(&genre, cues) || (genre.is_empty() && mentions_any(&context, cues)) {

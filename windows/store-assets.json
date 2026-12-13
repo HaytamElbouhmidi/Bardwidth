@@ -1,0 +1,40 @@
+{
+  "version": "0.14.0",
+  "assets": [
+    {
+      "kind": "model",
+      "file": "text-detection.onnx",
+      "url": "https://ocrs-models.s3-accelerate.amazonaws.com/text-detection.onnx",
+      "bytes": 0,
+      "sha256": "a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe"
+    },
+    {
+      "kind": "model",
+      "file": "text-recognition.onnx",
+      "url": "https://ocrs-models.s3-accelerate.amazonaws.com/text-recognition.onnx",
+      "bytes": 0,
+      "sha256": "86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5"
+    },
+    {
+      "kind": "license",
+      "file": "Node-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/nodejs/node/v24.24.0/LICENSE",
+      "bytes": 157609,
+      "sha256": "0d3371e921ea91519c5fb046f169eb2fb3ac3a9cee53d06a7e87604425dc491b"
+    },
+    {
+      "kind": "license",
+      "file": "yt-dlp-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/yt-dlp/yt-dlp/2026.12.12/LICENSE",
+      "bytes": 1211,
+      "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
+    },
+    {
+      "kind": "license",
+      "file": "yt-dlp-THIRD-PARTY-LICENSES.txt",
+      "url": "https://raw.githubusercontent.com/yt-dlp/yt-dlp/2026.12.12/THIRD_PARTY_LICENSES.txt",
+      "bytes": 245018,
+      "sha256": "510233b06ab5222b087d3384ac82ee3f369fde9991fb71e08175d88b72383584"
+    }
+  ]
+}

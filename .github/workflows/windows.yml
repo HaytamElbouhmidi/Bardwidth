@@ -1,4 +1,4 @@
-# Bardwidth v0.13.0
+# Bardwidth v0.14.0
 name: Desktop builds
 on:
   push:
@@ -12,8 +12,17 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v4
+      - name: Check Windows publishing guards
+        shell: pwsh
+        run: |
+          ./windows/test-publishing.ps1
+          python windows/test_release_assets.py
+          if ($LASTEXITCODE -ne 0) { throw 'Published payload regression checks failed.' }
       - name: Check formatting
         run: cargo fmt --check
       - name: Check Windows code
@@ -30,15 +39,44 @@ jobs:
         run: cargo test --locked windows_can_prepare_youtube_runtime -- --ignored
       - name: Compile portable player
         run: cargo build --release --locked
+      - name: Sign and verify the first-party Windows executable
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.WINDOWS_SIGNING_ENABLED == 'true'
+        uses: ./.github/actions/windows-signing
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.AZURE_CERTIFICATE_PROFILE }}
+          expected-publisher: ${{ vars.WINDOWS_EXPECTED_PUBLISHER }}
+          files: ${{ github.workspace }}\target\release\bardwidth.exe
+          report-path: ${{ github.workspace }}\windows-signature-report.json
+      - name: Record Windows signing status
+        shell: pwsh
+        env:
+          SIGNING_ENABLED: ${{ vars.WINDOWS_SIGNING_ENABLED }}
+        run: |
+          if ($env:SIGNING_ENABLED -eq 'true' -and $env:GITHUB_REF -eq 'refs/heads/main' -and $env:GITHUB_EVENT_NAME -ne 'pull_request') {
+            '### Windows publisher signature verified' >> $env:GITHUB_STEP_SUMMARY
+            'The first-party executable passed trusted publisher and timestamp verification. SmartScreen reputation is still determined by Windows.' >> $env:GITHUB_STEP_SUMMARY
+          } else {
+            '### Windows publisher signing is not configured for this build' >> $env:GITHUB_STEP_SUMMARY
+            'The Windows download may show an unknown publisher or SmartScreen warning. Azure signing and Microsoft Store publication require the maintainer identity setup described in docs/windows-publishing.md.' >> $env:GITHUB_STEP_SUMMARY
+          }
       - name: Prepare Windows download
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path dist
           Copy-Item target/release/bardwidth.exe dist/Bardwidth.exe
           Copy-Item README.md,LICENSE,THIRD-PARTY-NOTICES.md dist
-          Copy-Item -Recurse docs dist
+          New-Item -ItemType Directory -Path dist/docs
+          Copy-Item docs/*.png dist/docs
           $project = cargo metadata --locked --no-deps --format-version 1 | ConvertFrom-Json
           $project.packages[0].version | Set-Content -Encoding ascii dist/version.txt
+      - name: Bundle verified YouTube helpers and upstream notices
+        shell: pwsh
+        run: ./windows/prepare-portable-runtime.ps1 -Directory dist
       - name: Add verified on-device recognition models
         shell: pwsh
         run: |
@@ -62,6 +100,16 @@ jobs:
           $env:BARDWIDTH_TEST_VISION_DIR = (Resolve-Path dist/vision).Path
           $env:RTEN_NUM_THREADS = '1'
           cargo test --release --locked bundled_models_read_final_lap -- --ignored
+      - name: Verify full download and v0.13 update compatibility
+        shell: pwsh
+        run: ./windows/test-portable-package.ps1 -Directory dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Windows-publishing-reports
+          path: |
+            windows-package-report.json
+            windows-signature-report.json
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: Bardwidth-Windows-x64
@@ -75,7 +123,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libasound2-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev libssl-dev pkg-config xvfb xauth
+          sudo apt-get install -y libasound2-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev libssl-dev libpipewire-0.3-dev libspa-0.2-dev libclang-dev pkg-config xvfb xauth
       - name: Check formatting
         run: cargo fmt --check
       - name: Check Linux code
@@ -125,12 +173,13 @@ jobs:
             echo 'configured=true' >> "$GITHUB_OUTPUT"
           else
             echo 'configured=false' >> "$GITHUB_OUTPUT"
-            echo '::notice::The signed update feeds need the Bardwidth package signing secret.'
+            echo '::warning::Linux system updates were not published. Restore BARDWIDTH_SIGNING_KEY and run Repair Linux update feeds for this release.'
+            printf '### Linux package publishing is blocked\n\nThe original BARDWIDTH_SIGNING_KEY is missing. Existing users cannot receive this version through system updates until the signed feeds are repaired. See docs/release-maintenance.md.\n' >> "$GITHUB_STEP_SUMMARY"
           fi
 
   linux-packages:
     needs: [linux, package-signing]
-    if: needs.package-signing.outputs.configured == 'true'
+    if: needs.linux.result == 'success' && needs.package-signing.result == 'success'
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -170,7 +219,7 @@ jobs:
         with:
           name: Bardwidth-Linux-x64
           path: linux-dist
-      - name: Build the signed system package
+      - name: Build and verify the system package
         env:
           FEED: ${{ matrix.feed }}
           SUBJECT: ${{ github.event.head_commit.message }}
@@ -185,11 +234,15 @@ jobs:
           export GNUPGHOME="$(mktemp -d)"
           trap 'gpgconf --kill gpg-agent; rm -rf -- "$GNUPGHOME"' EXIT
           if [[ -z "$BARDWIDTH_SIGNING_KEY" ]]; then
-            printf 'The Bardwidth signing key is missing from Actions secrets.\n' >&2
-            exit 1
+            gpg --batch --pinentry-mode loopback --passphrase '' --quick-generate-key \
+              'Bardwidth package verification (disposable)' ed25519 sign 1d
+            fingerprint=$(gpg --batch --with-colons --list-secret-keys | awk -F: '$1=="fpr" && !seen { print $10; seen=1 }')
+            echo '::notice::This package uses a disposable verification key and will not be published to the trusted update feeds.'
+          else
+            fingerprint=$(gpg --batch --with-colons --show-keys linux/bardwidth.asc | awk -F: '$1=="fpr" && !seen { print $10; seen=1 }')
+            [[ "$fingerprint" == '7D3115D8C32C295E797A1089913D52A2451D1D12' ]]
+            printf '%s\n' "$BARDWIDTH_SIGNING_KEY" | gpg --batch --import
           fi
-          fingerprint=$(gpg --batch --with-colons --show-keys linux/bardwidth.asc | awk -F: '$1=="fpr" && !seen { print $10; seen=1 }')
-          printf '%s\n' "$BARDWIDTH_SIGNING_KEY" | gpg --batch --import
           unset BARDWIDTH_SIGNING_KEY
           "linux/package-$FEED.sh" linux-dist/Bardwidth-Linux-x64.tar.gz "package-feed/$FEED" "${tag#v}" "$fingerprint"
       - uses: actions/upload-artifact@v4
@@ -199,7 +252,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [windows, linux]
+    needs: [windows, linux, linux-packages]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && (startsWith(github.event.head_commit.message, 'Release Bardwidth v') || github.event.head_commit.message == 'project creep')
     runs-on: ubuntu-latest
     concurrency:
@@ -231,6 +284,10 @@ jobs:
           test -s Bardwidth.exe
           file=Bardwidth-Windows-x64.zip
           zip -qr "../$file" Bardwidth.exe README.md LICENSE THIRD-PARTY-NOTICES.md docs vision
+          full_file=Bardwidth-Windows-x64-full.zip
+          zip -qr "../$full_file" Bardwidth.exe README.md LICENSE THIRD-PARTY-NOTICES.md docs vision runtime licenses
+          cargo run --locked --manifest-path ../windows/legacy-update/Cargo.toml -- "../$file"
+          cargo run --locked --manifest-path ../windows/legacy-update/Cargo.toml -- --full "../$full_file"
           linux_file=Bardwidth-Linux-x64.tar.gz
           test -s "../linux-dist/$linux_file"
           if gh release view "$tag" >/dev/null 2>&1
@@ -240,20 +297,24 @@ jobs:
             if [[ "$SUBJECT" == "project creep" ]]; then
               notes=(--notes "")
             else
-              notes=(--generate-notes --notes "On Windows, check for updates in Bardwidth Settings or extract the ZIP and open Bardwidth.exe. See the README for Linux packages and portable setup. The source archive for this tag provides the corresponding GPLv3 source.")
+              notes=(--generate-notes --notes "For a new Windows installation, download Bardwidth-Windows-x64-full.zip and extract it before opening Bardwidth.exe. The full download includes verified music helpers and recognition models. Existing v0.13 installations can update using Settings through the smaller compatibility ZIP. Publisher signature status is recorded in the build summary. Windows may still show a reputation warning for a direct download. See the README for current Linux update-feed status. The source archive for this tag provides the corresponding GPLv3 source.")
             fi
-            gh release create "$tag" "../$file" "../linux-dist/$linux_file" --target "$GITHUB_SHA" --latest \
+            gh release create "$tag" "../$full_file" "../$file" "../linux-dist/$linux_file" --target "$GITHUB_SHA" --latest \
               --title "Bardwidth $tag" "${notes[@]}"
           fi
           gh release download "$tag" --pattern "$file" --output ../verified.zip
-          unzip -p ../verified.zip Bardwidth.exe | cmp Bardwidth.exe -
+          gh release download "$tag" --pattern "$full_file" --output ../verified-full.zip
+          cargo run --locked --manifest-path ../windows/legacy-update/Cargo.toml -- ../verified.zip
+          cargo run --locked --manifest-path ../windows/legacy-update/Cargo.toml -- --full ../verified-full.zip
+          python3 ../windows/verify_release_assets.py --directory . --legacy ../verified.zip --full ../verified-full.zip
           gh release download "$tag" --pattern "$linux_file" --output ../verified-linux.tar.gz
           cmp "../linux-dist/$linux_file" ../verified-linux.tar.gz
           gh release view "$tag" --json url,assets --jq '[.url, .assets[].url][]'
-          sha256sum ../verified.zip ../verified-linux.tar.gz
+          sha256sum ../verified-full.zip ../verified.zip ../verified-linux.tar.gz
 
   publish-linux-feeds:
-    needs: [release, linux-packages]
+    needs: [release, linux-packages, package-signing]
+    if: needs.package-signing.outputs.configured == 'true'
     runs-on: ubuntu-latest
     concurrency:
       group: bardwidth-linux-feed
@@ -275,33 +336,4 @@ jobs:
         run: |
           set -euo pipefail
           version=$(tr -d '\r\n' < dist/version.txt)
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          test -s package-feeds/apt/InRelease
-          test -s package-feeds/rpm/repodata/repomd.xml.asc
-          test -s package-feeds/pacman/bardwidth.db.sig
-
-          feed="$RUNNER_TEMP/bardwidth-feed"
-          if git ls-remote --exit-code origin refs/heads/packages >/dev/null
-          then
-            git fetch origin refs/heads/packages
-            git worktree add --detach "$feed" FETCH_HEAD
-            previous=$(cat "$feed/version.txt")
-            [[ "$previous" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-            [[ "$(printf '%s\n' "$version" "$previous" | sort -V | tail -1)" == "$version" ]]
-            if [[ "$previous" == "$version" ]]; then
-              exit 0
-            fi
-          else
-            git worktree add --detach "$feed" HEAD
-            git -C "$feed" switch --orphan packages
-          fi
-
-          cp -a package-feeds/. "$feed/"
-          install -m 755 linux/install.sh "$feed/"
-          install -m 644 linux/bardwidth.asc "$feed/"
-          printf '%s\n' "$version" > "$feed/version.txt"
-          git -C "$feed" add apt rpm pacman install.sh bardwidth.asc version.txt
-          git -C "$feed" -c user.name='github-actions[bot]' \
-            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -m "Publish signed Bardwidth v$version Linux packages"
-          git -C "$feed" push origin HEAD:refs/heads/packages
+          linux/publish-feeds.sh package-feeds "$version"

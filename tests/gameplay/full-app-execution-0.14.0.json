@@ -1,0 +1,65 @@
+{
+  "version": "0.14.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "evaluation_date": "2026-12-12",
+  "entry_point": "Full bardwidth application crate test binary",
+  "test": "game_text::gameplay_evaluation::publisher_gameplay_corpus",
+  "profile": "dev application test profile, optimized OCR and numeric dependencies at opt-level 2",
+  "rten_num_threads": "1",
+  "ocr_scale": 1,
+  "host": {
+    "system": "Linux",
+    "machine": "x86_64"
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "source_hashes": {
+    "Cargo.toml": "25fd1b489978e0d2dcb33286095cbb3db9e8d1775ed3ca5d53c8a7596574bf21",
+    "Cargo.lock": "ecb39d37d6c7477afb65995d510ef7d14594382cb7471bad6b91882c1a221f0f",
+    "src/main.rs": "f7c6594c719f51a98d53a86e536491e0c3323ee314a99126989e20b7e8792d96",
+    "src/game.rs": "a6ee2694b8389a0836b4f18ed19be5590e7ed46a62ea6967da2d75831392c3c6",
+    "src/game_text.rs": "56913c86d71ab42ead54569e2842e89a8633731b3ab36eb64762a20973f04408",
+    "src/auto_cues.rs": "4b0db75320bbce3875a74c65aab4f4ab2d7c4abe4bd3a89ff3110db26a602c67",
+    "tests/gameplay/corpus.json": "9c3c9f50b32751169f606e635c35adf76dea2f6313526557af7bede619ecd4d7",
+    "tests/gameplay/evaluator.rs": "2b09650a346fc6bb78e9c595842539cf144d5f31cb1ee64c6df75e3d620811c4",
+    "tools/gameplay/run.py": "7235ceb43ce451f84f18c5bb0ac52a54911f5dd2f88add6b4932939197d55b48"
+  },
+  "model_hashes": {
+    "text-detection.onnx": "a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe",
+    "text-recognition.onnx": "86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5"
+  },
+  "verified_input_count": 54,
+  "new_downloads": 0,
+  "command": "python3 tools/gameplay/run.py --cache-dir /workspace/scratch/feeb8fb2124e/gameplay-sources --models-dir /workspace/scratch/feeb8fb2124e/vision-models --report tests/gameplay/results-full-app-0.14.0.json --cargo /workspace/scratch/feeb8fb2124e/run-bardwidth-check.sh",
+  "limits": "Individual verified frames only. Does not exercise live capture, game identity, temporal tracking, playback or queue transitions.",
+  "test_binary": "/workspace/scratch/feeb8fb2124e/Bardwidth/target/debug/build/bardwidth/b8500570c91d2bf8/out/bardwidth-b8500570c91d2bf8",
+  "test_binary_sha256": "052df7148d4cb9a56b564bad82121cf91b9d4b4995c77f9a9b1381ff8dd6ef56",
+  "exit_code": 0,
+  "test_result": "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 318 filtered out; finished in 121.42s",
+  "result_file": "tests/gameplay/results-full-app-0.14.0.json",
+  "result_sha256": "fb55c4f426254f0ccd23d25560d373f74a37066f576aeb854fbbba028ef1a8eb",
+  "changed_predictions_from_standalone": [],
+  "changed_recognized_text_from_standalone": [],
+  "source_hashes_unchanged_during_run": false,
+  "timing_ms": {
+    "all_median": 1096.5,
+    "all_mean": 1164.6,
+    "positive_median": 1142,
+    "positive_mean": 1264.3,
+    "positive_exceeding_2500": 0,
+    "maximum": 2270,
+    "sum": 62889
+  },
+  "source_changes_during_run": {
+    "src/game.rs": {
+      "captured_sha256": "a6ee2694b8389a0836b4f18ed19be5590e7ed46a62ea6967da2d75831392c3c6",
+      "current_sha256": "ad4a94f851f57984c2d4bc6fd8b2560c082d4b2f264d5c4bcdeb208c996605e0",
+      "reason": "The integration owner confirmed this was cargo fmt only. No semantic change to game.rs or text_sample_size occurred during evaluation."
+    }
+  },
+  "build_seconds": 15.09,
+  "test_seconds": 121.42,
+  "build_warnings": [
+    "Unused LIVE_TEXT_MAX_AGE constant in scenes.rs",
+    "Unused current_observation method in scenes.rs"
+  ]
+}

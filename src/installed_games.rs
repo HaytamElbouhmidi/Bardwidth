@@ -1,4 +1,4 @@
-//! Bardwidth v0.13.0 | Read-only discovery of installed games and their programs.
+//! Bardwidth v0.14.0 | Read-only discovery of installed games and their programs.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -18,6 +18,15 @@ const MAX_SCAN_ENTRIES: usize = 200_000;
 const MAX_DEPTH: usize = 6;
 const MAX_EXECUTABLES: usize = 24;
 
+#[path = "installed_launchers.rs"]
+mod launchers;
+
+/// Shared hosts need an instance path or game title before they are a game target.
+pub(crate) fn is_shared_runtime(name: &str) -> bool {
+    let lower = name.to_ascii_lowercase();
+    matches!(lower.as_str(), "java" | "java.exe" | "javaw" | "javaw.exe")
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DetectedGame {
     pub id: String,
@@ -34,11 +43,15 @@ struct Sources {
     legendary: Vec<PathBuf>,
     heroic: Vec<PathBuf>,
     gog: Vec<PathBuf>,
+    launchers: launchers::Sources,
 }
 
 impl Sources {
     fn discover() -> Self {
-        let mut sources = Self::default();
+        let mut sources = Self {
+            launchers: launchers::Sources::discover(),
+            ..Self::default()
+        };
         if let Some(path) = absolute_env("LEGENDARY_CONFIG_PATH") {
             sources.legendary.push(path.join("installed.json"));
         }
@@ -281,6 +294,51 @@ impl Scanner {
         if executables.is_empty() {
             return;
         }
+        self.record(source, key, name, install_paths, executables);
+    }
+
+    fn add_programs(
+        &mut self,
+        source: &str,
+        key: &str,
+        name: &str,
+        install: &Path,
+        programs: &[PathBuf],
+    ) {
+        if !valid_name(name)
+            || key.is_empty()
+            || key.len() > 256
+            || key.chars().any(char::is_control)
+        {
+            return;
+        }
+        let Some(canonical) = safe_install(install) else {
+            return;
+        };
+        let mut paths = vec![canonical.clone()];
+        if comparable(&canonical) != comparable(install) {
+            paths.push(install.to_path_buf());
+        }
+        let mut executables: Vec<_> = programs
+            .iter()
+            .filter_map(|path| executable_name(path))
+            .collect();
+        executables.sort();
+        executables.dedup();
+        executables.truncate(MAX_EXECUTABLES);
+        if !executables.is_empty() {
+            self.record(source, key, name, paths, executables);
+        }
+    }
+
+    fn record(
+        &mut self,
+        source: &str,
+        key: &str,
+        name: &str,
+        install_paths: Vec<PathBuf>,
+        executables: Vec<String>,
+    ) {
         let id = format!("{source}:{key}");
         if let Some(game) = self.games.get_mut(&id) {
             game.executables.extend(executables);
@@ -358,6 +416,7 @@ fn scan_sources(sources: &Sources) -> Vec<DetectedGame> {
             }
         }
     }
+    launchers::scan(&sources.launchers, &mut scan);
     let mut games: Vec<_> = scan.games.into_values().collect();
     games.sort_by_cached_key(|game| (game.name.to_lowercase(), game.id.clone()));
     games
@@ -408,21 +467,7 @@ fn scan_steam(library: &Path, scanner: &mut Scanner) {
 }
 
 fn steam_game(id: u32) -> bool {
-    id != 0
-        && !matches!(
-            id,
-            480 | 769
-                | 228_980
-                | 250_820
-                | 431_960
-                | 1_070_560
-                | 1_325_860
-                | 1_366_800
-                | 1_391_110
-                | 1_628_350
-                | 1_826_330
-                | 1_905_180
-        )
+    id != 0 && !crate::steam_catalog::is_known_non_game(id)
 }
 
 fn steam_tool_title(name: &str) -> bool {
@@ -461,10 +506,7 @@ fn scan_epic(directory: &Path, scanner: &mut Scanner) {
         let Some(item) = json_file(&entry.path(), MAX_MANIFEST_BYTES) else {
             continue;
         };
-        if flag(&item, "bIsIncompleteInstall")
-            || string(&item, "MainGameAppName")
-                .is_some_and(|main| Some(main) != string(&item, "AppName"))
-        {
+        if launchers::epic_non_game(&item) {
             continue;
         }
         if let (Some(id), Some(name), Some(path)) = (
@@ -664,6 +706,22 @@ fn helper_name(name: &str) -> bool {
                 | "unityplayer"
                 | "setup"
                 | "repair"
+                | "leagueclient"
+                | "leagueclientux"
+                | "leagueclientuxrender"
+                | "riotclientservices"
+                | "riotclientux"
+                | "riotclientuxrender"
+                | "battle.net"
+                | "agent"
+                | "eadesktop"
+                | "eabackgroundservice"
+                | "eaanticheat.gameservice"
+                | "origin"
+                | "ubisoftconnect"
+                | "uplay"
+                | "upc"
+                | "amazongames"
         )
 }
 

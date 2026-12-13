@@ -1,4 +1,4 @@
-//! Bardwidth 0.13.0 | Native player, automatic queue and installed game controls.
+//! Bardwidth v0.14.0 | Native player, selection reasons and live game readings.
 use crate::{
     catalog::{AutoQueueMode, Catalog, ENERGY, MusicCategory, PlaylistAction, SourceMode, genres},
     covers::Covers,
@@ -138,6 +138,72 @@ fn caption(text: &str) -> RichText {
 }
 fn line(ui: &mut Ui, text: RichText) {
     ui.add(Label::new(text).truncate());
+}
+fn compact_text(ui: &mut Ui, text: &str, color: Color32, max_rows: usize) {
+    let mut job = egui::text::LayoutJob::simple(
+        text.to_owned(),
+        FontId::proportional(13.),
+        color,
+        ui.available_width(),
+    );
+    job.wrap.max_rows = max_rows;
+    ui.add(Label::new(job).wrap()).on_hover_text(text);
+}
+fn selection_reason(ui: &mut Ui, reason: &str, color: Color32) {
+    let reason = reason.trim();
+    let reason = if reason.is_empty() {
+        "Your queue"
+    } else {
+        reason
+    };
+    compact_text(ui, &format!("Why this song  ·  {reason}"), color, 2);
+}
+fn queue_reason<'a>(view: &'a View, id: &str) -> &'a str {
+    view.queue_reasons
+        .get(id)
+        .map(String::as_str)
+        .filter(|reason| !reason.trim().is_empty())
+        .unwrap_or_else(|| {
+            if view.db.requests.iter().any(|request| request.id == id) {
+                "Your queue"
+            } else {
+                "Automatic selection"
+            }
+        })
+}
+fn live_mood(ui: &mut Ui, reading: &crate::engine::LiveReading) {
+    Frame::new()
+        .fill(if reading.active { PALE } else { WHITE })
+        .stroke(Stroke::new(1_f32, RULE))
+        .corner_radius(5)
+        .inner_margin(10)
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.spacing_mut().item_spacing.y = 4.;
+            ui.label(caption("Current mood"));
+            if !reading.active {
+                ui.label(RichText::new("No fresh game reading").size(14.).color(NAVY));
+                return;
+            }
+            let mood = reading
+                .mood
+                .filter(|mood| *mood != Mood::Any)
+                .map_or("Mood not yet identified", Mood::label);
+            ui.label(RichText::new(mood).size(16.).strong().color(HOVER));
+            if let Some(energy) = reading.energy.and_then(|level| ENERGY.get(level as usize)) {
+                ui.label(
+                    RichText::new(format!("Energy  ·  {energy}"))
+                        .size(13.)
+                        .color(NAVY),
+                );
+            }
+            if let Some(scene) = reading.scene {
+                compact_text(ui, &format!("Event  ·  {}", scene.label()), NAVY, 2);
+            }
+            if !reading.source.trim().is_empty() {
+                compact_text(ui, &format!("From {}", reading.source), NAVY, 2);
+            }
+        });
 }
 fn time(secs: f32) -> String {
     let s = secs as u32;
@@ -429,13 +495,6 @@ impl App {
                             _ => "Waiting for a visible game".to_owned(),
                         };
                         line(ui, RichText::new(label).size(14.).color(NAVY));
-                        if let Some(scene) = v.scene {
-                            line(ui, RichText::new(scene.label()).strong().size(15.).color(HOVER));
-                            line(ui, RichText::new(format!("{}  ·  {}", v.scene_reason, v.mood.label())).size(13.).color(NAVY));
-                        }
-                        if v.scene.is_none() && !v.scene_reason.is_empty() {
-                            ui.label(RichText::new(v.scene_reason).size(13.).color(NAVY));
-                        }
                         if v.league_signal_ready == Some(false) {
                             ui.label(RichText::new("League health feed unavailable").size(13.).color(NAVY))
                                 .on_hover_text("Check that you are in an active match. Trained visual cues still apply.");
@@ -443,7 +502,7 @@ impl App {
                         let scope = match v.db.target_mode.unwrap_or_default() {
                             TargetMode::Automatic => "Automatic game detection".to_owned(),
                             TargetMode::Selected => format!("{} selected apps", v.targets.len()),
-                            TargetMode::Fullscreen => "Fullscreen apps".to_owned(),
+                            TargetMode::Fullscreen => "Fullscreen and borderless apps".to_owned(),
                             TargetMode::Any => "Any window".to_owned(),
                         };
                         ui.label(RichText::new(scope).color(NAVY).size(13.));
@@ -466,6 +525,7 @@ impl App {
                             .size(14.),
                         );
                     }
+                    live_mood(ui, &v.live_reading);
                     ui.horizontal(|ui| {
                         if ui.add(action("Game settings")).clicked() {
                             self.tab = Tab::Games;
@@ -514,11 +574,6 @@ impl App {
                                 line(ui, RichText::new(details(next)).color(NAVY).size(13.));
                             });
                         });
-                        let reason = match v.db.requests.iter().find(|r| r.id == next.id) {
-                            Some(r) if r.next => "Play next",
-                            Some(_) => "Play when it fits",
-                            None => "Automatic selection",
-                        };
                         let source = if next.video_id().is_some() {
                             "YouTube  ·  "
                         } else {
@@ -526,12 +581,13 @@ impl App {
                         };
                         ui.label(
                             RichText::new(format!(
-                                "{source}{reason}  ·  {}",
+                                "{source}{}",
                                 ENERGY[next.energy as usize]
                             ))
                             .color(HOVER)
                             .size(13.),
                         );
+                        selection_reason(ui, queue_reason(v, &next.id), HOVER);
                     } else {
                         ui.label(
                             RichText::new(if v.db.auto_queue {
@@ -1101,6 +1157,19 @@ impl App {
 
     fn queue(&mut self, ui: &mut Ui, v: &View) {
         self.auto_queue_controls(ui, v);
+        ui.horizontal_wrapped(|ui| {
+            if ui
+                .add_enabled(
+                    v.db.auto_queue || !v.db.requests.is_empty() || !v.auto_queue.is_empty(),
+                    action("Clear queue"),
+                )
+                .on_hover_text("Remove every upcoming song and turn off Auto queue. The current song keeps playing.")
+                .clicked()
+            {
+                self.send(Command::ClearQueue);
+            }
+            ui.label(RichText::new("Clear upcoming songs and stop automatic refilling.").size(14.).color(NAVY));
+        });
         ui.add_space(4.);
         ui.separator();
         let active: Vec<_> = v.db.active_requests().collect();
@@ -1202,6 +1271,7 @@ impl App {
                         });
                     },
                 );
+                selection_reason(ui, queue_reason(v, &req.id), HOVER);
             });
     }
 
@@ -1295,6 +1365,7 @@ impl App {
                             }
                         });
                     });
+                    selection_reason(ui, queue_reason(v, id), HOVER);
                 });
         }
     }
@@ -1325,6 +1396,10 @@ impl App {
         ui.separator();
         ui.add_space(8.);
         ui.label(RichText::new("Windows updates").size(20.).strong());
+        if matches!(self.updates.status, Status::PackageManaged) {
+            ui.label("Updates are managed by Microsoft Store or the package provider.");
+            return;
+        }
         ui.horizontal_wrapped(|ui| {
             ui.label(concat!("Installed version  ", env!("CARGO_PKG_VERSION")));
             if ui
@@ -1350,7 +1425,7 @@ impl App {
         }
         ui.add_space(4.);
         match &self.updates.status {
-            Status::Idle => {}
+            Status::Idle | Status::PackageManaged => {}
             Status::Checking => {
                 ui.label("Checking GitHub for updates…");
             }
@@ -1429,6 +1504,10 @@ impl App {
     }
 
     fn game_controls(&mut self, ui: &mut Ui, v: &View) {
+        self.monitor_controls(ui, v);
+        ui.add_space(8.);
+        ui.separator();
+        ui.add_space(8.);
         ui.horizontal(|ui| {
             ui.label(
                 RichText::new("Which apps should drive the music?")
@@ -1446,7 +1525,7 @@ impl App {
         ui.horizontal_wrapped(|ui| {
             for (mode, label) in [
                 (TargetMode::Automatic, "Automatic"),
-                (TargetMode::Fullscreen, "Any fullscreen app"),
+                (TargetMode::Fullscreen, "Fullscreen / borderless"),
                 (TargetMode::Selected, "Selected games"),
                 (TargetMode::Any, "Any active window"),
             ] {
@@ -1463,7 +1542,7 @@ impl App {
         ui.add_space(4.);
         match selected {
             TargetMode::Automatic => {
-                ui.label("Recognize game windows and follow fullscreen apps automatically.");
+                ui.label("Recognize games in fullscreen, borderless or windowed mode. Music starts from the game's style, then follows recognized cues.");
             }
             TargetMode::Fullscreen => {
                 ui.label("Follow the focused app when it fills a monitor, including borderless fullscreen games.");
@@ -1477,10 +1556,15 @@ impl App {
         ui.separator();
         ui.add_space(4.);
         self.installed_games(ui, v);
+        #[cfg(any(target_os = "linux", test))]
+        self.screen_sharing(ui, v);
         ui.add_space(8.);
         ui.separator();
         ui.add_space(4.);
         ui.label(RichText::new("When I Alt+Tab away").strong().size(19.));
+        if v.screen_share.active || v.screen_share.pending {
+            ui.label(RichText::new("Screen sharing stays on your selected source when you Alt+Tab. These controls apply to automatic foreground capture after sharing stops.").size(14.).color(NAVY));
+        }
         for (mode, label, detail) in [
             (
                 AwayMode::Pause,
@@ -1599,6 +1683,131 @@ impl App {
                     }
                 });
         }
+    }
+
+    fn monitor_controls(&self, ui: &mut Ui, v: &View) {
+        ui.label(RichText::new("Monitor to follow").strong().size(20.));
+        let preferred = v.db.capture_monitor.as_deref();
+        let selected = preferred.and_then(|id| v.monitors.iter().find(|monitor| monitor.id == id));
+        let label = match (preferred, selected) {
+            (None, _) => "Main display (automatic)",
+            (Some(_), Some(monitor)) => monitor.label.as_str(),
+            (Some(_), None) => "Saved monitor unavailable, using main display",
+        };
+        ui.add_enabled_ui(!v.screen_share.active && !v.screen_share.pending, |ui| {
+            ui.horizontal_wrapped(|ui| {
+                ComboBox::from_id_salt("capture_monitor")
+                    .width(ui.available_width().min(390.))
+                    .selected_text(label)
+                    .show_ui(ui, |ui| {
+                        if ui
+                            .selectable_label(preferred.is_none(), "Main display (automatic)")
+                            .clicked()
+                        {
+                            self.send(Command::SelectMonitor(None));
+                        }
+                        for monitor in v.monitors.iter() {
+                            if ui
+                                .selectable_label(
+                                    preferred == Some(monitor.id.as_str()),
+                                    &monitor.label,
+                                )
+                                .clicked()
+                            {
+                                self.send(Command::SelectMonitor(Some(monitor.id.clone())));
+                            }
+                        }
+                    });
+                if ui.add(action("Refresh monitors")).clicked() {
+                    self.send(Command::RefreshMonitors);
+                }
+            });
+        });
+        let detail = if v.screen_share.active || v.screen_share.pending {
+            "Your shared source controls the music. Stop sharing to use automatic monitor selection, or choose another source below."
+        } else if cfg!(target_os = "linux") {
+            "Windows on this monitor can drive the music. For native Wayland, choose the monitor with the screen-sharing picker below."
+        } else {
+            "Windows on this monitor can drive the music. The default follows the main display in your system settings."
+        };
+        ui.label(RichText::new(detail).size(14.).color(NAVY));
+    }
+
+    #[cfg(any(target_os = "linux", test))]
+    fn screen_sharing(&self, ui: &mut Ui, v: &View) {
+        use crate::profile::GameGenre;
+        ui.add_space(8.);
+        ui.separator();
+        ui.add_space(4.);
+        ui.label(
+            RichText::new("Share a game window or screen")
+                .strong()
+                .size(19.),
+        );
+        ui.label(RichText::new("Use your desktop sharing picker for Wayland games. The selected source stays active until you stop sharing, even when you switch apps.").size(14.).color(NAVY));
+        ui.horizontal_wrapped(|ui| {
+            if ui
+                .add_enabled(!v.screen_share.pending, action("Choose window or screen"))
+                .clicked()
+            {
+                self.send(Command::ShareScreen(false));
+            }
+            if !v.screen_share.active
+                && v.db.screen_share_token.is_some()
+                && ui
+                    .add_enabled(!v.screen_share.pending, action("Reconnect previous source"))
+                    .clicked()
+            {
+                self.send(Command::ShareScreen(true));
+            }
+            if (v.screen_share.active || v.screen_share.pending)
+                && ui.add(action("Stop sharing")).clicked()
+            {
+                self.send(Command::StopScreenShare);
+            }
+            if v.screen_share.pending {
+                ui.spinner();
+            }
+        });
+        if !v.screen_share.message.is_empty() {
+            ui.label(RichText::new(&v.screen_share.message).size(14.).color(NAVY));
+        }
+        let mut reconnect = v.db.screen_share_on_play;
+        if ui
+            .checkbox(
+                &mut reconnect,
+                "Reconnect my previous source when I press Play",
+            )
+            .changed()
+        {
+            self.send(Command::ScreenShareOnPlay(reconnect));
+        }
+        ui.label(
+            RichText::new(
+                "Your desktop may ask you to choose again. Images are analyzed on this computer.",
+            )
+            .size(14.)
+            .color(NAVY),
+        );
+        let current =
+            v.db.profiles
+                .get("desktop-portal")
+                .map_or(GameGenre::Auto, |settings| settings.profile.genre);
+        let mut genre = current;
+        ui.horizontal(|ui| {
+            ui.label("Shared game type");
+            ComboBox::from_id_salt("shared_game_type")
+                .selected_text(genre.label())
+                .show_ui(ui, |ui| {
+                    for item in GameGenre::ALL {
+                        ui.selectable_value(&mut genre, item, item.label());
+                    }
+                });
+        });
+        if genre != current {
+            self.send(Command::GameGenre("desktop-portal".into(), genre));
+        }
+        ui.label(RichText::new("Choose the game type if the shared window does not provide enough information. This explicit source overrides the automatic game list.").size(14.).color(NAVY));
     }
 
     fn selected_games(&mut self, ui: &mut Ui, v: &View) {
@@ -1907,6 +2116,34 @@ impl App {
         } else if v.db.music_categories.is_empty() {
             ui.label("All categories are eligible.");
         }
+        ui.add_space(8.);
+        let mut stream_safe = v.db.stream_safe;
+        if ui
+            .checkbox(&mut stream_safe, "Streaming-safe music")
+            .on_hover_text("Reviewed creator-use permissions can require attribution. Automated composition claims can still occur.")
+            .changed()
+        {
+            self.send(Command::StreamSafe(stream_safe));
+        }
+        ui.label(
+            RichText::new("Use music with verified creator permission for streaming. Check and include the displayed credit.")
+                .size(14.)
+                .color(NAVY),
+        );
+        let mut game_music_only = v.db.youtube_game_music_only;
+        if ui
+            .checkbox(&mut game_music_only, "Only video game music from YouTube")
+            .changed()
+        {
+            self.send(Command::YouTubeGameMusicOnly(game_music_only));
+        }
+        ui.label(
+            RichText::new(
+                "This applies to YouTube songs. Personal music keeps its other playback filters.",
+            )
+            .size(14.)
+            .color(NAVY),
+        );
     }
 
     fn player(&mut self, ctx: &Context, v: &View) {
@@ -1949,6 +2186,8 @@ impl App {
                                 "PAUSED"
                             } else if active.is_some() {
                                 "NOW PLAYING"
+                            } else if !v.playback_error.is_empty() && !v.discovering {
+                                "PLAYBACK NEEDS ATTENTION"
                             } else {
                                 "PLAYER"
                             };
@@ -1959,6 +2198,8 @@ impl App {
                                     || {
                                         v.loading.as_deref().unwrap_or(if v.discovering {
                                             "Finding music…"
+                                        } else if !v.playback_error.is_empty() {
+                                            "Could not start playback"
                                         } else {
                                             "Ready to play"
                                         })
@@ -1971,11 +2212,17 @@ impl App {
                             );
                             if let Some(s) = active {
                                 line(ui, RichText::new(subtitle(s)).color(RULE).size(13.));
+                            } else if v.loading.is_none()
+                                && !v.discovering
+                                && !v.playback_error.is_empty()
+                            {
+                                line(ui, RichText::new(&v.playback_error).color(RULE).size(13.));
                             }
                         },
                     );
                     {
-                        let cancel_search = v.current.is_none() && v.discovering;
+                        let cancel_search =
+                            v.current.is_none() && (v.discovering || v.loading.is_some());
                         let symbol = if cancel_search {
                             Glyph::Cancel
                         } else if active.is_some() && !v.paused && !v.away_paused {
@@ -1985,7 +2232,9 @@ impl App {
                         };
                         if transport(ui, symbol, 44., true)
                             .on_hover_text(if cancel_search {
-                                "Cancel music search"
+                                "Cancel loading"
+                            } else if !v.playback_error.is_empty() {
+                                "Try playing again"
                             } else {
                                 "Play or pause"
                             })
@@ -2073,6 +2322,34 @@ impl App {
                         }
                     });
                 });
+                if active.is_some() {
+                    selection_reason(ui, &v.current_selection_reason, PALE);
+                    if !v.stream_credit.trim().is_empty() {
+                        ui.horizontal(|ui| {
+                            let width = (ui.available_width() - 116.).max(100.);
+                            ui.allocate_ui_with_layout(
+                                vec2(width, 28.),
+                                Layout::top_down(Align::Min),
+                                |ui| {
+                                    ui.set_width(width);
+                                    compact_text(
+                                        ui,
+                                        &format!("Stream credit  ·  {}", v.stream_credit),
+                                        RULE,
+                                        2,
+                                    );
+                                },
+                            );
+                            if ui
+                                .add(action("Copy credit"))
+                                .on_hover_text("Copy the full streaming credit")
+                                .clicked()
+                            {
+                                ui.ctx().copy_text(v.stream_credit.clone());
+                            }
+                        });
+                    }
+                }
             });
     }
 

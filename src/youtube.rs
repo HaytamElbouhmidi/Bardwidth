@@ -1,11 +1,12 @@
-//! Bardwidth v0.5.0 | Native audio through the managed YouTube runtime.
+//! Bardwidth v0.14.0 | Buffered native audio through the managed YouTube runtime.
 
 use crate::youtube_runtime;
-use rodio::Decoder;
+use rodio::{Decoder, Source};
 use std::{
-    io::{Cursor, Read},
+    io::{self, Cursor, Read},
     process::{Child, Command, Stdio},
     sync::{
+        Arc,
         atomic::{AtomicBool, Ordering},
         mpsc::{self, RecvTimeoutError},
     },
@@ -13,9 +14,59 @@ use std::{
     time::{Duration, Instant},
 };
 
-pub type Clip = Decoder<Cursor<Vec<u8>>>;
+#[derive(Clone)]
+pub struct Clip {
+    data: Arc<[u8]>,
+}
+
+impl Clip {
+    pub(crate) fn from_bytes(data: Vec<u8>) -> Result<Self, String> {
+        let clip = Self { data: data.into() };
+        let mut decoder = clip.decoder()?;
+        // A valid container can still have no usable packets after a truncated download.
+        let first_frame = usize::from(decoder.channels());
+        if first_frame == 0 {
+            return Err("YouTube returned audio with no playable channels.".into());
+        }
+        for _ in 0..first_frame {
+            if !decoder.next().is_some_and(f32::is_finite) {
+                return Err(
+                    "YouTube returned audio with no decodable samples. Try another track.".into(),
+                );
+            }
+        }
+        Ok(clip)
+    }
+
+    pub fn decoder(&self) -> Result<Decoder<Cursor<Arc<[u8]>>>, String> {
+        Decoder::builder()
+            .with_data(Cursor::new(self.data.clone()))
+            .with_byte_len(self.data.len() as u64)
+            .with_seekable(true)
+            .build()
+            .map_err(|error| format!("Bardwidth could not decode the YouTube audio. {error}"))
+    }
+}
 
 const MAX_AUDIO_BYTES: usize = 24 * 1024 * 1024;
+const AUDIO_FORMAT: &str = "140[ext=m4a][acodec=mp4a.40.2][audio_channels<=?2][protocol=https]/bestaudio[ext=m4a][acodec=mp4a.40.2][audio_channels<=?2][protocol=https]";
+const AUDIO_FILTER: &str = "live_status=not_live & filesize <=? 25165824";
+const AUDIO_TOO_LARGE: &str =
+    "This YouTube track exceeds the 24 MiB audio limit. Choose a shorter track.";
+const ACCESS_DENIED: &str =
+    "YouTube refused access to this audio. Try another track or try again later.";
+const RATE_LIMITED: &str =
+    "YouTube is limiting audio requests. Wait a few minutes before trying again.";
+const SCRIPT_FAILED: &str =
+    "YouTube's playback challenge could not be completed. Check for a Bardwidth update.";
+const NETWORK_FAILED: &str =
+    "The YouTube audio download was interrupted. Check the connection and try again.";
+const PRIVATE_VIDEO: &str = "This video is unavailable without signing in. Choose another track.";
+const LIVE_VIDEO: &str =
+    "Live streams and premieres cannot be buffered for playback. Choose a finished track.";
+const FILTERED_VIDEO: &str =
+    "This video is live or its audio exceeds the 24 MiB limit. Choose a finished, shorter track.";
+const MAX_DIAGNOSTIC_LINE: usize = 2 * 1024;
 const STARTUP_BUDGET: Duration = Duration::from_secs(30);
 const POLL: Duration = Duration::from_millis(25);
 const CANCELLED: &str = "YouTube loading was canceled.";
@@ -66,7 +117,7 @@ pub fn load(id: &str, cancel: &AtomicBool) -> Result<Clip, String> {
             "--extractor-retries",
             "0",
             "--match-filters",
-            "live_status=not_live",
+            AUDIO_FILTER,
             "--downloader",
             "native",
             "--fixup",
@@ -74,7 +125,7 @@ pub fn load(id: &str, cancel: &AtomicBool) -> Result<Clip, String> {
             "--max-filesize",
             "24M",
             "--format",
-            "140[protocol=https]/bestaudio[ext=m4a][acodec^=mp4a][protocol=https]",
+            AUDIO_FORMAT,
             "--output",
             "-",
             "--",
@@ -82,21 +133,15 @@ pub fn load(id: &str, cancel: &AtomicBool) -> Result<Clip, String> {
         .arg(url)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null());
+        .stderr(Stdio::piped());
 
     let data = download(command, cancel)?;
     if cancel.load(Ordering::Relaxed) {
         return Err(CANCELLED.into());
     }
-    // The adapted ytm-rs AAC remuxer restores sample tables and duration.
-    let data = crate::ytm_mp4::unfragment(&data).unwrap_or(data);
-    let len = data.len() as u64;
-    Clip::builder()
-        .with_data(Cursor::new(data))
-        .with_hint("m4a")
-        .with_byte_len(len)
-        .build()
-        .map_err(|_| "Bardwidth could not decode the YouTube audio.".into())
+    // Check the complete container before the adapted AAC remuxer restores its tables.
+    let data = crate::ytm_mp4::prepare(data)?;
+    Clip::from_bytes(data)
 }
 
 fn video_url(id: &str) -> Option<String> {
@@ -129,6 +174,7 @@ fn download(mut command: Command, cancel: &AtomicBool) -> Result<Vec<u8>, &'stat
             .map_err(|_| "Bardwidth could not start yt-dlp.")?,
     );
     let output = running.0.stdout.take().ok_or(UNAVAILABLE)?;
+    let diagnostic = running.0.stderr.take().ok_or(UNAVAILABLE)?;
     let (tx, rx) = mpsc::channel();
     thread::Builder::new()
         .name("bardwidth-youtube-output".into())
@@ -137,7 +183,16 @@ fn download(mut command: Command, cancel: &AtomicBool) -> Result<Vec<u8>, &'stat
         })
         .map_err(|_| "Bardwidth could not open the yt-dlp output.")?;
 
+    let (diagnostic_tx, diagnostic_rx) = mpsc::sync_channel(1);
+    thread::Builder::new()
+        .name("bardwidth-youtube-diagnostic".into())
+        .spawn(move || {
+            let _ = diagnostic_tx.send(read_diagnostic(diagnostic));
+        })
+        .map_err(|_| "Bardwidth could not read the YouTube helper status.")?;
+
     let mut data = None;
+    let mut diagnostic = None;
     loop {
         if cancel.load(Ordering::Relaxed) {
             return Err(CANCELLED);
@@ -154,15 +209,20 @@ fn download(mut command: Command, cancel: &AtomicBool) -> Result<Vec<u8>, &'stat
         } else {
             thread::sleep(POLL);
         }
-        if let Some(status) = running.0.try_wait().map_err(|_| UNAVAILABLE)? {
-            if !status.success() {
-                return Err(UNAVAILABLE);
+        if diagnostic.is_none() {
+            match diagnostic_rx.try_recv() {
+                Ok(result) => diagnostic = Some(result),
+                Err(mpsc::TryRecvError::Empty) => {}
+                Err(mpsc::TryRecvError::Disconnected) => diagnostic = Some(Diagnostic::Unknown),
             }
-            if let Some(bytes) = data {
-                return if bytes.is_empty() {
-                    Err(UNAVAILABLE)
+        }
+        if let Some(status) = running.0.try_wait().map_err(|_| UNAVAILABLE)? {
+            // Wait for both pipes so a size rejection with exit status zero stays visible.
+            if let (Some(bytes), Some(reason)) = (data.as_ref(), diagnostic) {
+                return if !status.success() || bytes.is_empty() {
+                    Err(reason.message())
                 } else {
-                    Ok(bytes)
+                    Ok(data.take().unwrap())
                 };
             }
         }
@@ -174,15 +234,17 @@ fn read_bounded(mut source: impl Read, limit: usize) -> Result<Vec<u8>, &'static
     let mut bytes = Vec::new();
     loop {
         let allowed = buffer.len().min(limit - bytes.len() + 1);
-        let read = source
-            .read(&mut buffer[..allowed])
-            .map_err(|_| UNAVAILABLE)?;
+        let read = match source.read(&mut buffer[..allowed]) {
+            Ok(read) => read,
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+            Err(_) => return Err(UNAVAILABLE),
+        };
         if read == 0 {
             return Ok(bytes);
         }
         let needed = bytes.len() + read;
         if needed > limit {
-            return Err("This YouTube track exceeds the 24 MiB audio limit.");
+            return Err(AUDIO_TOO_LARGE);
         }
         if needed > bytes.capacity() {
             let capacity = bytes.capacity().saturating_mul(2).max(needed).min(limit);
@@ -194,9 +256,272 @@ fn read_bounded(mut source: impl Read, limit: usize) -> Result<Vec<u8>, &'static
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, Eq, Ord, PartialEq, PartialOrd)]
+enum Diagnostic {
+    #[default]
+    Unknown,
+    Format,
+    Script,
+    Network,
+    Live,
+    Filtered,
+    Private,
+    Access,
+    RateLimit,
+    Size,
+}
+
+impl Diagnostic {
+    fn message(self) -> &'static str {
+        match self {
+            Self::Unknown | Self::Format => UNAVAILABLE,
+            Self::Script => SCRIPT_FAILED,
+            Self::Network => NETWORK_FAILED,
+            Self::Live => LIVE_VIDEO,
+            Self::Filtered => FILTERED_VIDEO,
+            Self::Private => PRIVATE_VIDEO,
+            Self::Access => ACCESS_DENIED,
+            Self::RateLimit => RATE_LIMITED,
+            Self::Size => AUDIO_TOO_LARGE,
+        }
+    }
+
+    fn from_line(line: &[u8]) -> Self {
+        let line = String::from_utf8_lossy(line).to_ascii_lowercase();
+        if line.contains("does not pass filter")
+            && line.contains("filesize")
+            && line.contains("live_status")
+        {
+            Self::Filtered
+        } else if line.contains("larger than max-filesize")
+            || line.contains("exceeds the 24 mib")
+            || (line.contains("does not pass filter") && line.contains("filesize"))
+        {
+            Self::Size
+        } else if line.contains("http error 429") || line.contains("too many requests") {
+            Self::RateLimit
+        } else if line.contains("http error 403") || line.contains("403 forbidden") {
+            Self::Access
+        } else if line.contains("private video")
+            || line.contains("sign in to")
+            || line.contains("members-only")
+            || line.contains("members only")
+        {
+            Self::Private
+        } else if line.contains("live_status") && line.contains("does not pass filter") {
+            Self::Live
+        } else if [
+            "timed out",
+            "connection reset",
+            "unable to download video data",
+            "incomplete read",
+            "bytes missing",
+            "temporary failure in name resolution",
+        ]
+        .iter()
+        .any(|needle| line.contains(needle))
+        {
+            Self::Network
+        } else if [
+            "challenge solving failed",
+            "signature extraction failed",
+            "nsig extraction failed",
+            "no supported javascript runtime",
+            "javascript runtime is not available",
+        ]
+        .iter()
+        .any(|needle| line.contains(needle))
+        {
+            Self::Script
+        } else if line.contains("requested format is not available") {
+            Self::Format
+        } else {
+            Self::Unknown
+        }
+    }
+}
+
+fn read_diagnostic(mut source: impl Read) -> Diagnostic {
+    let mut result = Diagnostic::Unknown;
+    let mut buffer = [0_u8; 4096];
+    let mut line = Vec::with_capacity(MAX_DIAGNOSTIC_LINE);
+    loop {
+        let read = match source.read(&mut buffer) {
+            Ok(read) => read,
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+            Err(_) => break,
+        };
+        if read == 0 {
+            break;
+        }
+        for &byte in &buffer[..read] {
+            if matches!(byte, b'\n' | b'\r') {
+                result = result.max(Diagnostic::from_line(&line));
+                line.clear();
+            } else if line.len() < MAX_DIAGNOSTIC_LINE {
+                line.push(byte);
+            }
+        }
+    }
+    result.max(Diagnostic::from_line(&line))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rodio::Source;
+
+    const AAC_FLAT: &[u8] = include_bytes!("../tests/audio/aac-lc-flat.m4a");
+    const AAC_FRAGMENTED: &[u8] = include_bytes!("../tests/audio/aac-lc-fragmented.m4a");
+    const AAC_SILENCE: &[u8] = include_bytes!("../tests/audio/aac-lc-silence.m4a");
+
+    #[test]
+    fn actual_aac_lc_decodes_entire_flat_and_multifragment_tones_and_seeks() {
+        for source in [AAC_FLAT, AAC_FRAGMENTED] {
+            let clip = Clip::from_bytes(crate::ytm_mp4::prepare(source.to_vec()).unwrap()).unwrap();
+            let mut decoder = clip.decoder().unwrap();
+            let channels = usize::from(decoder.channels());
+            let rate = decoder.sample_rate() as usize;
+            let samples: Vec<_> = decoder.by_ref().step_by(channels).collect();
+            assert!((rate * 19 / 10..rate * 21 / 10).contains(&samples.len()));
+            assert!(samples.iter().all(|sample| sample.is_finite()));
+            let frequency = |samples: &[f32]| {
+                samples
+                    .windows(2)
+                    .filter(|pair| pair[0] <= 0.0 && pair[1] > 0.0)
+                    .count() as f32
+                    * rate as f32
+                    / samples.len() as f32
+            };
+            assert!((425.0..455.0).contains(&frequency(&samples[rate / 4..rate * 3 / 4])));
+            decoder.try_seek(Duration::from_millis(1400)).unwrap();
+            let later: Vec<_> = decoder.by_ref().step_by(channels).take(rate / 3).collect();
+            assert!((850.0..910.0).contains(&frequency(&later)));
+            decoder.try_seek(Duration::from_millis(200)).unwrap();
+            let earlier: Vec<_> = decoder.step_by(channels).take(rate / 3).collect();
+            assert!((425.0..455.0).contains(&frequency(&earlier)));
+        }
+    }
+
+    #[test]
+    fn valid_aac_silence_is_playable_and_header_only_audio_is_rejected() {
+        let clip =
+            Clip::from_bytes(crate::ytm_mp4::prepare(AAC_SILENCE.to_vec()).unwrap()).unwrap();
+        let samples: Vec<_> = clip.decoder().unwrap().collect();
+        assert!(samples.len() > 8_000);
+        assert!(
+            samples
+                .iter()
+                .all(|sample| sample.is_finite() && sample.abs() < 0.0001)
+        );
+        let first_fragment = AAC_FRAGMENTED
+            .windows(4)
+            .position(|word| word == b"moof")
+            .unwrap()
+            - 4;
+        assert!(Clip::from_bytes(AAC_FRAGMENTED[..first_fragment].to_vec()).is_err());
+        assert!(crate::ytm_mp4::prepare(AAC_FRAGMENTED[..first_fragment].to_vec()).is_err());
+        assert!(crate::ytm_mp4::prepare(AAC_FLAT[..AAC_FLAT.len() - 1].to_vec()).is_err());
+    }
+
+    #[test]
+    fn unsupported_aac_packets_are_rejected_before_playback() {
+        let mut bytes = AAC_FLAT.to_vec();
+        let media = bytes.windows(4).position(|word| word == b"mdat").unwrap() + 4;
+        // AAC coupling channel elements are unsupported by the bundled decoder.
+        bytes[media..].fill(0x40);
+        let bytes = crate::ytm_mp4::prepare(bytes).unwrap();
+        assert!(Clip::from_bytes(bytes).is_err());
+    }
+
+    #[test]
+    fn helper_diagnostics_are_bounded_static_and_specific() {
+        for (line, expected) in [
+            (
+                "ERROR: HTTP Error 403: Forbidden https://private.invalid/path?token=secret",
+                ACCESS_DENIED,
+            ),
+            ("ERROR: HTTP Error 429: Too Many Requests", RATE_LIMITED),
+            ("WARNING: Signature extraction failed", SCRIPT_FAILED),
+            ("ERROR: Private video. Sign in to view it", PRIVATE_VIDEO),
+            (
+                "[download] File is larger than max-filesize (60000000 bytes > 25165824 bytes). Aborting.",
+                AUDIO_TOO_LARGE,
+            ),
+            (
+                "Track does not pass filter (live_status=not_live & filesize <=? 25165824), skipping ..",
+                FILTERED_VIDEO,
+            ),
+            ("ERROR: The read operation timed out", NETWORK_FAILED),
+        ] {
+            let result = read_diagnostic(line.as_bytes()).message();
+            assert_eq!(result, expected);
+            assert!(!result.contains("https://"));
+            assert!(!result.contains("secret"));
+        }
+        let mut noisy = vec![b'x'; 2 * 1024 * 1024];
+        noisy.extend_from_slice(
+            b"\nWARNING: challenge solving failed\nERROR: Requested format is not available\n",
+        );
+        assert_eq!(read_diagnostic(noisy.as_slice()), Diagnostic::Script);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn helper_stderr_cannot_block_audio_and_zero_status_rejections_are_reported() {
+        let mut helper = Command::new("sh");
+        helper.args(["-c", "i=0\nwhile [ \"$i\" -lt 4096 ]\ndo\nprintf 'Diagnostic output that must always be drained from the pipe.\\n' >&2\ni=$((i + 1))\ndone\nprintf '[download] File is larger than max-filesize\\n' >&2\n"])
+            .stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+        assert_eq!(
+            download(helper, &AtomicBool::new(false)).unwrap_err(),
+            AUDIO_TOO_LARGE
+        );
+        let mut helper = Command::new("sh");
+        helper
+            .args([
+                "-c",
+                "printf 'audio'\nprintf 'WARNING: challenge solving failed\\n' >&2\n",
+            ])
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        assert_eq!(download(helper, &AtomicBool::new(false)).unwrap(), b"audio");
+    }
+
+    #[test]
+    fn buffered_audio_seeks_both_directions_without_copying_or_loading_again() {
+        let samples: Vec<i16> = (0..16_000)
+            .map(|frame| if frame < 8_000 { 8_192 } else { -8_192 })
+            .collect();
+        let payload = samples.len() as u32 * 2;
+        let mut wave = Vec::new();
+        wave.extend_from_slice(b"RIFF");
+        wave.extend_from_slice(&(36 + payload).to_le_bytes());
+        wave.extend_from_slice(b"WAVEfmt ");
+        wave.extend_from_slice(&16_u32.to_le_bytes());
+        wave.extend_from_slice(&1_u16.to_le_bytes());
+        wave.extend_from_slice(&1_u16.to_le_bytes());
+        wave.extend_from_slice(&8_000_u32.to_le_bytes());
+        wave.extend_from_slice(&16_000_u32.to_le_bytes());
+        wave.extend_from_slice(&2_u16.to_le_bytes());
+        wave.extend_from_slice(&16_u16.to_le_bytes());
+        wave.extend_from_slice(b"data");
+        wave.extend_from_slice(&payload.to_le_bytes());
+        for sample in samples {
+            wave.extend_from_slice(&sample.to_le_bytes());
+        }
+        let clip = Clip::from_bytes(wave).unwrap();
+        let saved = clip.clone();
+        assert!(Arc::ptr_eq(&clip.data, &saved.data));
+        let mut decoder = clip.decoder().unwrap();
+        assert_eq!(decoder.total_duration(), Some(Duration::from_secs(2)));
+        assert!(decoder.next().unwrap() > 0.);
+        decoder.try_seek(Duration::from_millis(1500)).unwrap();
+        assert!(decoder.next().unwrap() < 0.);
+        decoder.try_seek(Duration::from_millis(250)).unwrap();
+        assert!(decoder.next().unwrap() > 0.);
+        assert!(saved.decoder().unwrap().next().unwrap() > 0.);
+    }
 
     #[test]
     fn only_builds_canonical_single_video_urls() {

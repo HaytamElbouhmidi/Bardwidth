@@ -1,4 +1,4 @@
-//! Bardwidth 0.11.0 | Source hints from foreground app and window titles.
+//! Bardwidth 0.14.0 | Conservative media source hints by Haytam Elbouhmidi.
 
 use crate::{game_titles, profile::GameGenre};
 
@@ -88,16 +88,22 @@ impl MediaSource {
     pub(crate) fn label(self) -> &'static str {
         match self {
             Self::BrowserGame => "Browser game",
-            Self::Twitch => "Twitch gameplay",
-            Self::YouTube => "YouTube gameplay",
-            Self::Kick => "Kick gameplay",
+            Self::Twitch => "Twitch stream",
+            Self::YouTube => "YouTube video",
+            Self::Kick => "Kick stream",
             Self::FacebookGaming => "Facebook Gaming",
-            Self::Discord => "Discord gameplay",
-            Self::Skype => "Skype gameplay",
-            Self::Teams => "Teams gameplay",
+            Self::Discord => "Discord screen share",
+            Self::Skype => "Skype screen share",
+            Self::Teams => "Teams shared content",
             Self::RemotePlay => "PlayStation Remote Play",
         }
     }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum MediaEvidence {
+    GameplayTitle,
+    HudRequired,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -105,6 +111,7 @@ pub(crate) struct MediaContext<'a> {
     pub(crate) genre: GameGenre,
     pub(crate) source: MediaSource,
     pub(crate) game_title: Option<&'a str>,
+    pub(crate) evidence: MediaEvidence,
 }
 
 #[derive(Clone, Copy)]
@@ -155,7 +162,8 @@ pub(crate) fn title_candidate(executable: &str) -> bool {
     app(executable).is_some()
 }
 
-/// Use only a foreground title. Generic tabs and conversations provide no game identity.
+/// Identify a possible media source without turning a channel or person into a game.
+/// HudRequired contexts need an actual gameplay cue and must not use motion fallback.
 pub(crate) fn classify<'a>(executable: &str, title: &'a str) -> Option<MediaContext<'a>> {
     let title = title.trim();
     if title.is_empty() || title.len() > 1024 || title.chars().any(char::is_control) {
@@ -210,7 +218,11 @@ fn browser_context(title: &str) -> Option<MediaContext<'_>> {
             genre: GameGenre::Sandbox,
             source: MediaSource::BrowserGame,
             game_title: None,
+            evidence: MediaEvidence::GameplayTitle,
         });
+    }
+    if let Some(source) = provider_source(title) {
+        return Some(unidentified(source));
     }
     let (content, provider) = split_last(title)?;
     if includes(&["play now!", "play now", "play"], content)
@@ -223,9 +235,19 @@ fn browser_context(title: &str) -> Option<MediaContext<'_>> {
             genre: GameGenre::Sandbox,
             source: MediaSource::BrowserGame,
             game_title: Some(provider),
+            evidence: MediaEvidence::GameplayTitle,
         });
     }
-    let source = if provider.eq_ignore_ascii_case("youtube") {
+    let source = provider_source(provider)?;
+    let call = matches!(
+        source,
+        MediaSource::Discord | MediaSource::Skype | MediaSource::Teams
+    );
+    gameplay_context(source, content, call)
+}
+
+fn provider_source(provider: &str) -> Option<MediaSource> {
+    Some(if provider.eq_ignore_ascii_case("youtube") {
         MediaSource::YouTube
     } else if provider.eq_ignore_ascii_case("twitch") {
         MediaSource::Twitch
@@ -241,12 +263,16 @@ fn browser_context(title: &str) -> Option<MediaContext<'_>> {
         MediaSource::Teams
     } else {
         return None;
-    };
-    let call = matches!(
+    })
+}
+
+fn unidentified(source: MediaSource) -> MediaContext<'static> {
+    MediaContext {
+        genre: GameGenre::Auto,
         source,
-        MediaSource::Discord | MediaSource::Skype | MediaSource::Teams
-    );
-    gameplay_context(source, content, call)
+        game_title: None,
+        evidence: MediaEvidence::HudRequired,
+    }
 }
 
 fn words(value: &str) -> String {
@@ -300,6 +326,17 @@ fn playable_name(title: &str) -> Option<&str> {
         return None;
     }
     let normalized = words(title);
+    // A compound game title in the exact catalog is valid. A list of unknown
+    // names is ambiguous and must not be promoted to one guessed identity.
+    if game_titles::app_id(title).is_none()
+        && (title.contains(" / ")
+            || title.contains(" + ")
+            || title.contains(" & ")
+            || title.contains(", ")
+            || has(&normalized, "and"))
+    {
+        return None;
+    }
     if has_any(
         &normalized,
         &[
@@ -367,12 +404,61 @@ fn gameplay_context(source: MediaSource, title: &str, call: bool) -> Option<Medi
             "screen share settings",
             "stream setup",
             "stream settings",
+            "just chatting",
+            "talking about",
+            "discussing",
+            "music",
+            "soundtrack",
+            "podcast",
+            "piano",
+            "live concert",
+            "stream offline",
+            "stream ended",
+            "stream ending",
+            "starting soon",
+            "be right back",
+            "waiting for stream",
+            "not playing",
+            "not streaming",
+            "not gameplay",
+            "no gameplay",
         ],
     ) {
         return None;
     }
     let game_title = exact_game(title, call);
-    let genre = GameGenre::infer_title(title);
+    let mixed_names = title.contains(" & ")
+        || title.contains(" + ")
+        || title.contains(", ")
+        || title.contains(" / ")
+        || has(&normalized, "and");
+    if call
+        && (call_chatter(title, &normalized)
+            || (mixed_names && game_title.and_then(game_titles::app_id).is_none()))
+    {
+        return None;
+    }
+    if includes(
+        &[
+            "home",
+            "search",
+            "browse",
+            "directory",
+            "following",
+            "subscriptions",
+            "chat",
+            "settings",
+            "log in",
+            "sign in",
+            "notifications",
+            "dashboard",
+            "creator dashboard",
+        ],
+        title,
+    ) {
+        return None;
+    }
+    let genre = GameGenre::infer_title(game_title.unwrap_or(title));
     // A title catalog match can corroborate a streaming verb. Generic videos,
     // tutorials and calls require clearer gameplay evidence.
     let known_game = genre != GameGenre::Auto || game_title.and_then(game_titles::app_id).is_some();
@@ -383,13 +469,96 @@ fn gameplay_context(source: MediaSource, title: &str, call: bool) -> Option<Medi
         && (has_any(&normalized, GAMEPLAY_MARKERS)
             || has_any(&normalized, &["ranked", "playing", "in game"]));
     if !structured && !known_gameplay {
-        return None;
+        return (!call || shared_surface(source, title)).then(|| unidentified(source));
     }
     Some(MediaContext {
         genre,
         source,
         game_title,
+        evidence: MediaEvidence::GameplayTitle,
     })
+}
+
+fn call_chatter(title: &str, normalized: &str) -> bool {
+    title.starts_with('#')
+        || title.contains(" | #")
+        || has_any(
+            normalized,
+            &[
+                "chat",
+                "general",
+                "friends",
+                "conversation",
+                "messages",
+                "direct message",
+                "voice channel",
+                "voice connected",
+                "meeting",
+                "call with",
+                "group call",
+                "gallery",
+                "participants",
+                "together mode",
+                "breakout",
+                "planning",
+                "agenda",
+                "standup",
+                "stand up",
+                "discussion",
+                "calendar",
+                "settings",
+                "support",
+                "my desktop",
+                "your desktop",
+                "my screen",
+                "call ended",
+                "meeting ended",
+            ],
+        )
+}
+
+fn shared_surface(source: MediaSource, title: &str) -> bool {
+    if includes(call_names(source), title)
+        || includes(
+            &[
+                "screen share",
+                "screen sharing",
+                "shared screen",
+                "shared content",
+                "go live",
+                "stream",
+                "live stream",
+                "pop out",
+                "popout",
+                "discord popout",
+                "discord pop out",
+                "discord pop-out",
+            ],
+            title,
+        )
+    {
+        return true;
+    }
+    if explicit_prefix(
+        title,
+        &[
+            "screen share: ",
+            "screen sharing: ",
+            "shared screen: ",
+            "shared content: ",
+        ],
+    )
+    .is_some()
+    {
+        return true;
+    }
+    // A participant label is useful only as a source hint. It never becomes a game name.
+    let normalized = words(title);
+    (normalized.ends_with(" screen ") || normalized.ends_with(" stream "))
+        && !title.contains(" & ")
+        && !title.contains(" + ")
+        && !title.contains(", ")
+        && !has(&normalized, "and")
 }
 
 fn remote_context(title: &str) -> Option<MediaContext<'_>> {
@@ -416,7 +585,7 @@ fn remote_context(title: &str) -> Option<MediaContext<'_>> {
     let game = drop_suffix(title, REMOTE_TITLES);
     let genre = GameGenre::infer_title(game);
     // Dedicated clients may show the console or client title for the whole game.
-    let game_title = (genre != GameGenre::Auto || game != title)
+    let game_title = (genre != GameGenre::Auto || game_titles::app_id(game).is_some())
         .then_some(game)
         .filter(|part| {
             let normalized = words(part);
@@ -436,6 +605,11 @@ fn remote_context(title: &str) -> Option<MediaContext<'_>> {
         genre,
         source: MediaSource::RemotePlay,
         game_title,
+        evidence: if game_title.is_some() {
+            MediaEvidence::GameplayTitle
+        } else {
+            MediaEvidence::HudRequired
+        },
     })
 }
 
@@ -454,6 +628,7 @@ mod tests {
                 genre: GameGenre::Sandbox,
                 source: MediaSource::BrowserGame,
                 game_title: Some("Club Penguin Journey"),
+                evidence: MediaEvidence::GameplayTitle,
             })
         );
         for title in [
@@ -498,6 +673,7 @@ mod tests {
             let found = classify("MSedge.EXE", title).expect(title);
             assert_eq!(found.source, source, "{title}");
             assert_eq!(found.game_title, name, "{title}");
+            assert_eq!(found.evidence, MediaEvidence::GameplayTitle, "{title}");
         }
     }
 
@@ -508,15 +684,11 @@ mod tests {
                 "chrome.exe",
                 "Minecraft Official Gameplay Trailer - YouTube - Google Chrome",
             ),
-            ("firefox", "Official clips compilation - YouTube"),
-            ("chromium", "PewPewGameplay - Twitch"),
             ("chromium", "Playing Music - YouTube"),
             ("firefox", "Piano | Walkthrough - YouTube"),
             ("Skype.exe", "Watching the fireworks - Skype"),
-            ("brave", "Counter-Strike 2 - Twitch"),
             ("Discord.exe", "Minecraft Chat - Discord"),
             ("Discord.exe", "Streaming my desktop - Discord"),
-            ("Discord.exe", "Discord"),
             ("Skype.exe", "Friends - Skype"),
             ("ms-teams.exe", "General - Microsoft Teams"),
             ("notepad.exe", "Playing Minecraft - YouTube"),
@@ -556,6 +728,7 @@ mod tests {
             let found = classify(executable, title).expect(title);
             assert_eq!(found.source, source);
             assert_eq!(found.game_title, Some(name), "{title}");
+            assert_eq!(found.evidence, MediaEvidence::GameplayTitle, "{title}");
         }
     }
 
@@ -566,12 +739,15 @@ mod tests {
             ("chiaki-ng", "chiaki-ng"),
             ("io.github.streetpea.Chiaki4deck", "Kitchen Console"),
             ("PXPlay.exe", "PlayStation 5 - PXPlay"),
+            ("RemotePlay.exe", "Living Room - PS Remote Play"),
+            ("chiaki-ng", "Kitchen Console - chiaki-ng"),
         ] {
             assert!(title_candidate(executable));
             let found = classify(executable, title).expect(title);
             assert_eq!(found.source, MediaSource::RemotePlay);
             assert_eq!(found.genre, GameGenre::Auto);
             assert!(found.game_title.is_none(), "{title}");
+            assert_eq!(found.evidence, MediaEvidence::HudRequired, "{title}");
         }
         let found = classify("RemotePlay.exe", "Gran Turismo 7 - PS Remote Play").unwrap();
         assert_eq!(found.genre, GameGenre::Racing);
@@ -579,5 +755,124 @@ mod tests {
         assert!(classify("RemotePlay.exe", "Settings - PS Remote Play").is_none());
         assert!(classify("PXPlay.exe", "Connecting to console").is_none());
         assert!(classify("chrome.exe", "PS Remote Play - Google Chrome").is_none());
+    }
+
+    #[test]
+    fn generic_video_sources_require_hud_without_guessing_a_channel_identity() {
+        for (title, source) in [
+            ("Twitch - Mozilla Firefox", MediaSource::Twitch),
+            ("YouTube", MediaSource::YouTube),
+            ("PewPewGameplay - Twitch", MediaSource::Twitch),
+            (
+                "Counter-Strike 2 - Twitch - Google Chrome",
+                MediaSource::Twitch,
+            ),
+            ("Official clips compilation - YouTube", MediaSource::YouTube),
+            (
+                "A relaxing afternoon - YouTube - Microsoft Edge",
+                MediaSource::YouTube,
+            ),
+            ("Alice - Kick", MediaSource::Kick),
+        ] {
+            let found = classify("firefox", title).expect(title);
+            assert_eq!(found.source, source, "{title}");
+            assert_eq!(found.genre, GameGenre::Auto, "{title}");
+            assert_eq!(found.game_title, None, "{title}");
+            assert_eq!(found.evidence, MediaEvidence::HudRequired, "{title}");
+        }
+    }
+
+    #[test]
+    fn generic_share_surfaces_require_hud_without_using_a_participant_as_a_game() {
+        for (app, title, source) in [
+            ("Discord.exe", "Discord", MediaSource::Discord),
+            ("Discord.exe", "Discord Popout", MediaSource::Discord),
+            (
+                "Discord.exe",
+                "Alice's stream - Discord",
+                MediaSource::Discord,
+            ),
+            (
+                "Discord.exe",
+                "Watching Alice's screen - Discord",
+                MediaSource::Discord,
+            ),
+            ("ms-teams.exe", "Microsoft Teams", MediaSource::Teams),
+            (
+                "ms-teams.exe",
+                "Shared content - Microsoft Teams",
+                MediaSource::Teams,
+            ),
+            (
+                "skypeforlinux",
+                "Screen sharing - Skype",
+                MediaSource::Skype,
+            ),
+            (
+                "chrome.exe",
+                "Screen Share - Discord - Google Chrome",
+                MediaSource::Discord,
+            ),
+        ] {
+            let found = classify(app, title).expect(title);
+            assert_eq!(found.source, source, "{title}");
+            assert_eq!(found.genre, GameGenre::Auto, "{title}");
+            assert_eq!(found.game_title, None, "{title}");
+            assert_eq!(found.evidence, MediaEvidence::HudRequired, "{title}");
+        }
+    }
+
+    #[test]
+    fn mixed_calls_and_title_chatter_do_not_authorize_gameplay() {
+        for (app, title) in [
+            ("Discord.exe", "#minecraft-gameplay - Discord"),
+            (
+                "Discord.exe",
+                "Minecraft | Live Gameplay | General - Discord",
+            ),
+            ("Discord.exe", "Minecraft gameplay planning - Discord"),
+            ("Discord.exe", "Alice and Bob's stream - Discord"),
+            ("Discord.exe", "Gameplay: Minecraft + Valorant - Discord"),
+            ("Discord.exe", "Playing Minecraft / Valheim - Discord"),
+            (
+                "ms-teams.exe",
+                "Minecraft gameplay meeting - Microsoft Teams",
+            ),
+            (
+                "ms-teams.exe",
+                "Shared content | Participants - Microsoft Teams",
+            ),
+            ("ms-teams.exe", "Shared content | Gallery - Microsoft Teams"),
+            ("Discord.exe", "Not playing Minecraft - Discord"),
+            (
+                "chrome.exe",
+                "Minecraft | Official Gameplay Trailer - YouTube",
+            ),
+            ("chrome.exe", "Minecraft | Just Chatting - Twitch"),
+            ("chrome.exe", "Starting Soon - Twitch"),
+            ("chrome.exe", "Stream offline - Twitch"),
+            ("chrome.exe", "Chat - Twitch"),
+            ("chrome.exe", "Creator Dashboard - Twitch"),
+            ("chrome.exe", "YouTube Music - Google Chrome"),
+            ("notepad.exe", "Alice - Twitch"),
+        ] {
+            assert!(classify(app, title).is_none(), "{app}: {title}");
+        }
+    }
+
+    #[test]
+    fn invalid_and_conflicting_host_titles_are_not_sources() {
+        for title in [
+            "",
+            "YouTube\nTwitch",
+            "Alice - YouTube comments",
+            "Twitch help",
+        ] {
+            assert!(classify("chrome.exe", title).is_none(), "{title}");
+        }
+        assert!(classify("chrome.exe", &"x".repeat(1025)).is_none());
+        let found = classify("Discord.exe", "Gameplay: Valheim - Discord").unwrap();
+        assert_eq!(found.game_title, Some("Valheim"));
+        assert_eq!(found.evidence, MediaEvidence::GameplayTitle);
     }
 }

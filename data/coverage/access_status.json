@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "version": "0.14.0",
+  "recorded_at": "2026-12-13T02:52:25.879945Z",
+  "steamdb": {
+    "direct_chart_request": {
+      "url": "https://steamdb.info/charts/?tagid=19",
+      "http_status": 403,
+      "retry_count": 0
+    },
+    "policy_url": "https://steamdb.info/faq/",
+    "policy_retrieval_ref": "turn255966336view0",
+    "policy_result": "Automated scraping and crawling are prohibited",
+    "bulk_collection_attempted": false,
+    "authorized_export_required_for_sweep": true,
+    "preserved_public_observations": [
+      {
+        "tag_id": 19,
+        "retrieval_ref": "turn828859304view0",
+        "observed_rows": 61
+      },
+      {
+        "tag_id": 1667,
+        "retrieval_ref": "turn977606437view0",
+        "observed_rows": 73
+      },
+      {
+        "tag_id": 699,
+        "retrieval_ref": "turn977606437view1",
+        "observed_rows": 74
+      }
+    ],
+    "source_update_timestamps_available": false
+  },
+  "steam_store": {
+    "tag_inventory_source": "https://store.steampowered.com/tagdata/populartags/english",
+    "tag_count": 429,
+    "robots_url": "https://store.steampowered.com/robots.txt",
+    "metadata_records": 31,
+    "rankings_supplied": false
+  },
+  "known_non_game_override": {
+    "appid": 4484970,
+    "api_type": "game",
+    "classification": "desktop_wallpaper_software",
+    "source_url": "https://store.steampowered.com/app/4484970/",
+    "retrieval_ref": "turn638790829view0"
+  }
+}

@@ -1,4 +1,4 @@
-//! Bardwidth 0.12.0 | Store tag names and built-in game metadata.
+//! Bardwidth 0.14.0 | Store tag names and built-in game metadata.
 
 use crate::{
     profile::GameGenre,
@@ -37,7 +37,28 @@ pub(crate) fn profile(ids: impl IntoIterator<Item = u32>) -> Option<TagProfile> 
 }
 
 pub(crate) fn profile_for(id: u32, tags: impl IntoIterator<Item = u32>) -> Option<TagProfile> {
+    if is_known_non_game(id) {
+        return None;
+    }
     game_profile(id, profile(tags))
+}
+
+pub(crate) fn is_known_non_game(id: u32) -> bool {
+    matches!(
+        id,
+        480 | 769
+            | 228_980
+            | 250_820
+            | 431_960
+            | 1_070_560
+            | 1_325_860
+            | 1_366_800
+            | 1_391_110
+            | 1_628_350
+            | 1_826_330
+            | 1_905_180
+            | 4_484_970
+    )
 }
 
 pub(crate) fn bundled_profile(id: u32) -> Option<TagProfile> {
@@ -107,6 +128,20 @@ mod tests {
             Mood::Energetic
         );
         assert_eq!(profile([u32::MAX]), None);
+    }
+
+    #[test]
+    fn desktop_tools_never_receive_game_profiles_from_community_tags() {
+        for id in [431_960, 1_366_800, 4_484_970] {
+            assert!(is_known_non_game(id));
+            assert_eq!(bundled_profile(id), None);
+            assert_eq!(profile_for(id, [19, 3810, 1667, 29482]), None);
+        }
+        assert_eq!(bundled_profile(2_486_820).unwrap().genre, GameGenre::Racing);
+        assert_eq!(
+            bundled_profile(3_764_200).unwrap().genre,
+            GameGenre::Survival
+        );
     }
 
     #[test]

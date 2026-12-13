@@ -2,7 +2,7 @@
 // Adapted from ytm-rs v0.4.2 by grapedjuice and its contributors.
 // Source: https://github.com/grapedjuice/ytm-rs (src/m4a.rs and src/video.rs).
 
-//! Bardwidth v0.5.0 | Remux complete fragmented AAC for native audio playback.
+//! Bardwidth v0.14.0 | Validate and remux complete AAC for native audio playback.
 
 fn be32(b: &[u8], at: usize) -> Option<u32> {
     Some(u32::from_be_bytes(
@@ -16,20 +16,43 @@ fn be64(b: &[u8], at: usize) -> Option<u64> {
     ))
 }
 
-/// The complete boxes in `b`: type, contents.
-fn boxes(b: &[u8]) -> impl Iterator<Item = (&[u8], &[u8])> {
+struct BoxSpan<'a> {
+    kind: &'a [u8],
+    body: &'a [u8],
+    start: usize,
+    header: usize,
+    end: usize,
+}
+
+fn box_spans(b: &[u8]) -> impl Iterator<Item = BoxSpan<'_>> {
     let mut at = 0;
     std::iter::from_fn(move || {
-        let size = be32(b, at)? as usize;
-        if size < 8 {
+        let (size, header) = match be32(b, at)? {
+            0 => (b.len().checked_sub(at)?, 8),
+            1 => (usize::try_from(be64(b, at.checked_add(8)?)?).ok()?, 16),
+            size => (size as usize, 8),
+        };
+        if size < header {
             return None;
         }
         let end = at.checked_add(size)?;
-        let body = b.get(at.checked_add(8)?..end)?;
+        let body = b.get(at.checked_add(header)?..end)?;
         let kind = b.get(at.checked_add(4)?..at.checked_add(8)?)?;
+        let start = at;
         at = end;
-        Some((kind, body))
+        Some(BoxSpan {
+            kind,
+            body,
+            start,
+            header,
+            end,
+        })
     })
+}
+
+/// The complete boxes in `b`: type, contents.
+fn boxes(b: &[u8]) -> impl Iterator<Item = (&[u8], &[u8])> {
+    box_spans(b).map(|item| (item.kind, item.body))
 }
 
 /// The first box along `path`.
@@ -54,6 +77,36 @@ const MAX_SAMPLES: usize = 256 * 1024;
 /// Keep each resulting chunk under a second for AAC at the usual sample rates.
 const MAX_CHUNK: usize = 32;
 
+/// Reject a partial container before its first decodable packet can hide missing audio.
+pub fn prepare(data: Vec<u8>) -> Result<Vec<u8>, &'static str> {
+    const INCOMPLETE: &str = "YouTube returned incomplete audio. Try this track again.";
+    if data.len() > MAX_INPUT {
+        return Err("This YouTube track exceeds the 24 MiB audio limit. Choose a shorter track.");
+    }
+    let mut end = 0;
+    let (mut header, mut movie, mut media, mut fragmented) = (false, false, false, false);
+    for item in box_spans(&data).take(MAX_BOXES) {
+        end = item.end;
+        match item.kind {
+            b"ftyp" => header = item.body.len() >= 8,
+            b"moov" => movie = !item.body.is_empty(),
+            b"mdat" => media |= !item.body.is_empty(),
+            b"moof" => fragmented = true,
+            _ => {}
+        }
+    }
+    if end != data.len() || !header || !movie || !media {
+        return Err(INCOMPLETE);
+    }
+    if fragmented {
+        unfragment(&data).ok_or(
+            "Bardwidth could not prepare this fragmented YouTube audio. Choose another track.",
+        )
+    } else {
+        Ok(data)
+    }
+}
+
 /// A run of samples that sit together in the file: one `trun`'s.
 struct Chunk {
     /// Where its first sample starts in the fragmented file.
@@ -69,17 +122,18 @@ pub fn unfragment(data: &[u8]) -> Option<Vec<u8>> {
         return None;
     }
     let (mut moov, mut at, mut moofs, mut mdats) = (None, 0, Vec::new(), Vec::new());
-    for (kind, body) in boxes(data).take(MAX_BOXES) {
-        match kind {
+    for item in box_spans(data).take(MAX_BOXES) {
+        let body = item.body;
+        match item.kind {
             b"moov" if moov.is_some() || body.len() > MAX_HEADER => return None,
             b"moov" => moov = Some(body),
-            b"moof" => moofs.push((at, body)),
-            b"mdat" => mdats.push(at + 8..at + 8 + body.len()),
+            b"moof" => moofs.push((item.start, body)),
+            b"mdat" => mdats.push(item.start + item.header..item.end),
             _ => {}
         }
-        at += body.len() + 8;
+        at = item.end;
     }
-    // A box that runs past the end (or a 64-bit one, which YouTube's never are).
+    // Reject any box that runs past the end of the buffered file.
     if at != data.len() || moofs.is_empty() {
         return None;
     }
@@ -92,7 +146,9 @@ pub fn unfragment(data: &[u8]) -> Option<Vec<u8>> {
     // This conversion handles one audio track and one AAC sample description.
     if hdlr.get(8..12)? != b"soun"
         || be32(stsd, 4)? != 1
-        || only(stsd.get(8..)?, b"mp4a")?.len() + 16 != stsd.len()
+        || !complete_boxes(stsd.get(8..)?)
+        || boxes(stsd.get(8..)?).count() != 1
+        || only(stsd.get(8..)?, b"mp4a").is_none()
         || be32(only(stbl, b"stsz")?, 8)? != 0
     {
         return None;
@@ -174,7 +230,7 @@ fn only<'a>(data: &'a [u8], kind: &[u8]) -> Option<&'a [u8]> {
 }
 
 fn complete_boxes(data: &[u8]) -> bool {
-    boxes(data).map(|(_, body)| body.len() + 8).sum::<usize>() == data.len()
+    box_spans(data).last().map_or(0, |item| item.end) == data.len()
 }
 
 /// The samples of the fragment `moof` (at `moof_at` in the file), as chunks.
@@ -362,9 +418,9 @@ fn rebuild(
     mut f: impl FnMut(&[u8], &[u8]) -> Option<Option<Vec<u8>>>,
 ) -> Option<Vec<u8>> {
     let (mut out, mut read) = (Vec::with_capacity(body.len()), 0);
-    for (kind, inner) in boxes(body) {
-        read += inner.len() + 8;
-        if let Some(b) = f(kind, inner)? {
+    for item in box_spans(body) {
+        read = item.end;
+        if let Some(b) = f(item.kind, item.body)? {
             out.extend_from_slice(&b);
         }
     }
@@ -462,6 +518,87 @@ fn runs(values: impl Iterator<Item = u32>) -> Vec<(u32, u32)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const AAC_FRAGMENTED: &[u8] = include_bytes!("../tests/audio/aac-lc-fragmented.m4a");
+
+    fn assert_real_aac_decodes(data: Vec<u8>) {
+        use rodio::Source;
+        let data = prepare(data).unwrap();
+        let decoder = rodio::Decoder::builder()
+            .with_byte_len(data.len() as u64)
+            .with_seekable(true)
+            .with_data(std::io::Cursor::new(data))
+            .build()
+            .unwrap();
+        let channels = usize::from(decoder.channels());
+        let samples: Vec<_> = decoder.step_by(channels).collect();
+        assert!((88_000..94_000).contains(&samples.len()));
+        assert!(samples.iter().all(|sample| sample.is_finite()));
+        assert!(samples.iter().any(|sample| sample.abs() > 0.05));
+    }
+
+    #[test]
+    fn extended_size_fragment_boxes_preserve_actual_aac_and_offsets() {
+        let mut extended = Vec::new();
+        for item in box_spans(AAC_FRAGMENTED) {
+            let mut body = item.body.to_vec();
+            if item.kind == b"moof" {
+                let offsets = box_spans(item.body)
+                    .filter(|child| child.kind == b"traf")
+                    .flat_map(|traf| {
+                        box_spans(traf.body)
+                            .filter(|child| child.kind == b"trun")
+                            .map(move |run| traf.start + traf.header + run.start + run.header)
+                    })
+                    .collect::<Vec<_>>();
+                for offset in offsets {
+                    assert_ne!(be32(&body, offset).unwrap() & 1, 0);
+                    // Both the moof and its mdat gain an eight-byte extended header.
+                    let location = be32(&body, offset + 8).unwrap() + 16;
+                    body[offset + 8..offset + 12].copy_from_slice(&location.to_be_bytes());
+                }
+            }
+            extended.extend_from_slice(&1_u32.to_be_bytes());
+            extended.extend_from_slice(item.kind);
+            extended.extend_from_slice(&((body.len() + 16) as u64).to_be_bytes());
+            extended.extend_from_slice(&body);
+        }
+        assert!(complete_boxes(&extended));
+        assert_real_aac_decodes(extended);
+    }
+
+    #[test]
+    fn final_size_to_end_media_box_preserves_actual_aac() {
+        let final_media = box_spans(AAC_FRAGMENTED)
+            .filter(|item| item.kind == b"mdat")
+            .last()
+            .unwrap();
+        let mut data = AAC_FRAGMENTED[..final_media.end].to_vec();
+        data[final_media.start..final_media.start + 4].fill(0);
+        assert_real_aac_decodes(data);
+    }
+
+    #[test]
+    fn incomplete_or_unbounded_box_headers_cannot_be_prepared() {
+        for bytes in [
+            [
+                1_u32.to_be_bytes().as_slice(),
+                b"mdat",
+                &u64::MAX.to_be_bytes(),
+            ]
+            .concat(),
+            [
+                1_u32.to_be_bytes().as_slice(),
+                b"mdat",
+                &12_u64.to_be_bytes(),
+            ]
+            .concat(),
+            [100_u32.to_be_bytes().as_slice(), b"mdat", &[0; 3]].concat(),
+        ] {
+            assert!(!complete_boxes(&bytes));
+            assert!(prepare(bytes).is_err());
+        }
+    }
 
     fn fields(kind: &[u8], words: &[u32]) -> Vec<u8> {
         let body: Vec<_> = words.iter().flat_map(|word| word.to_be_bytes()).collect();

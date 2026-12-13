@@ -1,7 +1,7 @@
-//! Bardwidth 0.13.0 | Foreground sensing and visible startup context on X11.
+//! Bardwidth v0.14.0 | Monitor selection and foreground capture on X11.
 
 use super::{
-    Executable, Frame, HEIGHT, MAX_START_WINDOWS, RgbImage, StartCandidate, WIDTH, Window,
+    Executable, Frame, HEIGHT, MAX_START_WINDOWS, Monitor, RgbImage, StartCandidate, WIDTH, Window,
     covers_monitor, exposed_start_area, has_visible_pixels, text_sample_size,
 };
 use crate::cue::{FRAME_HEIGHT, FRAME_WIDTH};
@@ -96,7 +96,7 @@ struct Display {
     root: u32,
     screen: usize,
     root_size: [i32; 2],
-    monitors: Vec<[i32; 4]>,
+    monitors: Vec<Monitor>,
     last_monitors: Option<Instant>,
     atoms: Atoms,
     active: Option<Active>,
@@ -455,15 +455,49 @@ impl Display {
             self.monitors = reply
                 .monitors
                 .into_iter()
+                .filter(|monitor| monitor.width > 0 && monitor.height > 0)
+                .take(32)
                 .map(|m| {
                     let [x, y] = [i32::from(m.x), i32::from(m.y)];
-                    [x, y, x + i32::from(m.width), y + i32::from(m.height)]
+                    let name = self
+                        .conn
+                        .get_atom_name(m.name)
+                        .ok()
+                        .and_then(|reply| reply.reply().ok())
+                        .map(|reply| {
+                            String::from_utf8_lossy(&reply.name)
+                                .chars()
+                                .take(128)
+                                .collect::<String>()
+                        })
+                        .unwrap_or_else(|| format!("Display {}", m.name));
+                    Monitor {
+                        id: format!("x11:{name}"),
+                        label: format!(
+                            "{name} · {} × {} px{}",
+                            m.width,
+                            m.height,
+                            if m.primary { " · Main" } else { "" }
+                        ),
+                        primary: m.primary,
+                        bounds: [x, y, x + i32::from(m.width), y + i32::from(m.height)],
+                    }
                 })
                 .collect();
         }
         if self.monitors.is_empty() {
-            self.monitors
-                .push([0, 0, self.root_size[0], self.root_size[1]]);
+            self.monitors.push(Monitor {
+                id: format!("x11:screen:{}", self.screen),
+                label: format!(
+                    "Main display · {} × {} px",
+                    self.root_size[0], self.root_size[1]
+                ),
+                primary: true,
+                bounds: [0, 0, self.root_size[0], self.root_size[1]],
+            });
+        } else if !self.monitors.iter().any(|monitor| monitor.primary) {
+            self.monitors[0].primary = true;
+            self.monitors[0].label.push_str(" · Main");
         }
     }
 
@@ -508,7 +542,7 @@ impl Display {
         Some(
             self.monitors
                 .iter()
-                .any(|&monitor| covers_monitor(bounds, monitor, 96)),
+                .any(|monitor| covers_monitor(bounds, monitor.bounds, 96)),
         )
     }
 
@@ -572,6 +606,33 @@ fn mostly_on_screen(origin: [i32; 2], size: [i32; 2], root: [i32; 2]) -> bool {
 
 pub(super) fn foreground() -> Option<Window> {
     display(true, Display::foreground)
+}
+
+pub(super) fn monitors() -> Vec<Monitor> {
+    display(true, |display| {
+        display.update_monitors();
+        Some(display.monitors.clone())
+    })
+    .unwrap_or_default()
+}
+
+pub(super) fn window_bounds(window: Window) -> Option<[i32; 4]> {
+    display(false, |display| {
+        let handle = window.handle as u32;
+        let shape = display.conn.get_geometry(handle).ok()?.reply().ok()?;
+        let position = display
+            .conn
+            .translate_coordinates(handle, display.root, 0, 0)
+            .ok()?
+            .reply()
+            .ok()?;
+        position.same_screen.then_some([
+            i32::from(position.dst_x),
+            i32::from(position.dst_y),
+            i32::from(position.dst_x) + i32::from(shape.width),
+            i32::from(position.dst_y) + i32::from(shape.height),
+        ])
+    })
 }
 
 pub(super) fn start_candidates() -> Vec<StartCandidate> {
@@ -1148,6 +1209,15 @@ mod tests {
         let front = foreground().expect("detect the fixture as the focused window");
         assert_eq!(front.handle, handle as usize);
         assert!(fullscreen(front));
+        let displays = monitors();
+        assert!(displays.iter().any(|monitor| monitor.primary));
+        let bounds = window_bounds(front).expect("read focused window bounds");
+        assert!(crate::game::on_selected_monitor(bounds, &displays, None));
+        assert!(crate::game::on_selected_monitor(
+            bounds,
+            &displays,
+            Some("disconnected-display")
+        ));
         assert_eq!(
             title(front).as_deref(),
             Some("Bardwidth X11 capture fixture")

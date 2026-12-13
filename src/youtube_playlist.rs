@@ -1,4 +1,4 @@
-//! Bardwidth v0.13.0 | Read public YouTube playlist and search metadata.
+//! Bardwidth v0.14.0 | Read public YouTube metadata and select bounded music candidates.
 
 use crate::{import::Track, profile::Mood, youtube_runtime};
 use serde::{
@@ -19,7 +19,11 @@ use std::{
 use url::Url;
 
 const MAX_ENTRIES: usize = 1_000;
-const SEARCH_ENTRIES: usize = 6;
+const SEARCH_ENTRIES: usize = 24;
+const SEARCH_SCAN: usize = 72;
+// YouTube's December 2026 search menu combines Videos and Under 3 minutes here.
+const SHORT_VIDEO_FILTER: &str = "EgQQARgE";
+const MAX_AUTOMATIC_SECONDS: f64 = 15.0 * 60.0;
 const CANCEL_POLL: Duration = Duration::from_millis(30);
 
 #[derive(Clone, Copy)]
@@ -45,7 +49,7 @@ const SEARCH: Lookup = Lookup {
     budget: Duration::from_secs(20),
     max_bytes: 512 * 1024,
     canceled: "Music search was canceled.",
-    unavailable: "Bardwidth could not read the YouTube Music search results.",
+    unavailable: "Bardwidth could not read the YouTube music search results.",
     timeout: "Music search took too long.",
     too_large: "Music search returned too much metadata.",
 };
@@ -113,16 +117,25 @@ pub fn load(id: &str, cancel: &AtomicBool) -> Result<Playlist, String> {
     parse(&bytes).ok_or_else(|| PLAYLIST.unavailable.into())
 }
 
+#[cfg(test)]
 pub fn search_for_music(query: &str, cancel: &AtomicBool) -> Result<Vec<Track>, String> {
+    search_for_music_matching(query, cancel, |_| true)
+}
+
+pub fn search_for_music_matching(
+    query: &str,
+    cancel: &AtomicBool,
+    eligible: impl Fn(&Track) -> bool,
+) -> Result<Vec<Track>, String> {
     let url = music_search_url(query).ok_or("The music search query is invalid.")?;
     let bytes = fetch_metadata(
         url.as_str(),
-        "youtube:music:search_url",
-        SEARCH_ENTRIES,
+        "youtube:search_url",
+        SEARCH_SCAN,
         SEARCH,
         cancel,
     )?;
-    parse_search(&bytes).ok_or_else(|| SEARCH.unavailable.into())
+    parse_search_matching(&bytes, eligible).ok_or_else(|| SEARCH.unavailable.into())
 }
 
 fn music_search_url(query: &str) -> Option<Url> {
@@ -130,8 +143,12 @@ fn music_search_url(query: &str) -> Option<Url> {
     if query.is_empty() || query.len() > 160 || query.chars().any(char::is_control) {
         return None;
     }
-    let mut url = Url::parse("https://music.youtube.com/search#songs").ok()?;
-    url.query_pairs_mut().append_pair("q", query);
+    // Flat Music song rows omit artist and duration in the pinned helper.
+    // Short video search retains metadata and avoids pages dominated by long mixes.
+    let mut url = Url::parse("https://www.youtube.com/results").ok()?;
+    url.query_pairs_mut()
+        .append_pair("search_query", query)
+        .append_pair("sp", SHORT_VIDEO_FILTER);
     Some(url)
 }
 
@@ -345,7 +362,9 @@ struct Entry {
     artist: Option<String>,
     creator: Option<String>,
     channel: Option<String>,
+    channel_id: Option<String>,
     uploader: Option<String>,
+    description: Option<String>,
     album: Option<String>,
     genre: Option<String>,
     genres: Option<Vec<String>>,
@@ -382,22 +401,34 @@ fn parse(bytes: &[u8]) -> Option<Playlist> {
     })
 }
 
+#[cfg(test)]
 fn parse_search(bytes: &[u8]) -> Option<Vec<Track>> {
+    parse_search_matching(bytes, |_| true)
+}
+
+fn parse_search_matching(bytes: &[u8], eligible: impl Fn(&Track) -> bool) -> Option<Vec<Track>> {
     let raw: RawPlaylist = serde_json::from_slice(bytes).ok()?;
     let mut seen = HashSet::with_capacity(SEARCH_ENTRIES);
     Some(
         raw.entries
             .rows
             .into_iter()
-            .take(SEARCH_ENTRIES)
+            .take(SEARCH_SCAN)
             .flatten()
+            .filter(Entry::automatic_candidate)
             .filter_map(Entry::into_track)
+            .filter(|track| eligible(track))
             .filter(|track| seen.insert(track.id.clone()))
+            .take(SEARCH_ENTRIES)
             .collect(),
     )
 }
 
 impl Entry {
+    fn automatic_candidate(&self) -> bool {
+        eligible_automatic_audio(self.duration, self.title.as_deref())
+    }
+
     fn into_track(self) -> Option<Track> {
         let id = self.id.as_deref().filter(|id| valid_video_id(id))?;
         let raw_title = clean(self.title.as_deref())?;
@@ -449,8 +480,121 @@ impl Entry {
             .duration
             .filter(|time| (0.0..=86_400.0).contains(time))
             .unwrap_or(0.0) as f32;
+        crate::music_policy::record_source(&mut track, self.channel_id.as_deref());
+        track.music_provenance.youtube_description = self
+            .description
+            .as_deref()
+            .unwrap_or_default()
+            .chars()
+            .filter_map(|character| {
+                if character.is_control() {
+                    character.is_whitespace().then_some(' ')
+                } else {
+                    Some(character)
+                }
+            })
+            .take(1_024)
+            .collect();
         Some(track)
     }
+}
+
+/// Apply the same limits to online songs discovered in an earlier session.
+pub(crate) fn automatic_candidate(track: &Track) -> bool {
+    track.video_id().is_none()
+        || eligible_automatic_audio(Some(f64::from(track.duration_secs)), Some(&track.title))
+}
+
+fn eligible_automatic_audio(duration: Option<f64>, title: Option<&str>) -> bool {
+    if let Some(duration) = duration.filter(|duration| *duration > 0.0 && duration.is_finite()) {
+        return duration <= MAX_AUTOMATIC_SECONDS;
+    }
+    // Flat song results often omit duration. Keep normal songs unless their title
+    // clearly advertises a long loop or continuous stream.
+    !title.is_some_and(long_mix_title)
+}
+
+fn long_mix_title(title: &str) -> bool {
+    let normalized: String = title
+        .to_lowercase()
+        .chars()
+        .take(300)
+        .map(|c| {
+            if c.is_alphanumeric() || matches!(c, ':' | '/') {
+                c
+            } else {
+                ' '
+            }
+        })
+        .collect();
+    let words: Vec<_> = normalized.split_whitespace().collect();
+    if !words.iter().any(|word| {
+        matches!(
+            *word,
+            "mix"
+                | "loop"
+                | "loops"
+                | "extended"
+                | "music"
+                | "focus"
+                | "study"
+                | "studying"
+                | "sleep"
+                | "sleeping"
+                | "adhd"
+                | "ambience"
+                | "ambient"
+                | "relaxing"
+                | "meditation"
+                | "soundtrack"
+                | "playlist"
+                | "compilation"
+                | "nonstop"
+                | "radio"
+                | "lofi"
+        )
+    }) {
+        return false;
+    }
+    if words.contains(&"24/7") {
+        return true;
+    }
+    for (index, word) in words.iter().enumerate() {
+        let digits = word.chars().take_while(char::is_ascii_digit).count();
+        let (number, suffix) = word.split_at(digits);
+        if word.split(':').count() == 3 {
+            let times: Vec<_> = word
+                .split(':')
+                .filter_map(|part| part.parse::<u32>().ok())
+                .collect();
+            if times.len() == 3 && times[0] >= 1 && times[1] < 60 && times[2] < 60 {
+                return true;
+            }
+        }
+        let amount = number.parse::<u32>().ok().or(match *word {
+            "one" => Some(1),
+            "two" => Some(2),
+            "three" => Some(3),
+            "four" => Some(4),
+            "five" => Some(5),
+            "six" => Some(6),
+            "eight" => Some(8),
+            "ten" => Some(10),
+            _ => None,
+        });
+        let Some(amount) = amount else { continue };
+        let unit = if suffix.is_empty() || digits == 0 {
+            words.get(index + 1).copied().unwrap_or("")
+        } else {
+            suffix
+        };
+        if (amount >= 1 && matches!(unit, "h" | "hr" | "hrs" | "hour" | "hours"))
+            || (amount > 15 && matches!(unit, "min" | "mins" | "minute" | "minutes"))
+        {
+            return true;
+        }
+    }
+    false
 }
 
 fn clean(value: Option<&str>) -> Option<String> {
@@ -599,6 +743,33 @@ mod tests {
     }
 
     #[test]
+    fn source_metadata_preserves_channel_identity_without_trusting_channel_names() {
+        let list = parse(br#"{"entries":[
+            {"id":"qLV8PAZmdWk","title":"Underworld","channel_id":"UC1234567890123456789012"},
+            {"id":"abcdefghijk","title":"Copyright Free Zelda Music","channel":"GameChops","channel_id":"GameChops"},
+            {"id":"M2cckDmNLMI","title":"KICK BACK","channel":"Kenshi Yonezu"}
+        ]}"#).unwrap();
+        assert_eq!(list.tracks.len(), 3);
+        let reviewed = &list.tracks[0];
+        assert_eq!(
+            reviewed.music_provenance.youtube_channel_id,
+            "UC1234567890123456789012"
+        );
+        assert!(reviewed.music_provenance.official_release.is_some());
+        assert!(crate::music_policy::streaming_allowed(reviewed));
+        let unknown = &list.tracks[1];
+        assert!(unknown.music_provenance.youtube_channel_id.is_empty());
+        assert!(unknown.music_provenance.official_release.is_none());
+        assert!(!crate::music_policy::streaming_allowed(unknown));
+        let anime = &list.tracks[2];
+        assert_eq!(
+            crate::music_policy::reviewed_category(anime),
+            Some(crate::music_match::MusicCategory::Anime)
+        );
+        assert!(!crate::music_policy::streaming_allowed(anime));
+    }
+
+    #[test]
     fn metadata_over_the_track_limit_is_counted_and_ignored() {
         let mut entries = (0..MAX_ENTRIES)
             .map(|index| serde_json::json!({ "id": format!("{index:011}"), "title": "Track" }))
@@ -612,19 +783,122 @@ mod tests {
     }
 
     #[test]
-    fn music_search_targets_songs_and_encodes_the_query() {
+    fn music_search_preserves_query_and_requests_short_videos() {
         let url = music_search_url("  calm & reflective #music  ").unwrap();
-        assert_eq!(url.host_str(), Some("music.youtube.com"));
-        assert_eq!(url.path(), "/search");
-        assert_eq!(url.fragment(), Some("songs"));
-        assert_eq!(url.query_pairs().count(), 1);
+        assert_eq!(url.host_str(), Some("www.youtube.com"));
+        assert_eq!(url.path(), "/results");
+        assert_eq!(url.fragment(), None);
+        assert_eq!(url.query_pairs().count(), 2);
         assert_eq!(
-            url.query_pairs().next().unwrap().1,
+            url.query_pairs()
+                .find(|(key, _)| key == "search_query")
+                .unwrap()
+                .1,
             "calm & reflective #music"
+        );
+        assert!(
+            url.query_pairs()
+                .any(|(key, value)| key == "sp" && value == "EgQQARgE")
         );
         assert!(music_search_url(" ").is_none());
         assert!(music_search_url("a\0b").is_none());
         assert!(music_search_url(&"a".repeat(161)).is_none());
+    }
+
+    #[test]
+    fn short_search_keeps_existing_song_and_manual_playlist_duration_rules() {
+        let rows = br#"{"entries":[
+            {"id":"00000000001","title":"An extended score","duration":600},
+            {"id":"00000000002","title":"A manually chosen performance","duration":1200}
+        ]}"#;
+        let automatic = parse_search(rows).unwrap();
+        assert_eq!(automatic.len(), 1);
+        assert_eq!(automatic[0].duration_secs, 600.);
+        let manual = parse(rows).unwrap();
+        assert_eq!(manual.tracks.len(), 2);
+        assert_eq!(manual.tracks[1].duration_secs, 1200.);
+    }
+
+    #[test]
+    fn flat_video_metadata_keeps_real_category_evidence_and_duration() {
+        use crate::music_match::{MusicCategory, MusicMatch};
+        let rows = br#"{"entries":[
+            {"id":"00000000001","title":"Quiet Passage","channel":"Composer - Topic","channel_id":"UC1234567890123456789012","duration":145,"description":"Anime soundtrack from Example Series."},
+            {"id":"00000000002","title":"Soft Light","uploader":"Another Composer","duration":183,"description":"Music from a video game soundtrack."},
+            {"id":"00000000003","title":"Unclassified song","channel":"Official Music","duration":200,"description":"A new single from the artist."}
+        ]}"#;
+        let tracks = parse_search(rows).unwrap();
+        assert_eq!(tracks.len(), 3);
+        assert_eq!(tracks[0].duration_secs, 145.);
+        assert_eq!(tracks[0].artist, "Composer - Topic");
+        assert_eq!(
+            tracks[0].music_provenance.youtube_channel_id,
+            "UC1234567890123456789012"
+        );
+        assert!(MusicMatch::classify(&tracks[0]).includes(MusicCategory::Anime));
+        assert!(MusicMatch::classify(&tracks[1]).includes(MusicCategory::GameSoundtracks));
+        assert!(!MusicMatch::classify(&tracks[2]).includes(MusicCategory::Anime));
+        assert!(!MusicMatch::classify(&tracks[2]).includes(MusicCategory::GameSoundtracks));
+        assert!(
+            tracks
+                .iter()
+                .all(|track| !crate::music_policy::streaming_allowed(track))
+        );
+    }
+
+    #[test]
+    fn selected_category_is_applied_before_the_candidate_limit() {
+        use crate::music_match::{MusicCategory, MusicMatch};
+        let entries: Vec<_> = (0..SEARCH_SCAN)
+            .map(|index| serde_json::json!({
+                "id": format!("{index:011}"),
+                "title": format!("Track {index}"),
+                "duration": 150,
+                "description": if index < SEARCH_ENTRIES { "A pop single" } else { "An anime soundtrack" }
+            }))
+            .collect();
+        let rows = serde_json::to_vec(&serde_json::json!({"entries": entries})).unwrap();
+        let tracks = parse_search_matching(&rows, |track| {
+            MusicMatch::classify(track).includes(MusicCategory::Anime)
+        })
+        .unwrap();
+        assert_eq!(tracks.len(), SEARCH_ENTRIES);
+        assert_eq!(tracks.first().unwrap().video_id(), Some("00000000024"));
+        assert_eq!(tracks.last().unwrap().video_id(), Some("00000000047"));
+        assert!(
+            tracks
+                .iter()
+                .all(|track| MusicMatch::classify(track).includes(MusicCategory::Anime))
+        );
+
+        let entries: Vec<_> = (0..=SEARCH_SCAN)
+            .map(|index| serde_json::json!({
+                "id": format!("{index:011}"), "title": "A track", "duration":150,
+                "description": if index == SEARCH_SCAN { "An anime soundtrack" } else { "A pop single" }
+            })).collect();
+        let rows = serde_json::to_vec(&serde_json::json!({"entries": entries})).unwrap();
+        assert!(
+            parse_search_matching(&rows, |track| {
+                MusicMatch::classify(track).includes(MusicCategory::Anime)
+            })
+            .unwrap()
+            .is_empty()
+        );
+    }
+
+    #[test]
+    fn search_description_is_bounded_text_without_control_characters() {
+        let description = format!("anime\n\tsoundtrack\0{}", "é".repeat(1_200));
+        let rows = serde_json::json!({"entries":[{
+            "id":"00000000001", "title":"A title", "description":description
+        }]});
+        let tracks = parse_search(&serde_json::to_vec(&rows).unwrap()).unwrap();
+        let description = &tracks[0].music_provenance.youtube_description;
+        assert_eq!(description.chars().count(), 1_024);
+        assert!(!description.chars().any(char::is_control));
+        assert!(description.starts_with("anime  soundtrack"));
+        assert_eq!(tracks[0].title, "A title");
+        assert!(tracks[0].album.is_empty());
     }
 
     #[test]
@@ -639,7 +913,7 @@ mod tests {
             {"id":"00000000005","title":"Outside requested results"}
         ]}"#;
         let tracks = parse_search(rows).unwrap();
-        assert_eq!(tracks.len(), 2);
+        assert_eq!(tracks.len(), 3);
         assert_eq!(tracks[0].artist, "Composer");
         assert_eq!(tracks[0].tagged_mood, Mood::Tense);
         assert_eq!(tracks[1].tagged_mood, Mood::Epic);
@@ -647,7 +921,90 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "Requires public YouTube Music access and playback component downloads"]
+    fn automatic_search_skips_long_mixes_and_keeps_unknown_length_songs() {
+        let rows = br#"{"entries":[
+            {"id":"00000000001","title":"ADHD Focus Music (1 Hour)"},
+            {"id":"00000000002","title":"Ambient loop","duration":3600},
+            {"id":"00000000003","title":"10 Hours","duration":190},
+            {"id":"00000000004","title":"The Last Hour"},
+            {"id":"00000000005","title":"10000 Hours"},
+            {"id":"00000000006","title":"Battle Theme","duration":250},
+            {"id":"00000000007","title":"24/7"},
+            {"id":"00000000008","title":"Lofi radio 24/7"},
+            {"id":"00000000009","title":"Focus music 1:00:00"},
+            {"id":"00000000010","title":"40min Study Mix"}
+        ]}"#;
+        let tracks = parse_search(rows).unwrap();
+        assert_eq!(
+            tracks
+                .iter()
+                .map(|track| track.title.as_str())
+                .collect::<Vec<_>>(),
+            [
+                "10 Hours",
+                "The Last Hour",
+                "10000 Hours",
+                "Battle Theme",
+                "24/7"
+            ]
+        );
+        // An explicit playlist keeps the user's long tracks so its import stays predictable.
+        let imported = parse(rows).unwrap().tracks;
+        assert_eq!(imported.len(), 10);
+        assert_eq!(
+            imported
+                .iter()
+                .filter(|track| automatic_candidate(track))
+                .count(),
+            5
+        );
+        let local = Track {
+            title: "One hour ambient loop".into(),
+            duration_secs: 3_600.0,
+            path: "my-long-recording.flac".into(),
+            ..Track::default()
+        };
+        assert!(automatic_candidate(&local));
+    }
+
+    #[test]
+    fn automatic_search_looks_past_rejected_rows_and_returns_a_bounded_fresh_pool() {
+        let entries = (0..100)
+            .map(|index| {
+                serde_json::json!({
+                    "id": format!("{index:011}"),
+                    "title": if index < 12 { "One hour ambient loop" } else { "Original song" },
+                })
+            })
+            .collect::<Vec<_>>();
+        let tracks =
+            parse_search(&serde_json::to_vec(&serde_json::json!({"entries": entries})).unwrap())
+                .unwrap();
+        assert_eq!(tracks.len(), SEARCH_ENTRIES);
+        assert_eq!(tracks[0].video_id(), Some("00000000012"));
+        assert_eq!(tracks.last().unwrap().video_id(), Some("00000000035"));
+        for title in [
+            "2-hour focus music",
+            "three hours ambient",
+            "60 minutes of study music",
+            "8hr sleep mix",
+        ] {
+            assert!(long_mix_title(title), "{title}");
+        }
+        for title in [
+            "Hourglass",
+            "One More Hour",
+            "After Hours",
+            "Midnight Remix",
+            "3 min music",
+            "24/7",
+        ] {
+            assert!(!long_mix_title(title), "{title}");
+        }
+    }
+
+    #[test]
+    #[ignore = "Requires public YouTube search access and playback component downloads"]
     fn public_music_search_can_start_an_empty_library() {
         let tracks = search_for_music("calm instrumental music", &AtomicBool::new(false)).unwrap();
         assert!(!tracks.is_empty());

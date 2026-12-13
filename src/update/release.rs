@@ -1,4 +1,4 @@
-//! Bardwidth v0.9.0 | Verify Windows release metadata and downloads.
+//! Bardwidth v0.14.0 | Verify complete Windows releases and legacy update assets.
 
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -18,17 +18,20 @@ use url::Url;
 
 const RELEASE_API: &str = "https://api.github.com/repos/HaytamElbouhmidi/Bardwidth/releases/latest";
 const RELEASE_ROOT: &str = "https://github.com/HaytamElbouhmidi/Bardwidth/releases/download";
-const ASSET_NAME: &str = "Bardwidth-Windows-x64.zip";
+const ASSET_NAME: &str = "Bardwidth-Windows-x64-full.zip";
+const LEGACY_ASSET_NAME: &str = "Bardwidth-Windows-x64.zip";
 const USER_AGENT: &str = concat!("Bardwidth/", env!("CARGO_PKG_VERSION"));
 const METADATA_BYTES: u64 = 1024 * 1024;
-const MAX_ZIP_BYTES: u64 = 96 * 1024 * 1024;
+const MAX_ZIP_BYTES: u64 = 256 * 1024 * 1024;
+const MAX_LEGACY_ZIP_BYTES: u64 = 96 * 1024 * 1024;
 const CHECK_TIMEOUT: Duration = Duration::from_secs(18);
-const ZIP_TIMEOUT: Duration = Duration::from_secs(180);
+const ZIP_TIMEOUT: Duration = Duration::from_secs(300);
 const MAX_REDIRECTS: usize = 3;
 
 #[derive(Clone, Debug)]
 pub(crate) struct Release {
     pub(crate) version: String,
+    pub(super) includes_runtime: bool,
     url: Url,
     size: u64,
     sha256: String,
@@ -93,21 +96,32 @@ fn select_release(bytes: &[u8], installed: &str) -> Result<Option<Release>, &'st
         return Ok(None);
     }
 
+    let includes_runtime = metadata.assets.iter().any(|asset| asset.name == ASSET_NAME);
+    let asset_name = if includes_runtime {
+        ASSET_NAME
+    } else {
+        LEGACY_ASSET_NAME
+    };
     let mut matching = metadata
         .assets
         .into_iter()
-        .filter(|asset| asset.name == ASSET_NAME);
+        .filter(|asset| asset.name == asset_name);
     let asset = matching
         .next()
         .ok_or("The latest release has no Windows update ZIP.")?;
     if matching.next().is_some() {
         return Err("The latest release has multiple Windows update ZIPs.");
     }
-    let exact_url = format!("{RELEASE_ROOT}/{}/{ASSET_NAME}", metadata.tag_name);
+    let exact_url = format!("{RELEASE_ROOT}/{}/{asset_name}", metadata.tag_name);
     if asset.browser_download_url != exact_url {
         return Err("The update ZIP does not belong to the expected Bardwidth release.");
     }
-    if asset.size == 0 || asset.size > MAX_ZIP_BYTES {
+    let maximum = if includes_runtime {
+        MAX_ZIP_BYTES
+    } else {
+        MAX_LEGACY_ZIP_BYTES
+    };
+    if asset.size == 0 || asset.size > maximum {
         return Err("The Windows update ZIP has an unsupported size.");
     }
     let sha256 = asset
@@ -120,6 +134,7 @@ fn select_release(bytes: &[u8], installed: &str) -> Result<Option<Release>, &'st
     let url = Url::parse(&exact_url).map_err(|_| "The update ZIP link is invalid.")?;
     Ok(Some(Release {
         version: version.to_owned(),
+        includes_runtime,
         url,
         size: asset.size,
         sha256,
@@ -331,6 +346,9 @@ mod tests {
         let out = stage.path().join("ready");
         fs::create_dir(&out).unwrap();
         let files = crate::update::package::unpack(&archive, &out).unwrap();
+        if latest.includes_runtime {
+            crate::update::package::require_runtime(&files).unwrap();
+        }
         assert!(files.iter().any(|file| file == Path::new("Bardwidth.exe")));
         println!("Verified the Windows ZIP for v{}", latest.version);
     }
@@ -371,6 +389,32 @@ mod tests {
         ] {
             assert!(select(&metadata(tag)).is_err(), "unexpected tag {tag}");
         }
+    }
+
+    #[test]
+    fn prefers_the_full_asset_and_retains_bounded_legacy_compatibility() {
+        let full = metadata("v1.0.0")["assets"][0].clone();
+        let mut legacy = full.clone();
+        legacy["name"] = json!(LEGACY_ASSET_NAME);
+        legacy["browser_download_url"] =
+            json!(format!("{RELEASE_ROOT}/v1.0.0/{LEGACY_ASSET_NAME}"));
+        let mut data = metadata("v1.0.0");
+        data["assets"] = json!([legacy.clone(), full]);
+        let selected = select(&data).unwrap().unwrap();
+        assert!(selected.includes_runtime);
+        assert!(selected.url.path().ends_with(ASSET_NAME));
+        data["assets"] = json!([legacy.clone()]);
+        let selected = select(&data).unwrap().unwrap();
+        assert!(!selected.includes_runtime);
+        assert!(selected.url.path().ends_with(LEGACY_ASSET_NAME));
+        data["assets"][0]["size"] = json!(MAX_LEGACY_ZIP_BYTES + 1);
+        assert!(select(&data).is_err());
+        data["assets"] = json!([legacy, metadata("v1.0.0")["assets"][0]]);
+        data["assets"][1]["digest"] = Value::Null;
+        assert!(
+            select(&data).is_err(),
+            "invalid full assets cannot downgrade to a legacy asset"
+        );
     }
 
     #[test]

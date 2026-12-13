@@ -1,0 +1,6647 @@
+{
+  "abstention_cases": 35,
+  "auto_cues_sha256": "4b0db75320bbce3875a74c65aab4f4ab2d7c4abe4bd3a89ff3110db26a602c67",
+  "categories": [
+    {
+      "cases": 35,
+      "label": "Abstain",
+      "matches": 35,
+      "misses": 0
+    },
+    {
+      "cases": 2,
+      "label": "Boss",
+      "matches": 0,
+      "misses": 2
+    },
+    {
+      "cases": 3,
+      "label": "Combat",
+      "matches": 0,
+      "misses": 3
+    },
+    {
+      "cases": 11,
+      "label": "Inactive",
+      "matches": 2,
+      "misses": 9
+    },
+    {
+      "cases": 1,
+      "label": "LowHealth",
+      "matches": 0,
+      "misses": 1
+    },
+    {
+      "cases": 1,
+      "label": "Recovery",
+      "matches": 0,
+      "misses": 1
+    },
+    {
+      "cases": 1,
+      "label": "Victory",
+      "matches": 0,
+      "misses": 1
+    }
+  ],
+  "false_triggers": 0,
+  "frames": 54,
+  "game_text_sha256": "0d0b361a93d24ed858abbd1042dcc947a1c0ad080184559209bc6f791bcba8f2",
+  "manifest_sha256": "9c3c9f50b32751169f606e635c35adf76dea2f6313526557af7bede619ecd4d7",
+  "method": "single-frame visual and OCR detector evaluation",
+  "ocr_scale": 2,
+  "positive_cases": 19,
+  "positive_matches": 2,
+  "positive_misses": 17,
+  "rows": [
+    {
+      "expected": "Abstain",
+      "game": "Terraria",
+      "id": "105600-0",
+      "inference_ms": 2427,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            141,
+            0,
+            221,
+            25
+          ],
+          "text": "ninht edad"
+        },
+        {
+          "bounds": [
+            127,
+            37,
+            251,
+            81
+          ],
+          "text": "10 2"
+        },
+        {
+          "bounds": [
+            824,
+            9,
+            996,
+            32
+          ],
+          "text": "life 400/400 mana"
+        },
+        {
+          "bounds": [
+            764,
+            34,
+            990,
+            78
+          ],
+          "text": "0000000000"
+        },
+        {
+          "bounds": [
+            764,
+            69,
+            992,
+            125
+          ],
+          "text": "90000000000"
+        },
+        {
+          "bounds": [
+            967,
+            118,
+            990,
+            162
+          ],
+          "text": "13"
+        },
+        {
+          "bounds": [
+            971,
+            159,
+            990,
+            192
+          ],
+          "text": "2"
+        },
+        {
+          "bounds": [
+            971,
+            199,
+            989,
+            231
+          ],
+          "text": "x"
+        },
+        {
+          "bounds": [
+            971,
+            236,
+            990,
+            270
+          ],
+          "text": "x"
+        },
+        {
+          "bounds": [
+            968,
+            275,
+            990,
+            307
+          ],
+          "text": "x"
+        },
+        {
+          "bounds": [
+            949,
+            303,
+            990,
+            347
+          ],
+          "text": "g"
+        },
+        {
+          "bounds": [
+            78,
+            106,
+            109,
+            148
+          ],
+          "text": "te"
+        },
+        {
+          "bounds": [
+            533,
+            194,
+            550,
+            217
+          ],
+          "text": "cor"
+        },
+        {
+          "bounds": [
+            516,
+            356,
+            533,
+            375
+          ],
+          "text": "m"
+        },
+        {
+          "bounds": [
+            919,
+            569,
+            944,
+            592
+          ],
+          "text": "en"
+        },
+        {
+          "bounds": [
+            44,
+            571,
+            69,
+            601
+          ],
+          "text": "ten"
+        },
+        {
+          "bounds": [
+            733,
+            590,
+            832,
+            625
+          ],
+          "text": "lot0"
+        },
+        {
+          "bounds": [
+            341,
+            613,
+            359,
+            641
+          ],
+          "text": "ln"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Terraria",
+      "id": "105600-1",
+      "inference_ms": 1526,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            135,
+            0,
+            234,
+            27
+          ],
+          "text": "photnix elaster"
+        },
+        {
+          "bounds": [
+            222,
+            37,
+            341,
+            78
+          ],
+          "text": "v 4"
+        },
+        {
+          "bounds": [
+            820,
+            2,
+            996,
+            32
+          ],
+          "text": "1afe 540/340 mana"
+        },
+        {
+          "bounds": [
+            23,
+            111,
+            48,
+            145
+          ],
+          "text": "s"
+        },
+        {
+          "bounds": [
+            811,
+            467,
+            971,
+            495
+          ],
+          "text": "walltof flesh 10415/11200"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Terraria",
+      "id": "105600-2",
+      "inference_ms": 1378,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            126,
+            0,
+            996,
+            32
+          ],
+          "text": "titaniuml fepeater ufe 2q6/400 mana"
+        },
+        {
+          "bounds": [
+            251,
+            32,
+            424,
+            76
+          ],
+          "text": "p z"
+        },
+        {
+          "bounds": [
+            817,
+            736,
+            834,
+            763
+          ],
+          "text": "s"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Terraria",
+      "id": "105600-3",
+      "inference_ms": 1383,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            170,
+            0,
+            247,
+            25
+          ],
+          "text": "fishina pod"
+        },
+        {
+          "bounds": [
+            192,
+            30,
+            283,
+            97
+          ],
+          "text": "327"
+        },
+        {
+          "bounds": [
+            822,
+            4,
+            996,
+            32
+          ],
+          "text": "life 260/260 mana"
+        },
+        {
+          "bounds": [
+            904,
+            37,
+            962,
+            62
+          ],
+          "text": "mrc"
+        },
+        {
+          "bounds": [
+            795,
+            210,
+            907,
+            245
+          ],
+          "text": "11s fishing power"
+        },
+        {
+          "bounds": [
+            776,
+            238,
+            958,
+            282
+          ],
+          "text": "o no rare creatures neartby"
+        },
+        {
+          "bounds": [
+            322,
+            43,
+            341,
+            76
+          ],
+          "text": "8"
+        },
+        {
+          "bounds": [
+            160,
+            55,
+            179,
+            85
+          ],
+          "text": "ca"
+        },
+        {
+          "bounds": [
+            777,
+            78,
+            821,
+            104
+          ],
+          "text": "you"
+        },
+        {
+          "bounds": [
+            794,
+            122,
+            847,
+            155
+          ],
+          "text": "1oopm"
+        },
+        {
+          "bounds": [
+            795,
+            148,
+            904,
+            187
+          ],
+          "text": "rain 22 mph e"
+        },
+        {
+          "bounds": [
+            796,
+            187,
+            863,
+            210
+          ],
+          "text": "full moon"
+        },
+        {
+          "bounds": [
+            20,
+            97,
+            41,
+            131
+          ],
+          "text": "p"
+        },
+        {
+          "bounds": [
+            23,
+            115,
+            50,
+            159
+          ],
+          "text": "r"
+        },
+        {
+          "bounds": [
+            453,
+            458,
+            476,
+            476
+          ],
+          "text": "can"
+        },
+        {
+          "bounds": [
+            364,
+            740,
+            397,
+            759
+          ],
+          "text": "dala"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Terraria",
+      "id": "105600-4",
+      "inference_ms": 1054,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            131,
+            0,
+            235,
+            25
+          ],
+          "text": "rocket launcher"
+        },
+        {
+          "bounds": [
+            230,
+            48,
+            246,
+            78
+          ],
+          "text": "m"
+        },
+        {
+          "bounds": [
+            230,
+            145,
+            251,
+            175
+          ],
+          "text": "m"
+        },
+        {
+          "bounds": [
+            828,
+            4,
+            996,
+            32
+          ],
+          "text": "lfe 180/415 mana"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Baldur's Gate 3",
+      "id": "1086940-0",
+      "inference_ms": 901,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            898,
+            0,
+            923,
+            30
+          ],
+          "text": "u"
+        },
+        {
+          "bounds": [
+            591,
+            678,
+            615,
+            699
+          ],
+          "text": "v"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Baldur's Gate 3",
+      "id": "1086940-1",
+      "inference_ms": 1193,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            92,
+            229,
+            117,
+            277
+          ],
+          "text": "e"
+        },
+        {
+          "bounds": [
+            102,
+            266,
+            131,
+            310
+          ],
+          "text": "a"
+        },
+        {
+          "bounds": [
+            87,
+            738,
+            125,
+            784
+          ],
+          "text": "s"
+        },
+        {
+          "bounds": [
+            868,
+            247,
+            901,
+            298
+          ],
+          "text": "l"
+        },
+        {
+          "bounds": [
+            959,
+            312,
+            994,
+            398
+          ],
+          "text": "h"
+        },
+        {
+          "bounds": [
+            888,
+            379,
+            992,
+            516
+          ],
+          "text": "4e"
+        },
+        {
+          "bounds": [
+            0,
+            539,
+            19,
+            583
+          ],
+          "text": "s"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Baldur's Gate 3",
+      "id": "1086940-2",
+      "inference_ms": 868,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            35,
+            761,
+            58,
+            789
+          ],
+          "text": "a"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Baldur's Gate 3",
+      "id": "1086940-3",
+      "inference_ms": 835,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Baldur's Gate 3",
+      "id": "1086940-4",
+      "inference_ms": 952,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            449,
+            224,
+            493,
+            280
+          ],
+          "text": "hm"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "ELDEN RING",
+      "id": "1245620-0",
+      "inference_ms": 952,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            585,
+            773,
+            640,
+            810
+          ],
+          "text": "r"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "ELDEN RING",
+      "id": "1245620-1",
+      "inference_ms": 1119,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            535,
+            287,
+            578,
+            310
+          ],
+          "text": "wer"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "ELDEN RING",
+      "id": "1245620-2",
+      "inference_ms": 1237,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "ELDEN RING",
+      "id": "1245620-3",
+      "inference_ms": 925,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            123,
+            231,
+            140,
+            252
+          ],
+          "text": "t"
+        },
+        {
+          "bounds": [
+            72,
+            250,
+            98,
+            273
+          ],
+          "text": "va"
+        },
+        {
+          "bounds": [
+            957,
+            724,
+            975,
+            756
+          ],
+          "text": "f"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "ELDEN RING",
+      "id": "1245620-4",
+      "inference_ms": 1101,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            544,
+            25,
+            649,
+            99
+          ],
+          "text": "canean"
+        },
+        {
+          "bounds": [
+            555,
+            127,
+            584,
+            157
+          ],
+          "text": "al"
+        },
+        {
+          "bounds": [
+            549,
+            187,
+            634,
+            245
+          ],
+          "text": "maball"
+        },
+        {
+          "bounds": [
+            570,
+            201,
+            589,
+            236
+          ],
+          "text": "o"
+        },
+        {
+          "bounds": [
+            493,
+            155,
+            511,
+            192
+          ],
+          "text": "m"
+        },
+        {
+          "bounds": [
+            714,
+            164,
+            802,
+            240
+          ],
+          "text": "ltatea"
+        },
+        {
+          "bounds": [
+            522,
+            402,
+            550,
+            430
+          ],
+          "text": "at"
+        },
+        {
+          "bounds": [
+            484,
+            435,
+            555,
+            465
+          ],
+          "text": "fcot"
+        },
+        {
+          "bounds": [
+            523,
+            469,
+            550,
+            497
+          ],
+          "text": "e"
+        },
+        {
+          "bounds": [
+            520,
+            502,
+            601,
+            550
+          ],
+          "text": "tiew"
+        },
+        {
+          "bounds": [
+            376,
+            497,
+            398,
+            537
+          ],
+          "text": "c"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Euro Truck Simulator 2",
+      "id": "227300-0",
+      "inference_ms": 1131,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            194,
+            39,
+            278,
+            67
+          ],
+          "text": "gloral constructi"
+        },
+        {
+          "bounds": [
+            208,
+            60,
+            292,
+            83
+          ],
+          "text": "buildng materials"
+        },
+        {
+          "bounds": [
+            174,
+            208,
+            203,
+            236
+          ],
+          "text": "c"
+        },
+        {
+          "bounds": [
+            15,
+            534,
+            35,
+            550
+          ],
+          "text": "w9"
+        },
+        {
+          "bounds": [
+            9,
+            548,
+            31,
+            574
+          ],
+          "text": "800"
+        },
+        {
+          "bounds": [
+            16,
+            581,
+            45,
+            594
+          ],
+          "text": "3004"
+        },
+        {
+          "bounds": [
+            554,
+            671,
+            570,
+            708
+          ],
+          "text": "c"
+        },
+        {
+          "bounds": [
+            550,
+            763,
+            583,
+            782
+          ],
+          "text": "vec4"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Euro Truck Simulator 2",
+      "id": "227300-1",
+      "inference_ms": 881,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Euro Truck Simulator 2",
+      "id": "227300-2",
+      "inference_ms": 1360,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            872,
+            94,
+            898,
+            125
+          ],
+          "text": "uo"
+        },
+        {
+          "bounds": [
+            872,
+            159,
+            898,
+            194
+          ],
+          "text": "tl"
+        },
+        {
+          "bounds": [
+            841,
+            136,
+            860,
+            166
+          ],
+          "text": "iv"
+        },
+        {
+          "bounds": [
+            526,
+            333,
+            592,
+            361
+          ],
+          "text": "s"
+        },
+        {
+          "bounds": [
+            859,
+            347,
+            895,
+            375
+          ],
+          "text": "whitt"
+        },
+        {
+          "bounds": [
+            864,
+            391,
+            894,
+            414
+          ],
+          "text": "lib"
+        },
+        {
+          "bounds": [
+            856,
+            418,
+            891,
+            453
+          ],
+          "text": "ditt"
+        },
+        {
+          "bounds": [
+            855,
+            460,
+            872,
+            483
+          ],
+          "text": "i"
+        },
+        {
+          "bounds": [
+            826,
+            530,
+            890,
+            569
+          ],
+          "text": "ittu"
+        },
+        {
+          "bounds": [
+            828,
+            576,
+            891,
+            604
+          ],
+          "text": "tse"
+        },
+        {
+          "bounds": [
+            824,
+            611,
+            897,
+            641
+          ],
+          "text": "bhwturisnit"
+        },
+        {
+          "bounds": [
+            821,
+            701,
+            855,
+            722
+          ],
+          "text": "tee"
+        },
+        {
+          "bounds": [
+            647,
+            627,
+            670,
+            652
+          ],
+          "text": "1e1l"
+        },
+        {
+          "bounds": [
+            662,
+            687,
+            683,
+            703
+          ],
+          "text": "fe"
+        },
+        {
+          "bounds": [
+            666,
+            736,
+            772,
+            770
+          ],
+          "text": "wm"
+        },
+        {
+          "bounds": [
+            949,
+            655,
+            994,
+            675
+          ],
+          "text": "w ontont"
+        },
+        {
+          "bounds": [
+            358,
+            710,
+            386,
+            740
+          ],
+          "text": "h111"
+        },
+        {
+          "bounds": [
+            641,
+            740,
+            660,
+            763
+          ],
+          "text": "m"
+        },
+        {
+          "bounds": [
+            235,
+            736,
+            315,
+            775
+          ],
+          "text": "fld"
+        },
+        {
+          "bounds": [
+            430,
+            858,
+            450,
+            881
+          ],
+          "text": "i"
+        },
+        {
+          "bounds": [
+            661,
+            893,
+            838,
+            942
+          ],
+          "text": "1"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Euro Truck Simulator 2",
+      "id": "227300-3",
+      "inference_ms": 1123,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            513,
+            414,
+            522,
+            437
+          ],
+          "text": "h"
+        },
+        {
+          "bounds": [
+            471,
+            861,
+            796,
+            891
+          ],
+          "text": "daf0"
+        },
+        {
+          "bounds": [
+            593,
+            877,
+            630,
+            914
+          ],
+          "text": "d"
+        },
+        {
+          "bounds": [
+            531,
+            662,
+            562,
+            682
+          ],
+          "text": "b"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Inactive",
+      "game": "Euro Truck Simulator 2",
+      "id": "227300-4",
+      "inference_ms": 2976,
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            871,
+            18,
+            920,
+            37
+          ],
+          "text": "5 012 802"
+        },
+        {
+          "bounds": [
+            48,
+            23,
+            652,
+            69
+          ],
+          "text": "truck configurator 8805"
+        },
+        {
+          "bounds": [
+            87,
+            20,
+            454,
+            78
+          ],
+          "text": "comfigurator te"
+        },
+        {
+          "bounds": [
+            386,
+            39,
+            412,
+            69
+          ],
+          "text": "1t"
+        },
+        {
+          "bounds": [
+            52,
+            62,
+            100,
+            76
+          ],
+          "text": "accessde"
+        },
+        {
+          "bounds": [
+            15,
+            136,
+            190,
+            171
+          ],
+          "text": "pinted"
+        },
+        {
+          "bounds": [
+            158,
+            217,
+            187,
+            236
+          ],
+          "text": "c1725"
+        },
+        {
+          "bounds": [
+            15,
+            254,
+            188,
+            280
+          ],
+          "text": "paintad 40mm"
+        },
+        {
+          "bounds": [
+            160,
+            328,
+            187,
+            349
+          ],
+          "text": "1 770"
+        },
+        {
+          "bounds": [
+            16,
+            365,
+            188,
+            391
+          ],
+          "text": "low past"
+        },
+        {
+          "bounds": [
+            158,
+            442,
+            187,
+            460
+          ],
+          "text": "1 95"
+        },
+        {
+          "bounds": [
+            62,
+            476,
+            481,
+            509
+          ],
+          "text": "pst oo"
+        },
+        {
+          "bounds": [
+            406,
+            497,
+            434,
+            527
+          ],
+          "text": "nia"
+        },
+        {
+          "bounds": [
+            156,
+            548,
+            468,
+            585
+          ],
+          "text": "2025 o"
+        },
+        {
+          "bounds": [
+            15,
+            587,
+            188,
+            620
+          ],
+          "text": "lpainted"
+        },
+        {
+          "bounds": [
+            158,
+            668,
+            187,
+            682
+          ],
+          "text": "2 325"
+        },
+        {
+          "bounds": [
+            37,
+            701,
+            187,
+            729
+          ],
+          "text": "10mm panted e"
+        },
+        {
+          "bounds": [
+            61,
+            703,
+            93,
+            722
+          ],
+          "text": "panted"
+        },
+        {
+          "bounds": [
+            13,
+            935,
+            141,
+            962
+          ],
+          "text": "wconfirm o"
+        },
+        {
+          "bounds": [
+            15,
+            101,
+            45,
+            120
+          ],
+          "text": "search"
+        },
+        {
+          "bounds": [
+            7,
+            851,
+            42,
+            870
+          ],
+          "text": "retunds"
+        },
+        {
+          "bounds": [
+            9,
+            881,
+            57,
+            902
+          ],
+          "text": "total to pay"
+        },
+        {
+          "bounds": [
+            550,
+            340,
+            565,
+            377
+          ],
+          "text": "a"
+        },
+        {
+          "bounds": [
+            526,
+            356,
+            545,
+            393
+          ],
+          "text": "o"
+        },
+        {
+          "bounds": [
+            470,
+            418,
+            484,
+            442
+          ],
+          "text": "o"
+        },
+        {
+          "bounds": [
+            170,
+            740,
+            339,
+            775
+          ],
+          "text": "y o"
+        },
+        {
+          "bounds": [
+            157,
+            777,
+            187,
+            796
+          ],
+          "text": "2 475"
+        },
+        {
+          "bounds": [
+            191,
+            854,
+            208,
+            870
+          ],
+          "text": "1 397"
+        },
+        {
+          "bounds": [
+            446,
+            650,
+            470,
+            675
+          ],
+          "text": "x"
+        },
+        {
+          "bounds": [
+            670,
+            703,
+            686,
+            731
+          ],
+          "text": "c"
+        },
+        {
+          "bounds": [
+            468,
+            780,
+            661,
+            814
+          ],
+          "text": "oo"
+        },
+        {
+          "bounds": [
+            451,
+            817,
+            479,
+            837
+          ],
+          "text": "c"
+        },
+        {
+          "bounds": [
+            229,
+            939,
+            990,
+            979
+          ],
+          "text": "wsad wa lksitheer ct couh iahts fuh"
+        },
+        {
+          "bounds": [
+            555,
+            953,
+            595,
+            972
+          ],
+          "text": "fulcreen"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Hollow Knight",
+      "id": "367520-0",
+      "inference_ms": 1510,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            203,
+            81,
+            250,
+            125
+          ],
+          "text": "o"
+        },
+        {
+          "bounds": [
+            138,
+            148,
+            222,
+            189
+          ],
+          "text": "3400"
+        },
+        {
+          "bounds": [
+            0,
+            194,
+            31,
+            252
+          ],
+          "text": "p"
+        },
+        {
+          "bounds": [
+            0,
+            268,
+            24,
+            312
+          ],
+          "text": "p"
+        },
+        {
+          "bounds": [
+            0,
+            442,
+            510,
+            497
+          ],
+          "text": "ms"
+        },
+        {
+          "bounds": [
+            196,
+            483,
+            466,
+            530
+          ],
+          "text": "so"
+        },
+        {
+          "bounds": [
+            213,
+            337,
+            277,
+            414
+          ],
+          "text": "63"
+        },
+        {
+          "bounds": [
+            227,
+            391,
+            256,
+            442
+          ],
+          "text": "l"
+        },
+        {
+          "bounds": [
+            200,
+            416,
+            216,
+            451
+          ],
+          "text": "8"
+        },
+        {
+          "bounds": [
+            516,
+            439,
+            536,
+            474
+          ],
+          "text": "p"
+        },
+        {
+          "bounds": [
+            35,
+            581,
+            59,
+            601
+          ],
+          "text": "kc"
+        },
+        {
+          "bounds": [
+            191,
+            708,
+            210,
+            743
+          ],
+          "text": "4"
+        },
+        {
+          "bounds": [
+            208,
+            743,
+            630,
+            805
+          ],
+          "text": "b"
+        },
+        {
+          "bounds": [
+            140,
+            789,
+            630,
+            840
+          ],
+          "text": "0"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Hollow Knight",
+      "id": "367520-1",
+      "inference_ms": 1185,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            126,
+            74,
+            278,
+            129
+          ],
+          "text": "50 000 0"
+        },
+        {
+          "bounds": [
+            139,
+            150,
+            208,
+            194
+          ],
+          "text": "278"
+        },
+        {
+          "bounds": [
+            412,
+            243,
+            442,
+            277
+          ],
+          "text": "a"
+        },
+        {
+          "bounds": [
+            483,
+            571,
+            507,
+            618
+          ],
+          "text": "0"
+        },
+        {
+          "bounds": [
+            492,
+            627,
+            502,
+            666
+          ],
+          "text": "0"
+        },
+        {
+          "bounds": [
+            240,
+            715,
+            730,
+            761
+          ],
+          "text": "ea1 a8 r taaa"
+        },
+        {
+          "bounds": [
+            575,
+            814,
+            591,
+            844
+          ],
+          "text": "c"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Boss",
+      "game": "Hollow Knight",
+      "id": "367520-2",
+      "inference_ms": 1058,
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            235,
+            81,
+            398,
+            120
+          ],
+          "text": "0oc"
+        },
+        {
+          "bounds": [
+            135,
+            150,
+            194,
+            192
+          ],
+          "text": "832"
+        },
+        {
+          "bounds": [
+            498,
+            291,
+            514,
+            326
+          ],
+          "text": "0"
+        },
+        {
+          "bounds": [
+            304,
+            511,
+            397,
+            571
+          ],
+          "text": "s"
+        },
+        {
+          "bounds": [
+            878,
+            541,
+            903,
+            557
+          ],
+          "text": "aae"
+        },
+        {
+          "bounds": [
+            265,
+            611,
+            289,
+            636
+          ],
+          "text": "m"
+        },
+        {
+          "bounds": [
+            442,
+            641,
+            463,
+            678
+          ],
+          "text": "o"
+        },
+        {
+          "bounds": [
+            516,
+            759,
+            555,
+            798
+          ],
+          "text": "a"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Hollow Knight",
+      "id": "367520-3",
+      "inference_ms": 972,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            127,
+            71,
+            247,
+            125
+          ],
+          "text": "1 0 0 c"
+        },
+        {
+          "bounds": [
+            135,
+            148,
+            182,
+            192
+          ],
+          "text": "80"
+        },
+        {
+          "bounds": [
+            938,
+            423,
+            958,
+            460
+          ],
+          "text": "o"
+        },
+        {
+          "bounds": [
+            399,
+            474,
+            424,
+            511
+          ],
+          "text": "m"
+        },
+        {
+          "bounds": [
+            408,
+            520,
+            427,
+            550
+          ],
+          "text": "0"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Inactive",
+      "game": "Hollow Knight",
+      "id": "367520-4",
+      "inference_ms": 1282,
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            441,
+            64,
+            554,
+            97
+          ],
+          "text": "funo wastes"
+        },
+        {
+          "bounds": [
+            125,
+            71,
+            246,
+            122
+          ],
+          "text": "10 00 0"
+        },
+        {
+          "bounds": [
+            160,
+            148,
+            217,
+            189
+          ],
+          "text": "2927"
+        },
+        {
+          "bounds": [
+            584,
+            171,
+            699,
+            206
+          ],
+          "text": "forgotten crossroads"
+        },
+        {
+          "bounds": [
+            493,
+            363,
+            539,
+            398
+          ],
+          "text": "ktu"
+        },
+        {
+          "bounds": [
+            325,
+            456,
+            397,
+            474
+          ],
+          "text": "oueen s station"
+        },
+        {
+          "bounds": [
+            334,
+            532,
+            354,
+            560
+          ],
+          "text": "o"
+        },
+        {
+          "bounds": [
+            239,
+            465,
+            307,
+            495
+          ],
+          "text": "fop canyon"
+        },
+        {
+          "bounds": [
+            279,
+            539,
+            315,
+            583
+          ],
+          "text": "of"
+        },
+        {
+          "bounds": [
+            686,
+            504,
+            760,
+            530
+          ],
+          "text": "city of tears"
+        },
+        {
+          "bounds": [
+            661,
+            525,
+            687,
+            560
+          ],
+          "text": "m"
+        },
+        {
+          "bounds": [
+            528,
+            534,
+            549,
+            567
+          ],
+          "text": "4"
+        },
+        {
+          "bounds": [
+            252,
+            664,
+            283,
+            689
+          ],
+          "text": "d"
+        },
+        {
+          "bounds": [
+            529,
+            678,
+            592,
+            699
+          ],
+          "text": "lantis villape"
+        },
+        {
+          "bounds": [
+            451,
+            731,
+            522,
+            761
+          ],
+          "text": "e a"
+        },
+        {
+          "bounds": [
+            279,
+            800,
+            308,
+            824
+          ],
+          "text": "p4"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Stardew Valley",
+      "id": "413150-0",
+      "inference_ms": 3003,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            503,
+            643,
+            916,
+            731
+          ],
+          "text": "s100000000 0000000000080"
+        },
+        {
+          "bounds": [
+            886,
+            747,
+            919,
+            798
+          ],
+          "text": "5"
+        },
+        {
+          "bounds": [
+            520,
+            527,
+            614,
+            571
+          ],
+          "text": "nnounn"
+        },
+        {
+          "bounds": [
+            0,
+            296,
+            19,
+            356
+          ],
+          "text": "7"
+        },
+        {
+          "bounds": [
+            0,
+            358,
+            23,
+            416
+          ],
+          "text": "i"
+        },
+        {
+          "bounds": [
+            0,
+            439,
+            20,
+            493
+          ],
+          "text": "g"
+        },
+        {
+          "bounds": [
+            527,
+            402,
+            665,
+            467
+          ],
+          "text": "1 0 g9l"
+        },
+        {
+          "bounds": [
+            833,
+            104,
+            968,
+            150
+          ],
+          "text": "b"
+        },
+        {
+          "bounds": [
+            471,
+            886,
+            997,
+            935
+          ],
+          "text": "f00essro"
+        },
+        {
+          "bounds": [
+            470,
+            106,
+            527,
+            143
+          ],
+          "text": "be"
+        },
+        {
+          "bounds": [
+            631,
+            349,
+            673,
+            375
+          ],
+          "text": "389"
+        },
+        {
+          "bounds": [
+            630,
+            377,
+            673,
+            402
+          ],
+          "text": "c1n2"
+        },
+        {
+          "bounds": [
+            13,
+            578,
+            42,
+            620
+          ],
+          "text": "me"
+        },
+        {
+          "bounds": [
+            166,
+            770,
+            208,
+            800
+          ],
+          "text": "nsn"
+        },
+        {
+          "bounds": [
+            153,
+            25,
+            178,
+            48
+          ],
+          "text": "a"
+        },
+        {
+          "bounds": [
+            479,
+            497,
+            506,
+            532
+          ],
+          "text": "gn"
+        },
+        {
+          "bounds": [
+            692,
+            719,
+            997,
+            754
+          ],
+          "text": "qd"
+        },
+        {
+          "bounds": [
+            485,
+            905,
+            516,
+            939
+          ],
+          "text": "u"
+        },
+        {
+          "bounds": [
+            520,
+            935,
+            643,
+            962
+          ],
+          "text": "foraa"
+        },
+        {
+          "bounds": [
+            447,
+            164,
+            484,
+            192
+          ],
+          "text": "dgte"
+        },
+        {
+          "bounds": [
+            18,
+            206,
+            110,
+            233
+          ],
+          "text": "1e"
+        },
+        {
+          "bounds": [
+            196,
+            291,
+            266,
+            321
+          ],
+          "text": "ap14a"
+        },
+        {
+          "bounds": [
+            175,
+            625,
+            205,
+            645
+          ],
+          "text": "don"
+        },
+        {
+          "bounds": [
+            694,
+            775,
+            816,
+            803
+          ],
+          "text": "oruunpo"
+        },
+        {
+          "bounds": [
+            756,
+            833,
+            812,
+            856
+          ],
+          "text": "oo"
+        },
+        {
+          "bounds": [
+            623,
+            951,
+            744,
+            979
+          ],
+          "text": "gg"
+        },
+        {
+          "bounds": [
+            973,
+            171,
+            996,
+            189
+          ],
+          "text": "v"
+        },
+        {
+          "bounds": [
+            677,
+            692,
+            751,
+            712
+          ],
+          "text": "s"
+        },
+        {
+          "bounds": [
+            595,
+            817,
+            744,
+            842
+          ],
+          "text": "do 0 0d"
+        },
+        {
+          "bounds": [
+            523,
+            875,
+            811,
+            898
+          ],
+          "text": "m n cd c"
+        },
+        {
+          "bounds": [
+            687,
+            833,
+            712,
+            863
+          ],
+          "text": "2"
+        },
+        {
+          "bounds": [
+            621,
+            895,
+            645,
+            918
+          ],
+          "text": "8"
+        },
+        {
+          "bounds": [
+            524,
+            807,
+            811,
+            833
+          ],
+          "text": "f5"
+        },
+        {
+          "bounds": [
+            654,
+            835,
+            678,
+            856
+          ],
+          "text": "cp"
+        },
+        {
+          "bounds": [
+            592,
+            840,
+            618,
+            858
+          ],
+          "text": "cn"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Stardew Valley",
+      "id": "413150-1",
+      "inference_ms": 1462,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            623,
+            155,
+            687,
+            196
+          ],
+          "text": "che"
+        },
+        {
+          "bounds": [
+            605,
+            203,
+            751,
+            266
+          ],
+          "text": "j"
+        },
+        {
+          "bounds": [
+            949,
+            222,
+            979,
+            245
+          ],
+          "text": "t"
+        },
+        {
+          "bounds": [
+            936,
+            456,
+            960,
+            474
+          ],
+          "text": "ra"
+        },
+        {
+          "bounds": [
+            388,
+            571,
+            505,
+            592
+          ],
+          "text": "taeo aaod"
+        },
+        {
+          "bounds": [
+            824,
+            571,
+            998,
+            592
+          ],
+          "text": "edesdooroot"
+        },
+        {
+          "bounds": [
+            731,
+            729,
+            914,
+            784
+          ],
+          "text": "k"
+        },
+        {
+          "bounds": [
+            494,
+            817,
+            546,
+            844
+          ],
+          "text": "ao"
+        },
+        {
+          "bounds": [
+            252,
+            856,
+            279,
+            884
+          ],
+          "text": "c"
+        },
+        {
+          "bounds": [
+            225,
+            902,
+            256,
+            939
+          ],
+          "text": "t"
+        },
+        {
+          "bounds": [
+            230,
+            935,
+            421,
+            962
+          ],
+          "text": "pa"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Stardew Valley",
+      "id": "413150-2",
+      "inference_ms": 1637,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            113,
+            312,
+            563,
+            423
+          ],
+          "text": "icch"
+        },
+        {
+          "bounds": [
+            548,
+            356,
+            583,
+            405
+          ],
+          "text": "e"
+        },
+        {
+          "bounds": [
+            372,
+            155,
+            394,
+            178
+          ],
+          "text": "t"
+        },
+        {
+          "bounds": [
+            201,
+            266,
+            460,
+            305
+          ],
+          "text": "m"
+        },
+        {
+          "bounds": [
+            122,
+            425,
+            135,
+            451
+          ],
+          "text": "p"
+        },
+        {
+          "bounds": [
+            542,
+            942,
+            617,
+            1000
+          ],
+          "text": "eode"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Stardew Valley",
+      "id": "413150-3",
+      "inference_ms": 1477,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            71,
+            245,
+            82,
+            268
+          ],
+          "text": "e"
+        },
+        {
+          "bounds": [
+            664,
+            238,
+            683,
+            273
+          ],
+          "text": "te"
+        },
+        {
+          "bounds": [
+            540,
+            425,
+            721,
+            451
+          ],
+          "text": "sa0g0"
+        },
+        {
+          "bounds": [
+            600,
+            504,
+            720,
+            541
+          ],
+          "text": "1235"
+        },
+        {
+          "bounds": [
+            680,
+            567,
+            714,
+            599
+          ],
+          "text": "35"
+        },
+        {
+          "bounds": [
+            582,
+            620,
+            714,
+            664
+          ],
+          "text": "8 2 36"
+        },
+        {
+          "bounds": [
+            553,
+            673,
+            712,
+            724
+          ],
+          "text": "po s 201%6"
+        },
+        {
+          "bounds": [
+            596,
+            740,
+            611,
+            761
+          ],
+          "text": "3"
+        },
+        {
+          "bounds": [
+            583,
+            736,
+            601,
+            770
+          ],
+          "text": "2"
+        },
+        {
+          "bounds": [
+            876,
+            564,
+            891,
+            590
+          ],
+          "text": "m"
+        },
+        {
+          "bounds": [
+            2,
+            567,
+            23,
+            592
+          ],
+          "text": "t"
+        },
+        {
+          "bounds": [
+            389,
+            516,
+            408,
+            682
+          ],
+          "text": "i"
+        },
+        {
+          "bounds": [
+            341,
+            719,
+            389,
+            780
+          ],
+          "text": "3"
+        },
+        {
+          "bounds": [
+            302,
+            685,
+            447,
+            939
+          ],
+          "text": "n"
+        },
+        {
+          "bounds": [
+            312,
+            750,
+            343,
+            782
+          ],
+          "text": "s"
+        },
+        {
+          "bounds": [
+            721,
+            592,
+            743,
+            636
+          ],
+          "text": "o"
+        },
+        {
+          "bounds": [
+            725,
+            717,
+            739,
+            740
+          ],
+          "text": "c"
+        },
+        {
+          "bounds": [
+            898,
+            625,
+            928,
+            655
+          ],
+          "text": "cis"
+        },
+        {
+          "bounds": [
+            554,
+            645,
+            574,
+            680
+          ],
+          "text": "z"
+        },
+        {
+          "bounds": [
+            248,
+            652,
+            269,
+            682
+          ],
+          "text": "16"
+        },
+        {
+          "bounds": [
+            287,
+            673,
+            305,
+            703
+          ],
+          "text": "c"
+        },
+        {
+          "bounds": [
+            9,
+            701,
+            139,
+            766
+          ],
+          "text": "ood ad"
+        },
+        {
+          "bounds": [
+            58,
+            824,
+            108,
+            854
+          ],
+          "text": "lo"
+        },
+        {
+          "bounds": [
+            62,
+            849,
+            135,
+            891
+          ],
+          "text": "o0"
+        },
+        {
+          "bounds": [
+            65,
+            905,
+            118,
+            935
+          ],
+          "text": "g00"
+        },
+        {
+          "bounds": [
+            972,
+            733,
+            998,
+            768
+          ],
+          "text": "27"
+        },
+        {
+          "bounds": [
+            696,
+            754,
+            714,
+            773
+          ],
+          "text": "1"
+        },
+        {
+          "bounds": [
+            519,
+            759,
+            537,
+            780
+          ],
+          "text": "sm"
+        },
+        {
+          "bounds": [
+            247,
+            826,
+            268,
+            863
+          ],
+          "text": "k"
+        },
+        {
+          "bounds": [
+            347,
+            821,
+            449,
+            918
+          ],
+          "text": "mh"
+        },
+        {
+          "bounds": [
+            376,
+            916,
+            446,
+            981
+          ],
+          "text": "mo e"
+        },
+        {
+          "bounds": [
+            217,
+            856,
+            239,
+            893
+          ],
+          "text": "32"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Stardew Valley",
+      "id": "413150-4",
+      "inference_ms": 2162,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            488,
+            356,
+            802,
+            474
+          ],
+          "text": "26000t 8"
+        },
+        {
+          "bounds": [
+            845,
+            611,
+            906,
+            726
+          ],
+          "text": "sm"
+        },
+        {
+          "bounds": [
+            513,
+            361,
+            641,
+            432
+          ],
+          "text": "o"
+        },
+        {
+          "bounds": [
+            187,
+            657,
+            532,
+            710
+          ],
+          "text": "orrasion it s always"
+        },
+        {
+          "bounds": [
+            187,
+            587,
+            395,
+            645
+          ],
+          "text": "what a lovely"
+        },
+        {
+          "bounds": [
+            184,
+            722,
+            535,
+            780
+          ],
+          "text": "ajjoy to visit stardew"
+        },
+        {
+          "bounds": [
+            186,
+            789,
+            286,
+            849
+          ],
+          "text": "valley"
+        },
+        {
+          "bounds": [
+            626,
+            877,
+            757,
+            932
+          ],
+          "text": "governor"
+        },
+        {
+          "bounds": [
+            809,
+            159,
+            977,
+            210
+          ],
+          "text": "g"
+        },
+        {
+          "bounds": [
+            851,
+            719,
+            899,
+            770
+          ],
+          "text": "e"
+        },
+        {
+          "bounds": [
+            82,
+            243,
+            102,
+            287
+          ],
+          "text": "6"
+        },
+        {
+          "bounds": [
+            842,
+            780,
+            907,
+            837
+          ],
+          "text": "hl"
+        },
+        {
+          "bounds": [
+            821,
+            611,
+            839,
+            648
+          ],
+          "text": "a"
+        },
+        {
+          "bounds": [
+            566,
+            39,
+            679,
+            94
+          ],
+          "text": "avend"
+        },
+        {
+          "bounds": [
+            868,
+            678,
+            904,
+            717
+          ],
+          "text": "ch"
+        },
+        {
+          "bounds": [
+            436,
+            960,
+            750,
+            1000
+          ],
+          "text": "ko03o09"
+        },
+        {
+          "bounds": [
+            930,
+            444,
+            977,
+            476
+          ],
+          "text": "3a"
+        },
+        {
+          "bounds": [
+            662,
+            4,
+            799,
+            46
+          ],
+          "text": "r6r"
+        },
+        {
+          "bounds": [
+            385,
+            532,
+            442,
+            569
+          ],
+          "text": "1"
+        },
+        {
+          "bounds": [
+            861,
+            125,
+            975,
+            159
+          ],
+          "text": "cunntr"
+        },
+        {
+          "bounds": [
+            920,
+            291,
+            946,
+            328
+          ],
+          "text": "a"
+        },
+        {
+          "bounds": [
+            917,
+            354,
+            973,
+            391
+          ],
+          "text": "sns"
+        },
+        {
+          "bounds": [
+            908,
+            395,
+            971,
+            439
+          ],
+          "text": "gd"
+        },
+        {
+          "bounds": [
+            610,
+            87,
+            678,
+            120
+          ],
+          "text": "ae"
+        },
+        {
+          "bounds": [
+            281,
+            120,
+            371,
+            155
+          ],
+          "text": "op"
+        },
+        {
+          "bounds": [
+            924,
+            324,
+            945,
+            356
+          ],
+          "text": "4"
+        },
+        {
+          "bounds": [
+            910,
+            414,
+            940,
+            444
+          ],
+          "text": "ra"
+        },
+        {
+          "bounds": [
+            15,
+            763,
+            66,
+            800
+          ],
+          "text": "j"
+        },
+        {
+          "bounds": [
+            114,
+            893,
+            162,
+            928
+          ],
+          "text": "u f"
+        },
+        {
+          "bounds": [
+            528,
+            914,
+            554,
+            946
+          ],
+          "text": "g23"
+        },
+        {
+          "bounds": [
+            244,
+            148,
+            406,
+            187
+          ],
+          "text": "ga"
+        },
+        {
+          "bounds": [
+            239,
+            206,
+            309,
+            236
+          ],
+          "text": "l"
+        },
+        {
+          "bounds": [
+            845,
+            87,
+            976,
+            122
+          ],
+          "text": "mocamrn"
+        },
+        {
+          "bounds": [
+            855,
+            208,
+            980,
+            236
+          ],
+          "text": "ccnt"
+        },
+        {
+          "bounds": [
+            643,
+            319,
+            667,
+            356
+          ],
+          "text": "dd"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Combat",
+      "game": "Dota 2",
+      "id": "570-0",
+      "inference_ms": 1652,
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            378,
+            0,
+            414,
+            41
+          ],
+          "text": "s"
+        },
+        {
+          "bounds": [
+            459,
+            4,
+            671,
+            30
+          ],
+          "text": "s1s0"
+        },
+        {
+          "bounds": [
+            641,
+            189,
+            675,
+            210
+          ],
+          "text": "thnned"
+        },
+        {
+          "bounds": [
+            393,
+            287,
+            407,
+            310
+          ],
+          "text": "9"
+        },
+        {
+          "bounds": [
+            772,
+            548,
+            815,
+            567
+          ],
+          "text": "stunned"
+        },
+        {
+          "bounds": [
+            729,
+            606,
+            756,
+            638
+          ],
+          "text": "a2"
+        },
+        {
+          "bounds": [
+            65,
+            782,
+            123,
+            805
+          ],
+          "text": "caa"
+        },
+        {
+          "bounds": [
+            334,
+            844,
+            369,
+            863
+          ],
+          "text": "aceirss"
+        },
+        {
+          "bounds": [
+            369,
+            865,
+            670,
+            909
+          ],
+          "text": "16"
+        },
+        {
+          "bounds": [
+            544,
+            881,
+            602,
+            907
+          ],
+          "text": "140"
+        },
+        {
+          "bounds": [
+            588,
+            923,
+            609,
+            956
+          ],
+          "text": "39"
+        },
+        {
+          "bounds": [
+            473,
+            877,
+            497,
+            914
+          ],
+          "text": "38"
+        },
+        {
+          "bounds": [
+            377,
+            965,
+            507,
+            993
+          ],
+          "text": "1110/372"
+        },
+        {
+          "bounds": [
+            372,
+            953,
+            398,
+            969
+          ],
+          "text": "5 10"
+        },
+        {
+          "bounds": [
+            936,
+            949,
+            990,
+            988
+          ],
+          "text": "ooc"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Dota 2",
+      "id": "570-1",
+      "inference_ms": 1898,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            33,
+            0,
+            704,
+            39
+          ],
+          "text": "oa"
+        },
+        {
+          "bounds": [
+            44,
+            71,
+            67,
+            85
+          ],
+          "text": "o7o7"
+        },
+        {
+          "bounds": [
+            45,
+            85,
+            65,
+            104
+          ],
+          "text": "e17"
+        },
+        {
+          "bounds": [
+            264,
+            233,
+            296,
+            252
+          ],
+          "text": "lounty"
+        },
+        {
+          "bounds": [
+            126,
+            372,
+            152,
+            400
+          ],
+          "text": "f"
+        },
+        {
+          "bounds": [
+            153,
+            539,
+            177,
+            567
+          ],
+          "text": "2l"
+        },
+        {
+          "bounds": [
+            125,
+            541,
+            259,
+            574
+          ],
+          "text": "puo"
+        },
+        {
+          "bounds": [
+            85,
+            775,
+            126,
+            803
+          ],
+          "text": "po"
+        },
+        {
+          "bounds": [
+            506,
+            879,
+            529,
+            918
+          ],
+          "text": "i"
+        },
+        {
+          "bounds": [
+            890,
+            912,
+            910,
+            937
+          ],
+          "text": "m"
+        },
+        {
+          "bounds": [
+            151,
+            951,
+            990,
+            986
+          ],
+          "text": "oo15000"
+        },
+        {
+          "bounds": [
+            891,
+            958,
+            928,
+            979
+          ],
+          "text": "r15y"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Dota 2",
+      "id": "570-2",
+      "inference_ms": 1219,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            622,
+            6,
+            660,
+            30
+          ],
+          "text": "e"
+        },
+        {
+          "bounds": [
+            915,
+            13,
+            937,
+            50
+          ],
+          "text": "i"
+        },
+        {
+          "bounds": [
+            13,
+            69,
+            80,
+            90
+          ],
+          "text": "joea 61010"
+        },
+        {
+          "bounds": [
+            6,
+            85,
+            37,
+            106
+          ],
+          "text": "lhyon"
+        },
+        {
+          "bounds": [
+            660,
+            203,
+            684,
+            233
+          ],
+          "text": "16"
+        },
+        {
+          "bounds": [
+            824,
+            666,
+            845,
+            701
+          ],
+          "text": "1"
+        },
+        {
+          "bounds": [
+            502,
+            821,
+            519,
+            854
+          ],
+          "text": "a"
+        },
+        {
+          "bounds": [
+            472,
+            875,
+            500,
+            902
+          ],
+          "text": "r"
+        },
+        {
+          "bounds": [
+            488,
+            944,
+            509,
+            960
+          ],
+          "text": "7500"
+        },
+        {
+          "bounds": [
+            486,
+            967,
+            510,
+            986
+          ],
+          "text": "2317"
+        },
+        {
+          "bounds": [
+            238,
+            898,
+            251,
+            921
+          ],
+          "text": "w"
+        },
+        {
+          "bounds": [
+            889,
+            949,
+            989,
+            986
+          ],
+          "text": "687 oc"
+        },
+        {
+          "bounds": [
+            131,
+            953,
+            147,
+            983
+          ],
+          "text": "c"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Dota 2",
+      "id": "570-3",
+      "inference_ms": 1125,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            278,
+            2,
+            295,
+            32
+          ],
+          "text": "a"
+        },
+        {
+          "bounds": [
+            10,
+            71,
+            37,
+            87
+          ],
+          "text": "cia"
+        },
+        {
+          "bounds": [
+            11,
+            87,
+            35,
+            106
+          ],
+          "text": "hydy"
+        },
+        {
+          "bounds": [
+            367,
+            175,
+            404,
+            201
+          ],
+          "text": "w"
+        },
+        {
+          "bounds": [
+            636,
+            280,
+            658,
+            314
+          ],
+          "text": "2"
+        },
+        {
+          "bounds": [
+            859,
+            347,
+            882,
+            365
+          ],
+          "text": "w"
+        },
+        {
+          "bounds": [
+            438,
+            861,
+            567,
+            921
+          ],
+          "text": "7hne"
+        },
+        {
+          "bounds": [
+            467,
+            942,
+            486,
+            962
+          ],
+          "text": "600"
+        },
+        {
+          "bounds": [
+            485,
+            967,
+            509,
+            986
+          ],
+          "text": "1329"
+        },
+        {
+          "bounds": [
+            975,
+            907,
+            990,
+            937
+          ],
+          "text": "4"
+        },
+        {
+          "bounds": [
+            889,
+            953,
+            993,
+            990
+          ],
+          "text": "625000"
+        },
+        {
+          "bounds": [
+            128,
+            953,
+            149,
+            990
+          ],
+          "text": "o"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Combat",
+      "game": "Dota 2",
+      "id": "570-4",
+      "inference_ms": 1325,
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            395,
+            2,
+            421,
+            23
+          ],
+          "text": "pr"
+        },
+        {
+          "bounds": [
+            571,
+            0,
+            717,
+            37
+          ],
+          "text": "sbor"
+        },
+        {
+          "bounds": [
+            7,
+            67,
+            72,
+            90
+          ],
+          "text": "k0 0r010"
+        },
+        {
+          "bounds": [
+            9,
+            83,
+            61,
+            106
+          ],
+          "text": "chydn 3"
+        },
+        {
+          "bounds": [
+            464,
+            168,
+            488,
+            189
+          ],
+          "text": "nen"
+        },
+        {
+          "bounds": [
+            165,
+            553,
+            184,
+            585
+          ],
+          "text": "s"
+        },
+        {
+          "bounds": [
+            139,
+            564,
+            162,
+            599
+          ],
+          "text": "c"
+        },
+        {
+          "bounds": [
+            438,
+            870,
+            466,
+            900
+          ],
+          "text": "rc"
+        },
+        {
+          "bounds": [
+            578,
+            868,
+            640,
+            907
+          ],
+          "text": "pea"
+        },
+        {
+          "bounds": [
+            484,
+            942,
+            509,
+            962
+          ],
+          "text": "/820"
+        },
+        {
+          "bounds": [
+            468,
+            967,
+            510,
+            986
+          ],
+          "text": "295/295"
+        },
+        {
+          "bounds": [
+            372,
+            953,
+            398,
+            969
+          ],
+          "text": "102"
+        },
+        {
+          "bounds": [
+            371,
+            976,
+            398,
+            990
+          ],
+          "text": "1"
+        },
+        {
+          "bounds": [
+            890,
+            949,
+            989,
+            983
+          ],
+          "text": "302 0c"
+        },
+        {
+          "bounds": [
+            128,
+            951,
+            148,
+            986
+          ],
+          "text": "c"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Counter-Strike 2",
+      "id": "730-0",
+      "inference_ms": 1194,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            791,
+            99,
+            828,
+            122
+          ],
+          "text": "orange"
+        },
+        {
+          "bounds": [
+            587,
+            115,
+            609,
+            143
+          ],
+          "text": "bu"
+        },
+        {
+          "bounds": [
+            359,
+            155,
+            377,
+            185
+          ],
+          "text": "o"
+        },
+        {
+          "bounds": [
+            265,
+            203,
+            385,
+            233
+          ],
+          "text": "cs2 grgen"
+        },
+        {
+          "bounds": [
+            355,
+            289,
+            380,
+            321
+          ],
+          "text": "c"
+        },
+        {
+          "bounds": [
+            440,
+            178,
+            471,
+            203
+          ],
+          "text": "purole"
+        },
+        {
+          "bounds": [
+            80,
+            384,
+            98,
+            402
+          ],
+          "text": "2t"
+        },
+        {
+          "bounds": [
+            0,
+            400,
+            22,
+            437
+          ],
+          "text": "1"
+        },
+        {
+          "bounds": [
+            782,
+            856,
+            940,
+            944
+          ],
+          "text": "cs2"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Counter-Strike 2",
+      "id": "730-1",
+      "inference_ms": 1286,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            369,
+            108,
+            606,
+            148
+          ],
+          "text": "purplecs2 o"
+        },
+        {
+          "bounds": [
+            255,
+            143,
+            761,
+            187
+          ],
+          "text": "uaren bue"
+        },
+        {
+          "bounds": [
+            244,
+            344,
+            282,
+            381
+          ],
+          "text": "fbi"
+        },
+        {
+          "bounds": [
+            750,
+            384,
+            774,
+            407
+          ],
+          "text": "bav"
+        },
+        {
+          "bounds": [
+            782,
+            863,
+            942,
+            951
+          ],
+          "text": "csc"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Counter-Strike 2",
+      "id": "730-2",
+      "inference_ms": 1031,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            776,
+            108,
+            794,
+            155
+          ],
+          "text": "o"
+        },
+        {
+          "bounds": [
+            798,
+            245,
+            815,
+            275
+          ],
+          "text": "m"
+        },
+        {
+          "bounds": [
+            628,
+            289,
+            645,
+            307
+          ],
+          "text": "vi"
+        },
+        {
+          "bounds": [
+            721,
+            349,
+            791,
+            412
+          ],
+          "text": "iarps"
+        },
+        {
+          "bounds": [
+            727,
+            375,
+            753,
+            407
+          ],
+          "text": "aav"
+        },
+        {
+          "bounds": [
+            315,
+            393,
+            476,
+            481
+          ],
+          "text": "i"
+        },
+        {
+          "bounds": [
+            247,
+            537,
+            268,
+            571
+          ],
+          "text": "5"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Counter-Strike 2",
+      "id": "730-3",
+      "inference_ms": 858,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            766,
+            0,
+            821,
+            27
+          ],
+          "text": "m"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Abstain",
+      "game": "Counter-Strike 2",
+      "id": "730-4",
+      "inference_ms": 864,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            414,
+            92,
+            436,
+            125
+          ],
+          "text": "i"
+        },
+        {
+          "bounds": [
+            130,
+            150,
+            147,
+            187
+          ],
+          "text": "k"
+        },
+        {
+          "bounds": [
+            82,
+            196,
+            96,
+            231
+          ],
+          "text": "f"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Inactive",
+      "game": "SuperTuxKart",
+      "id": "stk-gui-0",
+      "inference_ms": 1534,
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            375,
+            25,
+            625,
+            85
+          ],
+          "text": "choose a kart"
+        },
+        {
+          "bounds": [
+            367,
+            152,
+            415,
+            199
+          ],
+          "text": "t"
+        },
+        {
+          "bounds": [
+            507,
+            240,
+            531,
+            268
+          ],
+          "text": "kg"
+        },
+        {
+          "bounds": [
+            483,
+            606,
+            514,
+            638
+          ],
+          "text": "xue"
+        },
+        {
+          "bounds": [
+            914,
+            692,
+            934,
+            712
+          ],
+          "text": "io"
+        },
+        {
+          "bounds": [
+            744,
+            729,
+            770,
+            777
+          ],
+          "text": "e"
+        },
+        {
+          "bounds": [
+            52,
+            706,
+            277,
+            747
+          ],
+          "text": "a0 0e"
+        },
+        {
+          "bounds": [
+            264,
+            752,
+            277,
+            768
+          ],
+          "text": "w"
+        },
+        {
+          "bounds": [
+            544,
+            706,
+            665,
+            740
+          ],
+          "text": "o"
+        },
+        {
+          "bounds": [
+            591,
+            810,
+            610,
+            835
+          ],
+          "text": "w"
+        },
+        {
+          "bounds": [
+            41,
+            798,
+            303,
+            886
+          ],
+          "text": "pe co"
+        },
+        {
+          "bounds": [
+            41,
+            833,
+            187,
+            886
+          ],
+          "text": "l0 0"
+        },
+        {
+          "bounds": [
+            692,
+            837,
+            947,
+            877
+          ],
+          "text": "s o"
+        },
+        {
+          "bounds": [
+            778,
+            935,
+            852,
+            965
+          ],
+          "text": "add ons"
+        },
+        {
+          "bounds": [
+            165,
+            935,
+            190,
+            965
+          ],
+          "text": "all"
+        },
+        {
+          "bounds": [
+            460,
+            937,
+            532,
+            965
+          ],
+          "text": "standard"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Inactive",
+      "game": "SuperTuxKart",
+      "id": "stk-gui-1",
+      "inference_ms": 830,
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Inactive",
+      "game": "SuperTuxKart",
+      "id": "stk-gui-2",
+      "inference_ms": 1807,
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            360,
+            20,
+            647,
+            94
+          ],
+          "text": "northern resort"
+        },
+        {
+          "bounds": [
+            627,
+            129,
+            718,
+            164
+          ],
+          "text": "highscores"
+        },
+        {
+          "bounds": [
+            376,
+            175,
+            552,
+            217
+          ],
+          "text": "g alayan 01 37 364"
+        },
+        {
+          "bounds": [
+            394,
+            231,
+            552,
+            273
+          ],
+          "text": "e alayan 01 37 589"
+        },
+        {
+          "bounds": [
+            401,
+            289,
+            550,
+            331
+          ],
+          "text": "alayan 01 37 633"
+        },
+        {
+          "bounds": [
+            373,
+            337,
+            550,
+            381
+          ],
+          "text": "fof alayan 01 39 241"
+        },
+        {
+          "bounds": [
+            381,
+            402,
+            475,
+            439
+          ],
+          "text": "empty"
+        },
+        {
+          "bounds": [
+            509,
+            530,
+            635,
+            569
+          ],
+          "text": "number of laps"
+        },
+        {
+          "bounds": [
+            507,
+            592,
+            662,
+            625
+          ],
+          "text": "number of al karts"
+        },
+        {
+          "bounds": [
+            510,
+            659,
+            636,
+            687
+          ],
+          "text": "drive in reverse"
+        },
+        {
+          "bounds": [
+            507,
+            717,
+            770,
+            761
+          ],
+          "text": "record the race for ghost replay"
+        },
+        {
+          "bounds": [
+            97,
+            578,
+            269,
+            618
+          ],
+          "text": "track by canis lupus"
+        },
+        {
+          "bounds": [
+            419,
+            655,
+            445,
+            694
+          ],
+          "text": "0"
+        },
+        {
+          "bounds": [
+            419,
+            724,
+            445,
+            768
+          ],
+          "text": "c"
+        },
+        {
+          "bounds": [
+            458,
+            942,
+            544,
+            969
+          ],
+          "text": "start race"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Inactive",
+      "game": "SuperTuxKart",
+      "id": "stk-gui-3",
+      "inference_ms": 1958,
+      "matched": true,
+      "ocr": "Inactive",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Inactive",
+      "recognized": [
+        {
+          "bounds": [
+            302,
+            4,
+            697,
+            85
+          ],
+          "text": "supertuxkart options"
+        },
+        {
+          "bounds": [
+            526,
+            125,
+            665,
+            164
+          ],
+          "text": "internet options"
+        },
+        {
+          "bounds": [
+            13,
+            104,
+            69,
+            194
+          ],
+          "text": "ec"
+        },
+        {
+          "bounds": [
+            29,
+            233,
+            54,
+            266
+          ],
+          "text": "3"
+        },
+        {
+          "bounds": [
+            93,
+            129,
+            161,
+            164
+          ],
+          "text": "general"
+        },
+        {
+          "bounds": [
+            263,
+            192,
+            462,
+            231
+          ],
+          "text": "connect to the internet"
+        },
+        {
+          "bounds": [
+            222,
+            273,
+            578,
+            317
+          ],
+          "text": "send anonymous hardware statistics"
+        },
+        {
+          "bounds": [
+            220,
+            351,
+            484,
+            398
+          ],
+          "text": "always show login screen"
+        },
+        {
+          "bounds": [
+            222,
+            428,
+            571,
+            479
+          ],
+          "text": "x enable chatting in networking lobby"
+        },
+        {
+          "bounds": [
+            223,
+            196,
+            247,
+            236
+          ],
+          "text": "xx"
+        },
+        {
+          "bounds": [
+            88,
+            266,
+            165,
+            300
+          ],
+          "text": "graphics"
+        },
+        {
+          "bounds": [
+            101,
+            388,
+            152,
+            423
+          ],
+          "text": "audio"
+        },
+        {
+          "bounds": [
+            102,
+            495,
+            144,
+            525
+          ],
+          "text": "user"
+        },
+        {
+          "bounds": [
+            88,
+            548,
+            165,
+            574
+          ],
+          "text": "interface"
+        },
+        {
+          "bounds": [
+            96,
+            652,
+            157,
+            687
+          ],
+          "text": "players"
+        },
+        {
+          "bounds": [
+            498,
+            583,
+            692,
+            625
+          ],
+          "text": "miscellaneous options"
+        },
+        {
+          "bounds": [
+            222,
+            652,
+            505,
+            699
+          ],
+          "text": "enable per player handicaps"
+        },
+        {
+          "bounds": [
+            723,
+            604,
+            738,
+            636
+          ],
+          "text": "t"
+        },
+        {
+          "bounds": [
+            39,
+            648,
+            66,
+            689
+          ],
+          "text": "is"
+        },
+        {
+          "bounds": [
+            33,
+            678,
+            66,
+            706
+          ],
+          "text": "l"
+        },
+        {
+          "bounds": [
+            91,
+            782,
+            164,
+            812
+          ],
+          "text": "controls"
+        },
+        {
+          "bounds": [
+            19,
+            898,
+            63,
+            956
+          ],
+          "text": "2 a"
+        },
+        {
+          "bounds": [
+            84,
+            912,
+            169,
+            949
+          ],
+          "text": "language"
+        }
+      ],
+      "split": "calibration",
+      "visual": null
+    },
+    {
+      "expected": "Inactive",
+      "game": "SuperTuxKart",
+      "id": "stk-gui-4",
+      "inference_ms": 1615,
+      "matched": true,
+      "ocr": "Inactive",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Inactive",
+      "recognized": [
+        {
+          "bounds": [
+            302,
+            6,
+            696,
+            83
+          ],
+          "text": "supertuxkart options"
+        },
+        {
+          "bounds": [
+            490,
+            129,
+            524,
+            152
+          ],
+          "text": "coal"
+        },
+        {
+          "bounds": [
+            430,
+            189,
+            585,
+            222
+          ],
+          "text": "in the bottom left"
+        },
+        {
+          "bounds": [
+            218,
+            127,
+            255,
+            155
+          ],
+          "text": "skin"
+        },
+        {
+          "bounds": [
+            214,
+            192,
+            289,
+            226
+          ],
+          "text": "minimap"
+        },
+        {
+          "bounds": [
+            252,
+            261,
+            363,
+            305
+          ],
+          "text": "display fps"
+        },
+        {
+          "bounds": [
+            222,
+            340,
+            580,
+            386
+          ],
+          "text": "multiplayer splits screen horizontally"
+        },
+        {
+          "bounds": [
+            16,
+            104,
+            158,
+            194
+          ],
+          "text": "eo general"
+        },
+        {
+          "bounds": [
+            29,
+            236,
+            52,
+            263
+          ],
+          "text": "3"
+        },
+        {
+          "bounds": [
+            91,
+            266,
+            165,
+            296
+          ],
+          "text": "graphics"
+        },
+        {
+          "bounds": [
+            101,
+            393,
+            151,
+            423
+          ],
+          "text": "audio"
+        },
+        {
+          "bounds": [
+            102,
+            495,
+            143,
+            527
+          ],
+          "text": "user"
+        },
+        {
+          "bounds": [
+            88,
+            546,
+            165,
+            576
+          ],
+          "text": "interface"
+        },
+        {
+          "bounds": [
+            93,
+            652,
+            158,
+            685
+          ],
+          "text": "players"
+        },
+        {
+          "bounds": [
+            91,
+            782,
+            162,
+            810
+          ],
+          "text": "controls"
+        },
+        {
+          "bounds": [
+            20,
+            902,
+            169,
+            958
+          ],
+          "text": "ea language"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Inactive",
+      "game": "SuperTuxKart",
+      "id": "stk-gui-5",
+      "inference_ms": 1458,
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            442,
+            6,
+            557,
+            92
+          ],
+          "text": "online"
+        },
+        {
+          "bounds": [
+            445,
+            127,
+            552,
+            162
+          ],
+          "text": "alayan stk"
+        },
+        {
+          "bounds": [
+            307,
+            231,
+            636,
+            275
+          ],
+          "text": "enable splitscreen or player handicaps"
+        },
+        {
+          "bounds": [
+            447,
+            372,
+            463,
+            398
+          ],
+          "text": "s"
+        },
+        {
+          "bounds": [
+            462,
+            405,
+            526,
+            462
+          ],
+          "text": "1u"
+        },
+        {
+          "bounds": [
+            514,
+            506,
+            536,
+            546
+          ],
+          "text": "d"
+        },
+        {
+          "bounds": [
+            489,
+            361,
+            549,
+            412
+          ],
+          "text": "per"
+        },
+        {
+          "bounds": [
+            427,
+            449,
+            453,
+            504
+          ],
+          "text": "m"
+        },
+        {
+          "bounds": [
+            933,
+            715,
+            966,
+            777
+          ],
+          "text": "o"
+        },
+        {
+          "bounds": [
+            152,
+            740,
+            171,
+            770
+          ],
+          "text": "6"
+        },
+        {
+          "bounds": [
+            128,
+            733,
+            173,
+            800
+          ],
+          "text": "c"
+        },
+        {
+          "bounds": [
+            85,
+            851,
+            234,
+            893
+          ],
+          "text": "local networking"
+        },
+        {
+          "bounds": [
+            355,
+            738,
+            399,
+            784
+          ],
+          "text": "vs"
+        },
+        {
+          "bounds": [
+            372,
+            761,
+            411,
+            821
+          ],
+          "text": "ad"
+        },
+        {
+          "bounds": [
+            309,
+            851,
+            466,
+            893
+          ],
+          "text": "global networking"
+        },
+        {
+          "bounds": [
+            524,
+            858,
+            701,
+            891
+          ],
+          "text": "enter server address"
+        },
+        {
+          "bounds": [
+            783,
+            856,
+            889,
+            891
+          ],
+          "text": "your profile"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Inactive",
+      "game": "VALORANT",
+      "id": "valorant-interface-0",
+      "inference_ms": 1975,
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            2,
+            0,
+            177,
+            39
+          ],
+          "text": "mo3"
+        },
+        {
+          "bounds": [
+            18,
+            74,
+            74,
+            118
+          ],
+          "text": "mack"
+        },
+        {
+          "bounds": [
+            264,
+            9,
+            371,
+            27
+          ],
+          "text": "battlepass agents"
+        },
+        {
+          "bounds": [
+            470,
+            9,
+            501,
+            30
+          ],
+          "text": "play"
+        },
+        {
+          "bounds": [
+            596,
+            9,
+            626,
+            27
+          ],
+          "text": "career"
+        },
+        {
+          "bounds": [
+            657,
+            9,
+            699,
+            27
+          ],
+          "text": "colectoe"
+        },
+        {
+          "bounds": [
+            735,
+            9,
+            760,
+            27
+          ],
+          "text": "store"
+        },
+        {
+          "bounds": [
+            972,
+            50,
+            1000,
+            83
+          ],
+          "text": "2"
+        },
+        {
+          "bounds": [
+            709,
+            141,
+            765,
+            159
+          ],
+          "text": "quelist"
+        },
+        {
+          "bounds": [
+            710,
+            168,
+            795,
+            259
+          ],
+          "text": "jett"
+        },
+        {
+          "bounds": [
+            631,
+            296,
+            647,
+            317
+          ],
+          "text": "6"
+        },
+        {
+          "bounds": [
+            721,
+            349,
+            925,
+            391
+          ],
+          "text": "xov"
+        },
+        {
+          "bounds": [
+            834,
+            442,
+            869,
+            456
+          ],
+          "text": "style leta"
+        },
+        {
+          "bounds": [
+            861,
+            479,
+            893,
+            497
+          ],
+          "text": "srethey"
+        },
+        {
+          "bounds": [
+            744,
+            576,
+            889,
+            592
+          ],
+          "text": "through ab tes and shiis to get hich"
+        },
+        {
+          "bounds": [
+            604,
+            418,
+            649,
+            474
+          ],
+          "text": "s"
+        },
+        {
+          "bounds": [
+            785,
+            502,
+            807,
+            516
+          ],
+          "text": "chem"
+        },
+        {
+          "bounds": [
+            709,
+            553,
+            798,
+            571
+          ],
+          "text": "duslists are self suftc"
+        },
+        {
+          "bounds": [
+            709,
+            527,
+            756,
+            546
+          ],
+          "text": "duelist"
+        },
+        {
+          "bounds": [
+            388,
+            733,
+            601,
+            761
+          ],
+          "text": "activate view contract"
+        },
+        {
+          "bounds": [
+            485,
+            854,
+            506,
+            895
+          ],
+          "text": "g"
+        },
+        {
+          "bounds": [
+            472,
+            976,
+            497,
+            993
+          ],
+          "text": "3415"
+        },
+        {
+          "bounds": [
+            653,
+            872,
+            667,
+            895
+          ],
+          "text": "a"
+        },
+        {
+          "bounds": [
+            903,
+            895,
+            933,
+            923
+          ],
+          "text": "wl"
+        },
+        {
+          "bounds": [
+            9,
+            921,
+            269,
+            967
+          ],
+          "text": "n valorant playvalorantcom"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Victory",
+      "game": "VALORANT",
+      "id": "valorant-interface-1",
+      "inference_ms": 2361,
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            850,
+            50,
+            873,
+            87
+          ],
+          "text": "11"
+        },
+        {
+          "bounds": [
+            118,
+            48,
+            153,
+            120
+          ],
+          "text": "13"
+        },
+        {
+          "bounds": [
+            617,
+            289,
+            707,
+            317
+          ],
+          "text": "m"
+        },
+        {
+          "bounds": [
+            481,
+            423,
+            515,
+            458
+          ],
+          "text": "mvp"
+        },
+        {
+          "bounds": [
+            466,
+            502,
+            532,
+            537
+          ],
+          "text": "boaster"
+        },
+        {
+          "bounds": [
+            126,
+            569,
+            865,
+            604
+          ],
+          "text": "2/12/10 2/12/10 18/6/8 10/6/18 8/6/10"
+        },
+        {
+          "bounds": [
+            158,
+            622,
+            841,
+            659
+          ],
+          "text": "266266 364 300 298"
+        },
+        {
+          "bounds": [
+            127,
+            655,
+            869,
+            685
+          ],
+          "text": "combat scorf fomrat score combat score ombat score combat score"
+        },
+        {
+          "bounds": [
+            640,
+            662,
+            664,
+            680
+          ],
+          "text": "rat"
+        },
+        {
+          "bounds": [
+            641,
+            476,
+            666,
+            495
+          ],
+          "text": "ome"
+        },
+        {
+          "bounds": [
+            635,
+            497,
+            688,
+            539
+          ],
+          "text": "mistic"
+        },
+        {
+          "bounds": [
+            186,
+            479,
+            203,
+            497
+          ],
+          "text": "on"
+        },
+        {
+          "bounds": [
+            151,
+            500,
+            197,
+            539
+          ],
+          "text": "doma"
+        },
+        {
+          "bounds": [
+            315,
+            504,
+            360,
+            537
+          ],
+          "text": "tsack"
+        },
+        {
+          "bounds": [
+            799,
+            502,
+            850,
+            539
+          ],
+          "text": "player"
+        },
+        {
+          "bounds": [
+            467,
+            800,
+            529,
+            826
+          ],
+          "text": "continue"
+        },
+        {
+          "bounds": [
+            928,
+            858,
+            985,
+            891
+          ],
+          "text": "a0"
+        },
+        {
+          "bounds": [
+            10,
+            865,
+            28,
+            893
+          ],
+          "text": "r"
+        },
+        {
+          "bounds": [
+            27,
+            914,
+            282,
+            956
+          ],
+          "text": "wvalorant playal orant com"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Recovery",
+      "game": "VALORANT",
+      "id": "valorant-interface-2",
+      "inference_ms": 2661,
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            97,
+            48,
+            131,
+            120
+          ],
+          "text": "13"
+        },
+        {
+          "bounds": [
+            580,
+            168,
+            600,
+            226
+          ],
+          "text": "a"
+        },
+        {
+          "bounds": [
+            579,
+            222,
+            600,
+            254
+          ],
+          "text": "6"
+        },
+        {
+          "bounds": [
+            480,
+            412,
+            515,
+            451
+          ],
+          "text": "m"
+        },
+        {
+          "bounds": [
+            151,
+            497,
+            850,
+            537
+          ],
+          "text": "doma tsack boaster mistic player"
+        },
+        {
+          "bounds": [
+            123,
+            564,
+            865,
+            601
+          ],
+          "text": "2/12/10 2/12/10 18/6/8 10/6/18 8/6/10"
+        },
+        {
+          "bounds": [
+            158,
+            618,
+            841,
+            655
+          ],
+          "text": "266266 364 300 298"
+        },
+        {
+          "bounds": [
+            128,
+            652,
+            871,
+            680
+          ],
+          "text": "combat scorf comrat score combat score fomrat score ombat scorf"
+        },
+        {
+          "bounds": [
+            139,
+            472,
+            166,
+            490
+          ],
+          "text": "rrim"
+        },
+        {
+          "bounds": [
+            644,
+            472,
+            829,
+            490
+          ],
+          "text": "omen dhof"
+        },
+        {
+          "bounds": [
+            919,
+            590,
+            936,
+            625
+          ],
+          "text": "c"
+        },
+        {
+          "bounds": [
+            467,
+            831,
+            529,
+            854
+          ],
+          "text": "continue"
+        },
+        {
+          "bounds": [
+            10,
+            858,
+            28,
+            888
+          ],
+          "text": "r"
+        },
+        {
+          "bounds": [
+            50,
+            914,
+            282,
+            956
+          ],
+          "text": "valornt playalorantcom"
+        },
+        {
+          "bounds": [
+            921,
+            888,
+            951,
+            925
+          ],
+          "text": "m"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Inactive",
+      "game": "VALORANT",
+      "id": "valorant-interface-3",
+      "inference_ms": 1493,
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            470,
+            20,
+            524,
+            62
+          ],
+          "text": "05 25"
+        },
+        {
+          "bounds": [
+            479,
+            67,
+            519,
+            85
+          ],
+          "text": "earching"
+        },
+        {
+          "bounds": [
+            871,
+            34,
+            933,
+            55
+          ],
+          "text": "riot the0z"
+        },
+        {
+          "bounds": [
+            833,
+            37,
+            894,
+            87
+          ],
+          "text": "7 o"
+        },
+        {
+          "bounds": [
+            10,
+            20,
+            139,
+            78
+          ],
+          "text": "competitive"
+        },
+        {
+          "bounds": [
+            489,
+            173,
+            507,
+            192
+          ],
+          "text": "003"
+        },
+        {
+          "bounds": [
+            748,
+            171,
+            860,
+            196
+          ],
+          "text": "ciosed party c"
+        },
+        {
+          "bounds": [
+            787,
+            173,
+            816,
+            192
+          ],
+          "text": "party"
+        },
+        {
+          "bounds": [
+            337,
+            439,
+            354,
+            465
+          ],
+          "text": "h"
+        },
+        {
+          "bounds": [
+            332,
+            543,
+            358,
+            562
+          ],
+          "text": "ready"
+        },
+        {
+          "bounds": [
+            315,
+            571,
+            378,
+            590
+          ],
+          "text": "diffusemoose"
+        },
+        {
+          "bounds": [
+            493,
+            599,
+            523,
+            618
+          ],
+          "text": "the0z"
+        },
+        {
+          "bounds": [
+            936,
+            847,
+            964,
+            875
+          ],
+          "text": "m"
+        },
+        {
+          "bounds": [
+            921,
+            935,
+            983,
+            974
+          ],
+          "text": "9o"
+        },
+        {
+          "bounds": [
+            481,
+            875,
+            533,
+            891
+          ],
+          "text": "ently queul"
+        },
+        {
+          "bounds": [
+            476,
+            916,
+            519,
+            944
+          ],
+          "text": "start"
+        },
+        {
+          "bounds": [
+            13,
+            879,
+            268,
+            918
+          ],
+          "text": "m valornnt playvalorantcom"
+        },
+        {
+          "bounds": [
+            14,
+            949,
+            31,
+            972
+          ],
+          "text": "o"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Inactive",
+      "game": "VALORANT",
+      "id": "valorant-interface-4",
+      "inference_ms": 2546,
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            932,
+            62,
+            960,
+            90
+          ],
+          "text": "juu"
+        },
+        {
+          "bounds": [
+            138,
+            48,
+            865,
+            136
+          ],
+          "text": "defending ascent atackino"
+        },
+        {
+          "bounds": [
+            453,
+            141,
+            545,
+            171
+          ],
+          "text": "competitive"
+        },
+        {
+          "bounds": [
+            760,
+            215,
+            817,
+            270
+          ],
+          "text": "on"
+        },
+        {
+          "bounds": [
+            44,
+            266,
+            951,
+            293
+          ],
+          "text": "playername pt masters winner vct masters wnner playername"
+        },
+        {
+          "bounds": [
+            209,
+            310,
+            785,
+            331
+          ],
+          "text": "and bind"
+        },
+        {
+          "bounds": [
+            58,
+            243,
+            76,
+            261
+          ],
+          "text": "a"
+        },
+        {
+          "bounds": [
+            829,
+            388,
+            860,
+            414
+          ],
+          "text": "7"
+        },
+        {
+          "bounds": [
+            44,
+            416,
+            951,
+            444
+          ],
+          "text": "playername champion chandin plafrname"
+        },
+        {
+          "bounds": [
+            149,
+            453,
+            765,
+            534
+          ],
+          "text": "bulwark vseuwark"
+        },
+        {
+          "bounds": [
+            44,
+            571,
+            97,
+            592
+          ],
+          "text": "plaername"
+        },
+        {
+          "bounds": [
+            899,
+            571,
+            951,
+            592
+          ],
+          "text": "playername"
+        },
+        {
+          "bounds": [
+            610,
+            613,
+            652,
+            650
+          ],
+          "text": "iu"
+        },
+        {
+          "bounds": [
+            42,
+            717,
+            97,
+            745
+          ],
+          "text": "playername"
+        },
+        {
+          "bounds": [
+            764,
+            715,
+            953,
+            745
+          ],
+          "text": "chamdin playername"
+        },
+        {
+          "bounds": [
+            764,
+            870,
+            951,
+            891
+          ],
+          "text": "chanpion plaername"
+        },
+        {
+          "bounds": [
+            42,
+            868,
+            97,
+            893
+          ],
+          "text": "playern ame"
+        },
+        {
+          "bounds": [
+            24,
+            912,
+            282,
+            953
+          ],
+          "text": "n valorant plawal orant com"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "LowHealth",
+      "game": "Hades",
+      "id": "1145360-0",
+      "inference_ms": 1275,
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            15,
+            11,
+            57,
+            37
+          ],
+          "text": "vo 23698"
+        },
+        {
+          "bounds": [
+            500,
+            20,
+            522,
+            46
+          ],
+          "text": "the"
+        },
+        {
+          "bounds": [
+            731,
+            131,
+            739,
+            152
+          ],
+          "text": "a"
+        },
+        {
+          "bounds": [
+            699,
+            141,
+            721,
+            185
+          ],
+          "text": "gl"
+        },
+        {
+          "bounds": [
+            397,
+            226,
+            471,
+            321
+          ],
+          "text": "dp"
+        },
+        {
+          "bounds": [
+            493,
+            439,
+            514,
+            469
+          ],
+          "text": "3"
+        },
+        {
+          "bounds": [
+            584,
+            449,
+            673,
+            502
+          ],
+          "text": "10s"
+        },
+        {
+          "bounds": [
+            605,
+            592,
+            631,
+            627
+          ],
+          "text": "e"
+        },
+        {
+          "bounds": [
+            342,
+            456,
+            368,
+            500
+          ],
+          "text": "gg"
+        },
+        {
+          "bounds": [
+            53,
+            483,
+            70,
+            509
+          ],
+          "text": "1"
+        },
+        {
+          "bounds": [
+            848,
+            506,
+            908,
+            576
+          ],
+          "text": "ro"
+        },
+        {
+          "bounds": [
+            725,
+            622,
+            777,
+            696
+          ],
+          "text": "d"
+        },
+        {
+          "bounds": [
+            673,
+            648,
+            694,
+            680
+          ],
+          "text": "c"
+        },
+        {
+          "bounds": [
+            341,
+            745,
+            403,
+            828
+          ],
+          "text": "cad"
+        },
+        {
+          "bounds": [
+            468,
+            831,
+            548,
+            914
+          ],
+          "text": "mao"
+        },
+        {
+          "bounds": [
+            821,
+            879,
+            871,
+            937
+          ],
+          "text": "gdo"
+        },
+        {
+          "bounds": [
+            200,
+            923,
+            312,
+            949
+          ],
+          "text": "231100161/1"
+        },
+        {
+          "bounds": [
+            951,
+            956,
+            990,
+            983
+          ],
+          "text": "23 0"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Combat",
+      "game": "Hades",
+      "id": "1145360-2",
+      "inference_ms": 1237,
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            14,
+            13,
+            58,
+            39
+          ],
+          "text": "vo 23698"
+        },
+        {
+          "bounds": [
+            777,
+            32,
+            805,
+            57
+          ],
+          "text": "994"
+        },
+        {
+          "bounds": [
+            729,
+            101,
+            781,
+            152
+          ],
+          "text": "h"
+        },
+        {
+          "bounds": [
+            736,
+            83,
+            764,
+            118
+          ],
+          "text": "naw"
+        },
+        {
+          "bounds": [
+            164,
+            145,
+            183,
+            171
+          ],
+          "text": "tp"
+        },
+        {
+          "bounds": [
+            152,
+            194,
+            214,
+            229
+          ],
+          "text": "d"
+        },
+        {
+          "bounds": [
+            304,
+            236,
+            330,
+            254
+          ],
+          "text": "is"
+        },
+        {
+          "bounds": [
+            808,
+            472,
+            824,
+            493
+          ],
+          "text": "y"
+        },
+        {
+          "bounds": [
+            929,
+            625,
+            970,
+            689
+          ],
+          "text": "a"
+        },
+        {
+          "bounds": [
+            50,
+            657,
+            71,
+            692
+          ],
+          "text": "1"
+        },
+        {
+          "bounds": [
+            15,
+            701,
+            33,
+            729
+          ],
+          "text": "12"
+        },
+        {
+          "bounds": [
+            0,
+            752,
+            20,
+            798
+          ],
+          "text": "i"
+        },
+        {
+          "bounds": [
+            125,
+            888,
+            161,
+            916
+          ],
+          "text": "t"
+        },
+        {
+          "bounds": [
+            200,
+            925,
+            312,
+            953
+          ],
+          "text": "45/756 1/1"
+        },
+        {
+          "bounds": [
+            942,
+            951,
+            990,
+            983
+          ],
+          "text": "321 0"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Boss",
+      "game": "Hades",
+      "id": "1145360-5",
+      "inference_ms": 1207,
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        768,
+        432
+      ],
+      "predicted": "Abstain",
+      "recognized": [
+        {
+          "bounds": [
+            16,
+            11,
+            57,
+            37
+          ],
+          "text": "10 23698"
+        },
+        {
+          "bounds": [
+            352,
+            23,
+            395,
+            41
+          ],
+          "text": "thesetig"
+        },
+        {
+          "bounds": [
+            583,
+            23,
+            664,
+            50
+          ],
+          "text": "the minotaur"
+        },
+        {
+          "bounds": [
+            580,
+            108,
+            605,
+            136
+          ],
+          "text": "b"
+        },
+        {
+          "bounds": [
+            151,
+            134,
+            180,
+            155
+          ],
+          "text": "144"
+        },
+        {
+          "bounds": [
+            618,
+            201,
+            641,
+            231
+          ],
+          "text": "66"
+        },
+        {
+          "bounds": [
+            585,
+            347,
+            608,
+            379
+          ],
+          "text": "8"
+        },
+        {
+          "bounds": [
+            566,
+            368,
+            588,
+            393
+          ],
+          "text": "kec"
+        },
+        {
+          "bounds": [
+            833,
+            423,
+            884,
+            451
+          ],
+          "text": "rc"
+        },
+        {
+          "bounds": [
+            200,
+            423,
+            217,
+            451
+          ],
+          "text": "s"
+        },
+        {
+          "bounds": [
+            100,
+            756,
+            127,
+            777
+          ],
+          "text": "tat"
+        },
+        {
+          "bounds": [
+            50,
+            828,
+            72,
+            856
+          ],
+          "text": "8"
+        },
+        {
+          "bounds": [
+            201,
+            928,
+            312,
+            956
+          ],
+          "text": "122/160 1/3"
+        },
+        {
+          "bounds": [
+            941,
+            956,
+            990,
+            983
+          ],
+          "text": "342 0"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    }
+  ],
+  "version": "0.14.0",
+  "stage": "Before the bounded settings-category correction",
+  "execution": "Standalone rustc test harness including the production recognition modules and exact production sizing function",
+  "optimization": "level 2 for harness, OCR and numeric dependencies, RTEN_NUM_THREADS=1"
+}

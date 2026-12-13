@@ -1,0 +1,70 @@
+# Bardwidth v0.14.0
+name: Prepare Microsoft Store package
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 40
+    environment: windows-store
+    env:
+      STORE_IDENTITY_NAME: ${{ vars.STORE_IDENTITY_NAME }}
+      STORE_PUBLISHER: ${{ vars.STORE_PUBLISHER }}
+      STORE_PUBLISHER_DISPLAY_NAME: ${{ vars.STORE_PUBLISHER_DISPLAY_NAME }}
+      STORE_DISPLAY_NAME: ${{ vars.STORE_DISPLAY_NAME }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require the reserved Store identity
+        shell: pwsh
+        run: |
+          foreach ($name in @('STORE_IDENTITY_NAME', 'STORE_PUBLISHER', 'STORE_PUBLISHER_DISPLAY_NAME', 'STORE_DISPLAY_NAME')) {
+            if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) {
+              throw "Configure $name from the reserved product in Partner Center before packaging."
+            }
+          }
+      - name: Test publishing scripts
+        shell: pwsh
+        run: ./windows/test-publishing.ps1
+      - name: Test the application
+        run: cargo test --locked
+      - name: Compile the packaged application
+        run: cargo build --release --locked
+      - name: Prepare the unsigned Store input
+        shell: pwsh
+        run: |
+          ./windows/prepare-store-package.ps1 `
+            -Executable target/release/bardwidth.exe `
+            -IdentityName $env:STORE_IDENTITY_NAME `
+            -Publisher $env:STORE_PUBLISHER `
+            -PublisherDisplayName $env:STORE_PUBLISHER_DISPLAY_NAME `
+            -DisplayName $env:STORE_DISPLAY_NAME `
+            -OutputDirectory store-dist
+      - name: Verify packaged recognition models
+        shell: pwsh
+        run: |
+          $env:BARDWIDTH_TEST_VISION_DIR = (Resolve-Path store-dist/package/vision).Path
+          $env:RTEN_NUM_THREADS = '1'
+          cargo test --release --locked bundled_models_read_final_lap -- --ignored
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bardwidth-Microsoft-Store-input
+          path: |
+            store-dist/*.msix
+            store-dist/publishing-report.json
+            store-dist/package/AppxManifest.xml
+          if-no-files-found: error
+      - name: Record the remaining release step
+        shell: pwsh
+        run: |
+          @'
+          ### Partner Center input prepared
+
+          This artifact is an unsigned MSIX for the configured reserved product.
+          It has not been submitted, certified, installed or published through Microsoft Store.
+          Complete Windows App Certification Kit and Store flight testing before submission.
+          '@ | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY

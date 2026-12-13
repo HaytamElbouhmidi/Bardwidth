@@ -1,4 +1,4 @@
-//! Bardwidth 0.13.0 | Foreground sensing and an explicit playback context snapshot.
+//! Bardwidth 0.14.0 | Foreground sensing and consented desktop screen context.
 
 use crate::{
     game_emulators, game_media,
@@ -24,7 +24,57 @@ const BRIEF_CAPTURE_GAP: Duration = Duration::from_millis(1_500);
 const WIDTH: usize = 64;
 const HEIGHT: usize = 36;
 const MAX_START_WINDOWS: usize = 64;
+const MONITOR_REFRESH: Duration = Duration::from_secs(2);
 type Frame = [u8; WIDTH * HEIGHT];
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Monitor {
+    pub id: String,
+    pub label: String,
+    pub primary: bool,
+    pub(crate) bounds: [i32; 4],
+}
+
+fn selected_monitor<'a>(monitors: &'a [Monitor], preferred: Option<&str>) -> Option<&'a Monitor> {
+    preferred
+        .and_then(|id| monitors.iter().find(|monitor| monitor.id == id))
+        .or_else(|| monitors.iter().find(|monitor| monitor.primary))
+        .or_else(|| monitors.first())
+}
+
+fn on_selected_monitor(bounds: [i32; 4], monitors: &[Monitor], preferred: Option<&str>) -> bool {
+    let Some(selected) = selected_monitor(monitors, preferred) else {
+        return false;
+    };
+    let overlap = |monitor: &Monitor| {
+        let [left, top, right, bottom] = monitor.bounds;
+        (i64::from(bounds[2].min(right)) - i64::from(bounds[0].max(left))).max(0)
+            * (i64::from(bounds[3].min(bottom)) - i64::from(bounds[1].max(top))).max(0)
+    };
+    monitors
+        .iter()
+        .max_by_key(|monitor| (overlap(monitor), monitor.primary))
+        .is_some_and(|monitor| overlap(monitor) > 0 && monitor.id == selected.id)
+}
+
+#[cfg(target_os = "linux")]
+#[path = "game_wayland.rs"]
+mod wayland;
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct ScreenShareStatus {
+    pub(crate) active: bool,
+    pub(crate) pending: bool,
+    pub(crate) message: String,
+    pub(crate) restore_token: Option<String>,
+    pub(crate) token_revision: u64,
+}
+
+#[cfg(target_os = "linux")]
+const SHARED_WINDOW: Window = Window {
+    handle: usize::MAX,
+    pid: 0,
+};
 
 pub(crate) struct StartContext {
     pub(crate) genre: GameGenre,
@@ -105,6 +155,20 @@ fn start_helper(name: &str) -> bool {
         || name.contains("uninstall")
 }
 
+fn minecraft_title(title: &str) -> bool {
+    let title = title.trim().to_ascii_lowercase();
+    let Some(suffix) = title.strip_prefix("minecraft") else {
+        return false;
+    };
+    suffix.is_empty()
+        || suffix.starts_with(':')
+        || suffix
+            .trim_start()
+            .chars()
+            .next()
+            .is_some_and(|ch| ch.is_ascii_digit())
+}
+
 #[cfg(windows)]
 fn normalized_install_path(path: &std::path::Path) -> PathBuf {
     let path = path.to_string_lossy().replace('/', "\\").to_lowercase();
@@ -168,7 +232,7 @@ fn covers_monitor(client: [i32; 4], monitor: [i32; 4], dpi: u32) -> bool {
 /// Keep glyph proportions close to the game at a fixed OCR pixel budget.
 /// The fixed sizes also bound the capture surfaces cached by XRender.
 #[cfg(any(windows, target_os = "linux", test))]
-fn text_sample_size(width: u32, height: u32) -> [u16; 2] {
+pub(crate) fn text_sample_size(width: u32, height: u32) -> [u16; 2] {
     let (width, height) = (u64::from(width), u64::from(height));
     if width * 4 < height * 3 {
         [216, 384]
@@ -323,6 +387,7 @@ struct GameContext {
     source: &'static str,
     genre: GameGenre,
     tags: Option<TagProfile>,
+    requires_gameplay_cue: bool,
 }
 
 impl GameContext {
@@ -335,6 +400,7 @@ impl GameContext {
             source,
             genre,
             tags,
+            requires_gameplay_cue: false,
         }
     }
 
@@ -349,7 +415,16 @@ impl GameContext {
 
 #[derive(Default)]
 pub struct GameSensor {
+    #[cfg(target_os = "linux")]
+    wayland: wayland::WaylandCapture,
+    #[cfg(target_os = "linux")]
+    shared_sequence: Option<(u64, u64)>,
     excluded_games: Vec<DetectedGame>,
+    detected_games: Vec<DetectedGame>,
+    java: crate::game_process::JavaDirectory,
+    monitor: Option<String>,
+    monitors: Vec<Monitor>,
+    monitors_updated: Option<Instant>,
     window: Option<Window>,
     name: Option<String>,
     name_key: Option<String>,
@@ -380,6 +455,77 @@ pub struct GameSensor {
 }
 
 impl GameSensor {
+    pub fn set_monitor(&mut self, id: Option<String>) {
+        if self.monitor != id {
+            self.monitor = id;
+            self.on_target = false;
+            self.sampling_allowed = false;
+            self.motion = Motion::default();
+            self.visual_sample = None;
+            self.last_poll = None;
+            self.content_changed();
+        }
+    }
+
+    pub fn monitors(&mut self, refresh: bool) -> Vec<Monitor> {
+        if refresh
+            || self
+                .monitors_updated
+                .is_none_or(|updated| updated.elapsed() >= MONITOR_REFRESH)
+        {
+            self.monitors = platform::monitors();
+            self.monitors_updated = Some(Instant::now());
+        }
+        self.monitors.clone()
+    }
+
+    fn window_on_monitor(&self, window: Window) -> bool {
+        platform::window_bounds(window).is_some_and(|bounds| {
+            on_selected_monitor(bounds, &self.monitors, self.monitor.as_deref())
+        })
+    }
+
+    /// Open the desktop chooser only after an explicit user action.
+    pub(crate) fn share_screen(&mut self, restore_token: Option<String>) {
+        #[cfg(target_os = "linux")]
+        {
+            self.wayland.start(restore_token);
+            self.focus(None, |_| None);
+            self.shared_sequence = None;
+            self.content_changed();
+            self.on_target = false;
+            self.sampling_allowed = false;
+            self.visual_sample = None;
+            self.last_poll = None;
+        }
+        #[cfg(not(target_os = "linux"))]
+        let _ = restore_token;
+    }
+
+    pub(crate) fn stop_screen_share(&mut self) {
+        #[cfg(target_os = "linux")]
+        {
+            self.wayland.stop();
+            self.focus(None, |_| None);
+            self.shared_sequence = None;
+            self.content_changed();
+            self.on_target = false;
+            self.sampling_allowed = false;
+            self.visual_sample = None;
+            self.last_poll = None;
+        }
+    }
+
+    pub(crate) fn screen_share_status(&self) -> ScreenShareStatus {
+        #[cfg(target_os = "linux")]
+        return self.wayland.status();
+        #[cfg(not(target_os = "linux"))]
+        ScreenShareStatus {
+            message: "Desktop portal screen sharing is not supported on this platform.".into(),
+            ..ScreenShareStatus::default()
+        }
+    }
+
     #[cfg(test)]
     pub(crate) fn set_excluded_targets(&mut self, targets: Vec<String>) {
         self.set_excluded_games(
@@ -405,7 +551,50 @@ impl GameSensor {
         }
     }
 
+    pub(crate) fn set_detected_games(&mut self, games: Vec<DetectedGame>) {
+        if self.detected_games != games {
+            self.detected_games = games;
+            self.refresh_store();
+        }
+    }
+
+    fn install_match(&self, game: &DetectedGame) -> Option<usize> {
+        let shared_runtime = self
+            .name_key
+            .as_deref()
+            .is_some_and(crate::installed_games::is_shared_runtime);
+        self.launch_directory
+            .iter()
+            .chain(self.image_path.iter().filter(|_| !shared_runtime))
+            .flat_map(|path| {
+                game.install_paths.iter().filter_map(move |root| {
+                    if !root.is_absolute() {
+                        return None;
+                    }
+                    #[cfg(windows)]
+                    let (path, root) =
+                        (normalized_install_path(path), normalized_install_path(root));
+                    path.starts_with(root.as_path())
+                        .then_some(root.as_os_str().len())
+                })
+            })
+            .max()
+    }
+
     fn excluded(&self) -> bool {
+        if self.launch_directory.is_none()
+            && self
+                .name_key
+                .as_deref()
+                .is_some_and(crate::installed_games::is_shared_runtime)
+            && self.title.as_deref().is_some_and(minecraft_title)
+            && self
+                .excluded_games
+                .iter()
+                .any(|game| game.id.starts_with("minecraft:java:"))
+        {
+            return true;
+        }
         self.excluded_games.iter().any(|game| {
             let steam_id = game
                 .id
@@ -414,26 +603,15 @@ impl GameSensor {
             if let (Some(removed), Some(current)) = (steam_id, self.steam_id) {
                 return removed == current;
             }
-            let path_match = self
-                .image_path
-                .as_ref()
-                .or(self.launch_directory.as_ref())
-                .is_some_and(|path| {
-                    game.install_paths.iter().any(|root| {
-                        if !root.is_absolute() {
-                            return false;
-                        }
-                        #[cfg(windows)]
-                        let (path, root) =
-                            (normalized_install_path(path), normalized_install_path(root));
-                        path.starts_with(root)
-                    })
-                });
+            let path_match = self.install_match(game).is_some();
             path_match
                 || (game.install_paths.is_empty()
                     && steam_id.is_none()
                     && self.steam_id.is_none()
                     && self.name_key.as_ref().is_some_and(|name| {
+                        if crate::installed_games::is_shared_runtime(name) {
+                            return false;
+                        }
                         game.executables
                             .iter()
                             .any(|excluded| name.eq_ignore_ascii_case(excluded))
@@ -448,7 +626,28 @@ impl GameSensor {
         mode: TargetMode,
         targets: &[String],
     ) -> Option<StartContext> {
-        self.start_context_from(mode, targets, platform::start_candidates())
+        #[cfg(target_os = "linux")]
+        if self.wayland.selected() {
+            let frame = self.wayland.frame()?;
+            let image = image::imageops::resize(
+                &*frame.image,
+                crate::cue::FRAME_WIDTH,
+                crate::cue::FRAME_HEIGHT,
+                image::imageops::FilterType::Triangle,
+            );
+            return Some(StartContext {
+                genre: GameGenre::Auto,
+                tags: None,
+                scene: crate::auto_cues::detect(GameGenre::Auto, &image),
+                name: frame.label.to_owned(),
+            });
+        }
+        self.monitors(false);
+        let candidates = platform::start_candidates()
+            .into_iter()
+            .filter(|candidate| self.window_on_monitor(candidate.window))
+            .collect();
+        self.start_context_from(mode, targets, candidates)
     }
 
     fn start_context_from(
@@ -461,6 +660,8 @@ impl GameSensor {
             steam: std::mem::take(&mut self.steam),
             stores: std::mem::take(&mut self.stores),
             excluded_games: self.excluded_games.clone(),
+            detected_games: self.detected_games.clone(),
+            java: std::mem::take(&mut self.java),
             ..Self::default()
         };
         probe.steam.poll();
@@ -474,6 +675,7 @@ impl GameSensor {
                 continue;
             }
             probe.observe_title(candidate.title);
+            probe.refresh_java();
             let title_eligible = candidate.fullscreen
                 && probe.image_path.is_none()
                 && probe.launch_directory.is_none()
@@ -535,6 +737,7 @@ impl GameSensor {
         }
         self.steam = probe.steam;
         self.stores = probe.stores;
+        self.java = probe.java;
         result
     }
 
@@ -548,6 +751,10 @@ impl GameSensor {
     }
 
     pub fn display_name(&self) -> Option<&str> {
+        #[cfg(target_os = "linux")]
+        if self.window == Some(SHARED_WINDOW) {
+            return Some(self.title.as_deref().unwrap_or("Shared screen"));
+        }
         self.installed_game
             .as_ref()
             .or(self.active_title.as_ref())
@@ -564,6 +771,10 @@ impl GameSensor {
 
     /// Read the current title on demand for profiles that share an executable.
     pub fn foreground_title(&self) -> Option<String> {
+        #[cfg(target_os = "linux")]
+        if self.window == Some(SHARED_WINDOW) {
+            return self.title.clone();
+        }
         platform::title(self.window?)
     }
 
@@ -583,6 +794,12 @@ impl GameSensor {
             .as_ref()
             .or(self.active_title.as_ref())?;
         context.tags.map(|tags| (tags, "Game tags and motion"))
+    }
+
+    pub(crate) fn requires_gameplay_cue(&self) -> bool {
+        self.active_title
+            .as_ref()
+            .is_some_and(|context| context.requires_gameplay_cue)
     }
 
     pub(crate) fn content_epoch(&self) -> u64 {
@@ -623,6 +840,13 @@ impl GameSensor {
             return None;
         }
         self.last_text_capture = Some(now);
+        #[cfg(target_os = "linux")]
+        if window == SHARED_WINDOW {
+            return self.wayland.frame().map(|frame| (*frame.image).clone());
+        }
+        if !self.window_on_monitor(window) {
+            return None;
+        }
         self.capture.text_sample(window)
     }
 
@@ -671,7 +895,9 @@ impl GameSensor {
 
     fn is_title_host(&self) -> bool {
         self.name_key.as_deref().is_some_and(|name| {
-            game_emulators::is_emulator(name) || game_media::title_candidate(name)
+            game_emulators::is_emulator(name)
+                || game_media::title_candidate(name)
+                || crate::installed_games::is_shared_runtime(name)
         })
     }
 
@@ -683,7 +909,14 @@ impl GameSensor {
         let text = self.title.as_deref().unwrap_or_default();
         self.title_genre = GameGenre::infer_title(text);
         let name = self.name_key.as_deref().unwrap_or_default();
-        let context = if let Some(emulator) = game_emulators::game_window(name, text) {
+        let context = if crate::installed_games::is_shared_runtime(name) && minecraft_title(text) {
+            Some(GameContext::new(
+                "Minecraft: Java Edition",
+                "Minecraft",
+                GameGenre::Sandbox,
+                Some("Minecraft"),
+            ))
+        } else if let Some(emulator) = game_emulators::game_window(name, text) {
             let game_title = emulator.game_title;
             Some(GameContext::new(
                 game_title.unwrap_or_default(),
@@ -693,12 +926,15 @@ impl GameSensor {
             ))
         } else {
             game_media::classify(name, text).map(|media| {
-                GameContext::new(
+                let mut context = GameContext::new(
                     media.game_title.unwrap_or_default(),
                     media.source.label(),
                     media.genre,
                     media.game_title,
-                )
+                );
+                context.requires_gameplay_cue =
+                    media.evidence == game_media::MediaEvidence::HudRequired;
+                context
             })
         };
         // A browser or emulator can change content while retaining the same window handle.
@@ -731,6 +967,31 @@ impl GameSensor {
     }
 
     fn refresh_store(&mut self) {
+        if let Some(game) = self
+            .detected_games
+            .iter()
+            .filter_map(|game| {
+                self.install_match(game)
+                    .map(|specificity| (specificity, game))
+            })
+            .max_by_key(|(specificity, _)| *specificity)
+            .map(|(_, game)| game)
+        {
+            if self
+                .installed_game
+                .as_ref()
+                .is_none_or(|context| context.name != game.name)
+            {
+                self.installed_game = Some(GameContext::new(
+                    &game.name,
+                    "Installed game",
+                    GameGenre::infer_title(&game.name),
+                    Some(&game.name),
+                ));
+                self.content_changed();
+            }
+            return;
+        }
         let path = self
             .image_path
             .as_deref()
@@ -760,6 +1021,24 @@ impl GameSensor {
             )
         });
         self.content_changed();
+    }
+
+    fn refresh_java(&mut self) {
+        if !self
+            .name_key
+            .as_deref()
+            .is_some_and(crate::installed_games::is_shared_runtime)
+        {
+            self.java.clear();
+            return;
+        }
+        if let Some(window) = self.window
+            && let Some(directory) = self.java.poll(window.pid)
+            && self.launch_directory.as_ref() != Some(&directory)
+        {
+            self.launch_directory = Some(directory);
+            self.content_changed();
+        }
     }
 
     fn refresh_steam(&mut self, changed: bool, fullscreen: bool, now: Instant) {
@@ -849,7 +1128,14 @@ impl GameSensor {
         if !enabled {
             if self.last_poll.is_some() {
                 *self = Self {
+                    #[cfg(target_os = "linux")]
+                    wayland: std::mem::take(&mut self.wayland),
                     excluded_games: std::mem::take(&mut self.excluded_games),
+                    detected_games: std::mem::take(&mut self.detected_games),
+                    java: std::mem::take(&mut self.java),
+                    monitor: self.monitor.take(),
+                    monitors: std::mem::take(&mut self.monitors),
+                    monitors_updated: self.monitors_updated,
                     steam: std::mem::take(&mut self.steam),
                     stores: std::mem::take(&mut self.stores),
                     content_epoch: self.content_epoch.wrapping_add(1),
@@ -866,7 +1152,14 @@ impl GameSensor {
             }
             if gap > Duration::from_secs(2) {
                 *self = Self {
+                    #[cfg(target_os = "linux")]
+                    wayland: std::mem::take(&mut self.wayland),
                     excluded_games: std::mem::take(&mut self.excluded_games),
+                    detected_games: std::mem::take(&mut self.detected_games),
+                    java: std::mem::take(&mut self.java),
+                    monitor: self.monitor.take(),
+                    monitors: std::mem::take(&mut self.monitors),
+                    monitors_updated: self.monitors_updated,
                     visual_sampling: self.visual_sampling,
                     steam: std::mem::take(&mut self.steam),
                     stores: std::mem::take(&mut self.stores),
@@ -877,12 +1170,19 @@ impl GameSensor {
         }
         self.last_poll = Some(now);
 
-        let foreground = platform::foreground();
+        #[cfg(target_os = "linux")]
+        if self.wayland.selected() {
+            return self.poll_shared(now);
+        }
+
+        self.monitors(false);
+        let foreground = platform::foreground().filter(|window| self.window_on_monitor(*window));
         let changed = foreground != self.window;
         self.focus(foreground, platform::executable);
         if self.is_title_host() && self.executable_genre == GameGenre::Auto {
             self.refresh_title_genre(now);
         }
+        self.refresh_java();
         let fullscreen = matches!(mode, TargetMode::Automatic | TargetMode::Fullscreen)
             && self.window.is_some_and(platform::fullscreen);
         self.refresh_steam(changed, fullscreen, now);
@@ -897,25 +1197,65 @@ impl GameSensor {
         self.visual_sample = visual;
         self.motion.sample(now, frame)
     }
+
+    #[cfg(target_os = "linux")]
+    fn poll_shared(&mut self, now: Instant) -> Option<Intensity> {
+        self.focus(Some(SHARED_WINDOW), |_| None);
+        self.name = Some("desktop-portal".into());
+        self.name_key = None;
+        self.on_target = self.wayland.status().active;
+        let Some(frame) = self.wayland.frame() else {
+            self.sampling_allowed = false;
+            return self.motion.sample(now, None);
+        };
+        self.title = Some(frame.label.into());
+        self.sampling_allowed = true;
+        let sequence = (frame.generation, frame.sequence);
+        if self.shared_sequence == Some(sequence) {
+            return self.motion.previous.as_ref().map(|_| self.motion.level);
+        }
+        self.shared_sequence = Some(sequence);
+        let small = image::imageops::resize(
+            &*frame.image,
+            WIDTH as u32,
+            HEIGHT as u32,
+            image::imageops::FilterType::Triangle,
+        );
+        let mut motion = [0; WIDTH * HEIGHT];
+        for (sample, pixel) in motion.iter_mut().zip(small.pixels()) {
+            *sample =
+                ((u32::from(pixel[0]) * 77 + u32::from(pixel[1]) * 150 + u32::from(pixel[2]) * 29)
+                    >> 8) as u8;
+        }
+        if self.visual_sampling {
+            self.visual_sample = Some(image::imageops::resize(
+                &*frame.image,
+                crate::cue::FRAME_WIDTH,
+                crate::cue::FRAME_HEIGHT,
+                image::imageops::FilterType::Triangle,
+            ));
+        }
+        self.motion.sample(now, Some(motion))
+    }
 }
 
 #[cfg(windows)]
 mod platform {
     use super::{
-        Executable, Frame, HEIGHT, MAX_START_WINDOWS, PathBuf, RgbImage, StartCandidate, WIDTH,
-        Window, covers_monitor, exposed_start_area, has_visible_pixels, text_sample_size,
+        Executable, Frame, HEIGHT, MAX_START_WINDOWS, Monitor, PathBuf, RgbImage, StartCandidate,
+        WIDTH, Window, covers_monitor, exposed_start_area, has_visible_pixels, text_sample_size,
     };
     use crate::cue::{FRAME_HEIGHT, FRAME_WIDTH};
     use std::{mem, ptr, ptr::NonNull};
     use windows_sys::Win32::{
-        Foundation::{CloseHandle, HWND, POINT, RECT},
+        Foundation::{CloseHandle, HWND, LPARAM, POINT, RECT},
         Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute},
         Graphics::Gdi::{
             BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BLACKNESS, COLORONCOLOR, ClientToScreen,
-            CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, GdiFlush,
-            GetDC, GetMonitorInfoW, HALFTONE, HBITMAP, HDC, HGDIOBJ, MONITOR_DEFAULTTONULL,
-            MONITORINFO, MonitorFromWindow, PatBlt, ReleaseDC, SRCCOPY, SelectObject,
-            SetBrushOrgEx, SetStretchBltMode, StretchBlt,
+            CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject,
+            EnumDisplayMonitors, GdiFlush, GetDC, GetMonitorInfoW, HALFTONE, HBITMAP, HDC, HGDIOBJ,
+            HMONITOR, MONITOR_DEFAULTTONULL, MONITORINFO, MONITORINFOEXW, MonitorFromWindow,
+            PatBlt, ReleaseDC, SRCCOPY, SelectObject, SetBrushOrgEx, SetStretchBltMode, StretchBlt,
         },
         System::Threading::{
             OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
@@ -927,7 +1267,8 @@ mod platform {
         UI::WindowsAndMessaging::{
             GW_HWNDNEXT, GW_HWNDPREV, GWL_EXSTYLE, GetClientRect, GetDesktopWindow,
             GetForegroundWindow, GetShellWindow, GetWindow, GetWindowLongPtrW, GetWindowRect,
-            GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, WS_EX_TOOLWINDOW,
+            GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible,
+            MONITORINFOF_PRIMARY, WS_EX_TOOLWINDOW,
         },
     };
 
@@ -952,6 +1293,84 @@ mod platform {
                 handle: hwnd as usize,
                 pid,
             })
+        }
+    }
+
+    pub(super) fn monitors() -> Vec<Monitor> {
+        unsafe extern "system" fn collect(
+            handle: HMONITOR,
+            _: HDC,
+            _: *mut RECT,
+            context: LPARAM,
+        ) -> i32 {
+            let outputs = unsafe { &mut *(context as *mut Vec<Monitor>) };
+            if outputs.len() >= 32 {
+                return 1;
+            }
+            let mut info: MONITORINFOEXW = unsafe { mem::zeroed() };
+            info.monitorInfo.cbSize = mem::size_of::<MONITORINFOEXW>() as u32;
+            if unsafe { GetMonitorInfoW(handle, &mut info.monitorInfo) } == 0 {
+                return 1;
+            }
+            let bounds = info.monitorInfo.rcMonitor;
+            if bounds.right <= bounds.left || bounds.bottom <= bounds.top {
+                return 1;
+            }
+            let length = info
+                .szDevice
+                .iter()
+                .position(|&value| value == 0)
+                .unwrap_or(32);
+            let id = String::from_utf16_lossy(&info.szDevice[..length]);
+            let number = id
+                .rsplit("DISPLAY")
+                .next()
+                .filter(|value| value.bytes().all(|c| c.is_ascii_digit()))
+                .unwrap_or("?");
+            let primary = info.monitorInfo.dwFlags & MONITORINFOF_PRIMARY != 0;
+            outputs.push(Monitor {
+                label: format!(
+                    "Display {number} · {} × {} px{}",
+                    bounds.right - bounds.left,
+                    bounds.bottom - bounds.top,
+                    if primary { " · Main" } else { "" }
+                ),
+                id,
+                primary,
+                bounds: [bounds.left, bounds.top, bounds.right, bounds.bottom],
+            });
+            1
+        }
+        let mut outputs: Vec<Monitor> = Vec::new();
+        unsafe {
+            let previous = SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+            EnumDisplayMonitors(
+                ptr::null_mut(),
+                ptr::null(),
+                Some(collect),
+                (&mut outputs as *mut Vec<Monitor>) as LPARAM,
+            );
+            if !previous.is_null() {
+                SetThreadDpiAwarenessContext(previous);
+            }
+        }
+        outputs.sort_by(|left, right| left.id.cmp(&right.id));
+        outputs.dedup_by(|left, right| left.id == right.id);
+        outputs
+    }
+
+    pub(super) fn window_bounds(window: Window) -> Option<[i32; 4]> {
+        let mut bounds: RECT = unsafe { mem::zeroed() };
+        let mut pid = 0;
+        unsafe {
+            let previous = SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+            let valid = GetWindowThreadProcessId(window.handle as HWND, &mut pid) != 0
+                && pid == window.pid
+                && GetWindowRect(window.handle as HWND, &mut bounds) != 0;
+            if !previous.is_null() {
+                SetThreadDpiAwarenessContext(previous);
+            }
+            valid.then_some([bounds.left, bounds.top, bounds.right, bounds.bottom])
         }
     }
 
@@ -1470,12 +1889,18 @@ mod platform;
 
 #[cfg(not(any(windows, target_os = "linux")))]
 mod platform {
-    use super::{Executable, Frame, RgbImage, StartCandidate, Window};
+    use super::{Executable, Frame, Monitor, RgbImage, StartCandidate, Window};
 
     #[derive(Default)]
     pub(super) struct Capture {}
 
     pub(super) fn foreground() -> Option<Window> {
+        None
+    }
+    pub(super) fn monitors() -> Vec<Monitor> {
+        Vec::new()
+    }
+    pub(super) fn window_bounds(_: Window) -> Option<[i32; 4]> {
         None
     }
     pub(super) fn start_candidates() -> Vec<StartCandidate> {
@@ -1509,6 +1934,171 @@ mod platform {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn capture_defaults_to_primary_and_disconnected_choices_fall_back_to_primary() {
+        let displays = [
+            Monitor {
+                id: "left".into(),
+                label: "Left".into(),
+                primary: false,
+                bounds: [-2560, -360, 0, 1080],
+            },
+            Monitor {
+                id: "main".into(),
+                label: "Main".into(),
+                primary: true,
+                bounds: [0, 0, 1920, 1080],
+            },
+        ];
+        assert_eq!(
+            selected_monitor(&displays, None).map(|display| display.id.as_str()),
+            Some("main")
+        );
+        assert_eq!(
+            selected_monitor(&displays, Some("left")).map(|display| display.id.as_str()),
+            Some("left")
+        );
+        assert_eq!(
+            selected_monitor(&displays, Some("disconnected")).map(|display| display.id.as_str()),
+            Some("main")
+        );
+        assert!(on_selected_monitor([100, 20, 1500, 900], &displays, None));
+        assert!(!on_selected_monitor(
+            [-2000, -100, -500, 900],
+            &displays,
+            None
+        ));
+        assert!(on_selected_monitor(
+            [-2000, -100, -500, 900],
+            &displays,
+            Some("left")
+        ));
+        assert!(!on_selected_monitor([5000, 0, 6000, 800], &displays, None));
+        assert!(!on_selected_monitor([0, 0, 1920, 1080], &[], None));
+        assert!(on_selected_monitor([-100, 10, 1600, 1000], &displays, None));
+        assert!(!on_selected_monitor(
+            [-100, 10, 1600, 1000],
+            &displays,
+            Some("left")
+        ));
+    }
+
+    #[test]
+    fn changing_monitor_invalidates_old_scene_samples() {
+        let mut sensor = GameSensor {
+            on_target: true,
+            sampling_allowed: true,
+            visual_sample: Some(RgbImage::new(32, 18)),
+            ..Default::default()
+        };
+        let epoch = sensor.content_epoch();
+        sensor.set_monitor(Some("second".into()));
+        assert_ne!(sensor.content_epoch(), epoch);
+        assert!(!sensor.on_target());
+        assert!(sensor.take_visual_sample().is_none());
+        let epoch = sensor.content_epoch();
+        sensor.set_monitor(Some("second".into()));
+        assert_eq!(sensor.content_epoch(), epoch);
+    }
+
+    #[test]
+    fn windowed_and_borderless_league_are_eligible_without_visual_cues() {
+        let mut sensor = GameSensor::default();
+        for fullscreen in [false, true] {
+            let context = sensor
+                .start_context_from(
+                    TargetMode::Automatic,
+                    &[],
+                    vec![StartCandidate {
+                        window: Window { handle: 1, pid: 42 },
+                        image: Some("League of Legends.exe".into()),
+                        title: Some("League of Legends".into()),
+                        steam_id: None,
+                        fullscreen,
+                        foreground: false,
+                    }],
+                )
+                .unwrap();
+            assert_eq!(context.genre, GameGenre::Moba);
+            assert!(context.scene.is_none());
+        }
+        assert!(covers_monitor([0, 0, 2560, 1440], [0, 0, 2560, 1440], 144));
+    }
+
+    #[test]
+    fn generic_streams_allow_hud_capture_without_guessing_a_game_from_a_channel() {
+        let mut sensor = GameSensor::default();
+        sensor.focus(Some(Window { handle: 1, pid: 55 }), |_| {
+            Some("firefox".into())
+        });
+        sensor.observe_title(Some("Counter-Strike 2 - Twitch - Mozilla Firefox".into()));
+        assert!(sensor.select(TargetMode::Automatic, &[], false, false));
+        assert!(sensor.requires_gameplay_cue());
+        assert_eq!(sensor.title_genre(), GameGenre::Auto);
+        assert!(sensor.tag_profile().is_none());
+        assert_eq!(sensor.display_name(), Some("Twitch stream"));
+        sensor.focus(Some(Window { handle: 2, pid: 56 }), |_| {
+            Some("League of Legends.exe".into())
+        });
+        assert!(!sensor.requires_gameplay_cue());
+    }
+
+    #[test]
+    fn minecraft_instances_use_game_directories_instead_of_the_shared_java_runtime() {
+        let root = std::env::temp_dir().join("bardwidth-minecraft-context-fixture");
+        let vanilla = root.join(".minecraft");
+        let modded = root.join("CurseForge/Instances/Pack");
+        let mut sensor = GameSensor::default();
+        sensor.set_excluded_games(vec![DetectedGame {
+            id: "minecraft:java:vanilla".into(),
+            name: "Minecraft: Java Edition".into(),
+            executables: vec!["javaw.exe".into()],
+            install_paths: vec![vanilla.clone()],
+        }]);
+        sensor.set_detected_games(vec![DetectedGame {
+            id: "minecraft:java:pack".into(),
+            name: "Minecraft: Pack (CurseForge)".into(),
+            executables: vec!["javaw.exe".into()],
+            install_paths: vec![modded.clone()],
+        }]);
+        for (pid, directory, allowed) in [(1, modded, true), (2, vanilla.clone(), false)] {
+            sensor.focus(
+                Some(Window {
+                    handle: pid as usize,
+                    pid,
+                }),
+                |_| {
+                    Some(Executable {
+                        name: "javaw.exe".into(),
+                        path: Some(vanilla.join("runtime/bin/javaw.exe")),
+                        launch_directory: Some(directory),
+                    })
+                },
+            );
+            sensor.observe_title(Some("Minecraft 1.21".into()));
+            sensor.refresh_store();
+            assert_eq!(
+                sensor.select(TargetMode::Automatic, &[], false, false),
+                allowed
+            );
+            if allowed {
+                assert_eq!(sensor.display_name(), Some("Minecraft: Pack (CurseForge)"));
+                assert_eq!(sensor.title_genre(), GameGenre::Sandbox);
+            }
+        }
+        sensor.focus(Some(Window { handle: 3, pid: 3 }), |_| {
+            Some(Executable {
+                name: "javaw.exe".into(),
+                path: Some(vanilla.join("runtime/bin/javaw.exe")),
+                launch_directory: None,
+            })
+        });
+        sensor.observe_title(Some("Database Administrator".into()));
+        sensor.refresh_store();
+        assert!(!sensor.select(TargetMode::Automatic, &[], false, false));
+        assert!(!minecraft_title("Minecraft server manager"));
+    }
 
     fn solid(level: u8) -> Frame {
         [level; WIDTH * HEIGHT]

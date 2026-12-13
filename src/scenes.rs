@@ -1,4 +1,4 @@
-//! Bardwidth 0.10.0 | Situation recognition and stability.
+//! Bardwidth v0.14.0 | Situation recognition, music stability and live observations.
 
 use crate::{game_text::HudText, profile::Situation};
 use std::time::{Duration, Instant};
@@ -10,6 +10,7 @@ const LOW_HEALTH_CONFIRMATION: Duration = Duration::from_millis(750);
 const LOW_HEALTH_MAX_SAMPLE_GAP: Duration = Duration::from_millis(650);
 const TEXT_CONFIRMATION: Duration = Duration::from_millis(500);
 const TEXT_HOLD: Duration = Duration::from_secs(10);
+const LIVE_TEXT_MAX_AGE: Duration = Duration::from_secs(2);
 const TEXT_CONFIRMATION_WINDOW: Duration = Duration::from_secs(12);
 const TEXT_CONTRADICTION_HOLD: Duration = Duration::from_millis(1_250);
 const CROSS_CHECK_WINDOW: Duration = Duration::from_millis(1_500);
@@ -110,15 +111,22 @@ pub struct Tracker {
     visual: Option<(Detection, Instant)>,
     visual_candidate: Option<VisualCandidate>,
     text: Option<(Situation, Instant)>,
+    text_observation: Option<(Situation, Instant)>,
     text_candidate: Option<(Situation, Instant)>,
     missed_text: bool,
     inactive_until: Option<Instant>,
     motion: Option<Situation>,
     motion_candidate: Option<(Situation, Instant)>,
+    last_decision: Option<Detection>,
+    direct_observation: Option<Instant>,
 }
 
 impl Tracker {
     pub fn observe_text(&mut self, now: Instant, reading: HudText) {
+        self.text_observation = match reading {
+            HudText::Scene(situation) => Some((situation, now)),
+            HudText::Inactive | HudText::Unknown => None,
+        };
         let situation = match reading {
             HudText::Inactive => {
                 self.inactive_until = Some(now + TEXT_HOLD);
@@ -177,6 +185,33 @@ impl Tracker {
         self.capture_fresh(now) && self.inactive_until.is_some_and(|until| now < until)
     }
 
+    /// Return the music decision only while its latest matching evidence is current.
+    /// Missing or contradictory samples can clear this without changing the music hold.
+    pub fn current_observation(&self, now: Instant) -> Option<Detection> {
+        let decision = self.last_decision?;
+        let fresh = |observed, limit| now.saturating_duration_since(observed) < limit;
+        let supported = match decision.evidence {
+            Evidence::Visual | Evidence::Hud => {
+                self.capture_fresh(now)
+                    && self.visual_candidate.as_ref().is_some_and(|candidate| {
+                        candidate.detection == decision
+                            && fresh(candidate.last_sample, MAX_CAPTURE_GAP)
+                    })
+            }
+            Evidence::Text => {
+                self.capture_fresh(now)
+                    && self.text_observation.is_some_and(|(situation, observed)| {
+                        situation == decision.situation && fresh(observed, LIVE_TEXT_MAX_AGE)
+                    })
+            }
+            Evidence::Health | Evidence::Motion => self
+                .direct_observation
+                .is_some_and(|observed| fresh(observed, MAX_CAPTURE_GAP)),
+            Evidence::Fixed | Evidence::Held => false,
+        };
+        supported.then_some(decision)
+    }
+
     fn capture_fresh(&self, now: Instant) -> bool {
         self.last_capture
             .is_some_and(|last| now.saturating_duration_since(last) < MAX_CAPTURE_GAP)
@@ -193,10 +228,13 @@ impl Tracker {
         self.visual = None;
         self.visual_candidate = None;
         self.text = None;
+        self.text_observation = None;
         self.text_candidate = None;
         self.missed_text = false;
         self.motion = None;
         self.motion_candidate = None;
+        self.last_decision = None;
+        self.direct_observation = None;
     }
 
     fn observe_visual(&mut self, now: Instant, sample: Option<Detection>) {
@@ -266,6 +304,25 @@ impl Tracker {
     }
 
     pub fn update(
+        &mut self,
+        now: Instant,
+        health: Option<f32>,
+        visual_sample: Option<Option<Detection>>,
+        fallback: Option<Situation>,
+    ) -> Option<Detection> {
+        let decision = self.update_music(now, health, visual_sample, fallback);
+        self.last_decision = decision;
+        self.direct_observation = decision
+            .filter(|decision| match decision.evidence {
+                Evidence::Health => health.is_some_and(|value| (0.0..=1.0).contains(&value)),
+                Evidence::Motion => fallback == Some(decision.situation),
+                _ => false,
+            })
+            .map(|_| now);
+        decision
+    }
+
+    fn update_music(
         &mut self,
         now: Instant,
         health: Option<f32>,
@@ -439,6 +496,219 @@ mod tests {
         situation: Situation::Boss,
         evidence: Evidence::Hud,
     };
+
+    #[test]
+    fn a_missing_visual_cue_ends_the_live_reading_without_changing_the_music_hold() {
+        for detection in [
+            BOSS,
+            Detection {
+                situation: Situation::LowHealth,
+                evidence: Evidence::Hud,
+            },
+            Detection {
+                evidence: Evidence::Visual,
+                ..BOSS
+            },
+        ] {
+            let mut tracker = Tracker::default();
+            let started = Instant::now();
+            let fallback = Some(Situation::Exploration);
+            for ms in [0, 250, 500, 750] {
+                tracker.update(
+                    started + Duration::from_millis(ms),
+                    None,
+                    Some(Some(detection)),
+                    fallback,
+                );
+            }
+            assert_eq!(
+                tracker.current_observation(started + Duration::from_millis(750)),
+                Some(detection)
+            );
+            let missing = started + Duration::from_secs(1);
+            assert_eq!(
+                tracker.update(missing, None, Some(None), fallback),
+                Some(detection)
+            );
+            assert_eq!(tracker.current_observation(missing), None);
+            let motion_only = missing + Duration::from_millis(250);
+            assert_eq!(
+                tracker.update(motion_only, None, None, fallback),
+                Some(detection)
+            );
+            assert_eq!(tracker.current_observation(motion_only), None);
+            let gap = motion_only + Duration::from_millis(250);
+            assert_eq!(
+                tracker.update(gap, None, None, None),
+                Some(Detection {
+                    evidence: Evidence::Held,
+                    ..detection
+                })
+            );
+            assert_eq!(tracker.current_observation(gap), None);
+        }
+    }
+
+    #[test]
+    fn a_different_visual_candidate_does_not_refresh_the_previous_live_scene() {
+        let mut tracker = Tracker::default();
+        let started = Instant::now();
+        let fallback = Some(Situation::Traversal);
+        tracker.update(started, None, Some(Some(BOSS)), fallback);
+        tracker.update(
+            started + VISUAL_CONFIRMATION,
+            None,
+            Some(Some(BOSS)),
+            fallback,
+        );
+        let now = started + Duration::from_millis(250);
+        let different = Detection {
+            situation: Situation::LowHealth,
+            evidence: Evidence::Hud,
+        };
+        assert_eq!(
+            tracker.update(now, None, Some(Some(different)), fallback),
+            Some(BOSS)
+        );
+        assert_eq!(tracker.current_observation(now), None);
+    }
+
+    #[test]
+    fn missing_and_contradictory_text_stop_live_labels_before_the_music_hold_expires() {
+        let mut tracker = Tracker::default();
+        let started = Instant::now();
+        let fallback = Some(Situation::Traversal);
+        let reading = HudText::Scene(Situation::Boss);
+        let detection = Detection {
+            evidence: Evidence::Text,
+            ..BOSS
+        };
+        for ms in [0, 750] {
+            let now = started + Duration::from_millis(ms);
+            tracker.observe_text(now, reading);
+            tracker.update(now, None, Some(None), fallback);
+        }
+        assert_eq!(
+            tracker.current_observation(started + Duration::from_millis(750)),
+            Some(detection)
+        );
+        let missed = started + Duration::from_secs(1);
+        tracker.observe_text(missed, HudText::Unknown);
+        assert_eq!(tracker.current_observation(missed), None);
+        assert_eq!(
+            tracker.update(missed, None, Some(None), fallback),
+            Some(detection)
+        );
+        let renewed = missed + Duration::from_millis(250);
+        tracker.observe_text(renewed, reading);
+        tracker.update(renewed, None, Some(None), fallback);
+        assert_eq!(tracker.current_observation(renewed), Some(detection));
+        let different = renewed + Duration::from_millis(250);
+        tracker.observe_text(different, HudText::Scene(Situation::Victory));
+        assert_eq!(
+            tracker.update(different, None, Some(None), fallback),
+            Some(detection)
+        );
+        assert_eq!(tracker.current_observation(different), None);
+        let menu = different + Duration::from_millis(250);
+        tracker.observe_text(menu, HudText::Inactive);
+        assert_eq!(tracker.current_observation(menu), None);
+        assert_eq!(tracker.update(menu, None, Some(None), fallback), None);
+        assert_eq!(tracker.current_observation(menu), None);
+    }
+
+    #[test]
+    fn fresh_frames_do_not_renew_an_old_text_observation() {
+        let mut tracker = Tracker::default();
+        let started = Instant::now();
+        let fallback = Some(Situation::Traversal);
+        let detection = Detection {
+            evidence: Evidence::Text,
+            ..BOSS
+        };
+        for ms in [0, 750] {
+            let now = started + Duration::from_millis(ms);
+            tracker.observe_text(now, HudText::Scene(Situation::Boss));
+            tracker.update(now, None, Some(None), fallback);
+        }
+        for ms in (1_000..=3_000).step_by(250) {
+            let now = started + Duration::from_millis(ms);
+            assert_eq!(
+                tracker.update(now, None, Some(None), fallback),
+                Some(detection)
+            );
+            assert_eq!(
+                tracker.current_observation(now),
+                (ms < 2_750).then_some(detection)
+            );
+        }
+    }
+
+    #[test]
+    fn a_health_reading_needs_current_valid_input_and_cannot_survive_a_menu() {
+        let mut tracker = Tracker::default();
+        let started = Instant::now();
+        let low = Detection {
+            situation: Situation::LowHealth,
+            evidence: Evidence::Health,
+        };
+        assert_eq!(tracker.update(started, Some(0.2), None, None), Some(low));
+        assert_eq!(tracker.current_observation(started), Some(low));
+        assert_eq!(tracker.current_observation(started + MAX_CAPTURE_GAP), None);
+        let missing = started + Duration::from_millis(250);
+        assert_eq!(tracker.update(missing, None, None, None), None);
+        assert_eq!(tracker.current_observation(missing), None);
+        let invalid = missing + Duration::from_millis(250);
+        assert_eq!(tracker.update(invalid, Some(f32::NAN), None, None), None);
+        assert_eq!(tracker.current_observation(invalid), None);
+        let resumed = invalid + Duration::from_millis(250);
+        assert_eq!(
+            tracker.update(resumed, Some(0.2), Some(None), None),
+            Some(low)
+        );
+        assert_eq!(tracker.current_observation(resumed), Some(low));
+        let menu = resumed + Duration::from_millis(250);
+        tracker.observe_text(menu, HudText::Inactive);
+        assert_eq!(
+            tracker.update(menu, Some(0.2), Some(None), Some(Situation::Combat)),
+            None
+        );
+        assert_eq!(tracker.current_observation(menu), None);
+    }
+
+    #[test]
+    fn live_motion_waits_for_the_current_input_to_support_the_stabilized_scene() {
+        let mut tracker = Tracker::default();
+        let started = Instant::now();
+        let calm = Detection {
+            situation: Situation::Exploration,
+            evidence: Evidence::Motion,
+        };
+        assert_eq!(
+            tracker.update(started, None, None, Some(calm.situation)),
+            Some(calm)
+        );
+        assert_eq!(tracker.current_observation(started), Some(calm));
+        for ms in (250..=3_000).step_by(250) {
+            let now = started + Duration::from_millis(ms);
+            assert_eq!(
+                tracker.update(now, None, None, Some(Situation::Combat)),
+                Some(calm)
+            );
+            assert_eq!(tracker.current_observation(now), None);
+        }
+        let now = started + Duration::from_millis(3_250);
+        let combat = Detection {
+            situation: Situation::Combat,
+            evidence: Evidence::Motion,
+        };
+        assert_eq!(
+            tracker.update(now, None, None, Some(combat.situation)),
+            Some(combat)
+        );
+        assert_eq!(tracker.current_observation(now), Some(combat));
+        assert_eq!(tracker.current_observation(now + MAX_CAPTURE_GAP), None);
+    }
 
     #[test]
     fn intermittent_text_ocr_can_confirm_a_scene_and_two_misses_release_it() {

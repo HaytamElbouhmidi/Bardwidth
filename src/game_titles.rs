@@ -1,4 +1,4 @@
-//! Bardwidth 0.12.0 | Exact titles for the bundled game metadata.
+//! Bardwidth 0.14.0 | Exact titles for the bundled game metadata.
 
 use std::sync::LazyLock;
 
@@ -28,7 +28,9 @@ fn lookup(table: &[(&str, u32)], key: &str) -> Option<u32> {
 pub(crate) fn app_id(title: &str) -> Option<u32> {
     let key = normalize(title)?;
     // Use the current Store title when the snapshot omits it or points to an older AppID.
-    lookup(&STORE_TITLES, &key).or_else(|| lookup(&TITLES, &key))
+    lookup(&STORE_TITLES, &key)
+        .or_else(|| lookup(&TITLES, &key))
+        .filter(|id| !crate::steam_catalog::is_known_non_game(*id))
 }
 
 fn normalize(title: &str) -> Option<String> {
@@ -103,12 +105,17 @@ mod tests {
         assert_eq!(app_id("Tom Clancy’s Rainbow Six Siege"), Some(359_550));
         assert_eq!(app_id("Hollow Knight: Silksong"), Some(1_030_300));
         assert_eq!(app_id("Overwatch®"), Some(2_357_570));
-        assert!(
-            !STORE_TITLES
-                .iter()
-                .any(|(_, id)| matches!(id, 480 | 431_960 | 1_366_800 | 1_905_180 | 1_325_860))
-        );
-        assert_eq!(STORE_TITLES.len(), 96);
+        assert_eq!(app_id("Sonic Racing: CrossWorlds"), Some(2_486_820));
+        assert_eq!(app_id("PEAK"), Some(3_527_290));
+        assert_eq!(app_id("Resident Evil Requiem"), Some(3_764_200));
+        assert_eq!(app_id("Wallpaper Animator"), None);
+        assert_eq!(app_id("Wallpaper Engine"), None);
+        assert_eq!(app_id("Crosshair X"), None);
+        assert!(!STORE_TITLES.iter().any(|(_, id)| matches!(
+            id,
+            480 | 431_960 | 1_366_800 | 1_905_180 | 1_325_860 | 4_484_970
+        )));
+        assert!(STORE_TITLES.len() >= 120);
         assert!(STORE_TITLES.windows(2).all(|pair| pair[0].0 < pair[1].0));
         assert!(
             STORE_TITLES
