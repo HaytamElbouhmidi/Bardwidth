@@ -442,24 +442,24 @@ impl eframe::App for CaptureApp {
                 },
             ]);
         }
-        if self.frames == 30 {
-            if let Some(label) = screen.expand {
-                let Some(position) = text_position(ctx, label) else {
-                    self.fail(
-                        ctx,
-                        format!("The actual UI did not expose {label:?} after scrolling."),
-                    );
-                    return;
-                };
-                self.input.push(Event::PointerMoved(position));
-                for pressed in [true, false] {
-                    self.input.push(Event::PointerButton {
-                        pos: position,
-                        button: PointerButton::Primary,
-                        pressed,
-                        modifiers: Modifiers::default(),
-                    });
-                }
+        if self.frames == 30
+            && let Some(label) = screen.expand
+        {
+            let Some(position) = text_position(ctx, label) else {
+                self.fail(
+                    ctx,
+                    format!("The actual UI did not expose {label:?} after scrolling."),
+                );
+                return;
+            };
+            self.input.push(Event::PointerMoved(position));
+            for pressed in [true, false] {
+                self.input.push(Event::PointerButton {
+                    pos: position,
+                    button: PointerButton::Primary,
+                    pressed,
+                    modifiers: Modifiers::default(),
+                });
             }
         }
         if self.frames == 32 {
