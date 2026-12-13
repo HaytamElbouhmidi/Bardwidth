@@ -1,0 +1,180 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "created_at_utc": "2026-12-13T22:48:29.730539+00:00",
+  "records": [
+    {
+      "id": "2742830-0",
+      "label": "Planning",
+      "layout_family": "card_hand",
+      "label_reason": "An active End Turn control accompanies a playable card hand, available energy and the unit board. The named encounter and waves counter do not replace this explicit player-turn evidence.",
+      "reviewed_at_utc": "2026-12-13T22:48:29.730539+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "2742830-1",
+      "label": "Menu",
+      "layout_family": "choice",
+      "label_reason": "A centered Armory overlay asks the player to Choose a card, presents three separate alternatives and offers a separate Skip action.",
+      "reviewed_at_utc": "2026-12-13T22:48:29.730539+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "2742830-2",
+      "label": "Planning",
+      "layout_family": "card_hand",
+      "label_reason": "A playable card hand and available energy appear below the active unit board, with a distinct End Turn control at the lower right.",
+      "reviewed_at_utc": "2026-12-13T22:48:29.730539+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "2742830-3",
+      "label": "Menu",
+      "layout_family": "other_menu",
+      "label_reason": "A town hub presents large selectable Train Depot, The Library and Depart controls, with a separate feature-unlock panel and settings button.",
+      "reviewed_at_utc": "2026-12-13T22:48:29.730539+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "2742830-4",
+      "label": "Menu",
+      "layout_family": "choice",
+      "label_reason": "Two separate champion upgrade paths with different names, abilities and statistics are presented as full-height alternatives outside the battle board.",
+      "reviewed_at_utc": "2026-12-13T22:48:49.226783+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "2742830-5",
+      "label": "Planning",
+      "layout_family": "card_hand",
+      "label_reason": "The active unit board is paired with a playable card hand, available energy and a separate End Turn control.",
+      "reviewed_at_utc": "2026-12-13T22:48:49.226783+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "2742830-6",
+      "label": "Menu",
+      "layout_family": "navigation_map",
+      "label_reason": "A Select a Track prompt appears above the current train marker, with branching rails connecting alternative highlighted destinations and an upcoming encounter.",
+      "reviewed_at_utc": "2026-12-13T22:48:49.226783+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "2742830-7",
+      "label": "Menu",
+      "layout_family": "collection_inventory",
+      "label_reason": "An open card-detail viewer dims the battle behind it and presents the card, artist credit, rules and lore with a separate full-width Back control.",
+      "reviewed_at_utc": "2026-12-13T22:48:49.226783+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "2742830-8",
+      "label": "Menu",
+      "layout_family": "shop",
+      "label_reason": "The merchant screen presents separately priced spell upgrades and a priced Purge Card service, with an independent Leave control.",
+      "reviewed_at_utc": "2026-12-13T22:49:10.991614+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "2742830-9",
+      "label": "Menu",
+      "layout_family": "settings_configuration",
+      "label_reason": "The run setup screen provides primary and allied clan choices, a heart selection, adjustable rank, Depart, Back and Add Mutators.",
+      "reviewed_at_utc": "2026-12-13T22:49:10.991614+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1069690-0",
+      "label": "Abstain",
+      "layout_family": "ambiguous_action",
+      "label_reason": "An attack animation is resolving while End this turn is visibly grey and disabled. The retained ability row and Turn 1 counter do not establish an actionable player-turn state.",
+      "reviewed_at_utc": "2026-12-13T22:50:12.513348+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1069690-1",
+      "label": "Abstain",
+      "layout_family": "ambiguous_action",
+      "label_reason": "An attack animation is resolving with a grey disabled End this turn control. The selected ally and retained abilities do not establish an actionable planning phase in this still.",
+      "reviewed_at_utc": "2026-12-13T22:50:12.513348+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1069690-2",
+      "label": "Planning",
+      "layout_family": "tactical_board",
+      "label_reason": "The party battle displays an enabled magenta End this turn control, a selected ally, available abilities and full action resources beneath its turn indicator.",
+      "reviewed_at_utc": "2026-12-13T22:50:12.513348+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1069690-3",
+      "label": "Menu",
+      "layout_family": "choice",
+      "label_reason": "A Discovery overlay presents three separate skill alternatives and a distinct Take nothing reward option.",
+      "reviewed_at_utc": "2026-12-13T22:50:12.513348+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1069690-4",
+      "label": "Dialogue",
+      "layout_family": "other_event",
+      "label_reason": "A named speaker and portrait accompany direct speech in a dialogue box with an explicit continuation arrow.",
+      "reviewed_at_utc": "2026-12-13T22:50:12.513348+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1069690-5",
+      "label": "Menu",
+      "layout_family": "choice",
+      "label_reason": "A narrative event presents three separate actionable responses with distinct consequences and success chances beside the character portrait.",
+      "reviewed_at_utc": "2026-12-13T22:50:12.513348+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1069690-6",
+      "label": "Menu",
+      "layout_family": "navigation_map",
+      "label_reason": "An open route map shows branching paths, encounter and service nodes, a current-position marker, a legend and a close control.",
+      "reviewed_at_utc": "2026-12-13T22:50:12.513348+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1069690-7",
+      "label": "Menu",
+      "layout_family": "shop",
+      "label_reason": "An open merchant panel lists priced relics, character skills and a skill-enhancement service, with current currency and an independent Quit control.",
+      "reviewed_at_utc": "2026-12-13T22:50:12.513348+00:00",
+      "predictions_consulted": false
+    }
+  ],
+  "pre_freeze_revisions": [
+    {
+      "id": "1069690-0",
+      "previous_record": {
+        "id": "1069690-0",
+        "label": "Planning",
+        "layout_family": "tactical_board",
+        "label_reason": "The party battle has a visible End this turn control, selected ally, available ability row and action resources beneath the Turn 1 indicator.",
+        "reviewed_at_utc": "2026-12-13T22:49:10.991614+00:00",
+        "predictions_consulted": false
+      },
+      "changed_at_utc": "2026-12-13T22:50:12.513348+00:00",
+      "reason": "Direct comparison with the same enabled magenta turn control in original frame 2 confirms the grey animation-state control is disabled. The refinement precedes freeze and all predictions."
+    },
+    {
+      "id": "1069690-1",
+      "previous_record": {
+        "id": "1069690-1",
+        "label": "Planning",
+        "layout_family": "tactical_board",
+        "label_reason": "A visible End this turn control accompanies the selected ally, active abilities, remaining action resources and opposing units under the Turn 2 indicator.",
+        "reviewed_at_utc": "2026-12-13T22:49:10.991614+00:00",
+        "predictions_consulted": false
+      },
+      "changed_at_utc": "2026-12-13T22:50:12.513348+00:00",
+      "reason": "Direct comparison with the same enabled magenta turn control in original frame 2 confirms the grey animation-state control is disabled. The refinement precedes freeze and all predictions."
+    }
+  ],
+  "labels_frozen_at_utc": "2026-12-13T22:50:12.513348+00:00"
+}

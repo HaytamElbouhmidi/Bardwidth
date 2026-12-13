@@ -1,0 +1,1514 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "selected_sources_sha256": "197bce8219e16b97169903d314b98e818afbe2e4ed8af87589c094fdea6b4841",
+  "download_completed_at_utc": "2026-12-13T22:47:37.446528+00:00",
+  "entries": [
+    {
+      "publication_index": 0,
+      "screenshot_id": 24,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2742830/c7d7b211276aa8e30caea22789786daf0ad118e1/ss_c7d7b211276aa8e30caea22789786daf0ad118e1.1920x1080.jpg?t=1794332813",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2742830/c7d7b211276aa8e30caea22789786daf0ad118e1/ss_c7d7b211276aa8e30caea22789786daf0ad118e1.600x338.jpg?t=1794332813",
+      "file": "2742830-0.jpg",
+      "app_id": 2742830,
+      "game": "Monster Train 2",
+      "genre": "TurnBased",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=2742830&cc=us&l=english",
+      "source_metadata_sha256": "56d25f863d842589f1607717200478a4ae677788f7d65e6ffd697864faaa1428",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2742830/c7d7b211276aa8e30caea22789786daf0ad118e1/ss_c7d7b211276aa8e30caea22789786daf0ad118e1.1920x1080.jpg?t=1794332813",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "713300",
+        "content-md5": "ul9DfIgfPgcwIiqoEw5Hjg==",
+        "last-modified": "Tue, 06 May 2025 17:31:23 GMT",
+        "etag": "\"0x8DD8CC3D2C7CAA0\"",
+        "x-ms-access-tier": "Cold",
+        "x-ms-access-tier-change-time": "Mon, 03 Nov 2025 02:15:42 GMT",
+        "access-control-allow-origin": "*",
+        "accept-ranges": "bytes",
+        "cache-control": "public, max-age=314680810",
+        "expires": "Wed, 03 Dec 2036 02:07:15 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:05 GMT",
+        "x-envoy-upstream-service-time": "225",
+        "connection": "close"
+      },
+      "sha256": "fa7c9d4d3196dc709a62a2534eb9109af205cbe195a316717cc094510bab2ba7",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 713300,
+      "downloaded_at_utc": "2026-12-13T22:47:06.268038+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 1,
+      "screenshot_id": 25,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2742830/63ad70bede999265c852acd74ca91747fdd2280d/ss_63ad70bede999265c852acd74ca91747fdd2280d.1920x1080.jpg?t=1794332813",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2742830/63ad70bede999265c852acd74ca91747fdd2280d/ss_63ad70bede999265c852acd74ca91747fdd2280d.600x338.jpg?t=1794332813",
+      "file": "2742830-1.jpg",
+      "app_id": 2742830,
+      "game": "Monster Train 2",
+      "genre": "TurnBased",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=2742830&cc=us&l=english",
+      "source_metadata_sha256": "56d25f863d842589f1607717200478a4ae677788f7d65e6ffd697864faaa1428",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2742830/63ad70bede999265c852acd74ca91747fdd2280d/ss_63ad70bede999265c852acd74ca91747fdd2280d.1920x1080.jpg?t=1794332813",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "441442",
+        "content-md5": "Ga8t4/mS3mzmjzJuSlRxEg==",
+        "last-modified": "Tue, 06 May 2025 17:31:14 GMT",
+        "etag": "\"0x8DD8CC3CCE40A5C\"",
+        "x-ms-access-tier": "Cold",
+        "x-ms-access-tier-change-time": "Mon, 03 Nov 2025 02:14:39 GMT",
+        "access-control-allow-origin": "*",
+        "accept-ranges": "bytes",
+        "cache-control": "public, max-age=315360000",
+        "expires": "Wed, 10 Dec 2036 22:47:05 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:05 GMT",
+        "x-envoy-upstream-service-time": "511",
+        "connection": "close"
+      },
+      "sha256": "0c25af16d5e66763d7498ab73f6d22ff355f6e3a5eda615fdbd5ed0ecf1fe47a",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 441442,
+      "downloaded_at_utc": "2026-12-13T22:47:06.269723+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 2,
+      "screenshot_id": 26,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2742830/c5a5a06f35b12fcc88bc585c41ade318c31de60d/ss_c5a5a06f35b12fcc88bc585c41ade318c31de60d.1920x1080.jpg?t=1794332813",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2742830/c5a5a06f35b12fcc88bc585c41ade318c31de60d/ss_c5a5a06f35b12fcc88bc585c41ade318c31de60d.600x338.jpg?t=1794332813",
+      "file": "2742830-2.jpg",
+      "app_id": 2742830,
+      "game": "Monster Train 2",
+      "genre": "TurnBased",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=2742830&cc=us&l=english",
+      "source_metadata_sha256": "56d25f863d842589f1607717200478a4ae677788f7d65e6ffd697864faaa1428",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2742830/c5a5a06f35b12fcc88bc585c41ade318c31de60d/ss_c5a5a06f35b12fcc88bc585c41ade318c31de60d.1920x1080.jpg?t=1794332813",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "621119",
+        "content-md5": "Ej0Q1LyyRgfkkevqIUfNYw==",
+        "last-modified": "Tue, 06 May 2025 17:31:20 GMT",
+        "accept-ranges": "bytes",
+        "etag": "\"0x8DD8CC3D0B78983\"",
+        "x-ms-access-tier": "Cold",
+        "x-ms-access-tier-change-time": "Mon, 03 Nov 2025 02:11:01 GMT",
+        "access-control-allow-origin": "*",
+        "cache-control": "public, max-age=314277999",
+        "expires": "Fri, 28 Nov 2036 10:13:44 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:05 GMT",
+        "x-envoy-upstream-service-time": "274",
+        "connection": "close"
+      },
+      "sha256": "474dfafa8579ef9b6e3bbea7f509236ad16750f40fc46aecb031e84585abf27b",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 621119,
+      "downloaded_at_utc": "2026-12-13T22:47:06.264022+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 3,
+      "screenshot_id": 27,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2742830/a05741fe8485ee0c0a46510a5c28902fe9ecd287/ss_a05741fe8485ee0c0a46510a5c28902fe9ecd287.1920x1080.jpg?t=1794332813",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2742830/a05741fe8485ee0c0a46510a5c28902fe9ecd287/ss_a05741fe8485ee0c0a46510a5c28902fe9ecd287.600x338.jpg?t=1794332813",
+      "file": "2742830-3.jpg",
+      "app_id": 2742830,
+      "game": "Monster Train 2",
+      "genre": "TurnBased",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=2742830&cc=us&l=english",
+      "source_metadata_sha256": "56d25f863d842589f1607717200478a4ae677788f7d65e6ffd697864faaa1428",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2742830/a05741fe8485ee0c0a46510a5c28902fe9ecd287/ss_a05741fe8485ee0c0a46510a5c28902fe9ecd287.1920x1080.jpg?t=1794332813",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "748942",
+        "content-md5": "fR3AaL5RpqoM2zngmbchqA==",
+        "last-modified": "Tue, 06 May 2025 17:31:15 GMT",
+        "etag": "\"0x8DD8CC3CDD79493\"",
+        "x-ms-access-tier": "Cold",
+        "x-ms-access-tier-change-time": "Mon, 03 Nov 2025 02:22:38 GMT",
+        "access-control-allow-origin": "*",
+        "accept-ranges": "bytes",
+        "cache-control": "public, max-age=315360000",
+        "expires": "Wed, 10 Dec 2036 22:47:05 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:05 GMT",
+        "x-envoy-upstream-service-time": "240",
+        "connection": "close"
+      },
+      "sha256": "291c06e7374a7ffa4428671c1c6a27448bae454df1a1c591c3be789a97c3b94a",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 748942,
+      "downloaded_at_utc": "2026-12-13T22:47:06.252072+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 4,
+      "screenshot_id": 28,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2742830/8f797bcd439a02a6c0fb75a17e6e07e74e2d9c71/ss_8f797bcd439a02a6c0fb75a17e6e07e74e2d9c71.1920x1080.jpg?t=1794332813",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2742830/8f797bcd439a02a6c0fb75a17e6e07e74e2d9c71/ss_8f797bcd439a02a6c0fb75a17e6e07e74e2d9c71.600x338.jpg?t=1794332813",
+      "file": "2742830-4.jpg",
+      "app_id": 2742830,
+      "game": "Monster Train 2",
+      "genre": "TurnBased",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=2742830&cc=us&l=english",
+      "source_metadata_sha256": "56d25f863d842589f1607717200478a4ae677788f7d65e6ffd697864faaa1428",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2742830/8f797bcd439a02a6c0fb75a17e6e07e74e2d9c71/ss_8f797bcd439a02a6c0fb75a17e6e07e74e2d9c71.1920x1080.jpg?t=1794332813",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "624443",
+        "content-md5": "A8tB3vaI4h7+Og4wL0PaCQ==",
+        "last-modified": "Tue, 06 May 2025 17:31:18 GMT",
+        "etag": "\"0x8DD8CC3CFC1DCC3\"",
+        "x-ms-access-tier": "Cold",
+        "x-ms-access-tier-change-time": "Mon, 03 Nov 2025 02:07:08 GMT",
+        "access-control-allow-origin": "*",
+        "accept-ranges": "bytes",
+        "cache-control": "public, max-age=315360000",
+        "expires": "Wed, 10 Dec 2036 22:47:09 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:09 GMT",
+        "x-envoy-upstream-service-time": "211",
+        "connection": "close"
+      },
+      "sha256": "b89c44554eb5b40e984f188495d95581d6fed1142d9749ebf6ad07b331eaacc4",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 624443,
+      "downloaded_at_utc": "2026-12-13T22:47:09.696885+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 5,
+      "screenshot_id": 29,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2742830/cbdf81f37bff6dd594e46b5e32a901914377149a/ss_cbdf81f37bff6dd594e46b5e32a901914377149a.1920x1080.jpg?t=1794332813",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2742830/cbdf81f37bff6dd594e46b5e32a901914377149a/ss_cbdf81f37bff6dd594e46b5e32a901914377149a.600x338.jpg?t=1794332813",
+      "file": "2742830-5.jpg",
+      "app_id": 2742830,
+      "game": "Monster Train 2",
+      "genre": "TurnBased",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=2742830&cc=us&l=english",
+      "source_metadata_sha256": "56d25f863d842589f1607717200478a4ae677788f7d65e6ffd697864faaa1428",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2742830/cbdf81f37bff6dd594e46b5e32a901914377149a/ss_cbdf81f37bff6dd594e46b5e32a901914377149a.1920x1080.jpg?t=1794332813",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "633060",
+        "content-md5": "XGI3WqetLn0tQUqhOwxQ/g==",
+        "last-modified": "Tue, 06 May 2025 17:31:17 GMT",
+        "etag": "\"0x8DD8CC3CECA8294\"",
+        "x-ms-access-tier": "Cold",
+        "x-ms-access-tier-change-time": "Mon, 03 Nov 2025 02:23:06 GMT",
+        "access-control-allow-origin": "*",
+        "accept-ranges": "bytes",
+        "cache-control": "public, max-age=314235049",
+        "expires": "Thu, 27 Nov 2036 22:17:58 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:09 GMT",
+        "x-envoy-upstream-service-time": "122",
+        "connection": "close"
+      },
+      "sha256": "f4ea59a8a06de9b506136590408982ec42559c51812c51b7fdc1cee869c26127",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 633060,
+      "downloaded_at_utc": "2026-12-13T22:47:09.668783+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 6,
+      "screenshot_id": 30,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2742830/876156c2713a52c2150cc5acfd628cf351e95e77/ss_876156c2713a52c2150cc5acfd628cf351e95e77.1920x1080.jpg?t=1794332813",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2742830/876156c2713a52c2150cc5acfd628cf351e95e77/ss_876156c2713a52c2150cc5acfd628cf351e95e77.600x338.jpg?t=1794332813",
+      "file": "2742830-6.jpg",
+      "app_id": 2742830,
+      "game": "Monster Train 2",
+      "genre": "TurnBased",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=2742830&cc=us&l=english",
+      "source_metadata_sha256": "56d25f863d842589f1607717200478a4ae677788f7d65e6ffd697864faaa1428",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2742830/876156c2713a52c2150cc5acfd628cf351e95e77/ss_876156c2713a52c2150cc5acfd628cf351e95e77.1920x1080.jpg?t=1794332813",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "696501",
+        "content-md5": "BGgU4tPczY98SXvlcsDOcA==",
+        "last-modified": "Tue, 06 May 2025 17:31:22 GMT",
+        "etag": "\"0x8DD8CC3D1BAC8CD\"",
+        "x-ms-access-tier": "Cold",
+        "x-ms-access-tier-change-time": "Mon, 03 Nov 2025 02:13:58 GMT",
+        "access-control-allow-origin": "*",
+        "accept-ranges": "bytes",
+        "cache-control": "public, max-age=315360000",
+        "expires": "Wed, 10 Dec 2036 22:47:09 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:09 GMT",
+        "x-envoy-upstream-service-time": "242",
+        "connection": "close"
+      },
+      "sha256": "776d76631c54ac742631539c03457e7e4d2f76aa0d249972073b9de8c0bffcc1",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 696501,
+      "downloaded_at_utc": "2026-12-13T22:47:09.705215+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 7,
+      "screenshot_id": 31,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2742830/13915332da0cba36880fffd5061a3f89a82ff3fe/ss_13915332da0cba36880fffd5061a3f89a82ff3fe.1920x1080.jpg?t=1794332813",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2742830/13915332da0cba36880fffd5061a3f89a82ff3fe/ss_13915332da0cba36880fffd5061a3f89a82ff3fe.600x338.jpg?t=1794332813",
+      "file": "2742830-7.jpg",
+      "app_id": 2742830,
+      "game": "Monster Train 2",
+      "genre": "TurnBased",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=2742830&cc=us&l=english",
+      "source_metadata_sha256": "56d25f863d842589f1607717200478a4ae677788f7d65e6ffd697864faaa1428",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2742830/13915332da0cba36880fffd5061a3f89a82ff3fe/ss_13915332da0cba36880fffd5061a3f89a82ff3fe.1920x1080.jpg?t=1794332813",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "404579",
+        "content-md5": "5GH3KkM554Yd4MrqNn+bNg==",
+        "last-modified": "Tue, 06 May 2025 17:31:10 GMT",
+        "etag": "\"0x8DD8CC3CB0F90DA\"",
+        "x-ms-access-tier": "Cold",
+        "x-ms-access-tier-change-time": "Mon, 03 Nov 2025 02:30:43 GMT",
+        "access-control-allow-origin": "*",
+        "accept-ranges": "bytes",
+        "cache-control": "public, max-age=315360000",
+        "expires": "Wed, 10 Dec 2036 22:47:09 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:09 GMT",
+        "x-envoy-upstream-service-time": "103",
+        "connection": "close"
+      },
+      "sha256": "4d78082024c3b4e3de5a805e4911bf59c662d63d2ab7ffffc8bb52ad9d99c1e0",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 404579,
+      "downloaded_at_utc": "2026-12-13T22:47:09.623593+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 8,
+      "screenshot_id": 32,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2742830/7130df5da4beb995724f8209ff986704730b51ee/ss_7130df5da4beb995724f8209ff986704730b51ee.1920x1080.jpg?t=1794332813",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2742830/7130df5da4beb995724f8209ff986704730b51ee/ss_7130df5da4beb995724f8209ff986704730b51ee.600x338.jpg?t=1794332813",
+      "file": "2742830-8.jpg",
+      "app_id": 2742830,
+      "game": "Monster Train 2",
+      "genre": "TurnBased",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=2742830&cc=us&l=english",
+      "source_metadata_sha256": "56d25f863d842589f1607717200478a4ae677788f7d65e6ffd697864faaa1428",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2742830/7130df5da4beb995724f8209ff986704730b51ee/ss_7130df5da4beb995724f8209ff986704730b51ee.1920x1080.jpg?t=1794332813",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "571741",
+        "content-md5": "RWTAOUVYhYrFABRe47/nBg==",
+        "last-modified": "Tue, 06 May 2025 17:31:06 GMT",
+        "etag": "\"0x8DD8CC3C82BA4E9\"",
+        "x-ms-access-tier": "Cold",
+        "x-ms-access-tier-change-time": "Mon, 03 Nov 2025 02:09:36 GMT",
+        "access-control-allow-origin": "*",
+        "accept-ranges": "bytes",
+        "cache-control": "public, max-age=315360000",
+        "expires": "Wed, 10 Dec 2036 22:47:13 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:13 GMT",
+        "x-envoy-upstream-service-time": "199",
+        "connection": "close"
+      },
+      "sha256": "fa23e3c59cadff12c236589fc0f2db9700cbf0d9780d0040ab34e9265da513e8",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 571741,
+      "downloaded_at_utc": "2026-12-13T22:47:13.757890+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 9,
+      "screenshot_id": 33,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2742830/67f81183554f51e6d41f9fa0ddc87ebca46ee624/ss_67f81183554f51e6d41f9fa0ddc87ebca46ee624.1920x1080.jpg?t=1794332813",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2742830/67f81183554f51e6d41f9fa0ddc87ebca46ee624/ss_67f81183554f51e6d41f9fa0ddc87ebca46ee624.600x338.jpg?t=1794332813",
+      "file": "2742830-9.jpg",
+      "app_id": 2742830,
+      "game": "Monster Train 2",
+      "genre": "TurnBased",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=2742830&cc=us&l=english",
+      "source_metadata_sha256": "56d25f863d842589f1607717200478a4ae677788f7d65e6ffd697864faaa1428",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2742830/67f81183554f51e6d41f9fa0ddc87ebca46ee624/ss_67f81183554f51e6d41f9fa0ddc87ebca46ee624.1920x1080.jpg?t=1794332813",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "452729",
+        "content-md5": "4fvPRWOUY8HYwosYv8nLRA==",
+        "last-modified": "Tue, 06 May 2025 17:31:12 GMT",
+        "etag": "\"0x8DD8CC3CC07120D\"",
+        "x-ms-access-tier": "Cold",
+        "x-ms-access-tier-change-time": "Mon, 03 Nov 2025 02:24:04 GMT",
+        "access-control-allow-origin": "*",
+        "accept-ranges": "bytes",
+        "cache-control": "public, max-age=315360000",
+        "expires": "Wed, 10 Dec 2036 22:47:13 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:13 GMT",
+        "x-envoy-upstream-service-time": "92",
+        "connection": "close"
+      },
+      "sha256": "be23a85dd2df7faf7fd5afdb9291e133c300608169f066df1677cf60cd1efe8f",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 452729,
+      "downloaded_at_utc": "2026-12-13T22:47:13.718023+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 0,
+      "screenshot_id": 0,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1069690/ss_c53a1c5753240f9f69f2d349f0c4d22fd49b4902.1920x1080.jpg?t=1778174409",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1069690/ss_c53a1c5753240f9f69f2d349f0c4d22fd49b4902.600x338.jpg?t=1778174409",
+      "file": "1069690-0.jpg",
+      "app_id": 1069690,
+      "game": "Rogue Lords",
+      "genre": "TurnBased",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=1069690&cc=us&l=english",
+      "source_metadata_sha256": "de15890663db1609f7d740a68f4ffc9ca324b5d1377c471da330abbc86a487d9",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1069690/ss_c53a1c5753240f9f69f2d349f0c4d22fd49b4902.1920x1080.jpg?t=1778174409",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "440643",
+        "last-modified": "Fri, 04 Jun 2021 08:52:58 GMT",
+        "etag": "\"60b9e9ea-6b943\"",
+        "accept-ranges": "bytes",
+        "access-control-allow-origin": "*",
+        "cache-control": "public, max-age=314032740",
+        "expires": "Tue, 25 Nov 2036 14:06:13 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:13 GMT",
+        "x-envoy-upstream-service-time": "283",
+        "connection": "close"
+      },
+      "sha256": "251415a6d8d1ddb4be9bd493a7c2533730a4abfceb72febf0fc08a1362684aa9",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 440643,
+      "downloaded_at_utc": "2026-12-13T22:47:13.754369+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 1,
+      "screenshot_id": 1,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1069690/ss_d1723bad398680ed0c4258ff233b126ef170982f.1920x1080.jpg?t=1778174409",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1069690/ss_d1723bad398680ed0c4258ff233b126ef170982f.600x338.jpg?t=1778174409",
+      "file": "1069690-1.jpg",
+      "app_id": 1069690,
+      "game": "Rogue Lords",
+      "genre": "TurnBased",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=1069690&cc=us&l=english",
+      "source_metadata_sha256": "de15890663db1609f7d740a68f4ffc9ca324b5d1377c471da330abbc86a487d9",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1069690/ss_d1723bad398680ed0c4258ff233b126ef170982f.1920x1080.jpg?t=1778174409",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "510380",
+        "last-modified": "Fri, 04 Jun 2021 08:52:58 GMT",
+        "etag": "\"60b9e9ea-7c9ac\"",
+        "accept-ranges": "bytes",
+        "access-control-allow-origin": "*",
+        "cache-control": "public, max-age=314964082",
+        "expires": "Sat, 06 Dec 2036 08:48:35 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:13 GMT",
+        "x-envoy-upstream-service-time": "77",
+        "connection": "close"
+      },
+      "sha256": "7d9f6ab4f7a1891e37fd39eb054c4a506a6bce6ddb630336957174ca588501a7",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 510380,
+      "downloaded_at_utc": "2026-12-13T22:47:13.666581+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 2,
+      "screenshot_id": 2,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1069690/ss_f2c1e9f92e60cc2951b6e1910904845f8a3d0e5f.1920x1080.jpg?t=1778174409",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1069690/ss_f2c1e9f92e60cc2951b6e1910904845f8a3d0e5f.600x338.jpg?t=1778174409",
+      "file": "1069690-2.jpg",
+      "app_id": 1069690,
+      "game": "Rogue Lords",
+      "genre": "TurnBased",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=1069690&cc=us&l=english",
+      "source_metadata_sha256": "de15890663db1609f7d740a68f4ffc9ca324b5d1377c471da330abbc86a487d9",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1069690/ss_f2c1e9f92e60cc2951b6e1910904845f8a3d0e5f.1920x1080.jpg?t=1778174409",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "547932",
+        "last-modified": "Fri, 04 Jun 2021 08:52:58 GMT",
+        "etag": "\"60b9e9ea-85c5c\"",
+        "accept-ranges": "bytes",
+        "access-control-allow-origin": "*",
+        "cache-control": "public, max-age=313802961",
+        "expires": "Sat, 22 Nov 2036 22:16:37 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:16 GMT",
+        "x-envoy-upstream-service-time": "277",
+        "connection": "close"
+      },
+      "sha256": "57a8ef2f83cbb906209bda91ddc3cc7a26b4cd8e8f164e21bf2a5c0693b13739",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 547932,
+      "downloaded_at_utc": "2026-12-13T22:47:17.173779+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 3,
+      "screenshot_id": 3,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1069690/ss_d7ada85a5eb0694d04a86b2a80b859425ccd986f.1920x1080.jpg?t=1778174409",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1069690/ss_d7ada85a5eb0694d04a86b2a80b859425ccd986f.600x338.jpg?t=1778174409",
+      "file": "1069690-3.jpg",
+      "app_id": 1069690,
+      "game": "Rogue Lords",
+      "genre": "TurnBased",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=1069690&cc=us&l=english",
+      "source_metadata_sha256": "de15890663db1609f7d740a68f4ffc9ca324b5d1377c471da330abbc86a487d9",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1069690/ss_d7ada85a5eb0694d04a86b2a80b859425ccd986f.1920x1080.jpg?t=1778174409",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "381639",
+        "last-modified": "Fri, 04 Jun 2021 08:52:58 GMT",
+        "etag": "\"60b9e9ea-5d2c7\"",
+        "access-control-allow-origin": "*",
+        "accept-ranges": "bytes",
+        "cache-control": "public, max-age=314157990",
+        "expires": "Thu, 27 Nov 2036 00:53:46 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:16 GMT",
+        "x-envoy-upstream-service-time": "323",
+        "connection": "close"
+      },
+      "sha256": "70f6dfedeb64de35b1236c104b2a6fe068beb2b3fc3e610acdb2b6bcbebbd692",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 381639,
+      "downloaded_at_utc": "2026-12-13T22:47:17.237570+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 4,
+      "screenshot_id": 4,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1069690/ss_00f304bdc7cb938b1006360c9f6f7d9db988f4bf.1920x1080.jpg?t=1778174409",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1069690/ss_00f304bdc7cb938b1006360c9f6f7d9db988f4bf.600x338.jpg?t=1778174409",
+      "file": "1069690-4.jpg",
+      "app_id": 1069690,
+      "game": "Rogue Lords",
+      "genre": "TurnBased",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=1069690&cc=us&l=english",
+      "source_metadata_sha256": "de15890663db1609f7d740a68f4ffc9ca324b5d1377c471da330abbc86a487d9",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1069690/ss_00f304bdc7cb938b1006360c9f6f7d9db988f4bf.1920x1080.jpg?t=1778174409",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "414675",
+        "last-modified": "Fri, 04 Jun 2021 08:52:58 GMT",
+        "etag": "\"60b9e9ea-653d3\"",
+        "access-control-allow-origin": "*",
+        "accept-ranges": "bytes",
+        "cache-control": "public, max-age=314214502",
+        "expires": "Thu, 27 Nov 2036 16:35:38 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:16 GMT",
+        "x-envoy-upstream-service-time": "76",
+        "connection": "close"
+      },
+      "sha256": "fac6324ccd060d623de20904369df9e41953983e5dbc07270dc76f2a49c3f640",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 414675,
+      "downloaded_at_utc": "2026-12-13T22:47:17.032042+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 5,
+      "screenshot_id": 5,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1069690/ss_f0a59901972419d3af8fb057adb00faf02081104.1920x1080.jpg?t=1778174409",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1069690/ss_f0a59901972419d3af8fb057adb00faf02081104.600x338.jpg?t=1778174409",
+      "file": "1069690-5.jpg",
+      "app_id": 1069690,
+      "game": "Rogue Lords",
+      "genre": "TurnBased",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=1069690&cc=us&l=english",
+      "source_metadata_sha256": "de15890663db1609f7d740a68f4ffc9ca324b5d1377c471da330abbc86a487d9",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1069690/ss_f0a59901972419d3af8fb057adb00faf02081104.1920x1080.jpg?t=1778174409",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "478794",
+        "last-modified": "Fri, 04 Jun 2021 08:52:58 GMT",
+        "etag": "\"60b9e9ea-74e4a\"",
+        "access-control-allow-origin": "*",
+        "accept-ranges": "bytes",
+        "cache-control": "public, max-age=315335519",
+        "expires": "Wed, 10 Dec 2036 15:59:15 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:16 GMT",
+        "x-envoy-upstream-service-time": "76",
+        "connection": "close"
+      },
+      "sha256": "6a5a6b10bfe9e8a80b81837639ced8cdd9a21c09e98363af1250f0d98cfc8db1",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 478794,
+      "downloaded_at_utc": "2026-12-13T22:47:17.088604+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 6,
+      "screenshot_id": 6,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1069690/ss_d31271188e5596653352a1e6cbc6680b8b65ae76.1920x1080.jpg?t=1778174409",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1069690/ss_d31271188e5596653352a1e6cbc6680b8b65ae76.600x338.jpg?t=1778174409",
+      "file": "1069690-6.jpg",
+      "app_id": 1069690,
+      "game": "Rogue Lords",
+      "genre": "TurnBased",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=1069690&cc=us&l=english",
+      "source_metadata_sha256": "de15890663db1609f7d740a68f4ffc9ca324b5d1377c471da330abbc86a487d9",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1069690/ss_d31271188e5596653352a1e6cbc6680b8b65ae76.1920x1080.jpg?t=1778174409",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "369349",
+        "last-modified": "Fri, 04 Jun 2021 08:52:58 GMT",
+        "etag": "\"60b9e9ea-5a2c5\"",
+        "access-control-allow-origin": "*",
+        "accept-ranges": "bytes",
+        "cache-control": "public, max-age=313449010",
+        "expires": "Tue, 18 Nov 2036 19:57:29 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:19 GMT",
+        "x-envoy-upstream-service-time": "104",
+        "connection": "close"
+      },
+      "sha256": "88d30c16fb1465e30f6a85f95eb1e8b289a839cca2cd1c1f1bcaf039131d2d55",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 369349,
+      "downloaded_at_utc": "2026-12-13T22:47:20.113991+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 7,
+      "screenshot_id": 7,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1069690/ss_a93219d91632e142b1757c67997fcec7db6e2877.1920x1080.jpg?t=1778174409",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1069690/ss_a93219d91632e142b1757c67997fcec7db6e2877.600x338.jpg?t=1778174409",
+      "file": "1069690-7.jpg",
+      "app_id": 1069690,
+      "game": "Rogue Lords",
+      "genre": "TurnBased",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=1069690&cc=us&l=english",
+      "source_metadata_sha256": "de15890663db1609f7d740a68f4ffc9ca324b5d1377c471da330abbc86a487d9",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1069690/ss_a93219d91632e142b1757c67997fcec7db6e2877.1920x1080.jpg?t=1778174409",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "457717",
+        "last-modified": "Fri, 04 Jun 2021 08:52:58 GMT",
+        "etag": "\"60b9e9ea-6fbf5\"",
+        "accept-ranges": "bytes",
+        "access-control-allow-origin": "*",
+        "cache-control": "public, max-age=314645197",
+        "expires": "Tue, 02 Dec 2036 16:13:56 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:19 GMT",
+        "x-envoy-upstream-service-time": "277",
+        "connection": "close"
+      },
+      "sha256": "4cbc0f09af0d4a3d24300d4ee14b3ecf08925e8e40cdd0e798cb3e576f4cba06",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 457717,
+      "downloaded_at_utc": "2026-12-13T22:47:20.297995+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 0,
+      "screenshot_id": 0,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/681730/ss_04ea229f526ad9c345590b2f11ed903d28732c76.1920x1080.jpg?t=1755248875",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/681730/ss_04ea229f526ad9c345590b2f11ed903d28732c76.600x338.jpg?t=1755248875",
+      "file": "681730-0.jpg",
+      "app_id": 681730,
+      "game": "Nowhere Prophet",
+      "genre": "TurnBased",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=681730&cc=us&l=english",
+      "source_metadata_sha256": "eedfd44b565c94785e9a815c1fed74056e62878a229b9c0de5af02fdf4dba7df",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/681730/ss_04ea229f526ad9c345590b2f11ed903d28732c76.1920x1080.jpg?t=1755248875",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "533619",
+        "last-modified": "Thu, 11 Apr 2019 11:47:19 GMT",
+        "etag": "\"5caf2947-82473\"",
+        "accept-ranges": "bytes",
+        "access-control-allow-origin": "*",
+        "cache-control": "public, max-age=314963189",
+        "expires": "Sat, 06 Dec 2036 08:33:48 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:19 GMT",
+        "x-envoy-upstream-service-time": "128",
+        "connection": "close"
+      },
+      "sha256": "9740ba1cec46ca1e8d4d14c8f0cede86c4b6548c220ec62334c2dcd26ff3bddf",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 533619,
+      "downloaded_at_utc": "2026-12-13T22:47:20.112884+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 1,
+      "screenshot_id": 1,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/681730/ss_5ce88ff2db19dcda7d95441d5d8ccd28f301ba9f.1920x1080.jpg?t=1755248875",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/681730/ss_5ce88ff2db19dcda7d95441d5d8ccd28f301ba9f.600x338.jpg?t=1755248875",
+      "file": "681730-1.jpg",
+      "app_id": 681730,
+      "game": "Nowhere Prophet",
+      "genre": "TurnBased",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=681730&cc=us&l=english",
+      "source_metadata_sha256": "eedfd44b565c94785e9a815c1fed74056e62878a229b9c0de5af02fdf4dba7df",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/681730/ss_5ce88ff2db19dcda7d95441d5d8ccd28f301ba9f.1920x1080.jpg?t=1755248875",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "415968",
+        "last-modified": "Thu, 11 Apr 2019 11:52:49 GMT",
+        "etag": "\"5caf2a91-658e0\"",
+        "accept-ranges": "bytes",
+        "access-control-allow-origin": "*",
+        "cache-control": "public, max-age=313497913",
+        "expires": "Wed, 19 Nov 2036 09:32:32 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:19 GMT",
+        "x-envoy-upstream-service-time": "285",
+        "connection": "close"
+      },
+      "sha256": "1e6bb7f538f9209c07efc86f7e4e40f8aacbc058e587d90a877b11d2f770a650",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 415968,
+      "downloaded_at_utc": "2026-12-13T22:47:20.216229+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 2,
+      "screenshot_id": 2,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/681730/ss_bc1b47eabfc3a398c321b6d714d15bc85a0b1fa3.1920x1080.jpg?t=1755248875",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/681730/ss_bc1b47eabfc3a398c321b6d714d15bc85a0b1fa3.600x338.jpg?t=1755248875",
+      "file": "681730-2.jpg",
+      "app_id": 681730,
+      "game": "Nowhere Prophet",
+      "genre": "TurnBased",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=681730&cc=us&l=english",
+      "source_metadata_sha256": "eedfd44b565c94785e9a815c1fed74056e62878a229b9c0de5af02fdf4dba7df",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/681730/ss_bc1b47eabfc3a398c321b6d714d15bc85a0b1fa3.1920x1080.jpg?t=1755248875",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "592516",
+        "last-modified": "Thu, 11 Apr 2019 11:52:49 GMT",
+        "etag": "\"5caf2a91-90a84\"",
+        "accept-ranges": "bytes",
+        "access-control-allow-origin": "*",
+        "cache-control": "public, max-age=315028793",
+        "expires": "Sun, 07 Dec 2036 02:47:15 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:22 GMT",
+        "x-envoy-upstream-service-time": "107",
+        "connection": "close"
+      },
+      "sha256": "3bf2589fbe292f2dd26051dbc52d2064085be974e4f0666a225676e2580341fe",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 592516,
+      "downloaded_at_utc": "2026-12-13T22:47:23.149430+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 3,
+      "screenshot_id": 3,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/681730/ss_dc7cfa540644df3cb86e0532a07754d22e91d3f0.1920x1080.jpg?t=1755248875",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/681730/ss_dc7cfa540644df3cb86e0532a07754d22e91d3f0.600x338.jpg?t=1755248875",
+      "file": "681730-3.jpg",
+      "app_id": 681730,
+      "game": "Nowhere Prophet",
+      "genre": "TurnBased",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=681730&cc=us&l=english",
+      "source_metadata_sha256": "eedfd44b565c94785e9a815c1fed74056e62878a229b9c0de5af02fdf4dba7df",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/681730/ss_dc7cfa540644df3cb86e0532a07754d22e91d3f0.1920x1080.jpg?t=1755248875",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "379850",
+        "last-modified": "Thu, 11 Apr 2019 11:52:49 GMT",
+        "etag": "\"5caf2a91-5cbca\"",
+        "accept-ranges": "bytes",
+        "access-control-allow-origin": "*",
+        "cache-control": "public, max-age=314488159",
+        "expires": "Sun, 30 Nov 2036 20:36:41 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:22 GMT",
+        "x-envoy-upstream-service-time": "255",
+        "connection": "close"
+      },
+      "sha256": "05f20de93afdb96d6fb602e1e571c63f491d19668e4bd56631b70adc6d7a8eb8",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 379850,
+      "downloaded_at_utc": "2026-12-13T22:47:23.249253+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 4,
+      "screenshot_id": 4,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/681730/ss_73f18bf6ef1a205c5e22500245eaa3fd8cca5b7e.1920x1080.jpg?t=1755248875",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/681730/ss_73f18bf6ef1a205c5e22500245eaa3fd8cca5b7e.600x338.jpg?t=1755248875",
+      "file": "681730-4.jpg",
+      "app_id": 681730,
+      "game": "Nowhere Prophet",
+      "genre": "TurnBased",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=681730&cc=us&l=english",
+      "source_metadata_sha256": "eedfd44b565c94785e9a815c1fed74056e62878a229b9c0de5af02fdf4dba7df",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/681730/ss_73f18bf6ef1a205c5e22500245eaa3fd8cca5b7e.1920x1080.jpg?t=1755248875",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "399248",
+        "last-modified": "Thu, 11 Apr 2019 11:52:49 GMT",
+        "etag": "\"5caf2a91-61790\"",
+        "accept-ranges": "bytes",
+        "access-control-allow-origin": "*",
+        "cache-control": "public, max-age=315282470",
+        "expires": "Wed, 10 Dec 2036 01:15:12 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:22 GMT",
+        "x-envoy-upstream-service-time": "130",
+        "connection": "close"
+      },
+      "sha256": "57366bfca77b0b8310dbfa8b2e161f8d4eb87e68d10913e2ba486e5396d898a9",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 399248,
+      "downloaded_at_utc": "2026-12-13T22:47:23.121606+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 5,
+      "screenshot_id": 5,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/681730/ss_b8b0f779854b72daf6426209a366ea89b4ade383.1920x1080.jpg?t=1755248875",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/681730/ss_b8b0f779854b72daf6426209a366ea89b4ade383.600x338.jpg?t=1755248875",
+      "file": "681730-5.jpg",
+      "app_id": 681730,
+      "game": "Nowhere Prophet",
+      "genre": "TurnBased",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=681730&cc=us&l=english",
+      "source_metadata_sha256": "eedfd44b565c94785e9a815c1fed74056e62878a229b9c0de5af02fdf4dba7df",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/681730/ss_b8b0f779854b72daf6426209a366ea89b4ade383.1920x1080.jpg?t=1755248875",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "602865",
+        "last-modified": "Thu, 11 Apr 2019 11:52:49 GMT",
+        "etag": "\"5caf2a91-932f1\"",
+        "accept-ranges": "bytes",
+        "access-control-allow-origin": "*",
+        "cache-control": "public, max-age=315193419",
+        "expires": "Tue, 09 Dec 2036 00:31:01 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:22 GMT",
+        "x-envoy-upstream-service-time": "285",
+        "connection": "close"
+      },
+      "sha256": "15a31c5014724e3a6d8eefb9e764748399148e4f5ca892f67b5844b22cca39b4",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 602865,
+      "downloaded_at_utc": "2026-12-13T22:47:23.248842+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 6,
+      "screenshot_id": 6,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/681730/ss_e925e068fbf44e1893b06feec9042d28c0cbb6cb.1920x1080.jpg?t=1755248875",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/681730/ss_e925e068fbf44e1893b06feec9042d28c0cbb6cb.600x338.jpg?t=1755248875",
+      "file": "681730-6.jpg",
+      "app_id": 681730,
+      "game": "Nowhere Prophet",
+      "genre": "TurnBased",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=681730&cc=us&l=english",
+      "source_metadata_sha256": "eedfd44b565c94785e9a815c1fed74056e62878a229b9c0de5af02fdf4dba7df",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/681730/ss_e925e068fbf44e1893b06feec9042d28c0cbb6cb.1920x1080.jpg?t=1755248875",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "581451",
+        "last-modified": "Thu, 11 Apr 2019 11:52:49 GMT",
+        "etag": "\"5caf2a91-8df4b\"",
+        "accept-ranges": "bytes",
+        "access-control-allow-origin": "*",
+        "cache-control": "public, max-age=314698223",
+        "expires": "Wed, 03 Dec 2036 06:57:50 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:27 GMT",
+        "x-envoy-upstream-service-time": "277",
+        "connection": "close"
+      },
+      "sha256": "e07ebcc78337a1b30aa9b59088486caea2a10aa5808fcc78d7b54eb825b0fa6d",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 581451,
+      "downloaded_at_utc": "2026-12-13T22:47:27.956353+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 7,
+      "screenshot_id": 7,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/681730/ss_1075f536d4dfd965ea2f675ef8d8ee1e6854f0fd.1920x1080.jpg?t=1755248875",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/681730/ss_1075f536d4dfd965ea2f675ef8d8ee1e6854f0fd.600x338.jpg?t=1755248875",
+      "file": "681730-7.jpg",
+      "app_id": 681730,
+      "game": "Nowhere Prophet",
+      "genre": "TurnBased",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=681730&cc=us&l=english",
+      "source_metadata_sha256": "eedfd44b565c94785e9a815c1fed74056e62878a229b9c0de5af02fdf4dba7df",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/681730/ss_1075f536d4dfd965ea2f675ef8d8ee1e6854f0fd.1920x1080.jpg?t=1755248875",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "488190",
+        "last-modified": "Thu, 11 Apr 2019 11:52:49 GMT",
+        "etag": "\"5caf2a91-772fe\"",
+        "accept-ranges": "bytes",
+        "access-control-allow-origin": "*",
+        "cache-control": "public, max-age=314488154",
+        "expires": "Sun, 30 Nov 2036 20:36:41 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:27 GMT",
+        "x-envoy-upstream-service-time": "139",
+        "connection": "close"
+      },
+      "sha256": "a4d6e7ebe03107b4118400a69ba22d54cd630e9c831ed6298d4493624a6dc18a",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 488190,
+      "downloaded_at_utc": "2026-12-13T22:47:27.890367+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 8,
+      "screenshot_id": 8,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/681730/ss_f0edfe00973cafa4e8d69223541274f7a4f6f420.1920x1080.jpg?t=1755248875",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/681730/ss_f0edfe00973cafa4e8d69223541274f7a4f6f420.600x338.jpg?t=1755248875",
+      "file": "681730-8.jpg",
+      "app_id": 681730,
+      "game": "Nowhere Prophet",
+      "genre": "TurnBased",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=681730&cc=us&l=english",
+      "source_metadata_sha256": "eedfd44b565c94785e9a815c1fed74056e62878a229b9c0de5af02fdf4dba7df",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/681730/ss_f0edfe00973cafa4e8d69223541274f7a4f6f420.1920x1080.jpg?t=1755248875",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "635908",
+        "last-modified": "Thu, 11 Apr 2019 11:52:49 GMT",
+        "etag": "\"5caf2a91-9b404\"",
+        "accept-ranges": "bytes",
+        "access-control-allow-origin": "*",
+        "cache-control": "public, max-age=315360000",
+        "expires": "Wed, 10 Dec 2036 22:47:27 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:27 GMT",
+        "x-envoy-upstream-service-time": "436",
+        "connection": "close"
+      },
+      "sha256": "f121f969518986704d852f20e7af8f49e2d50d9666c38177e3ae242d692381e5",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 635908,
+      "downloaded_at_utc": "2026-12-13T22:47:28.021199+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 0,
+      "screenshot_id": 0,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/960690/ss_5a35707cf1ba929d4e00f9436a66e77cf02e71bb.1920x1080.jpg?t=1781020092",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/960690/ss_5a35707cf1ba929d4e00f9436a66e77cf02e71bb.600x338.jpg?t=1781020092",
+      "file": "960690-0.jpg",
+      "app_id": 960690,
+      "game": "One Step From Eden",
+      "genre": "ActionRpg",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=960690&cc=us&l=english",
+      "source_metadata_sha256": "c70249560fe63dd6844fc1b121bd43704e5f18e01d269b2bfd5e52a197940378",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/960690/ss_5a35707cf1ba929d4e00f9436a66e77cf02e71bb.1920x1080.jpg?t=1781020092",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "496235",
+        "last-modified": "Thu, 20 Feb 2020 06:13:35 GMT",
+        "etag": "\"5e4e238f-7926b\"",
+        "accept-ranges": "bytes",
+        "access-control-allow-origin": "*",
+        "cache-control": "public, max-age=315360000",
+        "expires": "Wed, 10 Dec 2036 22:47:27 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:27 GMT",
+        "x-envoy-upstream-service-time": "99",
+        "connection": "close"
+      },
+      "sha256": "5acd2c4b21809f2168d3fa5f0a0af01f03f722a397331b5847cda44aabe59fac",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 496235,
+      "downloaded_at_utc": "2026-12-13T22:47:27.899715+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 1,
+      "screenshot_id": 1,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/960690/ss_feed0dbf03168eed514634d53dcc357238ad2c3b.1920x1080.jpg?t=1781020092",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/960690/ss_feed0dbf03168eed514634d53dcc357238ad2c3b.600x338.jpg?t=1781020092",
+      "file": "960690-1.jpg",
+      "app_id": 960690,
+      "game": "One Step From Eden",
+      "genre": "ActionRpg",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=960690&cc=us&l=english",
+      "source_metadata_sha256": "c70249560fe63dd6844fc1b121bd43704e5f18e01d269b2bfd5e52a197940378",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/960690/ss_feed0dbf03168eed514634d53dcc357238ad2c3b.1920x1080.jpg?t=1781020092",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "360662",
+        "last-modified": "Thu, 20 Feb 2020 06:13:35 GMT",
+        "etag": "\"5e4e238f-580d6\"",
+        "access-control-allow-origin": "*",
+        "accept-ranges": "bytes",
+        "cache-control": "public, max-age=315360000",
+        "expires": "Wed, 10 Dec 2036 22:47:31 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:31 GMT",
+        "x-envoy-upstream-service-time": "268",
+        "connection": "close"
+      },
+      "sha256": "b5becc9f3be38c3379af55aaa88bcf6bb654ddfe2e0b3b4593703de2dbdd53f4",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 360662,
+      "downloaded_at_utc": "2026-12-13T22:47:31.684748+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 2,
+      "screenshot_id": 2,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/960690/ss_6a1f20148ca9417b47bd6ae49b411b0ed06fb0b5.1920x1080.jpg?t=1781020092",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/960690/ss_6a1f20148ca9417b47bd6ae49b411b0ed06fb0b5.600x338.jpg?t=1781020092",
+      "file": "960690-2.jpg",
+      "app_id": 960690,
+      "game": "One Step From Eden",
+      "genre": "ActionRpg",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=960690&cc=us&l=english",
+      "source_metadata_sha256": "c70249560fe63dd6844fc1b121bd43704e5f18e01d269b2bfd5e52a197940378",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/960690/ss_6a1f20148ca9417b47bd6ae49b411b0ed06fb0b5.1920x1080.jpg?t=1781020092",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "422298",
+        "last-modified": "Thu, 20 Feb 2020 17:50:31 GMT",
+        "etag": "\"5e4ec6e7-6719a\"",
+        "accept-ranges": "bytes",
+        "access-control-allow-origin": "*",
+        "cache-control": "public, max-age=315360000",
+        "expires": "Wed, 10 Dec 2036 22:47:31 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:31 GMT",
+        "x-envoy-upstream-service-time": "512",
+        "connection": "close"
+      },
+      "sha256": "2a85d755f301aa908dc130f3a29d989c1cf4ce4845fc002b36fde83a85081fb6",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 422298,
+      "downloaded_at_utc": "2026-12-13T22:47:32.026808+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 3,
+      "screenshot_id": 3,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/960690/ss_159a41470dfb339f39fe79aac92f6ec032919395.1920x1080.jpg?t=1781020092",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/960690/ss_159a41470dfb339f39fe79aac92f6ec032919395.600x338.jpg?t=1781020092",
+      "file": "960690-3.jpg",
+      "app_id": 960690,
+      "game": "One Step From Eden",
+      "genre": "ActionRpg",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=960690&cc=us&l=english",
+      "source_metadata_sha256": "c70249560fe63dd6844fc1b121bd43704e5f18e01d269b2bfd5e52a197940378",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/960690/ss_159a41470dfb339f39fe79aac92f6ec032919395.1920x1080.jpg?t=1781020092",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "469786",
+        "last-modified": "Thu, 20 Feb 2020 06:13:35 GMT",
+        "etag": "\"5e4e238f-72b1a\"",
+        "access-control-allow-origin": "*",
+        "accept-ranges": "bytes",
+        "cache-control": "public, max-age=315360000",
+        "expires": "Wed, 10 Dec 2036 22:47:31 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:31 GMT",
+        "x-envoy-upstream-service-time": "407",
+        "connection": "close"
+      },
+      "sha256": "d597b51ab59e7df1d4216acd17b0ba1efcde9f2dec7a567214c46c953233de8b",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 469786,
+      "downloaded_at_utc": "2026-12-13T22:47:36.148704+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 4,
+      "screenshot_id": 4,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/960690/ss_416e4f93590bccb05fe6692e70393cd68bd977c4.1920x1080.jpg?t=1781020092",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/960690/ss_416e4f93590bccb05fe6692e70393cd68bd977c4.600x338.jpg?t=1781020092",
+      "file": "960690-4.jpg",
+      "app_id": 960690,
+      "game": "One Step From Eden",
+      "genre": "ActionRpg",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=960690&cc=us&l=english",
+      "source_metadata_sha256": "c70249560fe63dd6844fc1b121bd43704e5f18e01d269b2bfd5e52a197940378",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/960690/ss_416e4f93590bccb05fe6692e70393cd68bd977c4.1920x1080.jpg?t=1781020092",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "170281",
+        "last-modified": "Thu, 20 Feb 2020 06:13:35 GMT",
+        "etag": "\"5e4e238f-29929\"",
+        "access-control-allow-origin": "*",
+        "accept-ranges": "bytes",
+        "cache-control": "public, max-age=315360000",
+        "expires": "Wed, 10 Dec 2036 22:47:31 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:31 GMT",
+        "x-envoy-upstream-service-time": "101",
+        "connection": "close"
+      },
+      "sha256": "9f54f63b3a22435aa982c97ae24716897cdc8c79a9ad7cf1db265ed041e72ba3",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 170281,
+      "downloaded_at_utc": "2026-12-13T22:47:31.413681+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 5,
+      "screenshot_id": 5,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/960690/ss_27d099e997e072d6886fbc2bb307d8aca91ed60b.1920x1080.jpg?t=1781020092",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/960690/ss_27d099e997e072d6886fbc2bb307d8aca91ed60b.600x338.jpg?t=1781020092",
+      "file": "960690-5.jpg",
+      "app_id": 960690,
+      "game": "One Step From Eden",
+      "genre": "ActionRpg",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=960690&cc=us&l=english",
+      "source_metadata_sha256": "c70249560fe63dd6844fc1b121bd43704e5f18e01d269b2bfd5e52a197940378",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/960690/ss_27d099e997e072d6886fbc2bb307d8aca91ed60b.1920x1080.jpg?t=1781020092",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "369867",
+        "last-modified": "Thu, 20 Feb 2020 17:49:44 GMT",
+        "etag": "\"5e4ec6b8-5a4cb\"",
+        "access-control-allow-origin": "*",
+        "accept-ranges": "bytes",
+        "cache-control": "public, max-age=314450482",
+        "expires": "Sun, 30 Nov 2036 10:08:56 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:34 GMT",
+        "x-envoy-upstream-service-time": "270",
+        "connection": "close"
+      },
+      "sha256": "2c3c40b4cc9c563e963be3e47e4106e2e4e0e8a57af668c5e3bea96f3fc6d4b8",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 369867,
+      "downloaded_at_utc": "2026-12-13T22:47:34.672374+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 6,
+      "screenshot_id": 6,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/960690/ss_8fec68c989850a1e747a6ad15907e13a400d6a7f.1920x1080.jpg?t=1781020092",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/960690/ss_8fec68c989850a1e747a6ad15907e13a400d6a7f.600x338.jpg?t=1781020092",
+      "file": "960690-6.jpg",
+      "app_id": 960690,
+      "game": "One Step From Eden",
+      "genre": "ActionRpg",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=960690&cc=us&l=english",
+      "source_metadata_sha256": "c70249560fe63dd6844fc1b121bd43704e5f18e01d269b2bfd5e52a197940378",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/960690/ss_8fec68c989850a1e747a6ad15907e13a400d6a7f.1920x1080.jpg?t=1781020092",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "317001",
+        "last-modified": "Thu, 20 Feb 2020 06:13:35 GMT",
+        "etag": "\"5e4e238f-4d649\"",
+        "access-control-allow-origin": "*",
+        "accept-ranges": "bytes",
+        "cache-control": "public, max-age=315360000",
+        "expires": "Wed, 10 Dec 2036 22:47:34 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:34 GMT",
+        "x-envoy-upstream-service-time": "287",
+        "connection": "close"
+      },
+      "sha256": "da852fe37a0d49476a863febf8e5eea17fa3282fe1c746f0b00f2c1c12607bc2",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 317001,
+      "downloaded_at_utc": "2026-12-13T22:47:34.705940+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 7,
+      "screenshot_id": 7,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/960690/ss_8e45f9e9a41ac363a3af58dd37a3adb5379d6191.1920x1080.jpg?t=1781020092",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/960690/ss_8e45f9e9a41ac363a3af58dd37a3adb5379d6191.600x338.jpg?t=1781020092",
+      "file": "960690-7.jpg",
+      "app_id": 960690,
+      "game": "One Step From Eden",
+      "genre": "ActionRpg",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=960690&cc=us&l=english",
+      "source_metadata_sha256": "c70249560fe63dd6844fc1b121bd43704e5f18e01d269b2bfd5e52a197940378",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/960690/ss_8e45f9e9a41ac363a3af58dd37a3adb5379d6191.1920x1080.jpg?t=1781020092",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "459328",
+        "last-modified": "Thu, 20 Feb 2020 06:13:35 GMT",
+        "etag": "\"5e4e238f-70240\"",
+        "access-control-allow-origin": "*",
+        "accept-ranges": "bytes",
+        "cache-control": "public, max-age=315360000",
+        "expires": "Wed, 10 Dec 2036 22:47:34 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:34 GMT",
+        "x-envoy-upstream-service-time": "96",
+        "connection": "close"
+      },
+      "sha256": "fc3b44a5eb8183dfc5d36a72dafe0878a869d40fe3bdd7ab986d28cf1b0dbf8b",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 459328,
+      "downloaded_at_utc": "2026-12-13T22:47:34.618476+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    },
+    {
+      "publication_index": 8,
+      "screenshot_id": 8,
+      "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/960690/ss_13ef1792b7f6097f67a8208ea6e6ebd3a6e5cddc.1920x1080.jpg?t=1781020092",
+      "thumbnail_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/960690/ss_13ef1792b7f6097f67a8208ea6e6ebd3a6e5cddc.600x338.jpg?t=1781020092",
+      "file": "960690-8.jpg",
+      "app_id": 960690,
+      "game": "One Step From Eden",
+      "genre": "ActionRpg",
+      "source_metadata_url": "https://store.steampowered.com/api/appdetails?appids=960690&cc=us&l=english",
+      "source_metadata_sha256": "c70249560fe63dd6844fc1b121bd43704e5f18e01d269b2bfd5e52a197940378",
+      "resolved_source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/960690/ss_13ef1792b7f6097f67a8208ea6e6ebd3a6e5cddc.1920x1080.jpg?t=1781020092",
+      "source_response_headers": {
+        "server": "envoy",
+        "content-type": "image/jpeg",
+        "content-length": "188064",
+        "last-modified": "Thu, 20 Feb 2020 19:59:16 GMT",
+        "etag": "\"5e4ee514-2dea0\"",
+        "accept-ranges": "bytes",
+        "access-control-allow-origin": "*",
+        "cache-control": "public, max-age=315360000",
+        "expires": "Wed, 10 Dec 2036 22:47:37 GMT",
+        "date": "Sun, 13 Dec 2026 22:47:37 GMT",
+        "x-envoy-upstream-service-time": "100",
+        "connection": "close"
+      },
+      "sha256": "93ae5f4558865a04017c4c3ccf47b829daa8fb0fd28f60b0829539839d04676c",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_format": "JPEG",
+      "source_bytes": 188064,
+      "downloaded_at_utc": "2026-12-13T22:47:37.442934+00:00",
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "success"
+        }
+      ]
+    }
+  ]
+}

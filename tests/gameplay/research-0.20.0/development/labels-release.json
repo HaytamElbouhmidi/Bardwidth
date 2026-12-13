@@ -1,0 +1,886 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "created_at_utc": "2026-12-13T22:34:19.035458+00:00",
+  "records": [
+    {
+      "id": "212680-0",
+      "label": "Combat",
+      "layout_family": "other_event",
+      "label_reason": "The active ship encounter shows intruders on board, a hostile target ship, a directed beam passing the player ship and a current Miss marker. The ship schematics are the ongoing encounter view, not an open route or configuration menu.",
+      "reviewed_at_utc": "2026-12-13T22:34:19.035479+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "212680-1",
+      "label": "Combat",
+      "layout_family": "other_event",
+      "label_reason": "The hostile ship encounter shows an enemy projectile in flight, active drones and the two ship system views. The ordinary encounter controls and room schematics do not form a navigation menu or turn-confirmation phase.",
+      "reviewed_at_utc": "2026-12-13T22:34:19.035484+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "212680-2",
+      "label": "Menu",
+      "layout_family": "choice",
+      "label_reason": "A paused event dialogue presents four numbered alternative actions, including sending crew, ignoring the request and using specialist options. These are actionable choices over the ship view.",
+      "reviewed_at_utc": "2026-12-13T22:34:19.035486+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "212680-3",
+      "label": "LowHealth",
+      "layout_family": "other_event",
+      "label_reason": "The player hull meter is empty and an explicit Hull Critical warning appears with red danger styling. The ship is breaking apart, but no separate victory, defeat or result interface is shown.",
+      "reviewed_at_utc": "2026-12-13T22:34:19.035489+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "212680-4",
+      "label": "Menu",
+      "layout_family": "settings_configuration",
+      "label_reason": "The ship setup screen provides ship and layout selection, difficulty, crew customization, content toggles and a Start button. It is a configuration interface before play.",
+      "reviewed_at_utc": "2026-12-13T22:34:34.193412+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "212680-5",
+      "label": "Combat",
+      "layout_family": "other_event",
+      "label_reason": "The encounter displays hostile opposing ships, an intruders warning and boarding combat between opposing crew in ship rooms. The room schematics and system controls are ongoing gameplay, not a map menu.",
+      "reviewed_at_utc": "2026-12-13T22:34:34.193430+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "212680-6",
+      "label": "Menu",
+      "layout_family": "collection_inventory",
+      "label_reason": "A Choose Your Ship overlay contains a selectable grid of available and locked ships, type tabs and a highlighted ship tooltip over the dimmed setup screen. The reference to defeating a flagship is an unlock condition, not a current result.",
+      "reviewed_at_utc": "2026-12-13T22:34:34.193434+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "212680-7",
+      "label": "Menu",
+      "layout_family": "collection_inventory",
+      "label_reason": "An open equipment panel has Upgrades, Crew and Equipment tabs, weapon and cargo slots, a selected item tooltip and an Accept control. It is distinct from the ordinary encounter HUD.",
+      "reviewed_at_utc": "2026-12-13T22:34:34.193453+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "212680-8",
+      "label": "Abstain",
+      "layout_family": "gameplay_hud",
+      "label_reason": "A paused event narration presents only one Continue prompt over an encounter view. There are no alternative actions, open configuration choices, route destinations or current result. The narration describes danger rather than a demonstrated critical player state.",
+      "reviewed_at_utc": "2026-12-13T22:35:42.478558+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "212680-9",
+      "label": "Menu",
+      "layout_family": "settings_configuration",
+      "label_reason": "An open ship upgrade panel presents selectable subsystem levels, resource costs, a highlighted door-system description and Undo and Accept controls over the dimmed encounter.",
+      "reviewed_at_utc": "2026-12-13T22:35:42.478585+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "646570-0",
+      "label": "Abstain",
+      "layout_family": "gameplay_hud",
+      "label_reason": "The encounter explicitly shows Enemy Turn and no playable hand or player turn-ending control. A full enemy bar and visual effect do not establish a named boss, player critical health or a current outcome.",
+      "reviewed_at_utc": "2026-12-13T22:35:42.478591+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "646570-1",
+      "label": "Planning",
+      "layout_family": "card_hand",
+      "label_reason": "The active encounter has a visible End Turn control, a hand of playable cards and available turn resources. These corroborate the player planning phase even while a card effect is displayed.",
+      "reviewed_at_utc": "2026-12-13T22:35:42.478594+00:00",
+      "predictions_consulted": false,
+      "prior_scope_record": {
+        "manifest": "tests/gameplay/fresh-corpus-0.19.0.json",
+        "manifest_sha256": "5ef12e9f80917418b3f41bb400b92a42ccad008a096848a6c2f3393137fd4435",
+        "id": "646570-1",
+        "label": "Abstain",
+        "current_development_label": "Planning",
+        "reason": "The old frozen manifest treated this ordinary card battle as an abstention despite acknowledging End Turn. The explicit player-planning definition used for the later follow-up and this development task includes the visible End Turn control and playable hand. This new development annotation records the scope correction without modifying the earlier manifest or report. No current prediction was consulted."
+      }
+    },
+    {
+      "id": "646570-2",
+      "label": "Abstain",
+      "layout_family": "other_control",
+      "label_reason": "A character gives a greeting with one Talk prompt and no alternative actions. The ordinary dialogue scene does not establish a choice menu, player planning phase or current result.",
+      "reviewed_at_utc": "2026-12-13T22:36:12.121367+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "646570-3",
+      "label": "Menu",
+      "layout_family": "choice",
+      "label_reason": "A full event overlay presents explicit Accept and Refuse alternatives with their consequences. The possible maximum-health loss is a future choice effect, not a current critical health warning.",
+      "reviewed_at_utc": "2026-12-13T22:36:12.121394+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "646570-4",
+      "label": "Menu",
+      "layout_family": "collection_inventory",
+      "label_reason": "A card collection browser presents category tabs, sorting controls, a View Upgrade checkbox, a scrollable grid and Return. Card descriptions are catalog text, not active battle evidence.",
+      "reviewed_at_utc": "2026-12-13T22:36:12.121398+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "646570-5",
+      "label": "Menu",
+      "layout_family": "shop",
+      "label_reason": "A shop presents cards, relics and services with individual currency prices, sale markings, selected item details and Leave. The card-removal service is one offer in the shop interface.",
+      "reviewed_at_utc": "2026-12-13T22:36:12.121401+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1102190-0",
+      "label": "Planning",
+      "layout_family": "card_hand",
+      "label_reason": "The visible End Turn control, a hand of playable cards and the active unit board corroborate the turn-planning phase. The image does not show a result or low-player-health warning.",
+      "reviewed_at_utc": "2026-12-13T22:36:12.133133+00:00",
+      "predictions_consulted": false,
+      "review_method": "Exact original SHA-256 matched to a prior frozen manual annotation. The original annotation and visible-evidence reason are transferred unchanged.",
+      "prior_annotation": {
+        "manifest": "tests/gameplay/followup-corpus-0.19.0.json",
+        "manifest_sha256": "b408c26614a8d4f4c2bfb2bad9e21c0c45f0d1d304c3c58cb777141fa40c3d65",
+        "labels_frozen_at_utc": "2026-12-13T21:11:37.357679+00:00",
+        "id": "1102190-0",
+        "sha256": "09df738a9ea850e3924dab420f0cdc12fe2c5dad1ccc5729b5b64cb6d3a0c6d7"
+      },
+      "prior_exposure": "This image belongs to the earlier development-exposed follow-up set. It is not independent evidence for version 0.20.0."
+    },
+    {
+      "id": "1102190-1",
+      "label": "Menu",
+      "layout_family": "collection_inventory",
+      "label_reason": "An open progression and collection book shows clan rows, collection grids, persistent record columns and navigation tabs. The victories column is historical progress, not a current victory result.",
+      "reviewed_at_utc": "2026-12-13T22:36:12.136029+00:00",
+      "predictions_consulted": false,
+      "review_method": "Exact original SHA-256 matched to a prior frozen manual annotation. The original annotation and visible-evidence reason are transferred unchanged.",
+      "prior_annotation": {
+        "manifest": "tests/gameplay/followup-corpus-0.19.0.json",
+        "manifest_sha256": "b408c26614a8d4f4c2bfb2bad9e21c0c45f0d1d304c3c58cb777141fa40c3d65",
+        "labels_frozen_at_utc": "2026-12-13T21:11:37.357679+00:00",
+        "id": "1102190-1",
+        "sha256": "ab4423f65920fe87e092c6300ef942199903a591b8e6b1f0901f22c40a0b75bc"
+      },
+      "prior_exposure": "This image belongs to the earlier development-exposed follow-up set. It is not independent evidence for version 0.20.0."
+    },
+    {
+      "id": "1102190-2",
+      "label": "Menu",
+      "layout_family": "navigation_map",
+      "label_reason": "A full-screen route map presents branching rails, destination nodes, a current-position marker and a location banner. This is a map/navigation interface rather than an in-world encounter view.",
+      "reviewed_at_utc": "2026-12-13T22:36:12.136823+00:00",
+      "predictions_consulted": false,
+      "review_method": "Exact original SHA-256 matched to a prior frozen manual annotation. The original annotation and visible-evidence reason are transferred unchanged.",
+      "prior_annotation": {
+        "manifest": "tests/gameplay/followup-corpus-0.19.0.json",
+        "manifest_sha256": "b408c26614a8d4f4c2bfb2bad9e21c0c45f0d1d304c3c58cb777141fa40c3d65",
+        "labels_frozen_at_utc": "2026-12-13T21:11:37.357679+00:00",
+        "id": "1102190-2",
+        "sha256": "c88fa601f0769026c9460d773f8658033534a6f162b517b8daf6eea0961f54db"
+      },
+      "prior_exposure": "This image belongs to the earlier development-exposed follow-up set. It is not independent evidence for version 0.20.0."
+    },
+    {
+      "id": "1102190-3",
+      "label": "Planning",
+      "layout_family": "card_hand",
+      "label_reason": "The End Turn control and held cards remain visible with the unit board, corroborating turn planning. A named large opponent is also visible, but name and size alone do not settle a separate Boss label.",
+      "reviewed_at_utc": "2026-12-13T22:36:12.139580+00:00",
+      "predictions_consulted": false,
+      "review_method": "Exact original SHA-256 matched to a prior frozen manual annotation. The original annotation and visible-evidence reason are transferred unchanged.",
+      "prior_annotation": {
+        "manifest": "tests/gameplay/followup-corpus-0.19.0.json",
+        "manifest_sha256": "b408c26614a8d4f4c2bfb2bad9e21c0c45f0d1d304c3c58cb777141fa40c3d65",
+        "labels_frozen_at_utc": "2026-12-13T21:11:37.357679+00:00",
+        "id": "1102190-3",
+        "sha256": "96820c2de4c6c3ccacd7b7a413fa22f5d097b0737bb422532d4444f676c1c6ef"
+      },
+      "prior_exposure": "This image belongs to the earlier development-exposed follow-up set. It is not independent evidence for version 0.20.0."
+    },
+    {
+      "id": "1102190-4",
+      "label": "Menu",
+      "layout_family": "choice",
+      "label_reason": "A centered card-choice overlay explicitly asks the player to choose a card, presents two alternatives and offers a separate skip action. This is a reward-choice menu.",
+      "reviewed_at_utc": "2026-12-13T22:36:12.141470+00:00",
+      "predictions_consulted": false,
+      "review_method": "Exact original SHA-256 matched to a prior frozen manual annotation. The original annotation and visible-evidence reason are transferred unchanged.",
+      "prior_annotation": {
+        "manifest": "tests/gameplay/followup-corpus-0.19.0.json",
+        "manifest_sha256": "b408c26614a8d4f4c2bfb2bad9e21c0c45f0d1d304c3c58cb777141fa40c3d65",
+        "labels_frozen_at_utc": "2026-12-13T21:11:37.357679+00:00",
+        "id": "1102190-4",
+        "sha256": "8d11e771ed8e7d306a720a49ed409918c949260a3aabfb51ee0ffaddd60d5ca5"
+      },
+      "prior_exposure": "This image belongs to the earlier development-exposed follow-up set. It is not independent evidence for version 0.20.0."
+    },
+    {
+      "id": "1102190-5",
+      "label": "Planning",
+      "layout_family": "card_hand",
+      "label_reason": "The End Turn control, card hand and board-selection highlight corroborate the player turn-planning interface. Numeric unit stats and projected damage do not establish a low-player-health event.",
+      "reviewed_at_utc": "2026-12-13T22:36:12.152595+00:00",
+      "predictions_consulted": false,
+      "review_method": "Exact original SHA-256 matched to a prior frozen manual annotation. The original annotation and visible-evidence reason are transferred unchanged.",
+      "prior_annotation": {
+        "manifest": "tests/gameplay/followup-corpus-0.19.0.json",
+        "manifest_sha256": "b408c26614a8d4f4c2bfb2bad9e21c0c45f0d1d304c3c58cb777141fa40c3d65",
+        "labels_frozen_at_utc": "2026-12-13T21:11:37.357679+00:00",
+        "id": "1102190-5",
+        "sha256": "629fecf1fdeb32bf38eb82658bd550b90ccdfe881e51bc30d9ba3037a07663a1"
+      },
+      "prior_exposure": "This image belongs to the earlier development-exposed follow-up set. It is not independent evidence for version 0.20.0."
+    },
+    {
+      "id": "1092790-0",
+      "label": "Abstain",
+      "layout_family": "gameplay_hud",
+      "label_reason": "The card table and held cards show ordinary gameplay. No explicit turn-phase control, result, menu overlay, named boss HUD or critical player-health warning is visible.",
+      "reviewed_at_utc": "2026-12-13T22:36:12.154568+00:00",
+      "predictions_consulted": false,
+      "review_method": "Exact original SHA-256 matched to a prior frozen manual annotation. The original annotation and visible-evidence reason are transferred unchanged.",
+      "prior_annotation": {
+        "manifest": "tests/gameplay/followup-corpus-0.19.0.json",
+        "manifest_sha256": "b408c26614a8d4f4c2bfb2bad9e21c0c45f0d1d304c3c58cb777141fa40c3d65",
+        "labels_frozen_at_utc": "2026-12-13T21:11:37.357679+00:00",
+        "id": "1092790-0",
+        "sha256": "b034e3f4702d5c7a5298e58fe5237b550150e93fbcc4c9e64f5212224fdfe615"
+      },
+      "prior_exposure": "This image belongs to the earlier development-exposed follow-up set. It is not independent evidence for version 0.20.0."
+    },
+    {
+      "id": "1092790-1",
+      "label": "Menu",
+      "layout_family": "navigation_map",
+      "label_reason": "A tabletop route map fills the view with a player token, connected destination symbols and branching dotted paths. The location narration accompanies this map/navigation interface.",
+      "reviewed_at_utc": "2026-12-13T22:36:12.155390+00:00",
+      "predictions_consulted": false,
+      "review_method": "Exact original SHA-256 matched to a prior frozen manual annotation. The original annotation and visible-evidence reason are transferred unchanged.",
+      "prior_annotation": {
+        "manifest": "tests/gameplay/followup-corpus-0.19.0.json",
+        "manifest_sha256": "b408c26614a8d4f4c2bfb2bad9e21c0c45f0d1d304c3c58cb777141fa40c3d65",
+        "labels_frozen_at_utc": "2026-12-13T21:11:37.357679+00:00",
+        "id": "1092790-1",
+        "sha256": "26273dbe75763cc40632cbbaf1ee57572489e2b74cf4aa33033b6700850389f5"
+      },
+      "prior_exposure": "This image belongs to the earlier development-exposed follow-up set. It is not independent evidence for version 0.20.0."
+    },
+    {
+      "id": "1092790-2",
+      "label": "Abstain",
+      "layout_family": "other_control",
+      "label_reason": "A character portrait and a short spoken sales line are visible. There is no visible merchandise list, price row, choice control or shop interface. Dialogue alone does not establish a Menu event.",
+      "reviewed_at_utc": "2026-12-13T22:36:12.156205+00:00",
+      "predictions_consulted": false,
+      "review_method": "Exact original SHA-256 matched to a prior frozen manual annotation. The original annotation and visible-evidence reason are transferred unchanged.",
+      "prior_annotation": {
+        "manifest": "tests/gameplay/followup-corpus-0.19.0.json",
+        "manifest_sha256": "b408c26614a8d4f4c2bfb2bad9e21c0c45f0d1d304c3c58cb777141fa40c3d65",
+        "labels_frozen_at_utc": "2026-12-13T21:11:37.357679+00:00",
+        "id": "1092790-2",
+        "sha256": "0281a3ef42691d24e14600291c10401d58c6c404d7b6d0a8acc6bff9d7693907"
+      },
+      "prior_exposure": "This image belongs to the earlier development-exposed follow-up set. It is not independent evidence for version 0.20.0."
+    },
+    {
+      "id": "1092790-3",
+      "label": "Abstain",
+      "layout_family": "world_view",
+      "label_reason": "The image shows an ordinary room and closed door without event text or decisive HUD controls. It provides no supported scene-event evidence.",
+      "reviewed_at_utc": "2026-12-13T22:36:12.157831+00:00",
+      "predictions_consulted": false,
+      "review_method": "Exact original SHA-256 matched to a prior frozen manual annotation. The original annotation and visible-evidence reason are transferred unchanged.",
+      "prior_annotation": {
+        "manifest": "tests/gameplay/followup-corpus-0.19.0.json",
+        "manifest_sha256": "b408c26614a8d4f4c2bfb2bad9e21c0c45f0d1d304c3c58cb777141fa40c3d65",
+        "labels_frozen_at_utc": "2026-12-13T21:11:37.357679+00:00",
+        "id": "1092790-3",
+        "sha256": "0c23a4a67b78fc0a64606fa807eefaae30b56a1a766b7841e70ce1936de1cc25"
+      },
+      "prior_exposure": "This image belongs to the earlier development-exposed follow-up set. It is not independent evidence for version 0.20.0."
+    },
+    {
+      "id": "1092790-4",
+      "label": "Abstain",
+      "layout_family": "gameplay_hud",
+      "label_reason": "The card table includes a hovered board slot and ordinary card values, but no explicit turn-phase label, result or critical player-health warning. The still frame does not establish a distinct supported event.",
+      "reviewed_at_utc": "2026-12-13T22:36:12.161697+00:00",
+      "predictions_consulted": false,
+      "review_method": "Exact original SHA-256 matched to a prior frozen manual annotation. The original annotation and visible-evidence reason are transferred unchanged.",
+      "prior_annotation": {
+        "manifest": "tests/gameplay/followup-corpus-0.19.0.json",
+        "manifest_sha256": "b408c26614a8d4f4c2bfb2bad9e21c0c45f0d1d304c3c58cb777141fa40c3d65",
+        "labels_frozen_at_utc": "2026-12-13T21:11:37.357679+00:00",
+        "id": "1092790-4",
+        "sha256": "65cd5d0135a3b52e39e7c4474f89809b6287745ea28331234476ed17c021532f"
+      },
+      "prior_exposure": "This image belongs to the earlier development-exposed follow-up set. It is not independent evidence for version 0.20.0."
+    },
+    {
+      "id": "1092790-5",
+      "label": "Abstain",
+      "layout_family": "world_view",
+      "label_reason": "The view contains an in-world clock and a short spoken instruction. It has no menu controls, loading indication, result banner or player-health warning. The world clock is not a queue timer.",
+      "reviewed_at_utc": "2026-12-13T22:36:12.162880+00:00",
+      "predictions_consulted": false,
+      "review_method": "Exact original SHA-256 matched to a prior frozen manual annotation. The original annotation and visible-evidence reason are transferred unchanged.",
+      "prior_annotation": {
+        "manifest": "tests/gameplay/followup-corpus-0.19.0.json",
+        "manifest_sha256": "b408c26614a8d4f4c2bfb2bad9e21c0c45f0d1d304c3c58cb777141fa40c3d65",
+        "labels_frozen_at_utc": "2026-12-13T21:11:37.357679+00:00",
+        "id": "1092790-5",
+        "sha256": "e9c788fb6e88f28fa1c08b4a906245705396b0a18b0c1cd747d13554b60d9a12"
+      },
+      "prior_exposure": "This image belongs to the earlier development-exposed follow-up set. It is not independent evidence for version 0.20.0."
+    },
+    {
+      "id": "1102190-6",
+      "label": "Menu",
+      "layout_family": "navigation_map",
+      "label_reason": "A full route-selection map shows branching rails, destination icons and current player positions. The side list shows ongoing multiplayer points and the round timer, without a current results announcement.",
+      "reviewed_at_utc": "2026-12-13T22:36:35.338055+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1102190-7",
+      "label": "Menu",
+      "layout_family": "settings_configuration",
+      "label_reason": "The Customize Challenge screen offers clan selections, modifier cards, rank arrows, a mode toggle, randomization and Submit Challenge. It is an explicit run configuration interface.",
+      "reviewed_at_utc": "2026-12-13T22:36:35.338088+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1102190-8",
+      "label": "Menu",
+      "layout_family": "collection_inventory",
+      "label_reason": "A card upgrade selection overlay displays eligible cards, a highlighted choice, an Upgrade button and a close control over the dimmed merchant interface.",
+      "reviewed_at_utc": "2026-12-13T22:36:35.338092+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1102190-9",
+      "label": "Planning",
+      "layout_family": "card_hand",
+      "label_reason": "The active unit board, a held card with targeting details and the visible End Turn control corroborate the player planning phase. The unit values and effects do not establish a separate critical player-health event.",
+      "reviewed_at_utc": "2026-12-13T22:36:35.338095+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1092790-6",
+      "label": "Abstain",
+      "layout_family": "other_control",
+      "label_reason": "A table encounter shows a creature portrait, nearby cards and narration about passing a trial. There is no visible set of actionable alternatives, merchandise, explicit turn control or result interface.",
+      "reviewed_at_utc": "2026-12-13T22:36:50.612616+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1092790-7",
+      "label": "Abstain",
+      "layout_family": "other_control",
+      "label_reason": "A card rests on a ritual stone with a back arrow and a card stack nearby. The still does not show a clear alternative choice set, collection browser, explicit turn phase or current result. Red lighting alone is not event evidence.",
+      "reviewed_at_utc": "2026-12-13T22:36:50.612634+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1076200-0",
+      "label": "Planning",
+      "layout_family": "card_hand",
+      "label_reason": "An active encounter has a playable card hand, turn resources and a prominent End Turn control. An attack animation occurs within this visible player planning interface.",
+      "reviewed_at_utc": "2026-12-13T22:36:50.612636+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1076200-1",
+      "label": "Planning",
+      "layout_family": "card_hand",
+      "label_reason": "The active encounter has cards in hand, available resources and End Turn. A damage animation and a large opponent do not override the explicitly visible player planning phase or establish a named boss.",
+      "reviewed_at_utc": "2026-12-13T22:36:50.612638+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1076200-2",
+      "label": "LowHealth",
+      "layout_family": "other_event",
+      "label_reason": "One party member has 1/94 health and an almost empty health meter, while the other is at 10/40. This directly visible critical health state is more specific than the surrounding encounter and End Turn control.",
+      "reviewed_at_utc": "2026-12-13T22:38:57.141927+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1076200-3",
+      "label": "Abstain",
+      "layout_family": "world_view",
+      "label_reason": "A character explores a hex-tile world while an ink tool previews revealing three tiles. The exploration board and item toolbar do not by themselves establish a separate route-choice menu or explicit player turn phase.",
+      "reviewed_at_utc": "2026-12-13T22:38:57.141947+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1076200-4",
+      "label": "Menu",
+      "layout_family": "collection_inventory",
+      "label_reason": "An open crafting and card-selection panel shows a scrollable deck list, the selected card, gem choices and a Craft action over the map.",
+      "reviewed_at_utc": "2026-12-13T22:38:57.141950+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1076200-5",
+      "label": "Menu",
+      "layout_family": "shop",
+      "label_reason": "A store overlay offers cards, relics and gems with explicit coin prices and a Leave Shop control. The gold values are purchase prices within a clear merchandise layout.",
+      "reviewed_at_utc": "2026-12-13T22:38:57.141952+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1076200-6",
+      "label": "Menu",
+      "layout_family": "choice",
+      "label_reason": "A narrative event offers two explicit alternatives, praying to transmute a card or leaving. The action buttons establish a choice interface.",
+      "reviewed_at_utc": "2026-12-13T22:39:08.018232+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "601840-0",
+      "label": "Planning",
+      "layout_family": "card_hand",
+      "label_reason": "A playable card hand, action resources and an End Turn control with a turn number are visible below the encounter. The large creature alone does not identify a boss.",
+      "reviewed_at_utc": "2026-12-13T22:39:08.018253+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "601840-1",
+      "label": "Planning",
+      "layout_family": "card_hand",
+      "label_reason": "The negotiation board has a playable card hand, action count and End Turn control. The argument circles are active tactical state rather than a navigation map.",
+      "reviewed_at_utc": "2026-12-13T22:39:08.018256+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "601840-2",
+      "label": "Planning",
+      "layout_family": "card_hand",
+      "label_reason": "An active attack animation occurs with remaining playable cards, action resources and the explicit End Turn control visible. The player health values are not critically depleted.",
+      "reviewed_at_utc": "2026-12-13T22:39:08.018258+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "601840-3",
+      "label": "Abstain",
+      "layout_family": "world_view",
+      "label_reason": "A tavern scene shows characters with interaction and relationship icons. No open choice list, collection, configuration panel, explicit turn control or result is visible.",
+      "reviewed_at_utc": "2026-12-13T22:39:22.499463+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "601840-4",
+      "label": "Menu",
+      "layout_family": "navigation_map",
+      "label_reason": "A full destination map presents a regional overview with separate location pins and the current character marker. The pins are navigation targets on the overview rather than a corner minimap or combat board.",
+      "reviewed_at_utc": "2026-12-13T22:39:22.499492+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "601840-5",
+      "label": "Abstain",
+      "layout_family": "other_control",
+      "label_reason": "Two characters exchange dialogue with an objective reminder, but no selectable response alternatives or current result are visible.",
+      "reviewed_at_utc": "2026-12-13T22:39:22.499495+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "601840-6",
+      "label": "Menu",
+      "layout_family": "choice",
+      "label_reason": "The surrendered opponent is accompanied by an Execute card and an alternative Accept Surrender action. These visible alternatives establish a post-encounter decision interface rather than an already announced victory.",
+      "reviewed_at_utc": "2026-12-13T22:39:22.499497+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "601840-7",
+      "label": "Menu",
+      "layout_family": "settings_configuration",
+      "label_reason": "A run setup screen offers deck, card-set, outfit, prestige and mutator options around a character preview, with Back and Start controls.",
+      "reviewed_at_utc": "2026-12-13T22:39:33.814948+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "601840-8",
+      "label": "Menu",
+      "layout_family": "navigation_map",
+      "label_reason": "A full regional overview shows current character position, multiple destination pins and linked active objectives. It is an explicit navigation screen rather than the local action scene.",
+      "reviewed_at_utc": "2026-12-13T22:39:33.814971+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "601840-9",
+      "label": "Planning",
+      "layout_family": "card_hand",
+      "label_reason": "The player has a card hand, three available actions and an End Turn control with the current turn number. A hovered card explains an available tactical action.",
+      "reviewed_at_utc": "2026-12-13T22:39:33.814974+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "601840-10",
+      "label": "Menu",
+      "layout_family": "collection_inventory",
+      "label_reason": "An upgrade interface compares the installed and improved graft and offers Install now or Cancel. Boss Graft is the item category, not a current boss encounter.",
+      "reviewed_at_utc": "2026-12-13T22:39:33.814976+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "262060-0",
+      "label": "Abstain",
+      "layout_family": "gameplay_hud",
+      "label_reason": "Opposing parties, ability icons and a small dungeon minimap are visible. There is no explicit player turn-ending or confirmation control, current damage impact, critical player health or result announcement.",
+      "reviewed_at_utc": "2026-12-13T22:39:55.646143+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "262060-1",
+      "label": "Abstain",
+      "layout_family": "gameplay_hud",
+      "label_reason": "A dungeon encounter shows a character statement and ability HUD beside a small route minimap. No decisive turn-ending control, actionable dialogue alternatives or current result is visible.",
+      "reviewed_at_utc": "2026-12-13T22:39:55.646165+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "262060-2",
+      "label": "Menu",
+      "layout_family": "collection_inventory",
+      "label_reason": "A roster and character sheet are open with selectable hero entries, combat and camping skills, equipment slots, statistics and a close control.",
+      "reviewed_at_utc": "2026-12-13T22:39:55.646168+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "262060-3",
+      "label": "Abstain",
+      "layout_family": "gameplay_hud",
+      "label_reason": "The party faces enemies with an encounter emblem, ordinary abilities and a small dungeon minimap. A large creature and the emblem alone do not establish a named boss, player planning phase or a specific active damage event.",
+      "reviewed_at_utc": "2026-12-13T22:39:55.646170+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "262060-4",
+      "label": "Menu",
+      "layout_family": "shop",
+      "label_reason": "The Blacksmith interface shows a selected hero, equipment upgrade levels and a priced purchase action alongside the roster.",
+      "reviewed_at_utc": "2026-12-13T22:40:14.354109+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "262060-5",
+      "label": "Combat",
+      "layout_family": "other_event",
+      "label_reason": "A melee strike visibly contacts an opponent with a fresh impact effect and a damage number. There is no explicit player turn-ending control or current result.",
+      "reviewed_at_utc": "2026-12-13T22:40:14.354135+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "262060-6",
+      "label": "Menu",
+      "layout_family": "collection_inventory",
+      "label_reason": "The inventory tab is open with a structured grid of supplies, treasure and item quantities while the party camps. The dialogue is narration rather than an outcome or critical-health warning.",
+      "reviewed_at_utc": "2026-12-13T22:40:14.354272+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "262060-7",
+      "label": "Menu",
+      "layout_family": "other_menu",
+      "label_reason": "A town management hub presents service buildings, an open selectable hero roster, management icons and an Embark action. This is a management interface rather than a local action scene.",
+      "reviewed_at_utc": "2026-12-13T22:40:14.354275+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "262060-8",
+      "label": "Combat",
+      "layout_family": "other_event",
+      "label_reason": "An enemy casts a directed spell at a recoiling party member in a focused attack animation. The inventory panel remains visible beneath the encounter, but the active attack is the primary event.",
+      "reviewed_at_utc": "2026-12-13T22:40:26.969331+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "262060-9",
+      "label": "Combat",
+      "layout_family": "other_event",
+      "label_reason": "Thrown blades are visibly striking enemies with fresh damage numbers. The small route diagram is a persistent dungeon minimap rather than an open navigation menu.",
+      "reviewed_at_utc": "2026-12-13T22:40:26.969350+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "262060-10",
+      "label": "Abstain",
+      "layout_family": "other_control",
+      "label_reason": "A character affliction announcement says Hopeless while the selected hero has full 27/27 health. This is neither an explicit loss result nor critical health, and no actionable menu choices or turn-ending control are visible.",
+      "reviewed_at_utc": "2026-12-13T22:40:26.969353+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "262060-11",
+      "label": "Menu",
+      "layout_family": "navigation_map",
+      "label_reason": "The Estate Map presents selectable expedition destinations, a highlighted mission with goals and rewards, a party roster and a Provision action.",
+      "reviewed_at_utc": "2026-12-13T22:40:26.969356+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "262060-12",
+      "label": "Menu",
+      "layout_family": "shop",
+      "label_reason": "The Provision shop shows supplies with coin prices, a separate carried-inventory grid, a sell-back instruction and an Embark action.",
+      "reviewed_at_utc": "2026-12-13T22:40:42.193006+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "262060-13",
+      "label": "Abstain",
+      "layout_family": "other_control",
+      "label_reason": "A character virtue announcement says Courageous with full 22/22 health. It is not a current victory result, actionable menu or explicit turn phase.",
+      "reviewed_at_utc": "2026-12-13T22:40:42.193037+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "262060-14",
+      "label": "Victory",
+      "layout_family": "other_event",
+      "label_reason": "A visible Victory heading announces the completed encounter above a loot panel. The coexisting Take All and inventory controls do not replace the explicit outcome label.",
+      "reviewed_at_utc": "2026-12-13T22:40:42.193042+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "262060-15",
+      "label": "Menu",
+      "layout_family": "collection_inventory",
+      "label_reason": "The carried-inventory tab is open with a structured grid of supplies and treasure quantities beneath the waiting encounter. The statement and ordinary health values do not establish a more specific current event.",
+      "reviewed_at_utc": "2026-12-13T22:40:42.193044+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1940340-0",
+      "label": "Abstain",
+      "layout_family": "gameplay_hud",
+      "label_reason": "The encounter shows selectable abilities and a round indicator, but no explicit turn-ending or confirmation label is visible. Waiting opponents and ordinary health meters alone do not establish another specific event.",
+      "reviewed_at_utc": "2026-12-13T22:41:12.593728+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1940340-1",
+      "label": "Combat",
+      "layout_family": "other_event",
+      "label_reason": "A shield attack visibly strikes an opponent with a contact effect and damage number. Hold the Line names the current action rather than a menu choice.",
+      "reviewed_at_utc": "2026-12-13T22:41:12.593747+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1940340-2",
+      "label": "Abstain",
+      "layout_family": "other_control",
+      "label_reason": "A Respectful relationship announcement displays two characters. It is not a current victory result, explicit turn control or actionable menu.",
+      "reviewed_at_utc": "2026-12-13T22:41:12.593750+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1940340-3",
+      "label": "Abstain",
+      "layout_family": "world_view",
+      "label_reason": "A stagecoach travels through a physical corridor with ordinary party status and distance information. The road and scenery are the active world view rather than a route-selection map.",
+      "reviewed_at_utc": "2026-12-13T22:41:12.593752+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1940340-4",
+      "label": "Abstain",
+      "layout_family": "other_control",
+      "label_reason": "A location title card shows The Sacred Pier over scenery. No explicit loading indicator, actionable menu, turn phase or current outcome is visible.",
+      "reviewed_at_utc": "2026-12-13T22:41:23.975760+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1940340-5",
+      "label": "Combat",
+      "layout_family": "other_event",
+      "label_reason": "A directed fire attack visibly impacts a party member with a damage number and action title. The red lighting is supported by an actual attack event, not used alone.",
+      "reviewed_at_utc": "2026-12-13T22:41:23.975785+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1940340-6",
+      "label": "Abstain",
+      "layout_family": "other_control",
+      "label_reason": "A character chapter card says Freedom with five progress diamonds. The still does not establish a loading state, victory result or selectable menu.",
+      "reviewed_at_utc": "2026-12-13T22:41:23.975788+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1940340-7",
+      "label": "Menu",
+      "layout_family": "collection_inventory",
+      "label_reason": "An inn management screen has an open inventory grid with category filters, sorting and a scrollbar, plus service icons and a Rest action.",
+      "reviewed_at_utc": "2026-12-13T22:41:23.975792+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1940340-8",
+      "label": "Menu",
+      "layout_family": "navigation_map",
+      "label_reason": "A full route overview presents separate destination tiles, current party locations, highlighted nodes and travel resources. It is a navigation and expedition-management map rather than the physical road view.",
+      "reviewed_at_utc": "2026-12-13T22:41:50.946386+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1940340-9",
+      "label": "Abstain",
+      "layout_family": "world_view",
+      "label_reason": "The stagecoach is on a physical forest road with ordinary party and distance HUD elements. No open destination map, explicit menu or specific event is visible.",
+      "reviewed_at_utc": "2026-12-13T22:41:50.946401+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1940340-10",
+      "label": "Abstain",
+      "layout_family": "other_control",
+      "label_reason": "A location card names The Burning Pile over scenery. Fire and the location title alone do not establish combat, a menu, loading or a current outcome.",
+      "reviewed_at_utc": "2026-12-13T22:41:50.946404+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1940340-11",
+      "label": "Menu",
+      "layout_family": "other_menu",
+      "label_reason": "An enemy inspection panel presents a large unit preview with organized skill, status and resistance details. This is an information interface, not a live attack or named boss encounter.",
+      "reviewed_at_utc": "2026-12-13T22:41:50.946406+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1940340-12",
+      "label": "Menu",
+      "layout_family": "collection_inventory",
+      "label_reason": "A camp management screen shows an open item grid with sorting, category filters and a scrollbar beside the party. Character reorder and management controls are visible.",
+      "reviewed_at_utc": "2026-12-13T22:42:04.310217+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1940340-13",
+      "label": "Abstain",
+      "layout_family": "gameplay_hud",
+      "label_reason": "The encounter has selected ability details and a round order display, but no explicit player turn-ending or confirmation label. The large opponent and selected target markers alone do not establish a boss or active impact.",
+      "reviewed_at_utc": "2026-12-13T22:42:04.310238+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1940340-14",
+      "label": "Menu",
+      "layout_family": "navigation_map",
+      "label_reason": "An expanded route-map panel is open beside the road view, with connected branching destinations, highlighted upcoming locations and a map control. This is a visible navigation overlay rather than a small persistent minimap.",
+      "reviewed_at_utc": "2026-12-13T22:42:04.310243+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1940340-15",
+      "label": "Abstain",
+      "layout_family": "world_view",
+      "label_reason": "The stagecoach travels along a physical road through burning scenery with ordinary party and distance HUD elements. No open map, menu, attack impact or explicit outcome is visible.",
+      "reviewed_at_utc": "2026-12-13T22:42:04.310244+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "105600-0",
+      "label": "Abstain",
+      "layout_family": "world_view",
+      "label_reason": "A side-view town scene shows full player health and a normal item hotbar. The rooms, storage chests and rows of objects are world geometry rather than an open inventory or menu.",
+      "reviewed_at_utc": "2026-12-13T22:42:16.804558+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "105600-1",
+      "label": "Boss",
+      "layout_family": "other_event",
+      "label_reason": "A large wall-like enemy is explicitly identified by the visible Wall of Flesh health readout at 10915/11200 while projectiles and damage effects are active. Player life remains full.",
+      "reviewed_at_utc": "2026-12-13T22:42:16.804579+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "105600-2",
+      "label": "Combat",
+      "layout_family": "other_event",
+      "label_reason": "The player fires a visible projectile stream into enemies with contact effects and fresh damage numbers. The ordinary hotbar and terrain do not indicate a menu or planning phase.",
+      "reviewed_at_utc": "2026-12-13T22:42:16.804583+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "105600-3",
+      "label": "Abstain",
+      "layout_family": "world_view",
+      "label_reason": "A character fishes from a cloud platform with full health and ordinary weather and equipment HUD text. The line and terrain are active-world elements rather than a route diagram or menu.",
+      "reviewed_at_utc": "2026-12-13T22:42:16.804585+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "105600-4",
+      "label": "Combat",
+      "layout_family": "other_event",
+      "label_reason": "The selected rocket launcher is firing a directed projectile toward nearby hostile creatures. The corner map remains a small gameplay minimap, and 180/415 life is not an explicit critical-health state.",
+      "reviewed_at_utc": "2026-12-13T22:42:32.240463+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "105600-5",
+      "label": "Combat",
+      "layout_family": "other_event",
+      "label_reason": "Multiple enemies receive visible projectile impacts and fresh damage numbers. The corner minimap and item hotbar are ordinary gameplay HUD, not an open route or inventory menu.",
+      "reviewed_at_utc": "2026-12-13T22:42:32.240489+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "105600-6",
+      "label": "Combat",
+      "layout_family": "other_event",
+      "label_reason": "A directed magic projectile stream impacts enemies with fresh damage numbers. The corner terrain minimap does not establish an open navigation menu.",
+      "reviewed_at_utc": "2026-12-13T22:42:32.240522+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "105600-7",
+      "label": "Combat",
+      "layout_family": "other_event",
+      "label_reason": "Active projectiles and multiple fresh damage numbers surround hostile characters. The player has full life, and the weapon, weather and damage-rate HUD is not a menu.",
+      "reviewed_at_utc": "2026-12-13T22:42:32.240525+00:00",
+      "predictions_consulted": false
+    }
+  ],
+  "labels_frozen_at_utc": "2026-12-13T22:42:32.240535+00:00",
+  "status": "Complete. All assigned originals reviewed before any prediction on this development pool.",
+  "summary": {
+    "count": 92,
+    "labels": {
+      "Combat": 13,
+      "Menu": 35,
+      "LowHealth": 2,
+      "Abstain": 29,
+      "Planning": 11,
+      "Victory": 1,
+      "Boss": 1
+    },
+    "layout_families": {
+      "other_event": 17,
+      "choice": 5,
+      "settings_configuration": 4,
+      "collection_inventory": 12,
+      "gameplay_hud": 9,
+      "card_hand": 11,
+      "other_control": 11,
+      "shop": 4,
+      "navigation_map": 8,
+      "world_view": 9,
+      "other_menu": 2
+    }
+  }
+}

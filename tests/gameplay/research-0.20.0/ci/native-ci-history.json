@@ -1,0 +1,374 @@
+{
+  "version": "0.20.0",
+  "kind": "development-native-ci-history",
+  "repository": "HaytamElbouhmidi/Bardwidth",
+  "scope": "Native CI checkpoint verification. No release or package-feed publication was performed by these development workflows.",
+  "runs": [
+    {
+      "run_id": 49177242343,
+      "source_commit": "d57276d99bd3ebc5d01f339dcc30f78cef33d35d",
+      "linux": {
+        "job_id": 151281481307,
+        "conclusion": "failure",
+        "step": "Test",
+        "unit_tests": {
+          "passed": 655,
+          "failed": 2,
+          "ignored": 34
+        },
+        "failures": [
+          {
+            "test": "game::wayland::tests::all_advertised_rgb_formats_ignore_alpha_and_padding",
+            "location": "src/game_wayland.rs:1207",
+            "error": "Option::unwrap on None from a single-pixel preview",
+            "mechanism": "The no-upscale geometry retains one pixel while the visible-pixel guard requires at least four."
+          },
+          {
+            "test": "game::wayland::tests::preview_storage_stays_bounded_for_large_sources",
+            "location": "src/game_wayland.rs:1248",
+            "actual": [
+              1280,
+              720
+            ],
+            "expected": [
+              640,
+              360
+            ]
+          }
+        ],
+        "native_ui_screenshots": "passed"
+      },
+      "windows": {
+        "job_id": 151281481184,
+        "conclusion": "success",
+        "unit_tests": {
+          "passed": 614,
+          "failed": 0,
+          "ignored": 31
+        },
+        "reader_fixtures": 15,
+        "evidence": "windows-reader-d57276d.json"
+      }
+    },
+    {
+      "run_id": 49177953607,
+      "source_commit": "adc929eaaadc10c0fa5ecc33ec78361fb8501ad7",
+      "correction": "Wayland test fixtures preserve four real pixels and assert the current Full preview bound. Visibility and freshness guards remain unchanged.",
+      "linux": {
+        "job_id": 151283762172,
+        "conclusion": "failure",
+        "step": "Verify foreground capture on X11",
+        "unit_tests": {
+          "passed": 657,
+          "failed": 0,
+          "ignored": 34
+        },
+        "native_libspa": {
+          "passed": 2,
+          "failed": 0
+        },
+        "failure": {
+          "test": "game::platform::tests::linux_can_capture_an_active_x11_window",
+          "location": "src/game_linux.rs:2004",
+          "actual": [
+            400,
+            300
+          ],
+          "expected": [
+            332,
+            248
+          ]
+        },
+        "native_ui_screenshots": "passed"
+      }
+    },
+    {
+      "run_id": 49178431742,
+      "source_commit": "3f60fe59620aa52f8c3f19fe04adea21319d2e9c",
+      "conclusion": "success",
+      "correction": "The X11 fixture now asserts the intended unscaled 400 by 300 native capture.",
+      "linux": {
+        "job_id": 151285287863,
+        "conclusion": "success",
+        "unit_tests": {
+          "passed": 657,
+          "failed": 0,
+          "ignored": 34
+        },
+        "native_libspa": {
+          "passed": 2,
+          "failed": 0
+        },
+        "native_x11": "passed",
+        "native_audio_exclusions": "passed",
+        "native_ui_screenshots": "passed",
+        "youtube_setup": "passed",
+        "portable_archive": "passed",
+        "installer_before_archive": {
+          "ran": 22,
+          "skipped": 1,
+          "failed": 0
+        },
+        "installer_with_built_archive": {
+          "ran": 22,
+          "skipped": 0,
+          "failed": 0
+        },
+        "reader_fixtures": 15,
+        "reader_seconds": 20.91,
+        "evidence": "linux-reader-3f60fe5.json"
+      },
+      "windows": {
+        "job_id": 151285288142,
+        "conclusion": "success",
+        "unit_tests": {
+          "passed": 614,
+          "failed": 0,
+          "ignored": 31
+        },
+        "publishing_guards": "passed",
+        "published_update_package": "passed",
+        "youtube_checks": "passed",
+        "packaged_models": "passed",
+        "full_and_legacy_update_compatibility": "passed",
+        "reader_fixtures": 15,
+        "reader_seconds": 25.57,
+        "evidence": "windows-reader-3f60fe5.json"
+      },
+      "job_steps": [
+        {
+          "name": "linux",
+          "id": 151285287863,
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Cache Rust release dependencies",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install build dependencies",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check formatting",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check Linux code",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify the portable Linux installer",
+              "conclusion": "success"
+            },
+            {
+              "name": "Test",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify native PipeWire compatibility",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify foreground capture on X11",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify external audio activity and game exclusions",
+              "conclusion": "success"
+            },
+            {
+              "name": "Render the current native interface",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify automatic YouTube setup on Linux",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build the native Linux player",
+              "conclusion": "success"
+            },
+            {
+              "name": "Prepare the portable Linux archive",
+              "conclusion": "success"
+            },
+            {
+              "name": "Set up Python for verified Reader fixtures",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install the pinned Reader image decoder",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify original-image Reader sequences",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Set up Python for verified Reader fixtures",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Cache Rust release dependencies",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "name": "windows",
+          "id": 151285288142,
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Cache Rust release dependencies",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check Windows publishing guards",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check formatting",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check Windows code",
+              "conclusion": "success"
+            },
+            {
+              "name": "Test",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify published Windows update package",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check public YouTube thumbnail access",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify automatic YouTube setup",
+              "conclusion": "success"
+            },
+            {
+              "name": "Compile portable player",
+              "conclusion": "success"
+            },
+            {
+              "name": "Sign and verify the first-party Windows executable",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Record Windows signing status",
+              "conclusion": "success"
+            },
+            {
+              "name": "Prepare Windows download",
+              "conclusion": "success"
+            },
+            {
+              "name": "Bundle verified YouTube helpers and upstream notices",
+              "conclusion": "success"
+            },
+            {
+              "name": "Add verified on-device recognition models",
+              "conclusion": "success"
+            },
+            {
+              "name": "Test the packaged recognition models",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify full download and v0.13 update compatibility",
+              "conclusion": "success"
+            },
+            {
+              "name": "Set up Python for verified Reader fixtures",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install the pinned Reader image decoder",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify original-image Reader sequences",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/upload-artifact@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Set up Python for verified Reader fixtures",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Cache Rust release dependencies",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        }
+      ],
+      "skipped_jobs": [
+        "package-signing",
+        "linux-packages",
+        "publish-linux-feeds",
+        "release"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,172 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "created_at_utc": "2026-12-13T22:47:37.292024+00:00",
+  "records": [
+    {
+      "id": "681730-0",
+      "label": "Planning",
+      "layout_family": "tactical_board",
+      "label_reason": "The active tactical board shows friendly placement slots, a selected unit with a target line, a retained card and resource counters. A bright turn-advance control is visible on the right edge.",
+      "reviewed_at_utc": "2026-12-13T22:49:59.049669+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "681730-1",
+      "label": "Menu",
+      "layout_family": "navigation_map",
+      "label_reason": "A full-screen branching route map shows connected destination nodes, encounter symbols, the highlighted current position and an Enter Camp control.",
+      "reviewed_at_utc": "2026-12-13T22:49:59.050650+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "681730-2",
+      "label": "Menu",
+      "layout_family": "collection_inventory",
+      "label_reason": "The Collection screen displays a browsable card grid with page arrows, sorting icons and Cards, Achievements and Stats tabs.",
+      "reviewed_at_utc": "2026-12-13T22:49:59.050656+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "681730-3",
+      "label": "Menu",
+      "layout_family": "other_menu",
+      "label_reason": "An open camp service menu contains inspection, healing, market and travel actions. A foreground reward panel displays collected items and an Accept control.",
+      "reviewed_at_utc": "2026-12-13T22:49:59.050659+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "681730-4",
+      "label": "Menu",
+      "layout_family": "other_menu",
+      "label_reason": "A camp service screen presents Inspect Convoy, Market and Leave Camp actions, alongside visibly unavailable healing and teaching options.",
+      "reviewed_at_utc": "2026-12-13T22:50:09.912914+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "681730-5",
+      "label": "Planning",
+      "layout_family": "card_hand",
+      "label_reason": "The tactical board retains a hand with affordable highlighted cards, a visible resource counter and an available turn-advance control on the right edge.",
+      "reviewed_at_utc": "2026-12-13T22:50:09.912936+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "681730-6",
+      "label": "Planning",
+      "layout_family": "card_hand",
+      "label_reason": "The active board shows selected friendly units, a playable card hand and seven available resources. The bright turn-advance control remains visible beside the board.",
+      "reviewed_at_utc": "2026-12-13T22:50:19.629028+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "681730-7",
+      "label": "Menu",
+      "layout_family": "other_menu",
+      "label_reason": "A battle preparation screen offers Edit Convoy Deck, Edit Leader Deck and Begin Battle actions before play begins. No active tactical turn is shown.",
+      "reviewed_at_utc": "2026-12-13T22:50:19.629045+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "681730-8",
+      "label": "Planning",
+      "layout_family": "card_hand",
+      "label_reason": "An active tactical board, highlighted zero-cost card, friendly unit selection markers and a bright turn-advance control provide player-turn evidence despite no remaining paid-card resources.",
+      "reviewed_at_utc": "2026-12-13T22:50:29.475447+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "960690-0",
+      "label": "Combat",
+      "layout_family": "other_event",
+      "label_reason": "Directed beams cross the occupied combat grid and a visible impact accompanies repeated floating damage numbers. The card-like spell HUD does not show a turn-ending or planning control.",
+      "reviewed_at_utc": "2026-12-13T22:50:29.475465+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "960690-1",
+      "label": "Combat",
+      "layout_family": "other_event",
+      "label_reason": "An occupied combat grid shows descending projectiles, impact bursts, a large attack effect and highlighted danger cells. No player-turn confirmation or open menu is visible.",
+      "reviewed_at_utc": "2026-12-13T22:50:38.374695+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "960690-2",
+      "label": "Menu",
+      "layout_family": "collection_inventory",
+      "label_reason": "An expanded Deck panel lists spells with a scrollbar, focus selections and Upgrade and Remove controls. An item tooltip is open over the gameplay background.",
+      "reviewed_at_utc": "2026-12-13T22:50:38.374719+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "960690-3",
+      "label": "Combat",
+      "layout_family": "other_event",
+      "label_reason": "A character emits a directed beam across occupied hostile tiles, with a visible attack flash and danger-cell warning. A small health numeral alone does not establish a critical fraction.",
+      "reviewed_at_utc": "2026-12-13T22:50:48.981594+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "960690-4",
+      "label": "Victory",
+      "layout_family": "other_event",
+      "label_reason": "The explicit Victory heading identifies a completed win. The coexisting Take a Spell reward choice is retained in the reason, with the outcome taking label precedence.",
+      "reviewed_at_utc": "2026-12-13T22:50:48.981612+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "960690-5",
+      "label": "Combat",
+      "layout_family": "other_event",
+      "label_reason": "Several directed attacks strike occupied hostile tiles, with blue impact bursts and a floating red damage value. The grid is an active action arena rather than a route map or turn-planning menu.",
+      "reviewed_at_utc": "2026-12-13T22:50:59.264298+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "960690-6",
+      "label": "Combat",
+      "layout_family": "other_event",
+      "label_reason": "Fresh overlapping damage values appear above an opposing character while directed spell effects and danger-cell warnings remain on the arena. There is no visible turn-ending control.",
+      "reviewed_at_utc": "2026-12-13T22:50:59.264394+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "960690-7",
+      "label": "Combat",
+      "layout_family": "other_event",
+      "label_reason": "A large directed beam crosses occupied hostile tiles, with floating damage values and highlighted impact lanes. The spell-card HUD does not provide turn-planning evidence.",
+      "reviewed_at_utc": "2026-12-13T22:51:10.088088+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "960690-8",
+      "label": "Menu",
+      "layout_family": "choice",
+      "label_reason": "An Upgrade selection screen offers three alternative spell upgrades and a Skip Upgrades action. The visible shop context and item choices identify an open menu.",
+      "reviewed_at_utc": "2026-12-13T22:51:10.088106+00:00",
+      "predictions_consulted": false
+    }
+  ],
+  "status": "complete",
+  "labels_frozen_at_utc": "2026-12-13T22:51:10.088119+00:00",
+  "summary": {
+    "reviewed": 18,
+    "labels": {
+      "Planning": 4,
+      "Menu": 7,
+      "Combat": 6,
+      "Victory": 1
+    },
+    "layout_families": {
+      "tactical_board": 1,
+      "navigation_map": 1,
+      "collection_inventory": 2,
+      "other_menu": 3,
+      "card_hand": 3,
+      "other_event": 7,
+      "choice": 1
+    },
+    "predictions_consulted": false
+  }
+}

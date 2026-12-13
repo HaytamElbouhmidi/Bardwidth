@@ -1,0 +1,10 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "created_at_utc": "2026-12-13T23:02:52.576829+00:00",
+  "application": "systemsettings",
+  "reason": "The selected KDE Applications URL returned HTTP 404 before image acquisition. Use the official KDE desktop page for the same application. Keep the failed source in page-sources.json.",
+  "official_source_page": "https://kde.org/plasma-desktop/",
+  "selection": "First two distinct original static System Settings screenshots in page document order, omitting laptop-frame wrapper art. This retains the existing minimum dimensions and ordinary desktop interface requirement.",
+  "predictions_consulted": false
+}

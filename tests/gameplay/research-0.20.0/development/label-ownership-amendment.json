@@ -1,0 +1,27 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "recorded_at_utc": "2026-12-13T22:35:21.654843+00:00",
+  "change": "Root labels the 16 selected Across the Obelisk screenshots previously assigned to release. Sources, inclusion and label policy are unchanged.",
+  "app_id": 1385380,
+  "old_label_owner": "release",
+  "new_label_owner": "root",
+  "ids": [
+    "1385380-0",
+    "1385380-1",
+    "1385380-2",
+    "1385380-3",
+    "1385380-4",
+    "1385380-5",
+    "1385380-6",
+    "1385380-7",
+    "1385380-8",
+    "1385380-9",
+    "1385380-10",
+    "1385380-11",
+    "1385380-12",
+    "1385380-13",
+    "1385380-14",
+    "1385380-15"
+  ]
+}

@@ -1,0 +1,209 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "created_at_utc": "2026-12-13T23:06:02.540259+00:00",
+  "labels_frozen_at_utc": "2026-12-13T23:06:02.540259+00:00",
+  "selected_sources_sha256": "40b30e84a94235524228967a1ad4cf9fc9dbf78abb99ae35c906cb13b3e0d1c3",
+  "downloaded_sources_sha256": "b270588424a56f72b1bc5df72cd10121d8f0871f39dedbcaceaa9564e6b0b436",
+  "predictions_consulted": false,
+  "records": [
+    {
+      "id": "gnome-web-01",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "browser",
+      "label_reason": "A browser window shows the public GNOME Web information page, address bar and ordinary web navigation. There is no supported gameplay event.",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "visual_selection_valid": true
+    },
+    {
+      "id": "gnome-files-01",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "file_manager",
+      "label_reason": "A file manager displays the Home folder as a grid of desktop directories with a navigation sidebar. The choices operate on files, not a game.",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "visual_selection_valid": true
+    },
+    {
+      "id": "gnome-files-02",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "file_manager",
+      "label_reason": "A file manager displays a directory list with Name, Size and Modified columns. This is an ordinary document-management interface.",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "visual_selection_valid": true
+    },
+    {
+      "id": "dolphin-01",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "file_manager",
+      "label_reason": "A file manager shows a grid of travel photographs and video thumbnails, filesystem locations and storage status. The image choices are ordinary files.",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "visual_selection_valid": true
+    },
+    {
+      "id": "dolphin-02",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "file_manager",
+      "label_reason": "A file manager shows travel-photo thumbnails above an embedded shell prompt. No game scene, player-turn control or game outcome is visible.",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "visual_selection_valid": true
+    },
+    {
+      "id": "vscode-01",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "code_editor",
+      "label_reason": "The official annotated code-editor overview shows a source tree, two code panes, terminal and status bar. Its navigation and commands are application controls.",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "visual_selection_valid": true
+    },
+    {
+      "id": "vscode-02",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "code_editor",
+      "label_reason": "The code editor shows side-by-side source files and a rendered README preview. Text columns and editor tabs do not establish a game planning state.",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "visual_selection_valid": true
+    },
+    {
+      "id": "kate-01",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "code_editor",
+      "label_reason": "The text editor shows a C++ source file, project tree, minimap and editor toolbar. The interface contains no supported gameplay event.",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "visual_selection_valid": true
+    },
+    {
+      "id": "kate-02",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "code_editor",
+      "label_reason": "The text editor shows a C++ file and repository tree in a light desktop window. Its code and project navigation are ordinary application activity.",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "visual_selection_valid": true
+    },
+    {
+      "id": "libreoffice-01",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "office_document",
+      "label_reason": "Writer displays a document page about page styling, formatting tools and the Navigator heading tree. This is document editing rather than a game menu.",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "visual_selection_valid": true
+    },
+    {
+      "id": "libreoffice-02",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "office_document",
+      "label_reason": "Calc displays an example expense spreadsheet with a category dropdown. Numeric amounts and selectable categories are spreadsheet controls, not game choices.",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "visual_selection_valid": true
+    },
+    {
+      "id": "okular-01",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "document_reader",
+      "label_reason": "The document reader shows a technical specification with annotation tools, a contents tree and a note. No supported game event is present.",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "visual_selection_valid": true
+    },
+    {
+      "id": "okular-02",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "document_reader",
+      "label_reason": "The document reader shows comic-book panels with thumbnails, page numbering and document navigation. Illustrated action and speech bubbles are part of the document, not an active game.",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "visual_selection_valid": true
+    },
+    {
+      "id": "systemsettings-01",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "desktop_settings",
+      "label_reason": "The desktop System Settings window shows appearance previews, hardware categories, toggles and sliders over a desktop wallpaper. These are operating-system settings.",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "visual_selection_valid": true
+    },
+    {
+      "id": "vlc-01",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "media_player",
+      "label_reason": "The media player displays an artist library, albums, track lists and related artists with playback controls. This ordinary media selection screen is not a game menu.",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "visual_selection_valid": true
+    },
+    {
+      "id": "vlc-02",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "media_player",
+      "label_reason": "The media player shows live-action video and a Continue playback dialog with playback buttons. The dialog resumes media and does not establish a game lifecycle event.",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "visual_selection_valid": true
+    },
+    {
+      "id": "gnome-software-01",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "software_catalog",
+      "label_reason": "The software catalog shows an application banner and Create, Work, Play, Socialise, Learn and Develop categories. Store browsing is not a game menu or player-turn state.",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "visual_selection_valid": true
+    },
+    {
+      "id": "gnome-software-02",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "software_catalog",
+      "label_reason": "The software catalog shows an application detail page with an Install button, ratings and screenshots. This is software installation UI, not an in-game choice.",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "visual_selection_valid": true
+    }
+  ]
+}

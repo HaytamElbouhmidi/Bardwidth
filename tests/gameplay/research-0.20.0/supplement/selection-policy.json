@@ -1,0 +1,37 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "selection_frozen_at_utc": "2026-12-13T22:46:13.714735+00:00",
+  "purpose": "Supplement the fixed development gallery with additional known route-map interface families, because the completed route-bearing subsets yielded 17 definite maps before the final Mini Metro control review.",
+  "selection": "Choose these four cleared development titles for known map and route interfaces, before fetching their new metadata or viewing their images. Retain every official Steam screenshot in publisher order up to the first 16 per title. Preserve every selected image regardless of label or later prediction. This is explicit targeted development selection, not independent or random sampling.",
+  "labels": "Use the fixed development label policy and its recorded Dialogue clarification. No title-specific recognition rules or model predictions inform annotations.",
+  "inference": "Freeze every source and label in this supplemental pool before detector, OCR or embedding inference on the pool.",
+  "isolation": "Every selected title has been checked against the separate sealed independent set. None overlaps. The independent titles, pixels and labels remain undisclosed to implementers.",
+  "provenance": "Publisher-selected official Steam store screenshots. Preserve original bytes, metadata and hashes. No media redistribution in the repository.",
+  "games": [
+    {
+      "app_id": 2742830,
+      "expected_name": "Monster Train 2",
+      "genre": "TurnBased",
+      "cap": 16
+    },
+    {
+      "app_id": 1069690,
+      "expected_name": "Rogue Lords",
+      "genre": "TurnBased",
+      "cap": 16
+    },
+    {
+      "app_id": 681730,
+      "expected_name": "Nowhere Prophet",
+      "genre": "TurnBased",
+      "cap": 16
+    },
+    {
+      "app_id": 960690,
+      "expected_name": "One Step From Eden",
+      "genre": "ActionRpg",
+      "cap": 16
+    }
+  ]
+}

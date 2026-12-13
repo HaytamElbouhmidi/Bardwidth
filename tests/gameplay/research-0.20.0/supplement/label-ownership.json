@@ -1,0 +1,27 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "recorded_at_utc": "2026-12-13T22:47:37.291347+00:00",
+  "purpose": "Assign every fixed supplemental source to one manual reviewer before prediction.",
+  "assignments": [
+    {
+      "label_owner": "persistence",
+      "app_ids": [
+        2742830,
+        1069690
+      ],
+      "count": 18
+    },
+    {
+      "label_owner": "release",
+      "app_ids": [
+        681730,
+        960690
+      ],
+      "count": 18
+    }
+  ],
+  "label_policy_source": "/workspace/scratch/4afd4ce4a810/v020-layout-development/selection-policy.json",
+  "clarification_source": "/workspace/scratch/4afd4ce4a810/v020-layout-development/dialogue-policy-clarification.json",
+  "inference": "No detector, OCR or embedding predictions until every selected image in this supplement has a frozen label."
+}

@@ -1,0 +1,856 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "created_at_utc": "2026-12-13T22:37:04.404587+00:00",
+  "records": [
+    {
+      "id": "1075740-0",
+      "label": "Planning",
+      "layout_family": [
+        "card_hand",
+        "tactical_board"
+      ],
+      "label_reason": "An active card hand and formation board are visible with a separate End Turn button and target selection prompt.",
+      "reviewed_at_utc": "2026-12-13T22:37:04.404587+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1075740-1",
+      "label": "Menu",
+      "layout_family": "choice",
+      "label_reason": "Three separate encounter cards with individual strength values are presented in a choice layout, with an Enter combat action below the selected encounter.",
+      "reviewed_at_utc": "2026-12-13T22:37:04.404587+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1075740-2",
+      "label": "Menu",
+      "layout_family": "shop",
+      "label_reason": "A recruit detail panel shows equipment and abilities with a priced Hire action, browsing arrows, Close and Exit Tavern controls.",
+      "reviewed_at_utc": "2026-12-13T22:37:04.404587+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1075740-3",
+      "label": "Abstain",
+      "layout_family": "ambiguous_action",
+      "label_reason": "A battle animation and health HUD are visible, but no playable hand, turn-ending control or explicit supported phase banner is present in this still.",
+      "reviewed_at_utc": "2026-12-13T22:37:04.404587+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1075740-4",
+      "label": "Menu",
+      "layout_family": "choice",
+      "label_reason": "A narrative event offers three distinct actionable alternatives, Trade, Junk and No thanks, with consequences in separate rows.",
+      "reviewed_at_utc": "2026-12-13T22:37:04.404587+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1075740-5",
+      "label": "Menu",
+      "layout_family": "settings_configuration",
+      "label_reason": "A party configuration screen presents four character records with Combat Positions and equipment controls rather than an active battlefield.",
+      "reviewed_at_utc": "2026-12-13T22:37:04.404587+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1075740-6",
+      "label": "Planning",
+      "layout_family": [
+        "card_hand",
+        "tactical_board"
+      ],
+      "label_reason": "A playable card hand, opposing formation slots and unit status are visible with the End Turn button.",
+      "reviewed_at_utc": "2026-12-13T22:37:04.404587+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1075740-7",
+      "label": "Menu",
+      "layout_family": "choice",
+      "label_reason": "Three separate named encounter cards are offered as alternative next events below the route progress indicator.",
+      "reviewed_at_utc": "2026-12-13T22:37:04.404587+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "981430-0",
+      "label": "Abstain",
+      "layout_family": "ambiguous_action",
+      "label_reason": "A card battle is resolving damage across units. The still has a hand and initiative portraits but no decisive visible player turn-ending control.",
+      "reviewed_at_utc": "2026-12-13T22:38:01.853825+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "981430-1",
+      "label": "Abstain",
+      "layout_family": "ambiguous_action",
+      "label_reason": "An enemy attack and damage number occupy the active battle board. No visible player turn-ending or confirmation control establishes Planning.",
+      "reviewed_at_utc": "2026-12-13T22:38:01.853825+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "981430-2",
+      "label": "Menu",
+      "layout_family": "settings_configuration",
+      "label_reason": "A party selection panel offers a horizontal character roster with highlighted selections, removal and favorite controls, plus a back arrow.",
+      "reviewed_at_utc": "2026-12-13T22:38:01.853825+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "981430-3",
+      "label": "Menu",
+      "layout_family": "collection_inventory",
+      "label_reason": "An equipment screen shows character slots beside a scrollable item grid, item category filters and Unequip All Items.",
+      "reviewed_at_utc": "2026-12-13T22:38:01.853825+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "981430-4",
+      "label": "Menu",
+      "layout_family": "settings_configuration",
+      "label_reason": "A skill allocation screen shows connected ability nodes, Available Skill Points, Respec Points and the current deck. This is configuration rather than route travel.",
+      "reviewed_at_utc": "2026-12-13T22:38:01.853825+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "981430-5",
+      "label": "Menu",
+      "layout_family": [
+        "shop",
+        "collection_inventory"
+      ],
+      "label_reason": "A blacksmith service screen offers selectable inventory items, their salvage outputs and an explicit Salvage confirmation control.",
+      "reviewed_at_utc": "2026-12-13T22:38:01.853825+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "981430-6",
+      "label": "Menu",
+      "layout_family": "choice",
+      "label_reason": "A camping interface offers several separate resource-cost activities around party members and a Pass 1 hour control, without a battle turn board.",
+      "reviewed_at_utc": "2026-12-13T22:38:01.853825+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "981430-7",
+      "label": "Menu",
+      "layout_family": "navigation_map",
+      "label_reason": "A town destination overview presents large selectable portrait pins at buildings and an exit arrow, with the party listed separately in the sidebar.",
+      "reviewed_at_utc": "2026-12-13T22:38:01.853825+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "981430-8",
+      "label": "Menu",
+      "layout_family": "navigation_map",
+      "label_reason": "A full regional map shows branching routes, encounter and service nodes, and a party marker at the current destination.",
+      "reviewed_at_utc": "2026-12-13T22:38:01.853825+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "981430-9",
+      "label": "Menu",
+      "layout_family": "navigation_map",
+      "label_reason": "A dungeon route map shows discrete connected rooms with encounter icons and a party marker on the starting room.",
+      "reviewed_at_utc": "2026-12-13T22:38:01.853825+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1296610-0",
+      "label": "Abstain",
+      "layout_family": "gameplay_hud",
+      "label_reason": "An orb is moving through a peg board beneath the battle health HUD. No menu or turn-ending control is visible.",
+      "reviewed_at_utc": "2026-12-13T22:38:42.578034+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1296610-1",
+      "label": "Abstain",
+      "layout_family": "gameplay_hud",
+      "label_reason": "The active peg board, moving orb and enemy queue are gameplay HUD elements, with no decisive Menu or Planning control.",
+      "reviewed_at_utc": "2026-12-13T22:38:42.578034+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1296610-2",
+      "label": "Menu",
+      "layout_family": "choice",
+      "label_reason": "A Rewards overlay offers several separate orbs, Upgrade an Orb, healing and Continue choices.",
+      "reviewed_at_utc": "2026-12-13T22:38:42.578034+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1296610-3",
+      "label": "Menu",
+      "layout_family": "navigation_map",
+      "label_reason": "A full route selection map presents branching dashed paths between encounter, treasure and unknown nodes, with a current-position marker.",
+      "reviewed_at_utc": "2026-12-13T22:38:42.578034+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1296610-4",
+      "label": "Menu",
+      "layout_family": "settings_configuration",
+      "label_reason": "A character and run setup screen includes browsing arrows, starting relic details, Custom Start, Back and Play.",
+      "reviewed_at_utc": "2026-12-13T22:38:42.578034+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1296610-5",
+      "label": "Abstain",
+      "layout_family": "gameplay_hud",
+      "label_reason": "A moving projectile is traversing an active peg board. Destination-like icons at its lower edge do not establish an open map or choice menu.",
+      "reviewed_at_utc": "2026-12-13T22:38:42.578034+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1296610-6",
+      "label": "Menu",
+      "layout_family": "shop",
+      "label_reason": "An upgrade comparison panel shows three item levels and separate Back and priced Upgrade controls.",
+      "reviewed_at_utc": "2026-12-13T22:38:42.578034+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1296610-7",
+      "label": "Abstain",
+      "layout_family": "gameplay_hud",
+      "label_reason": "An aimed orb, peg board and enemy health counters form the ordinary active play screen without a turn-ending or menu control.",
+      "reviewed_at_utc": "2026-12-13T22:38:42.578034+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1296610-8",
+      "label": "Menu",
+      "layout_family": "shop",
+      "label_reason": "An open store displays two rows of individually priced items, a Remove Orb service and Exit Store.",
+      "reviewed_at_utc": "2026-12-13T22:38:42.578034+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1296610-9",
+      "label": "Abstain",
+      "layout_family": "gameplay_hud",
+      "label_reason": "An aiming trajectory and dense peg board are visible below combat health counters, with no explicit menu or player turn confirmation.",
+      "reviewed_at_utc": "2026-12-13T22:38:42.578034+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1296610-10",
+      "label": "Menu",
+      "layout_family": "navigation_map",
+      "label_reason": "A dark route overview shows a current-position marker and branching dashed links between encounter and unknown destination icons.",
+      "reviewed_at_utc": "2026-12-13T22:38:42.578034+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1296610-11",
+      "label": "Abstain",
+      "layout_family": "gameplay_hud",
+      "label_reason": "The screenshot shows a moving orb, peg obstacles and battle HUD rather than an open menu or an explicit turn-ending phase.",
+      "reviewed_at_utc": "2026-12-13T22:38:42.578034+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1135810-0",
+      "label": "Planning",
+      "layout_family": "card_hand",
+      "label_reason": "An active hand and targeted enemy cards are shown with resource counters and a separate End Turn control.",
+      "reviewed_at_utc": "2026-12-13T22:39:16.192354+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1135810-1",
+      "label": "Planning",
+      "layout_family": "card_hand",
+      "label_reason": "A playable lower card hand and enemy board are visible with an explicit End Turn button.",
+      "reviewed_at_utc": "2026-12-13T22:39:16.192354+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1135810-2",
+      "label": "Abstain",
+      "layout_family": "other_control",
+      "label_reason": "An encounter introduction describes future guardians and offers only one narrative continuation action. No alternatives, open configuration or turn control are visible.",
+      "reviewed_at_utc": "2026-12-13T22:39:16.192354+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1135810-3",
+      "label": "Menu",
+      "layout_family": "collection_inventory",
+      "label_reason": "A deck manager displays a card grid, current deck list, Search, Type, Energy, Sort and Back controls.",
+      "reviewed_at_utc": "2026-12-13T22:39:16.192354+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1135810-4",
+      "label": "Menu",
+      "layout_family": "navigation_map",
+      "label_reason": "A full floor map shows alternate hexagonal encounter destinations and explicit Route Planner, Map Rewards and Legend controls.",
+      "reviewed_at_utc": "2026-12-13T22:39:16.192354+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1135810-5",
+      "label": "Menu",
+      "layout_family": "shop",
+      "label_reason": "A merchant screen displays multiple named goods with separate currency prices and a Back control.",
+      "reviewed_at_utc": "2026-12-13T22:39:16.192354+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1135810-6",
+      "label": "Menu",
+      "layout_family": "choice",
+      "label_reason": "An illustrated narrative event offers three separate rewards as actionable alternatives, with a Back control.",
+      "reviewed_at_utc": "2026-12-13T22:39:16.192354+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1135810-7",
+      "label": "Menu",
+      "layout_family": "shop",
+      "label_reason": "A forge panel presents two priced upgrade alternatives, a priced Reroll action and Back.",
+      "reviewed_at_utc": "2026-12-13T22:39:16.192354+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1135810-8",
+      "label": "Menu",
+      "layout_family": "choice",
+      "label_reason": "Three separate portrait shards are presented as alternatives, and the narration explicitly describes choosing whichever shard to reach for. A Back control is visible.",
+      "reviewed_at_utc": "2026-12-13T22:39:16.192354+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1135810-9",
+      "label": "Menu",
+      "layout_family": "collection_inventory",
+      "label_reason": "A card reference book has a paginated card grid, category tabs, Search, Class, Rarity, Keywords and Back controls.",
+      "reviewed_at_utc": "2026-12-13T22:39:16.192354+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1668690-0",
+      "label": "Planning",
+      "layout_family": [
+        "tactical_board",
+        "card_hand"
+      ],
+      "label_reason": "A highlighted hexagonal battle board and playable card row are visible with resource points and an active End Turn control.",
+      "reviewed_at_utc": "2026-12-13T22:40:00.658331+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1668690-1",
+      "label": "Planning",
+      "layout_family": [
+        "tactical_board",
+        "card_hand"
+      ],
+      "label_reason": "The player can select cards and targets on the active hex board, with a clear End Turn button and remaining action resources.",
+      "reviewed_at_utc": "2026-12-13T22:40:00.658331+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1668690-2",
+      "label": "Planning",
+      "layout_family": [
+        "tactical_board",
+        "card_hand"
+      ],
+      "label_reason": "A full card hand and highlighted tactical cells are shown with an active End Turn control.",
+      "reviewed_at_utc": "2026-12-13T22:40:00.658331+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1668690-3",
+      "label": "Menu",
+      "layout_family": [
+        "navigation_map",
+        "choice"
+      ],
+      "label_reason": "Three columns of upcoming encounters offer Meditate, Fight and Elite alternatives, with future event icons and progress toward a boss.",
+      "reviewed_at_utc": "2026-12-13T22:40:00.658331+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1668690-4",
+      "label": "Victory",
+      "layout_family": "other_event",
+      "label_reason": "The explicit outcome banner says that the fight has been won. A card reward choice with Confirm and Skip coexists below the outcome.",
+      "reviewed_at_utc": "2026-12-13T22:40:00.658331+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1668690-5",
+      "label": "Menu",
+      "layout_family": "settings_configuration",
+      "label_reason": "An Upgrade Card modal compares the current and upgraded card, with Confirm and close controls over the deck grid.",
+      "reviewed_at_utc": "2026-12-13T22:40:00.658331+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1668690-6",
+      "label": "Menu",
+      "layout_family": "shop",
+      "label_reason": "A shop presents six separately priced cards, card removal, color switching, selling and a close control.",
+      "reviewed_at_utc": "2026-12-13T22:40:00.658331+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1668690-7",
+      "label": "Abstain",
+      "layout_family": "ambiguous_action",
+      "label_reason": "A reward animation covers the battlefield with no active hand and a dimmed End Turn button. No explicit outcome banner is visible.",
+      "reviewed_at_utc": "2026-12-13T22:40:00.658331+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1668690-8",
+      "label": "Abstain",
+      "layout_family": "ambiguous_action",
+      "label_reason": "An attack animation and damage effects cover the board. The hand is absent and End Turn is dimmed, so a player planning phase is not established.",
+      "reviewed_at_utc": "2026-12-13T22:40:00.658331+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1668690-9",
+      "label": "Planning",
+      "layout_family": [
+        "tactical_board",
+        "card_hand"
+      ],
+      "label_reason": "An active card hand, highlighted board targets and remaining action resource are visible with End Turn.",
+      "reviewed_at_utc": "2026-12-13T22:40:00.658331+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1188930-0",
+      "label": "Planning",
+      "layout_family": "card_hand",
+      "label_reason": "The upper-left End turn control accompanies a playable vertical card list with mana costs and an active enemy battle scene.",
+      "reviewed_at_utc": "2026-12-13T22:41:14.870612+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1188930-1",
+      "label": "Planning",
+      "layout_family": "card_hand",
+      "label_reason": "An explicit End turn button, remaining mana and playable skill cards are visible during the active battle.",
+      "reviewed_at_utc": "2026-12-13T22:41:14.870612+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1188930-2",
+      "label": "Planning",
+      "layout_family": "card_hand",
+      "label_reason": "The scene has an End turn control and an active hand of skill cards beside the enemy and party health HUD.",
+      "reviewed_at_utc": "2026-12-13T22:41:14.870612+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1188930-3",
+      "label": "Abstain",
+      "layout_family": "ambiguous_action",
+      "label_reason": "A spell animation and damage number are visible without any menu, player turn control or explicit cinematic instruction.",
+      "reviewed_at_utc": "2026-12-13T22:41:14.870612+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1188930-4",
+      "label": "Abstain",
+      "layout_family": "ambiguous_action",
+      "label_reason": "Character artwork and a spell animation fill the frame, with no decisive event text or actionable scene controls.",
+      "reviewed_at_utc": "2026-12-13T22:41:14.870612+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1188930-5",
+      "label": "Menu",
+      "layout_family": "choice",
+      "label_reason": "A camp screen presents separate camping item, Upgrade, Blacksmith and other actions with a Leave control.",
+      "reviewed_at_utc": "2026-12-13T22:41:14.870612+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1188930-6",
+      "label": "Abstain",
+      "layout_family": "world_view",
+      "label_reason": "A character stands in an explorable room near a chest. A key interaction cue alone does not establish a menu or planning phase.",
+      "reviewed_at_utc": "2026-12-13T22:41:14.870612+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1188930-7",
+      "label": "Abstain",
+      "layout_family": "world_view",
+      "label_reason": "An ordinary town scene shows characters and buildings, without an open route diagram, choice panel or turn-ending control.",
+      "reviewed_at_utc": "2026-12-13T22:41:14.870612+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1188930-10",
+      "label": "Abstain",
+      "layout_family": "world_view",
+      "label_reason": "A character stands in a dark room with environmental objects and a small resource counter, without an open menu or phase evidence.",
+      "reviewed_at_utc": "2026-12-13T22:41:14.870612+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1188930-11",
+      "label": "Menu",
+      "layout_family": "collection_inventory",
+      "label_reason": "A paginated character collection grid has Character, Skill, Item and Monster tabs plus Move Page and Leave controls.",
+      "reviewed_at_utc": "2026-12-13T22:41:14.870612+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1188930-12",
+      "label": "Menu",
+      "layout_family": "settings_configuration",
+      "label_reason": "A character recruitment setup screen shows a selectable roster, difficulty and mode choices, recruited slots, Recruit and Cancel Recruit controls.",
+      "reviewed_at_utc": "2026-12-13T22:41:14.870612+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1188930-13",
+      "label": "Menu",
+      "layout_family": "settings_configuration",
+      "label_reason": "A party detail and upgrade screen presents skill records, party status, Increase Max. Mana, Add Card Draw and Previous controls.",
+      "reviewed_at_utc": "2026-12-13T22:41:14.870612+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1188930-14",
+      "label": "Menu",
+      "layout_family": "other_menu",
+      "label_reason": "An illustration viewer provides Hide HUD, Reset Location and Previous controls around an isolated character portrait.",
+      "reviewed_at_utc": "2026-12-13T22:41:14.870612+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1188930-15",
+      "label": "Menu",
+      "layout_family": "other_menu",
+      "label_reason": "An illustration viewer shows a character portrait with Hide HUD, Reset Location and Previous controls.",
+      "reviewed_at_utc": "2026-12-13T22:41:14.870612+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1188930-8",
+      "label": "Dialogue",
+      "layout_family": "other_event",
+      "label_reason": "A named speaker and large character portrait accompany direct speech in a dialogue box, with an advance arrow and an explicit Ctrl Fast Forward control.",
+      "reviewed_at_utc": "2026-12-13T22:43:21.814671+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1188930-9",
+      "label": "Dialogue",
+      "layout_family": "other_event",
+      "label_reason": "A named speaker delivers direct speech in a bottom dialogue box over the illustrated scene, with an advance arrow and an explicit Ctrl Fast Forward control.",
+      "reviewed_at_utc": "2026-12-13T22:43:21.814671+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1394130-0",
+      "label": "Planning",
+      "layout_family": "card_hand",
+      "label_reason": "An active End Turn button accompanies a playable card hand, available resources and enemy health in the battle scene.",
+      "reviewed_at_utc": "2026-12-13T22:43:21.814671+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1394130-1",
+      "label": "Menu",
+      "layout_family": "collection_inventory",
+      "label_reason": "The open deck builder provides a card grid with Add and Remove controls, Search Card, Deck and Pool selection, category filters and sorting.",
+      "reviewed_at_utc": "2026-12-13T22:43:21.814671+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1394130-2",
+      "label": "Menu",
+      "layout_family": "settings_configuration",
+      "label_reason": "The character setup screen provides a selectable portrait roster, deck choices and editing controls, Choose Colors, Back and Continue.",
+      "reviewed_at_utc": "2026-12-13T22:43:21.814671+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1394130-3",
+      "label": "Menu",
+      "layout_family": "other_menu",
+      "label_reason": "The open Guild Hall browser displays selectable quest entries beside a selected quest description and rewards, with a separate Close control.",
+      "reviewed_at_utc": "2026-12-13T22:43:21.814671+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1394130-4",
+      "label": "Menu",
+      "layout_family": "navigation_map",
+      "label_reason": "A route selection screen displays encounter portraits connected by branching dashed paths, a highlighted destination, a current route and an explicit Fight control.",
+      "reviewed_at_utc": "2026-12-13T22:43:39.509679+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1394130-5",
+      "label": "Planning",
+      "layout_family": "card_hand",
+      "label_reason": "The battle screen retains a playable card hand, available card and mana resources and an active End Turn button while damage effects are visible.",
+      "reviewed_at_utc": "2026-12-13T22:43:39.509679+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1394130-6",
+      "label": "Menu",
+      "layout_family": "shop",
+      "label_reason": "The open Forge presents several priced permanent upgrades, individual Upgrade buttons and a separate Close control.",
+      "reviewed_at_utc": "2026-12-13T22:43:39.509679+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "998740-0",
+      "label": "Abstain",
+      "layout_family": "ambiguous_action",
+      "label_reason": "An attack effect overlays enemy encounter cards and the player health and equipment HUD. No explicit turn confirmation, open menu or outcome is established by this still.",
+      "reviewed_at_utc": "2026-12-13T22:43:39.509679+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "998740-1",
+      "label": "Abstain",
+      "layout_family": "ambiguous_action",
+      "label_reason": "Damage and resource effects overlay the encounter ring and equipment HUD, without an explicit player turn control, menu or outcome banner.",
+      "reviewed_at_utc": "2026-12-13T22:43:56.108969+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "998740-2",
+      "label": "Abstain",
+      "layout_family": "other_control",
+      "label_reason": "Narrative text appears above encounter cards, but no named dialogue box, explicit turn control or actionable set of menu alternatives is shown.",
+      "reviewed_at_utc": "2026-12-13T22:43:56.108969+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "998740-3",
+      "label": "Menu",
+      "layout_family": "choice",
+      "label_reason": "Two equipment alternatives are presented under an explicit Choose prompt with Equip, Discard both and Reroll Set controls.",
+      "reviewed_at_utc": "2026-12-13T22:43:56.108969+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "998740-4",
+      "label": "Abstain",
+      "layout_family": "gameplay_hud",
+      "label_reason": "The ordinary encounter ring shows a chest cost, enemies, a passage, health and equipment. A price within the gameplay ring does not by itself establish an open shop or menu.",
+      "reviewed_at_utc": "2026-12-13T22:43:56.108969+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "998740-5",
+      "label": "Abstain",
+      "layout_family": "decorative_diagram",
+      "label_reason": "A New path title accompanies a curved sequence of past progress icons, with no overt destination alternatives or route selection controls.",
+      "reviewed_at_utc": "2026-12-13T22:44:38.573147+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "998740-7",
+      "label": "Abstain",
+      "layout_family": "gameplay_hud",
+      "label_reason": "The encounter ring shows an enemy target, chest cost, health and equipment. No explicit turn-ending control or open menu is visible.",
+      "reviewed_at_utc": "2026-12-13T22:44:38.573147+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "998740-8",
+      "label": "Abstain",
+      "layout_family": "gameplay_hud",
+      "label_reason": "A combat item tooltip and targeting arc appear over active enemy cards and health. Selecting a battle target is not an inventory or reward menu, and no turn confirmation is visible.",
+      "reviewed_at_utc": "2026-12-13T22:44:38.573147+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "998740-9",
+      "label": "Abstain",
+      "layout_family": "other_control",
+      "label_reason": "Unattributed narration appears above an encounter card and passage, without a named conversation interface or explicit set of menu choices.",
+      "reviewed_at_utc": "2026-12-13T22:44:38.573147+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "998740-10",
+      "label": "Abstain",
+      "layout_family": "ambiguous_action",
+      "label_reason": "An attack animation and damage values overlay the encounter ring and player HUD. The still does not establish a menu, player turn confirmation or terminal result.",
+      "reviewed_at_utc": "2026-12-13T22:44:38.573147+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "998740-11",
+      "label": "Abstain",
+      "layout_family": "ambiguous_action",
+      "label_reason": "Damage effects and enemy health changes appear in the ordinary encounter ring, without a separate menu, explicit turn-ending control or outcome banner.",
+      "reviewed_at_utc": "2026-12-13T22:44:38.573147+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "998740-12",
+      "label": "Abstain",
+      "layout_family": "ambiguous_action",
+      "label_reason": "Attack effects, defensive shields and damage numbers cover the encounter cards. No explicit planning control, menu or terminal outcome is shown.",
+      "reviewed_at_utc": "2026-12-13T22:44:38.573147+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "998740-6",
+      "label": "Defeat",
+      "layout_family": "other_event",
+      "label_reason": "An explicit Killed by panel is paired with terminal run statistics, Try Again and Back to Menu controls, establishing the failed run rather than a generic menu.",
+      "reviewed_at_utc": "2026-12-13T22:45:26.733458+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1199030-0",
+      "label": "Planning",
+      "layout_family": "card_hand",
+      "label_reason": "A retained card hand and available energy accompany the bottom-right hourglass turn-ending control in the active battle scene.",
+      "reviewed_at_utc": "2026-12-13T22:45:26.733458+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1199030-1",
+      "label": "Abstain",
+      "layout_family": "world_view",
+      "label_reason": "A character stands in an outdoor landscape without an open menu, route selection overlay or explicit turn control.",
+      "reviewed_at_utc": "2026-12-13T22:45:26.733458+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1199030-2",
+      "label": "Planning",
+      "layout_family": "card_hand",
+      "label_reason": "The active battle retains its card hand and a bottom-right hourglass turn-ending control beside the depleted energy counter.",
+      "reviewed_at_utc": "2026-12-13T22:45:26.733458+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1199030-3",
+      "label": "Planning",
+      "layout_family": "card_hand",
+      "label_reason": "A selectable card is enlarged above the retained hand, with available energy, active combatants and a separate bottom-right hourglass turn-ending control.",
+      "reviewed_at_utc": "2026-12-13T22:45:26.733458+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1199030-4",
+      "label": "Abstain",
+      "layout_family": "world_view",
+      "label_reason": "Characters occupy a crystal-lined world path without an open map, menu or explicit planning interface.",
+      "reviewed_at_utc": "2026-12-13T22:45:26.733458+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1199030-5",
+      "label": "Planning",
+      "layout_family": "card_hand",
+      "label_reason": "The battle retains a three-card hand and a bottom-right hourglass turn-ending control beside its energy counter, while a spell effect is visible.",
+      "reviewed_at_utc": "2026-12-13T22:45:26.733458+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1199030-6",
+      "label": "Abstain",
+      "layout_family": "world_view",
+      "label_reason": "A character approaches tents and a camp in the world scene, without an open menu or selectable destination map.",
+      "reviewed_at_utc": "2026-12-13T22:45:26.733458+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1199030-7",
+      "label": "Planning",
+      "layout_family": "card_hand",
+      "label_reason": "The active card-battle hand and available energy remain visible with the separate hourglass turn-ending control while an attack resolves.",
+      "reviewed_at_utc": "2026-12-13T22:45:26.733458+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1199030-8",
+      "label": "Abstain",
+      "layout_family": "world_view",
+      "label_reason": "The character stands on a physical world path facing another figure, without a menu, map selection or explicit turn-ending interface.",
+      "reviewed_at_utc": "2026-12-13T22:45:26.733458+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "287980-0",
+      "label": "Abstain",
+      "layout_family": "gameplay_hud",
+      "label_reason": "Colored transit lines, passenger shapes, trains, time and construction resources form the active gameplay network. They are not a route-selection menu or a turn-confirmation interface.",
+      "reviewed_at_utc": "2026-12-13T22:45:26.733458+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "287980-1",
+      "label": "Abstain",
+      "layout_family": "gameplay_hud",
+      "label_reason": "A transit construction network with trains, waiting passengers, line resources and a running day clock is ordinary gameplay, without a separate route-selection menu.",
+      "reviewed_at_utc": "2026-12-13T22:46:00.512672+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "287980-2",
+      "label": "Abstain",
+      "layout_family": "gameplay_hud",
+      "label_reason": "The dark transit network contains moving trains, passenger queues and construction resources, with no open selection menu or turn-confirmation control.",
+      "reviewed_at_utc": "2026-12-13T22:46:00.512672+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "287980-3",
+      "label": "Menu",
+      "layout_family": "settings_configuration",
+      "label_reason": "A level-selection carousel presents named city previews and a selected description, with separate Back, Play, Mode and Community Maps controls.",
+      "reviewed_at_utc": "2026-12-13T22:46:00.512672+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "287980-4",
+      "label": "Abstain",
+      "layout_family": "gameplay_hud",
+      "label_reason": "Stations, trains and passengers are arranged on the active transit board with line resources and time indicators, rather than an open navigation menu.",
+      "reviewed_at_utc": "2026-12-13T22:46:00.512672+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "287980-5",
+      "label": "Menu",
+      "layout_family": "choice",
+      "label_reason": "An overlay asks which new locomotive to choose and presents two separate illustrated upgrade alternatives above the blurred gameplay network.",
+      "reviewed_at_utc": "2026-12-13T22:46:00.512672+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "287980-6",
+      "label": "Abstain",
+      "layout_family": "gameplay_hud",
+      "label_reason": "A working transit network with passenger queues, trains, day clock and construction resources remains ordinary gameplay without an open menu.",
+      "reviewed_at_utc": "2026-12-13T22:46:00.512672+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "287980-7",
+      "label": "Defeat",
+      "layout_family": "other_event",
+      "label_reason": "A large Game Over heading explicitly states that overcrowding forced the metro to close, with run totals and Restart or continuation controls.",
+      "reviewed_at_utc": "2026-12-13T22:46:00.512672+00:00",
+      "predictions_consulted": false
+    }
+  ],
+  "labels_frozen_at_utc": "2026-12-13T22:46:00.512672+00:00"
+}

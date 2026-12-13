@@ -1,0 +1,161 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "selection_frozen_at_utc": "2026-12-13T22:32:26.287190+00:00",
+  "purpose": "Development calibration for general Menu and Planning layout recognition, with deliberate coverage of graphical routes and difficult world-view controls.",
+  "selection": "The fixed titles below are selected for known interface families. Retain every screenshot in each official Steam appdetails gallery in publisher order, up to the specified cap. Include every selected image regardless of label or later model result. This is targeted development coverage, not random or independent evaluation.",
+  "inference": "Freeze all source entries and manual labels before running any detector or embedding inference on this pool.",
+  "isolation": "All titles have been checked against the separate frozen independent set and excluded if present there. No held-out title identities, pixels or labels are disclosed in this development selection.",
+  "labels": {
+    "Menu": "Explicit menu, inventory, collection, configuration, actionable reward or dialogue choices, shop, or overt map and route selection. Persistent gameplay HUD elements and ordinary text alone are insufficient.",
+    "Planning": "Visible player turn-ending or turn-confirmation control with an active tactical board or playable card hand. Ordinary boards without decisive phase evidence remain controls.",
+    "Abstain": "No decisive supported event in the original still. Include ordinary world views, graphical networks that are gameplay rather than route selection, minimaps, ambiguous action and decorative diagrams.",
+    "other": "Retain and correctly label another supported event if visible. Do not force the image into the target labels.",
+    "layout_family": "For Menu use navigation_map, choice, collection_inventory, settings_configuration, shop, or other_menu. For Planning use tactical_board or card_hand. For controls use world_view, gameplay_hud, decorative_diagram, ambiguous_action, or other_control. Add a second family in a list only when both are clearly visible."
+  },
+  "provenance": "Publisher-selected official Steam store screenshots. Preserve exact original bytes, metadata and hashes. Do not redistribute media in the repository.",
+  "ownership": "Each labeler writes only their assigned label ledger. No production source changes or inference are part of this task.",
+  "limits": "Training examples may overlap earlier development-exposed corpora. They are not additional independent evaluation evidence. Static promotional stills do not validate native capture, transitions or physical playback.",
+  "games": [
+    {
+      "app_id": 212680,
+      "expected_name": "FTL: Faster Than Light",
+      "genre": "Strategy",
+      "cap": 16,
+      "label_owner": "release"
+    },
+    {
+      "app_id": 646570,
+      "expected_name": "Slay the Spire",
+      "genre": "TurnBased",
+      "cap": 16,
+      "label_owner": "release"
+    },
+    {
+      "app_id": 1102190,
+      "expected_name": "Monster Train",
+      "genre": "TurnBased",
+      "cap": 16,
+      "label_owner": "release"
+    },
+    {
+      "app_id": 1092790,
+      "expected_name": "Inscryption",
+      "genre": "TurnBased",
+      "cap": 16,
+      "label_owner": "release"
+    },
+    {
+      "app_id": 1385380,
+      "expected_name": "Across the Obelisk",
+      "genre": "TurnBased",
+      "cap": 16,
+      "label_owner": "release"
+    },
+    {
+      "app_id": 1076200,
+      "expected_name": "Roguebook",
+      "genre": "TurnBased",
+      "cap": 16,
+      "label_owner": "release"
+    },
+    {
+      "app_id": 601840,
+      "expected_name": "Griftlands",
+      "genre": "TurnBased",
+      "cap": 16,
+      "label_owner": "release"
+    },
+    {
+      "app_id": 1075740,
+      "expected_name": "Banners of Ruin",
+      "genre": "TurnBased",
+      "cap": 16,
+      "label_owner": "persistence"
+    },
+    {
+      "app_id": 981430,
+      "expected_name": "Gordian Quest",
+      "genre": "TurnBased",
+      "cap": 16,
+      "label_owner": "persistence"
+    },
+    {
+      "app_id": 1296610,
+      "expected_name": "Peglin",
+      "genre": "TurnBased",
+      "cap": 16,
+      "label_owner": "persistence"
+    },
+    {
+      "app_id": 1135810,
+      "expected_name": "Vault of the Void",
+      "genre": "TurnBased",
+      "cap": 16,
+      "label_owner": "persistence"
+    },
+    {
+      "app_id": 1668690,
+      "expected_name": "Alina of the Arena",
+      "genre": "TurnBased",
+      "cap": 16,
+      "label_owner": "persistence"
+    },
+    {
+      "app_id": 1188930,
+      "expected_name": "Chrono Ark",
+      "genre": "TurnBased",
+      "cap": 16,
+      "label_owner": "persistence"
+    },
+    {
+      "app_id": 1394130,
+      "expected_name": "Breach Wanderers",
+      "genre": "TurnBased",
+      "cap": 16,
+      "label_owner": "persistence"
+    },
+    {
+      "app_id": 998740,
+      "expected_name": "Ring of Pain",
+      "genre": "TurnBased",
+      "cap": 16,
+      "label_owner": "persistence"
+    },
+    {
+      "app_id": 1199030,
+      "expected_name": "Tainted Grail: Conquest",
+      "genre": "TurnBased",
+      "cap": 16,
+      "label_owner": "persistence"
+    },
+    {
+      "app_id": 262060,
+      "expected_name": "Darkest Dungeon",
+      "genre": "TurnBased",
+      "cap": 16,
+      "label_owner": "release"
+    },
+    {
+      "app_id": 1940340,
+      "expected_name": "Darkest Dungeon II",
+      "genre": "TurnBased",
+      "cap": 16,
+      "label_owner": "release"
+    },
+    {
+      "app_id": 287980,
+      "expected_name": "Mini Metro",
+      "genre": "Puzzle",
+      "cap": 8,
+      "label_owner": "persistence"
+    },
+    {
+      "app_id": 105600,
+      "expected_name": "Terraria",
+      "genre": "Sandbox",
+      "cap": 8,
+      "label_owner": "release"
+    }
+  ]
+}

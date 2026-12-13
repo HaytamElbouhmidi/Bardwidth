@@ -1,0 +1,152 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "created_at_utc": "2026-12-13T22:39:51.651158+00:00",
+  "scope": "Development calibration only. Contact sheets reviewed for all 16 originals, with the occluded turn control in row 13 inspected at original resolution.",
+  "records": [
+    {
+      "id": "1385380-0",
+      "label": "Planning",
+      "layout_family": "card_hand",
+      "label_reason": "Visible End Turn control, playable lower hand and active combat board.",
+      "reviewed_at_utc": "2026-12-13T22:39:51.651158+00:00",
+      "predictions_consulted": false,
+      "sha256": "4d5868daf52468e073c6fcb46ff54edcb363554e8b9492486bedfe81690a4d65"
+    },
+    {
+      "id": "1385380-1",
+      "label": "Menu",
+      "layout_family": "choice",
+      "label_reason": "Obelisk Corruption dialog offers two reward choices and an accept challenge action.",
+      "reviewed_at_utc": "2026-12-13T22:39:51.651158+00:00",
+      "predictions_consulted": false,
+      "sha256": "0d1a784aa035121ad15f16e6a3200dd86e127f1d8394384f93a4959c5583ba0d"
+    },
+    {
+      "id": "1385380-2",
+      "label": "Planning",
+      "layout_family": "card_hand",
+      "label_reason": "Visible End Turn control, five hand cards and an active combat board.",
+      "reviewed_at_utc": "2026-12-13T22:39:51.651158+00:00",
+      "predictions_consulted": false,
+      "sha256": "b2027c18de211647bdc0cff1437c4cfee7754161c5c3165feeeb98c1f3f966e6"
+    },
+    {
+      "id": "1385380-3",
+      "label": "Abstain",
+      "layout_family": "ambiguous_action",
+      "label_reason": "Combat action card is animating over a board with no visible End Turn control or playable hand.",
+      "reviewed_at_utc": "2026-12-13T22:39:51.651158+00:00",
+      "predictions_consulted": false,
+      "sha256": "aa48eb9045d2a86aced45ad6617b55a2683fd0a6c7501575d47c62ed4b72480c"
+    },
+    {
+      "id": "1385380-4",
+      "label": "Planning",
+      "layout_family": "card_hand",
+      "label_reason": "Visible End Turn control, lower playable hand and active combat board.",
+      "reviewed_at_utc": "2026-12-13T22:39:51.651158+00:00",
+      "predictions_consulted": false,
+      "sha256": "32123c20ec8ae4c48978a61b9c31117e8efed3ce37614c35c18ecfb3035efa93"
+    },
+    {
+      "id": "1385380-5",
+      "label": "Menu",
+      "layout_family": "navigation_map",
+      "label_reason": "Full-screen regional route map shows connected encounter destinations, party portraits and a highlighted location.",
+      "reviewed_at_utc": "2026-12-13T22:39:51.651158+00:00",
+      "predictions_consulted": false,
+      "sha256": "446fc6b1070ed286a5a70132f7b754a53042cc36256dae5d0de7b85667cdd417"
+    },
+    {
+      "id": "1385380-6",
+      "label": "Menu",
+      "layout_family": "choice",
+      "label_reason": "Combat rewards panel presents repeated choose-one card rows with alternate shard actions.",
+      "reviewed_at_utc": "2026-12-13T22:39:51.651158+00:00",
+      "predictions_consulted": false,
+      "sha256": "b9c8da26aaf72ecd7badca462f6316660f53f48f89b4d406139cb271de29d9ce"
+    },
+    {
+      "id": "1385380-7",
+      "label": "Planning",
+      "layout_family": "card_hand",
+      "label_reason": "Visible End Turn control, lower playable hand and active combat board.",
+      "reviewed_at_utc": "2026-12-13T22:39:51.651158+00:00",
+      "predictions_consulted": false,
+      "sha256": "9b35408157beb0eeb3fd89c241a42452c8d5801f39573bdcddf7da18e84e6a96"
+    },
+    {
+      "id": "1385380-8",
+      "label": "Menu",
+      "layout_family": "choice",
+      "label_reason": "Open event book presents several selectable actions including combat, rest and ambush.",
+      "reviewed_at_utc": "2026-12-13T22:39:51.651158+00:00",
+      "predictions_consulted": false,
+      "sha256": "cfd399d3cdf0085d4599c0e1c71554518d41ae13f5020879da282e2ee2818475"
+    },
+    {
+      "id": "1385380-9",
+      "label": "Abstain",
+      "layout_family": "ambiguous_action",
+      "label_reason": "Combat board shows an energy animation and empty hand with no visible End Turn control.",
+      "reviewed_at_utc": "2026-12-13T22:39:51.651158+00:00",
+      "predictions_consulted": false,
+      "sha256": "51403b274116ea045c623691f966394c970a209cb3e38778d102db771c8a9768"
+    },
+    {
+      "id": "1385380-10",
+      "label": "Menu",
+      "layout_family": "collection_inventory",
+      "label_reason": "Level and Traits character panel includes Hero Deck, Character Sheet, Equipment, Perks and Exit controls.",
+      "reviewed_at_utc": "2026-12-13T22:39:51.651158+00:00",
+      "predictions_consulted": false,
+      "sha256": "08d6e28703ce18a62bff83745538eee06d710b1f1c7138f445963829b9676f92"
+    },
+    {
+      "id": "1385380-11",
+      "label": "Abstain",
+      "layout_family": "gameplay_hud",
+      "label_reason": "Combat board shows marked-unit status effects without a visible turn-confirmation control or playable hand.",
+      "reviewed_at_utc": "2026-12-13T22:39:51.651158+00:00",
+      "predictions_consulted": false,
+      "sha256": "4b3f3059dd4651d3f57aabfa3c96c659911eb6757cba9b988d9e423eecb4a175"
+    },
+    {
+      "id": "1385380-12",
+      "label": "Menu",
+      "layout_family": "choice",
+      "label_reason": "Item rewards panel presents eight item choices and an alternate gold reward action.",
+      "reviewed_at_utc": "2026-12-13T22:39:51.651158+00:00",
+      "predictions_consulted": false,
+      "sha256": "e122cb11aa8970e9034c1e332d479429e9c50b7d2164800039ba136ce1fc6c81"
+    },
+    {
+      "id": "1385380-13",
+      "label": "Abstain",
+      "layout_family": "ambiguous_action",
+      "label_reason": "Playable hand and active board are visible but a tooltip fully covers the turn-confirmation control, leaving the required explicit control unobservable.",
+      "reviewed_at_utc": "2026-12-13T22:39:51.651158+00:00",
+      "predictions_consulted": false,
+      "sha256": "04c8fa9e411fa205f9f21332af708850838221210f4321c9d9c6aa469aa45279"
+    },
+    {
+      "id": "1385380-14",
+      "label": "Menu",
+      "layout_family": "collection_inventory",
+      "label_reason": "Level and Traits character panel includes selectable progression entries, Hero Deck, Character Sheet, Equipment, Perks and Exit controls.",
+      "reviewed_at_utc": "2026-12-13T22:39:51.651158+00:00",
+      "predictions_consulted": false,
+      "sha256": "f93d2de3c700893fde89f17199f06464bc30f7a78ed8fbc42340628813ff633a"
+    },
+    {
+      "id": "1385380-15",
+      "label": "Abstain",
+      "layout_family": "ambiguous_action",
+      "label_reason": "Combat action card is animating over a board with no visible turn-confirmation control or playable hand.",
+      "reviewed_at_utc": "2026-12-13T22:39:51.651158+00:00",
+      "predictions_consulted": false,
+      "sha256": "bbb1b57fb7d60020a87f3f9fb4134f996849dab77124fc54017bd2093a614fa2"
+    }
+  ]
+}

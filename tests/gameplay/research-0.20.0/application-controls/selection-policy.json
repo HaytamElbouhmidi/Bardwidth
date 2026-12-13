@@ -1,0 +1,84 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "created_at_utc": "2026-12-13T23:01:14.528801+00:00",
+  "purpose": "Frozen ordinary-application development controls for gameplay recognition. This pool is separate from all independent game holdouts.",
+  "applications": [
+    {
+      "order": 1,
+      "id": "gnome-web",
+      "application": "GNOME Web",
+      "category": "browser",
+      "official_source_page": "https://apps.gnome.org/Epiphany/"
+    },
+    {
+      "order": 2,
+      "id": "gnome-files",
+      "application": "GNOME Files",
+      "category": "file_manager",
+      "official_source_page": "https://apps.gnome.org/Nautilus/"
+    },
+    {
+      "order": 3,
+      "id": "dolphin",
+      "application": "Dolphin",
+      "category": "file_manager",
+      "official_source_page": "https://apps.kde.org/dolphin/"
+    },
+    {
+      "order": 4,
+      "id": "vscode",
+      "application": "Visual Studio Code",
+      "category": "code_editor",
+      "official_source_page": "https://code.visualstudio.com/docs/editing/getting-started/userinterface"
+    },
+    {
+      "order": 5,
+      "id": "kate",
+      "application": "Kate",
+      "category": "code_editor",
+      "official_source_page": "https://apps.kde.org/kate/"
+    },
+    {
+      "order": 6,
+      "id": "libreoffice",
+      "application": "LibreOffice",
+      "category": "office_document",
+      "official_source_page": "https://www.libreoffice.org/discover/screenshots/"
+    },
+    {
+      "order": 7,
+      "id": "okular",
+      "application": "Okular",
+      "category": "document_reader",
+      "official_source_page": "https://apps.kde.org/okular/"
+    },
+    {
+      "order": 8,
+      "id": "systemsettings",
+      "application": "KDE System Settings",
+      "category": "desktop_settings",
+      "official_source_page": "https://apps.kde.org/systemsettings/"
+    },
+    {
+      "order": 9,
+      "id": "vlc",
+      "application": "VLC",
+      "category": "media_player",
+      "official_source_page": "https://www.videolan.org/vlc/screenshots.html"
+    },
+    {
+      "order": 10,
+      "id": "gnome-software",
+      "application": "GNOME Software",
+      "category": "software_catalog",
+      "official_source_page": "https://apps.gnome.org/Software/"
+    }
+  ],
+  "selection": "For each fixed official page, select the first two distinct static screenshots in published document or screenshot-gallery order that show a desktop application interface. Prefer the original linked image over a thumbnail. For LibreOffice, retain the first Writer image and first Calc image in the page sections to cover both document and spreadsheet interfaces. Do not skip a valid image because its interface appears easy, difficult or similar to a game.",
+  "validity": "An original must decode as a static raster with width at least 640 and height at least 360 and show a desktop application interface rather than only an icon, logo, mobile device mockup or isolated toolbar. Annotated official UI screenshots remain valid. Original bytes are retained. No cropping, resizing, text editing or compositing enters this pool.",
+  "failure_policy": "Retain source and download failures in the ledger. If a chosen official page cannot supply two valid images, keep all it does supply. Any supplementary source requires an explicit appended pre-download selection amendment, never model-guided replacement.",
+  "labels": "Inspect every selected original before model evaluation. Use Abstain when there is no supported game event. If an image visibly contains a supported game event, retain it with an honest supported label and reason rather than forcing Abstain or removing it.",
+  "prediction_policy": "No model outputs, image inference or game holdout inputs are consulted during selection or labeling. All application labels are frozen before the registry is shared for model work.",
+  "privacy": "Only publisher-owned public pages and their linked public images. No private application sessions or local user screenshots."
+}

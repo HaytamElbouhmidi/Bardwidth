@@ -1,0 +1,86 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "frozen_at_utc": "2026-12-13T22:20:14.473469+00:00",
+  "purpose": "Independent evaluation of general Menu and Planning recognition with difficult non-event controls across unfamiliar game layouts.",
+  "selection_rule": "The first eight screenshots in each listed official Steam appdetails screenshots array, in the fixed title order below. If fewer than eight exist, retain every available entry. Do not replace unavailable sources or remove selected images because of content or detector results.",
+  "selected_before_metadata_or_image_review": true,
+  "count_per_title": 8,
+  "titles": [
+    {
+      "app_id": 590380,
+      "expected_name": "Into the Breach",
+      "genre": "TurnBased"
+    },
+    {
+      "app_id": 861540,
+      "expected_name": "Dicey Dungeons",
+      "genre": "TurnBased"
+    },
+    {
+      "app_id": 2179850,
+      "expected_name": "Cobalt Core",
+      "genre": "TurnBased"
+    },
+    {
+      "app_id": 1811990,
+      "expected_name": "Wildfrost",
+      "genre": "TurnBased"
+    },
+    {
+      "app_id": 427520,
+      "expected_name": "Factorio",
+      "genre": "Strategy"
+    },
+    {
+      "app_id": 294100,
+      "expected_name": "RimWorld",
+      "genre": "Strategy"
+    },
+    {
+      "app_id": 526870,
+      "expected_name": "Satisfactory",
+      "genre": "Simulation"
+    },
+    {
+      "app_id": 535930,
+      "expected_name": "Two Point Hospital",
+      "genre": "Simulation"
+    },
+    {
+      "app_id": 219990,
+      "expected_name": "Grim Dawn",
+      "genre": "ActionRpg"
+    },
+    {
+      "app_id": 548430,
+      "expected_name": "Deep Rock Galactic",
+      "genre": "Shooter"
+    },
+    {
+      "app_id": 457140,
+      "expected_name": "Oxygen Not Included",
+      "genre": "Simulation"
+    },
+    {
+      "app_id": 1551360,
+      "expected_name": "Forza Horizon 5",
+      "genre": "Racing"
+    }
+  ],
+  "selection_basis": "A predetermined mix of turn-based card and tactical games, factory and colony simulation, management interfaces, action role-playing, cooperative shooting and racing. No images from these titles were reviewed for this selection, and none appears in the existing project image corpus manifests.",
+  "label_policy": {
+    "Menu": "An explicit menu, inventory, collection or configuration interface, actionable reward or dialogue choices, a shop interface, or an overt map and route selection view. Persistent gameplay HUD elements and ordinary text alone are insufficient.",
+    "Planning": "A visible player turn-ending or turn-confirmation control together with an active tactical board or playable card hand. Ordinary card boards without a decisive phase control remain controls.",
+    "Abstain": "No decisive visible supported event. Includes normal gameplay HUDs, world views, ambiguous action, ordinary stats, decorative diagrams, sales dialogue without actionable shop evidence, and historical outcome text outside a current result.",
+    "other_supported_events": "Retain and label a different supported event if the selected image decisively shows it. Do not force images into Menu, Planning or control quotas.",
+    "ambiguity": "Use only the original single image. Do not infer a boss from a name or size alone, combat from effects or weapons alone, critical player health from ordinary unit values alone, or a current result from historical statistics.",
+    "consistency": "Apply the same evidence scope as prior frozen corpus labels. Labels describe the visible interface and do not depend on the current recognizer vocabulary or output."
+  },
+  "inclusion": "Every selected and reviewed image remains in the frozen manifest, regardless of label, difficulty or later outcome.",
+  "isolation": "No production source inspection, OCR or detector predictions during selection and labeling. Keep title identities, image content and labels from implementation agents until the repair is frozen.",
+  "limitations": "Publisher-selected promotional screenshots are not random live gameplay. Static images do not validate source capture, asynchronous Reader delivery, temporal transitions or physical playback.",
+  "image_redistribution": "Original media remain outside the repository. Commit only provenance, hashes and labels.",
+  "labeling_started": false,
+  "detector_runs": 0
+}

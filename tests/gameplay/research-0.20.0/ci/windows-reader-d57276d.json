@@ -1,0 +1,805 @@
+{
+  "version": "0.20.0",
+  "kind": "development-native-ci-reader-evidence",
+  "repository": "HaytamElbouhmidi/Bardwidth",
+  "source_commit": "d57276d99bd3ebc5d01f339dcc30f78cef33d35d",
+  "workflow_run_id": 49177242343,
+  "job_id": 151281481184,
+  "job_url": "https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/49177242343/job/151281481184",
+  "platform": "Windows",
+  "job_conclusion": "success",
+  "unit_tests": {
+    "passed": 614,
+    "failed": 0,
+    "ignored": 31
+  },
+  "required_reader_suite": {
+    "passed": 15,
+    "failed": 0,
+    "ignored": 0,
+    "elapsed_seconds": 26.81
+  },
+  "scope": "Original public and rendered fixtures fed through the production asynchronous Reader at production crop geometry. Accepted ages are observation_ms minus capture_ms. This does not measure native foreground capture latency or independent-game accuracy. The earlier packaged Final Lap row is a repeated case, not an extra distinct fixture.",
+  "earlier_packaged_final_lap": {
+    "capture_ms": [
+      0.022600000000000002,
+      752.8865000000001
+    ],
+    "first_reading_ms": 501.85069999999996,
+    "first_waiting_ms": null,
+    "fixture": "rendered Final Lap at production 640x360",
+    "model_load_ms": 76.28989999999999,
+    "observation_ms": [
+      501.8733,
+      1129.5937000000001
+    ],
+    "one_in_flight": true,
+    "second_reading_ms": 1129.5711,
+    "steps": [
+      {
+        "expected": "Scene(RacePressure)",
+        "ocr_size": [
+          640,
+          360
+        ],
+        "viewport": [
+          0,
+          0,
+          1000,
+          1000
+        ]
+      },
+      {
+        "expected": "Scene(RacePressure)",
+        "ocr_size": [
+          640,
+          360
+        ],
+        "viewport": [
+          0,
+          0,
+          1000,
+          1000
+        ]
+      }
+    ],
+    "version": "0.20.0"
+  },
+  "required_reader_fixtures": [
+    {
+      "capture_ms": [
+        0.012,
+        752.674
+      ],
+      "first_reading_ms": 376.5982,
+      "first_waiting_ms": 376.5982,
+      "fixture": "original legacy League V7.20 designer preview at production top-right geometry",
+      "model_load_ms": 76.309,
+      "observation_ms": [
+        376.6102,
+        1254.4146999999998
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 1254.4027,
+      "steps": [
+        {
+          "expected": "Scene(Waiting)",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        },
+        {
+          "expected": "Scene(Waiting)",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "accepted_age_ms": [
+        376.5982,
+        501.74069999999983
+      ]
+    },
+    {
+      "capture_ms": [
+        0.0028,
+        1003.7708999999999
+      ],
+      "first_reading_ms": 753.1605,
+      "first_waiting_ms": null,
+      "fixture": "original 1102190-1.jpg, two Full observations at production 1280x720 geometry",
+      "model_load_ms": 76.4418,
+      "observation_ms": [
+        753.1632999999999,
+        1756.8986
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 1756.8958,
+      "steps": [
+        {
+          "expected": "Scene(Menu)",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "expected": "Scene(Menu)",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "accepted_age_ms": [
+        753.1605,
+        753.1277000000001
+      ]
+    },
+    {
+      "capture_ms": [
+        0.001,
+        1253.8877
+      ],
+      "first_reading_ms": 878.2408,
+      "first_waiting_ms": null,
+      "fixture": "original 1102190-0.jpg, two Full observations at production 1280x720 geometry",
+      "model_load_ms": 76.0744,
+      "observation_ms": [
+        878.2418,
+        2131.8864
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 2131.8853999999997,
+      "steps": [
+        {
+          "expected": "Scene(Planning)",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "expected": "Scene(Planning)",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "accepted_age_ms": [
+        878.2408,
+        877.9986999999999
+      ]
+    },
+    {
+      "capture_ms": [
+        0.002,
+        1254.6667
+      ],
+      "first_reading_ms": 878.1021,
+      "first_waiting_ms": null,
+      "fixture": "original 1102190-5.jpg, two Full observations at production 1280x720 geometry",
+      "model_load_ms": 50.9529,
+      "observation_ms": [
+        878.1041,
+        2132.8553
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 2132.8532999999998,
+      "steps": [
+        {
+          "expected": "Scene(Planning)",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "expected": "Scene(Planning)",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "accepted_age_ms": [
+        878.1021000000001,
+        878.1886000000002
+      ]
+    },
+    {
+      "capture_ms": [
+        0.0027,
+        2006.3582000000001
+      ],
+      "first_reading_ms": 1379.7537,
+      "first_waiting_ms": null,
+      "fixture": "original 1102190-3.jpg, two Full observations at production 1280x720 geometry",
+      "model_load_ms": 75.5655,
+      "observation_ms": [
+        1379.7564,
+        3386.4006999999997
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 3386.3979999999997,
+      "steps": [
+        {
+          "expected": "Scene(Planning)",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "expected": "Scene(Planning)",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "accepted_age_ms": [
+        1379.7537,
+        1380.0424999999996
+      ]
+    },
+    {
+      "capture_ms": [
+        0.0022,
+        1254.2868
+      ],
+      "first_reading_ms": 878.2554,
+      "first_waiting_ms": null,
+      "fixture": "original 1102190-4.jpg, two Full observations at production 1280x720 geometry",
+      "model_load_ms": 50.9537,
+      "observation_ms": [
+        878.2576,
+        2007.5045999999998
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 2007.5023999999999,
+      "steps": [
+        {
+          "expected": "Scene(Menu)",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "expected": "Scene(Menu)",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "accepted_age_ms": [
+        878.2554,
+        753.2177999999997
+      ]
+    },
+    {
+      "capture_ms": [
+        0.0027,
+        752.4643
+      ],
+      "first_reading_ms": 376.5829,
+      "first_waiting_ms": 376.5829,
+      "fixture": "original dota2-queue-2023 bottom-right region with production geometry",
+      "model_load_ms": 50.4172,
+      "observation_ms": [
+        376.5856,
+        1128.4111
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 1128.4084,
+      "steps": [
+        {
+          "expected": "Scene(Waiting)",
+          "ocr_size": [
+            640,
+            176
+          ],
+          "viewport": [
+            500,
+            780,
+            1000,
+            1000
+          ]
+        },
+        {
+          "expected": "Scene(Waiting)",
+          "ocr_size": [
+            640,
+            176
+          ],
+          "viewport": [
+            500,
+            780,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "accepted_age_ms": [
+        376.5829,
+        375.94680000000005
+      ]
+    },
+    {
+      "capture_ms": [
+        0.0012,
+        751.8449
+      ],
+      "first_reading_ms": 375.8684,
+      "first_waiting_ms": 375.8684,
+      "fixture": "original VALORANT interface preview at production top-center geometry",
+      "model_load_ms": 76.1395,
+      "observation_ms": [
+        375.86960000000005,
+        1128.3253
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 1128.3241,
+      "steps": [
+        {
+          "expected": "Scene(Waiting)",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "viewport": [
+            250,
+            0,
+            750,
+            220
+          ]
+        },
+        {
+          "expected": "Scene(Waiting)",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "viewport": [
+            250,
+            0,
+            750,
+            220
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "accepted_age_ms": [
+        375.86840000000007,
+        376.4803999999999
+      ]
+    },
+    {
+      "capture_ms": [
+        0.0012,
+        877.6867000000001
+      ],
+      "first_reading_ms": 627.3891,
+      "first_waiting_ms": null,
+      "fixture": "original VALORANT interface-1 result preview at production Full geometry, Results without inferring a winner",
+      "model_load_ms": 51.2774,
+      "observation_ms": [
+        627.3902999999999,
+        1505.2571
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 1505.2558999999999,
+      "steps": [
+        {
+          "expected": "Scene(Results)",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "expected": "Scene(Results)",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "accepted_age_ms": [
+        627.3890999999999,
+        627.5704
+      ]
+    },
+    {
+      "capture_ms": [
+        0.0118,
+        878.0326
+      ],
+      "first_reading_ms": 627.4243,
+      "first_waiting_ms": null,
+      "fixture": "original VALORANT interface-2 result preview at production Full geometry, Results without inferring a winner",
+      "model_load_ms": 75.95979999999999,
+      "observation_ms": [
+        627.4361,
+        1506.6207
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 1506.6089,
+      "steps": [
+        {
+          "expected": "Scene(Results)",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "expected": "Scene(Results)",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "accepted_age_ms": [
+        627.4243,
+        628.5880999999999
+      ]
+    },
+    {
+      "capture_ms": [
+        0.0014,
+        752.6532
+      ],
+      "first_reading_ms": 501.8424,
+      "first_waiting_ms": 501.8424,
+      "fixture": "supplementary low-resolution League frame 79, two top-region observations from one retained same-session clip frame",
+      "model_load_ms": 76.43379999999999,
+      "observation_ms": [
+        501.84379999999993,
+        1254.1729
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 1254.1715,
+      "steps": [
+        {
+          "expected": "Scene(Waiting)",
+          "ocr_size": [
+            249,
+            61
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        },
+        {
+          "expected": "Scene(Waiting)",
+          "ocr_size": [
+            249,
+            61
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "accepted_age_ms": [
+        501.84239999999994,
+        501.51970000000006
+      ]
+    },
+    {
+      "capture_ms": [
+        0.0019,
+        2007.1135
+      ],
+      "first_reading_ms": 1380.2316,
+      "first_waiting_ms": 2383.2653,
+      "fixture": "original dota2-queue-2023 production Full to QueueBottom discovery",
+      "model_load_ms": 50.8869,
+      "observation_ms": [
+        1380.2335,
+        2383.2672000000002
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 2383.2653,
+      "steps": [
+        {
+          "expected": "Unknown",
+          "ocr_size": [
+            1152,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "expected": "Scene(Waiting)",
+          "ocr_size": [
+            640,
+            176
+          ],
+          "viewport": [
+            500,
+            780,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "accepted_age_ms": [
+        1380.2316,
+        376.1537000000003
+      ]
+    },
+    {
+      "capture_ms": [
+        0.0015,
+        752.8099000000001
+      ],
+      "first_reading_ms": 376.72090000000003,
+      "first_waiting_ms": null,
+      "fixture": "rendered Final Lap at production 640x360",
+      "model_load_ms": 76.08370000000001,
+      "observation_ms": [
+        376.7224,
+        1128.8943
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 1128.8928,
+      "steps": [
+        {
+          "expected": "Scene(RacePressure)",
+          "ocr_size": [
+            640,
+            360
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "expected": "Scene(RacePressure)",
+          "ocr_size": [
+            640,
+            360
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "accepted_age_ms": [
+        376.7209,
+        376.08439999999985
+      ]
+    },
+    {
+      "capture_ms": [
+        0.0019,
+        753.2751
+      ],
+      "first_reading_ms": 502.3379,
+      "first_waiting_ms": null,
+      "fixture": "original 1092790-0.jpg, two Full observations at production 1280x719 geometry",
+      "model_load_ms": 75.86919999999999,
+      "observation_ms": [
+        502.3398,
+        1255.4706
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 1255.4687,
+      "steps": [
+        {
+          "expected": "Unknown",
+          "ocr_size": [
+            1280,
+            719
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "expected": "Unknown",
+          "ocr_size": [
+            1280,
+            719
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "accepted_age_ms": [
+        502.33790000000005,
+        502.19550000000015
+      ]
+    },
+    {
+      "capture_ms": [
+        0.0015999999999999999,
+        751.7118
+      ],
+      "first_reading_ms": 375.66110000000003,
+      "first_waiting_ms": null,
+      "fixture": "supplementary low-resolution League frame 0 lobby control, two top-region observations from the same session as frame 79",
+      "model_load_ms": 51.0008,
+      "observation_ms": [
+        375.66270000000003,
+        1127.7202
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 1127.7186,
+      "steps": [
+        {
+          "expected": "Unknown",
+          "ocr_size": [
+            249,
+            61
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        },
+        {
+          "expected": "Unknown",
+          "ocr_size": [
+            249,
+            61
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "accepted_age_ms": [
+        375.66110000000003,
+        376.00839999999994
+      ]
+    }
+  ]
+}

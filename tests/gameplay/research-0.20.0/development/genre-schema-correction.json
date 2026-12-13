@@ -1,0 +1,14 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "recorded_at_utc": "2026-12-13T22:33:00.448583+00:00",
+  "selection_record_sha256": "262460c453b13267f2f40b169722ca3e3f7216fe6c5e42660606a04adb502b1d",
+  "reason": "Schema-only correction before image review or inference. GameGenre has no Puzzle variant, so Mini Metro uses the supported Simulation genre in the executable manifest. Title, source entries and inclusion remain unchanged. Only enum names were read for this check.",
+  "corrections": [
+    {
+      "app_id": 287980,
+      "from": "Puzzle",
+      "to": "Simulation"
+    }
+  ]
+}

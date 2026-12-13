@@ -1,0 +1,341 @@
+{
+  "version": "0.20.0",
+  "id": "systemsettings",
+  "official_source_page": "https://kde.org/plasma-desktop/",
+  "resolved_page_url": "https://kde.org/plasma-desktop/",
+  "page_path": "/workspace/scratch/4afd4ce4a810/v020-application-controls/pages/systemsettings-fallback.html",
+  "page_sha256": "310521ffb728c3d2566e587337810bb4b1c349f5286613cc919521fa499f7b4c",
+  "image_candidates": [
+    {
+      "tag": "img",
+      "src": "https://kde.org/aether/languages.png",
+      "alt": null
+    },
+    {
+      "tag": "img",
+      "src": "https://kde.org/fundraisers/yearend2026/kandalf_trans_cut.png",
+      "height": "72px"
+    },
+    {
+      "tag": "img",
+      "class": "laptop img-fluid",
+      "src": "https://kde.org/reusable-assets/laptop.svg",
+      "alt": null
+    },
+    {
+      "tag": "img",
+      "class": "img-fluid",
+      "src": "https://kde.org/announcements/plasma/6/6.8.0/fullscreen_with_apps.png",
+      "alt": "Plasma "
+    },
+    {
+      "tag": "img",
+      "alt": null,
+      "src": "https://kde.org/content/plasma-desktop/window-minimize.svg",
+      "class": "window-minimize"
+    },
+    {
+      "tag": "img",
+      "alt": null,
+      "src": "https://kde.org/content/plasma-desktop/window-maximize.svg",
+      "class": "window-maximize"
+    },
+    {
+      "tag": "img",
+      "alt": null,
+      "src": "https://kde.org/content/plasma-desktop/window-close.svg",
+      "class": "window-close"
+    },
+    {
+      "tag": "img",
+      "class": "laptop img-fluid",
+      "src": "https://kde.org/reusable-assets/laptop.svg",
+      "alt": "empty laptop with an overlay"
+    },
+    {
+      "tag": "img",
+      "class": "img-fluid",
+      "src": "https://kde.org/content/plasma-desktop/plasma-launcher.png",
+      "alt": "Screenshot Plasma with the launcher open",
+      "loading": "lazy"
+    },
+    {
+      "tag": "img",
+      "class": "laptop img-fluid",
+      "src": "https://kde.org/reusable-assets/laptop.svg",
+      "alt": "empty laptop with an overlay"
+    },
+    {
+      "tag": "img",
+      "class": "img-fluid",
+      "src": "https://kde.org/content/plasma-desktop/plasma-systemtray.png",
+      "alt": "Screenshot Plasma with the system tray open",
+      "loading": "lazy"
+    },
+    {
+      "tag": "img",
+      "class": "laptop img-fluid",
+      "src": "https://kde.org/reusable-assets/laptop.svg",
+      "alt": "empty laptop with an overlay"
+    },
+    {
+      "tag": "img",
+      "class": "img-fluid",
+      "src": "https://kde.org/content/plasma-desktop/plasma-notifications.png",
+      "alt": "Screenshot Plasma with a notification",
+      "loading": "lazy"
+    },
+    {
+      "tag": "img",
+      "class": "laptop img-fluid",
+      "src": "https://kde.org/reusable-assets/laptop.svg",
+      "alt": "empty laptop with an overlay"
+    },
+    {
+      "tag": "img",
+      "class": "img-fluid",
+      "src": "https://kde.org/content/plasma-desktop/discover.png",
+      "alt": null,
+      "loading": "lazy"
+    },
+    {
+      "tag": "img",
+      "class": "laptop img-fluid",
+      "src": "https://kde.org/reusable-assets/laptop.svg",
+      "alt": "empty laptop with an overlay"
+    },
+    {
+      "tag": "img",
+      "class": "img-fluid",
+      "src": "https://kde.org/content/plasma-desktop/krunner.png",
+      "alt": "Screenshot Plasma with KRunner",
+      "loading": "lazy"
+    },
+    {
+      "tag": "img",
+      "class": "laptop img-fluid",
+      "src": "https://kde.org/reusable-assets/laptop.svg",
+      "alt": "empty laptop with an overlay"
+    },
+    {
+      "tag": "img",
+      "class": "img-fluid",
+      "src": "https://kde.org/content/plasma-desktop/systemsettings.png",
+      "alt": "Screenshot: Plasma system settings",
+      "loading": "lazy"
+    },
+    {
+      "tag": "img",
+      "class": "laptop img-fluid",
+      "src": "https://kde.org/reusable-assets/laptop.svg",
+      "alt": "empty laptop with an overlay"
+    },
+    {
+      "tag": "img",
+      "class": "img-fluid",
+      "src": "https://kde.org/content/plasma-desktop/kdenlive-plasma.png",
+      "alt": "Screenshot of Kdenlive in Plasma",
+      "loading": "lazy"
+    },
+    {
+      "tag": "img",
+      "class": "laptop img-fluid",
+      "src": "https://kde.org/reusable-assets/laptop.svg",
+      "alt": "empty laptop with an overlay"
+    },
+    {
+      "tag": "img",
+      "class": "img-fluid",
+      "src": "https://kde.org/content/plasma-desktop/theme.png",
+      "alt": "Plasma and Kontact with dark theme enabled",
+      "loading": "lazy"
+    },
+    {
+      "tag": "img",
+      "class": "laptop img-fluid",
+      "src": "https://kde.org/reusable-assets/laptop.svg",
+      "alt": "empty laptop with an overlay"
+    },
+    {
+      "tag": "img",
+      "class": "img-fluid",
+      "src": "https://kde.org/content/plasma-desktop/plasma-widgets.png",
+      "alt": "Screenshot of Plasma widgets",
+      "loading": "lazy"
+    },
+    {
+      "tag": "img",
+      "class": "laptop img-fluid",
+      "src": "https://kde.org/reusable-assets/laptop.svg",
+      "alt": "empty laptop with an overlay"
+    },
+    {
+      "tag": "img",
+      "class": "img-fluid",
+      "src": "https://kde.org/content/plasma-desktop/plasma-panels.png",
+      "alt": "Screenshot of Plasma panel",
+      "loading": "lazy"
+    },
+    {
+      "tag": "img",
+      "class": "laptop img-fluid",
+      "src": "https://kde.org/reusable-assets/laptop.svg",
+      "alt": "empty laptop with an overlay"
+    },
+    {
+      "tag": "img",
+      "class": "img-fluid",
+      "src": "https://kde.org/content/plasma-desktop/plasma-sweet.png",
+      "alt": "Screenshot of Plasma with Latte Dock",
+      "loading": "lazy"
+    },
+    {
+      "tag": "img",
+      "class": "phone img-fluid",
+      "src": "https://kde.org/content/plasma-desktop/phone.png",
+      "alt": null
+    },
+    {
+      "tag": "img",
+      "class": "img-fluid",
+      "src": "https://kde.org/content/plasma-desktop/kde-connect-android-media.jpg",
+      "alt": "KDE Connect menu",
+      "loading": "lazy"
+    },
+    {
+      "tag": "img",
+      "class": "laptop img-fluid",
+      "src": "https://kde.org/reusable-assets/laptop.svg",
+      "alt": null
+    },
+    {
+      "tag": "img",
+      "class": "img-fluid",
+      "src": "https://kde.org/content/plasma-desktop/kde-connect-desktop-media.png",
+      "alt": "Plasma desktop showing a music player open",
+      "loading": "lazy"
+    },
+    {
+      "tag": "img",
+      "class": "phone img-fluid",
+      "src": "https://kde.org/content/plasma-desktop/phone.png",
+      "alt": null
+    },
+    {
+      "tag": "img",
+      "class": "laptop img-fluid",
+      "src": "https://kde.org/reusable-assets/laptop.svg",
+      "alt": null
+    },
+    {
+      "tag": "img",
+      "class": "phone img-fluid",
+      "src": "https://kde.org/content/plasma-desktop/phone.png",
+      "alt": null
+    },
+    {
+      "tag": "img",
+      "class": "img-fluid",
+      "src": "https://kde.org/content/plasma-desktop/kde-connect-android-notification.png",
+      "alt": "KDE Connect menu",
+      "loading": "lazy"
+    },
+    {
+      "tag": "img",
+      "class": "laptop img-fluid",
+      "src": "https://kde.org/reusable-assets/laptop.svg",
+      "alt": null
+    },
+    {
+      "tag": "img",
+      "class": "img-fluid",
+      "src": "https://kde.org/content/plasma-desktop/kde-connect-laptop-notification.png",
+      "alt": "Plasma with a notification",
+      "loading": "lazy"
+    },
+    {
+      "tag": "img",
+      "class": "canonical",
+      "alt": "Canonical",
+      "loading": "lazy"
+    },
+    {
+      "tag": "img",
+      "class": "google",
+      "alt": "Google",
+      "loading": "lazy"
+    },
+    {
+      "tag": "img",
+      "class": "suse",
+      "alt": "SUSE",
+      "loading": "lazy"
+    },
+    {
+      "tag": "img",
+      "class": "qt",
+      "alt": "The Qt Company",
+      "loading": "lazy"
+    },
+    {
+      "tag": "img",
+      "class": "blue-systems",
+      "alt": "Blue System",
+      "loading": "lazy"
+    },
+    {
+      "tag": "img",
+      "class": "slimbook",
+      "alt": "Slimbook",
+      "loading": "lazy"
+    },
+    {
+      "tag": "img",
+      "class": "tuxedo",
+      "alt": "TUXEDO Computers",
+      "loading": "lazy"
+    },
+    {
+      "tag": "img",
+      "class": "kfocus",
+      "alt": "KFocus",
+      "loading": "lazy"
+    },
+    {
+      "tag": "img",
+      "class": "gnupg",
+      "alt": "GnuPG",
+      "loading": "lazy"
+    },
+    {
+      "tag": "img",
+      "class": "mbition",
+      "alt": "MBition",
+      "loading": "lazy"
+    },
+    {
+      "tag": "img",
+      "class": "techpaladin",
+      "alt": "Techpaladin",
+      "loading": "lazy"
+    },
+    {
+      "tag": "img",
+      "class": "rockylinux",
+      "alt": "Rocky Linux",
+      "loading": "lazy"
+    },
+    {
+      "tag": "img",
+      "class": "framework",
+      "alt": "Framework",
+      "loading": "lazy"
+    },
+    {
+      "tag": "img",
+      "src": "https://stats.kde.org/matomo.php?idsite=1&rec=1",
+      "style": "border:0",
+      "alt": null
+    }
+  ]
+}

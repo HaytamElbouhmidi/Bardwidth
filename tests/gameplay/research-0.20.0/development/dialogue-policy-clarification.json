@@ -1,0 +1,11 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "recorded_at_utc": "2026-12-13T22:41:50.943585+00:00",
+  "scope": "Development layout pool only. The independent held-out policy and labels remain unchanged.",
+  "reason": "A reviewer identified unambiguous named conversation interfaces while the initial development policy described only generic other supported events. Clarify the boundary before any detector or embedding inference.",
+  "Dialogue": "Use Dialogue for an unambiguous conversation interface with named speaker, dialogue box and explicit continuation or fast-forward controls.",
+  "Abstain": "Plain narration over gameplay, a location banner or conversational speech bubbles without the explicit continuation interface remain Abstain unless another decisive event is visible.",
+  "draft_history": "Existing annotations are retained unless an original image satisfies the clarified requirements. Any changed row must preserve its draft label and reason in the ledger. Griftlands 601840-5 remains Abstain because its speech bubbles have no visible continuation or fast-forward control.",
+  "predictions_consulted": false
+}

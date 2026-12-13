@@ -1,0 +1,100 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "recorded_at_utc": "2026-12-13T22:45:55.392770+00:00",
+  "scope": "Development-only annotation audit before inference. All historical manifests, labels and reports remain unchanged. The independent held-out set is unchanged.",
+  "replay_requirement": "Report these policy mismatches explicitly. Do not silently convert the historical negative counts or present a match to a changed development label as independent validation.",
+  "records": [
+    {
+      "id": "105600-1",
+      "source_sha256": "60d2c6e96e95975f2976ab87c93624eb77657e8a88f873fb89939ac26aab9cb5",
+      "historical_manifest": "tests/gameplay/corpus.json",
+      "historical_manifest_sha256": "bd3f74497e361301ecc7e2b84e85091adabaf91734faa23e4609c7b265b63f51",
+      "historical_label": "Abstain",
+      "historical_reason": "No decisive supported HUD event is visible. This checks for false event triggers, not general scene understanding.",
+      "development_label": "Boss",
+      "development_reason": "A large wall-like enemy is explicitly identified by the visible Wall of Flesh health readout at 10915/11200 while projectiles and damage effects are active. Player life remains full.",
+      "policy_difference": "The historical corpus used narrow supported-HUD-event controls. This development pool applies the declared explicit turn-phase or other directly visible event policy. Both annotations are retained.",
+      "layout_target_effect": "Still a non-Menu and non-Planning control for the layout head",
+      "predictions_consulted": false
+    },
+    {
+      "id": "105600-2",
+      "source_sha256": "3b55ff9aa76f1ccce2f6acf73a2fd38523e90b8af81c9f933a6f20a5eed3bd40",
+      "historical_manifest": "tests/gameplay/corpus.json",
+      "historical_manifest_sha256": "bd3f74497e361301ecc7e2b84e85091adabaf91734faa23e4609c7b265b63f51",
+      "historical_label": "Abstain",
+      "historical_reason": "No decisive supported HUD event is visible. This checks for false event triggers, not general scene understanding.",
+      "development_label": "Combat",
+      "development_reason": "The player fires a visible projectile stream into enemies with contact effects and fresh damage numbers. The ordinary hotbar and terrain do not indicate a menu or planning phase.",
+      "policy_difference": "The historical corpus used narrow supported-HUD-event controls. This development pool applies the declared explicit turn-phase or other directly visible event policy. Both annotations are retained.",
+      "layout_target_effect": "Still a non-Menu and non-Planning control for the layout head",
+      "predictions_consulted": false
+    },
+    {
+      "id": "105600-4",
+      "source_sha256": "cc82cb996a54bf1841fd050152e6ba17b93be8c134ba417c3770c6a3e98f8418",
+      "historical_manifest": "tests/gameplay/corpus.json",
+      "historical_manifest_sha256": "bd3f74497e361301ecc7e2b84e85091adabaf91734faa23e4609c7b265b63f51",
+      "historical_label": "Abstain",
+      "historical_reason": "No decisive supported HUD event is visible. This checks for false event triggers, not general scene understanding.",
+      "development_label": "Combat",
+      "development_reason": "The selected rocket launcher is firing a directed projectile toward nearby hostile creatures. The corner map remains a small gameplay minimap, and 180/415 life is not an explicit critical-health state.",
+      "policy_difference": "The historical corpus used narrow supported-HUD-event controls. This development pool applies the declared explicit turn-phase or other directly visible event policy. Both annotations are retained.",
+      "layout_target_effect": "Still a non-Menu and non-Planning control for the layout head",
+      "predictions_consulted": false
+    },
+    {
+      "id": "105600-1",
+      "source_sha256": "60d2c6e96e95975f2976ab87c93624eb77657e8a88f873fb89939ac26aab9cb5",
+      "historical_manifest": "tests/gameplay/corpus-0.16.0.json",
+      "historical_manifest_sha256": "45d97bf767f1215293f5f4300400e0b0d3136b8b1a1948dd433ae800969dff92",
+      "historical_label": "Abstain",
+      "historical_reason": "No decisive supported HUD event is visible. This checks for false event triggers, not general scene understanding.",
+      "development_label": "Boss",
+      "development_reason": "A large wall-like enemy is explicitly identified by the visible Wall of Flesh health readout at 10915/11200 while projectiles and damage effects are active. Player life remains full.",
+      "policy_difference": "The historical corpus used narrow supported-HUD-event controls. This development pool applies the declared explicit turn-phase or other directly visible event policy. Both annotations are retained.",
+      "layout_target_effect": "Still a non-Menu and non-Planning control for the layout head",
+      "predictions_consulted": false
+    },
+    {
+      "id": "105600-2",
+      "source_sha256": "3b55ff9aa76f1ccce2f6acf73a2fd38523e90b8af81c9f933a6f20a5eed3bd40",
+      "historical_manifest": "tests/gameplay/corpus-0.16.0.json",
+      "historical_manifest_sha256": "45d97bf767f1215293f5f4300400e0b0d3136b8b1a1948dd433ae800969dff92",
+      "historical_label": "Abstain",
+      "historical_reason": "No decisive supported HUD event is visible. This checks for false event triggers, not general scene understanding.",
+      "development_label": "Combat",
+      "development_reason": "The player fires a visible projectile stream into enemies with contact effects and fresh damage numbers. The ordinary hotbar and terrain do not indicate a menu or planning phase.",
+      "policy_difference": "The historical corpus used narrow supported-HUD-event controls. This development pool applies the declared explicit turn-phase or other directly visible event policy. Both annotations are retained.",
+      "layout_target_effect": "Still a non-Menu and non-Planning control for the layout head",
+      "predictions_consulted": false
+    },
+    {
+      "id": "105600-4",
+      "source_sha256": "cc82cb996a54bf1841fd050152e6ba17b93be8c134ba417c3770c6a3e98f8418",
+      "historical_manifest": "tests/gameplay/corpus-0.16.0.json",
+      "historical_manifest_sha256": "45d97bf767f1215293f5f4300400e0b0d3136b8b1a1948dd433ae800969dff92",
+      "historical_label": "Abstain",
+      "historical_reason": "No decisive supported HUD event is visible. This checks for false event triggers, not general scene understanding.",
+      "development_label": "Combat",
+      "development_reason": "The selected rocket launcher is firing a directed projectile toward nearby hostile creatures. The corner map remains a small gameplay minimap, and 180/415 life is not an explicit critical-health state.",
+      "policy_difference": "The historical corpus used narrow supported-HUD-event controls. This development pool applies the declared explicit turn-phase or other directly visible event policy. Both annotations are retained.",
+      "layout_target_effect": "Still a non-Menu and non-Planning control for the layout head",
+      "predictions_consulted": false
+    },
+    {
+      "id": "646570-1",
+      "source_sha256": "c17f51c280502584fd54e78a78c8b8c8e6567192a38b61e3a9227572c88a1b5a",
+      "historical_manifest": "tests/gameplay/fresh-corpus-0.19.0.json",
+      "historical_manifest_sha256": "5ef12e9f80917418b3f41bb400b92a42ccad008a096848a6c2f3393137fd4435",
+      "historical_label": "Abstain",
+      "historical_reason": "The player health display reads 47/82, above half. A normal card battle is visible with a separate enemy bar and End Turn control, without a boss name or result message.",
+      "development_label": "Planning",
+      "development_reason": "The active encounter has a visible End Turn control, a hand of playable cards and available turn resources. These corroborate the player planning phase even while a card effect is displayed.",
+      "policy_difference": "The historical corpus used narrow supported-HUD-event controls. This development pool applies the declared explicit turn-phase or other directly visible event policy. Both annotations are retained.",
+      "layout_target_effect": "Planning positive under the current scope",
+      "predictions_consulted": false
+    }
+  ]
+}

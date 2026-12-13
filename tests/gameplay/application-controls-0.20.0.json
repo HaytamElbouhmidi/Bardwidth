@@ -1,0 +1,4430 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "selection_frozen_at_utc": "2026-12-13T23:03:57.355422+00:00",
+  "labels_frozen_at_utc": "2026-12-13T23:06:02.540259+00:00",
+  "manifest_frozen_at_utc": "2026-12-13T23:06:02.540259+00:00",
+  "manifest_status": "frozen_development_before_inference",
+  "method": "Fixed official application pages in a predeclared order. First two valid static desktop-interface screenshots in page order, with the predeclared Writer and Calc section selection. One failed source page was replaced through a separately frozen amendment before image acquisition. All 18 selected originals passed visual and dimensional review and were retained.",
+  "exposure": "Development application controls. Labels were frozen before any model prediction. No independent game holdout was accessed. Do not report subsequent results on this pool as independent game generalization.",
+  "grouping": "Keep application identity groups separate during leave-one-application-out validation. Different screenshots or modules from the same application share one validation_group. Labels and identity strings are evaluation metadata, not model inputs.",
+  "selection_policy_sha256": "7b23efacde6afcbc51f4d8b1a2dca611c49e8fb1ed845cbcae50238c172d8a69",
+  "selection_record_sha256": "40b30e84a94235524228967a1ad4cf9fc9dbf78abb99ae35c906cb13b3e0d1c3",
+  "download_record_sha256": "b270588424a56f72b1bc5df72cd10121d8f0871f39dedbcaceaa9564e6b0b436",
+  "manual_label_records": [
+    {
+      "file": "labels-persistence.json",
+      "sha256": "a1ecbe05b9bff6c810b6b7935a390ca6f000e5c9a5ebea02ce2b70265a920f6a"
+    }
+  ],
+  "policy_amendments_before_inference": [
+    {
+      "file": "selection-amendment-1.json",
+      "sha256": "55780361a7aaf7083e59671f18e35349d990386fb8bbd01fbad7e42114bb32e3",
+      "reason": "Initial KDE System Settings application URL returned HTTP 404. The official KDE desktop page supplies the same application screenshot."
+    }
+  ],
+  "summary": {
+    "applications": 10,
+    "screenshots": 18,
+    "unique_original_hashes": 18,
+    "labels": {
+      "Abstain": 18
+    },
+    "application_categories": {
+      "browser": 1,
+      "file_manager": 4,
+      "code_editor": 4,
+      "office_document": 2,
+      "document_reader": 2,
+      "desktop_settings": 1,
+      "media_player": 2,
+      "software_catalog": 2
+    },
+    "image_download_failures": 0,
+    "post_selection_image_omissions": 0,
+    "source_page_failures_retained": 1
+  },
+  "source_snapshots": {
+    "page_records": {
+      "version": "0.20.0",
+      "author": "Haytam Elbouhmidi, Mechanical Engineer",
+      "records": [
+        {
+          "order": 1,
+          "id": "gnome-web",
+          "application": "GNOME Web",
+          "category": "browser",
+          "official_source_page": "https://apps.gnome.org/Epiphany/",
+          "resolved_page_url": "https://apps.gnome.org/Epiphany/",
+          "status": 200,
+          "page_path": "/workspace/scratch/4afd4ce4a810/v020-application-controls/pages/gnome-web.html",
+          "page_sha256": "916efe508ce09c2303191e5a2cdaa2e8f9f5a3490ced5af764b2d4ac989e2c18",
+          "image_candidates": [
+            {
+              "tag": "img",
+              "itemprop": "thumbnailUrl image",
+              "alt": null,
+              "height": "128",
+              "role": "presentation",
+              "src": "https://static.gnome.org/catalog/app-icon/scalable/org.gnome.Epiphany.svg",
+              "width": "128"
+            },
+            {
+              "tag": "img",
+              "alt": null,
+              "itemprop": "screenshot",
+              "src": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Epiphany/image-1_orig.png"
+            },
+            {
+              "tag": "img",
+              "src": "https://secure.gravatar.com/avatar/0315fff0be8b217259a4553064d5633b0f1fd7af2696cd94edcb4f2af5e12e07?s=80&d=identicon&s=220",
+              "alt": null
+            },
+            {
+              "tag": "img",
+              "alt": null,
+              "role": "presentation",
+              "src": "/assets/location.svg"
+            },
+            {
+              "tag": "img",
+              "alt": null,
+              "role": "presentation",
+              "src": "/assets/gitlab.svg"
+            },
+            {
+              "tag": "img",
+              "src": "https://gitlab.gnome.org/uploads/-/system/user/avatar/362/avatar.png?v=1792804636",
+              "alt": null
+            },
+            {
+              "tag": "img",
+              "alt": null,
+              "role": "presentation",
+              "src": "/assets/gitlab.svg"
+            },
+            {
+              "tag": "img",
+              "alt": null,
+              "role": "presentation",
+              "src": "/assets/website.svg"
+            }
+          ]
+        },
+        {
+          "order": 2,
+          "id": "gnome-files",
+          "application": "GNOME Files",
+          "category": "file_manager",
+          "official_source_page": "https://apps.gnome.org/Nautilus/",
+          "resolved_page_url": "https://apps.gnome.org/Nautilus/",
+          "status": 200,
+          "page_path": "/workspace/scratch/4afd4ce4a810/v020-application-controls/pages/gnome-files.html",
+          "page_sha256": "ac65dba3c11b3c497b005e9624d2631ff056fcad51e45ae22b212910dd525406",
+          "image_candidates": [
+            {
+              "tag": "img",
+              "itemprop": "thumbnailUrl image",
+              "alt": null,
+              "height": "128",
+              "role": "presentation",
+              "src": "https://static.gnome.org/catalog/app-icon/scalable/org.gnome.Nautilus.svg",
+              "width": "128"
+            },
+            {
+              "tag": "img",
+              "alt": null,
+              "itemprop": "screenshot",
+              "src": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Nautilus/grid.png"
+            },
+            {
+              "tag": "img",
+              "alt": null,
+              "itemprop": "screenshot",
+              "src": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Nautilus/list.png"
+            },
+            {
+              "tag": "img",
+              "alt": null,
+              "itemprop": "screenshot",
+              "src": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Nautilus/search.png"
+            },
+            {
+              "tag": "img",
+              "alt": null,
+              "itemprop": "screenshot",
+              "src": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Nautilus/thumbnails.png"
+            },
+            {
+              "tag": "img",
+              "src": "https://gitlab.gnome.org/uploads/-/system/user/avatar/650/avatar.png?v=1792765435",
+              "alt": null
+            },
+            {
+              "tag": "img",
+              "alt": null,
+              "role": "presentation",
+              "src": "/assets/location.svg"
+            },
+            {
+              "tag": "img",
+              "alt": null,
+              "role": "presentation",
+              "src": "/assets/gitlab.svg"
+            },
+            {
+              "tag": "img",
+              "src": "https://secure.gravatar.com/avatar/434dcb882c2fe4df8e4bf150868b33309487022a7e520274333c3f72133a58c8?s=80&d=identicon&s=220",
+              "alt": null
+            },
+            {
+              "tag": "img",
+              "alt": null,
+              "role": "presentation",
+              "src": "/assets/gitlab.svg"
+            }
+          ]
+        },
+        {
+          "order": 3,
+          "id": "dolphin",
+          "application": "Dolphin",
+          "category": "file_manager",
+          "official_source_page": "https://apps.kde.org/dolphin/",
+          "resolved_page_url": "https://apps.kde.org/dolphin/",
+          "status": 200,
+          "page_path": "/workspace/scratch/4afd4ce4a810/v020-application-controls/pages/dolphin.html",
+          "page_sha256": "1be63ee7fc16529fa44d9e479dad3c4b585b5555052470e254133afadcd127b3",
+          "image_candidates": [
+            {
+              "tag": "img",
+              "src": "/aether/languages.png",
+              "alt": null
+            },
+            {
+              "tag": "img",
+              "width": "64",
+              "height": "64",
+              "class": "me-4",
+              "src": "https://apps.kde.org/app-icons/org.kde.dolphin.svg",
+              "alt": "Dolphin icon",
+              "title": "Dolphin",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "width": "16",
+              "height": "16",
+              "src": "https://apps.kde.org/app-icons/categories/system.svg",
+              "alt": "System icon",
+              "title": "System",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "width": "16",
+              "height": "16",
+              "src": "https://apps.kde.org/app-icons/platforms/windows.svg",
+              "alt": "Windows icon",
+              "title": "Windows",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "src": "https://cdn.kde.org/screenshots/dolphin/dolphin.png",
+              "alt": "File management in Dolphin",
+              "lazy": null,
+              "class": "rounded"
+            },
+            {
+              "tag": "img",
+              "src": "https://cdn.kde.org/screenshots/dolphin/dolphin-terminal.png",
+              "alt": "Embedded Terminal in Dolphin",
+              "lazy": null,
+              "class": "rounded"
+            },
+            {
+              "tag": "img",
+              "src": "https://cdn.kde.org/screenshots/dolphin/dolphin-settings.png",
+              "alt": "Dolphin lets you configure your file manager exactly how you want",
+              "lazy": null,
+              "class": "rounded"
+            },
+            {
+              "tag": "img",
+              "src": "/store_badges/appstream.svg"
+            },
+            {
+              "tag": "img",
+              "src": "/store_badges/flathub.svg"
+            },
+            {
+              "tag": "img",
+              "width": "48",
+              "height": "48",
+              "class": "me-2",
+              "src": "https://apps.kde.org/app-icons/org.kde.dolphin_plugins.svg",
+              "alt": "Dolphin Plugins icon",
+              "title": "Dolphin Plugins",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "width": "48",
+              "height": "48",
+              "class": "me-2",
+              "src": "https://apps.kde.org/app-icons/org.kde.ffmpegthumbs.svg",
+              "alt": "FFmpeg Thumbnailer icon",
+              "title": "FFmpeg Thumbnailer",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "width": "48",
+              "height": "48",
+              "class": "me-2",
+              "src": "https://apps.kde.org/app-icons/org.kde.filestash.svg",
+              "alt": "FileStash icon",
+              "title": "FileStash",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "width": "48",
+              "height": "48",
+              "class": "me-2",
+              "src": "https://apps.kde.org/app-icons/org.kde.kamera.svg",
+              "alt": "Kamera icon",
+              "title": "Kamera",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "width": "48",
+              "height": "48",
+              "class": "me-2",
+              "src": "https://apps.kde.org/app-icons/org.kde.kdegraphics_thumbnailers.svg",
+              "alt": "kdegraphics-thumbnailers icon",
+              "title": "kdegraphics-thumbnailers",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "width": "48",
+              "height": "48",
+              "class": "me-2",
+              "src": "https://apps.kde.org/app-icons/org.kde.kio_audiocd.svg",
+              "alt": "KIO AudioCD icon",
+              "title": "KIO AudioCD",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "width": "48",
+              "height": "48",
+              "class": "me-2",
+              "src": "https://apps.kde.org/app-icons/org.kde.kio_gdrive.svg",
+              "alt": "KIO GDrive icon",
+              "title": "KIO GDrive",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "width": "48",
+              "height": "48",
+              "class": "me-2",
+              "src": "https://apps.kde.org/app-icons/org.kde.kio_s3.svg",
+              "alt": "KIO S3 icon",
+              "title": "KIO S3",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "width": "48",
+              "height": "48",
+              "class": "me-2",
+              "src": "https://apps.kde.org/app-icons/org.kde.kdenetwork_filesharing.svg",
+              "alt": "Samba Filesharing Plugin icon",
+              "title": "Samba Filesharing Plugin",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "width": "48",
+              "height": "48",
+              "class": "me-2",
+              "src": "https://apps.kde.org/app-icons/org.kde.kio_zeroconf.svg",
+              "alt": "Zeroconf Support icon",
+              "title": "Zeroconf Support",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "src": "/aether/languages.png",
+              "height": "18"
+            },
+            {
+              "tag": "a",
+              "href": "https://kde.org/media/images/trademark_kde_gear_black_logo.png"
+            },
+            {
+              "tag": "img",
+              "src": "https://stats.kde.org/matomo.php?idsite=1&rec=1",
+              "style": "border:0",
+              "alt": null
+            }
+          ]
+        },
+        {
+          "order": 4,
+          "id": "vscode",
+          "application": "Visual Studio Code",
+          "category": "code_editor",
+          "official_source_page": "https://code.visualstudio.com/docs/editing/getting-started/userinterface",
+          "resolved_page_url": "https://code.visualstudio.com/docs/editing/getting-started/userinterface",
+          "status": 200,
+          "page_path": "/workspace/scratch/4afd4ce4a810/v020-application-controls/pages/vscode.html",
+          "page_sha256": "4c0ab35ab98f76721090a7b295f2aeb68ec22d8e6cb0b34058338bc12b570a95",
+          "image_candidates": [
+            {
+              "tag": "img",
+              "src": "/assets/branding/code-stable.png",
+              "alt": "",
+              "width": "28",
+              "height": "28"
+            },
+            {
+              "tag": "img",
+              "class": "search-icon-dark",
+              "src": "/assets/icons/search-dark.svg",
+              "alt": ""
+            },
+            {
+              "tag": "img",
+              "class": "search-icon-light",
+              "src": "/assets/icons/search.svg",
+              "alt": ""
+            },
+            {
+              "tag": "img",
+              "src": "/assets/docs/editing/getting-started/userinterface/youtube-nORT3-kONgA.jpg",
+              "alt": "Watch Transform your VS Code user interface on YouTube (opens in new tab).",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "src": "/assets/docs/editing/userinterface/hero.png",
+              "alt": "Screenshot of the VS Code user interface, highlighting the main areas.",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "src": "/assets/docs/editing/userinterface/sidebyside.png",
+              "alt": "Side by Side editing",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "src": "/assets/docs/editing/userinterface/tabs-editor-groups.png",
+              "alt": "tabs editor groups",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "src": "/assets/docs/editing/userinterface/floating-editor.png",
+              "alt": "Screenshot that shows the OS desktop with VS Code window and a CSV file opened in a floating window.",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "src": "/assets/docs/editing/userinterface/minimap.png",
+              "alt": "minimap",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "src": "/assets/docs/editing/userinterface/sticky-scroll.png",
+              "alt": "stickyScroll",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "src": "/assets/docs/editing/userinterface/breadcrumbs.png",
+              "alt": "Breadcrumbs",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "src": "/assets/docs/editing/userinterface/file-nesting.png",
+              "alt": "Screenshot showing file nesting of the package.json and package-lock.json files.",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "src": "/assets/docs/editing/userinterface/file-explorer-filter.png",
+              "alt": "Filtering files in the File Explorer",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "src": "/assets/docs/editing/userinterface/outline-view.png",
+              "alt": "Outline view",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "src": "/assets/docs/editing/userinterface/markdown-outline-view.png",
+              "alt": "Markdown Outline view",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "src": "/assets/docs/editing/userinterface/timeline-view.png",
+              "alt": "Timeline view",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "src": "/assets/docs/editing/userinterface/timeline-filter.png",
+              "alt": "Timeline filter drop down with Git History unchecked and Local History checked",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "src": "/assets/docs/editing/userinterface/views.png",
+              "alt": "views",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "src": "/assets/docs/editing/userinterface/commands.png",
+              "alt": "Command Palette",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "src": "/assets/docs/editing/userinterface/quickopenhelp.png",
+              "alt": "Quick Open Help",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "src": "/assets/docs/editing/userinterface/command-palette-position.png",
+              "alt": "Screenshot that shows the Command Palette in a different location, highlighting the Customize Layout control in the title bar and the preconfigured position options.",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "src": "/assets/docs/editing/userinterface/workspace-settings.png",
+              "alt": "workspace settings",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "src": "/assets/docs/editing/userinterface/notifications-center.png",
+              "alt": "Notifications center",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "src": "/assets/docs/editing/userinterface/notifications-dnd.png",
+              "alt": "Notifications do not disturb menu",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "src": "/assets/docs/editing/userinterface/tabs-hero.png",
+              "alt": "tabs hero",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "src": "/assets/docs/editing/userinterface/preview-tab.png",
+              "alt": "preview mode",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "src": "/assets/docs/editing/userinterface/wrapped-tabs.png",
+              "alt": "Wrapped editor tabs filling two rows about the editor region",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "src": "/assets/docs/editing/userinterface/tabs-custom-labels.png",
+              "alt": "Screenshot of Setting editor to enable and specify custom labels for tabs",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "src": "/assets/docs/editing/userinterface/grid-empty.png",
+              "alt": "Grid Empty",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "src": "/assets/docs/editing/userinterface/grid-layout-menu.png",
+              "alt": "Grid Editor Layout Menu",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "src": "/assets/docs/editing/userinterface/explorer-menu.png",
+              "alt": "Explorer menu to enable or disable views in the Explorer",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "class": "search-icon-dark",
+              "src": "/assets/icons/search-dark.svg",
+              "alt": "Search"
+            },
+            {
+              "tag": "img",
+              "class": "search-icon-light",
+              "src": "/assets/icons/search.svg",
+              "alt": "Search"
+            }
+          ]
+        },
+        {
+          "order": 5,
+          "id": "kate",
+          "application": "Kate",
+          "category": "code_editor",
+          "official_source_page": "https://apps.kde.org/kate/",
+          "resolved_page_url": "https://apps.kde.org/kate/",
+          "status": 200,
+          "page_path": "/workspace/scratch/4afd4ce4a810/v020-application-controls/pages/kate.html",
+          "page_sha256": "1554d6cc6627530dbd8ca659dee8114d1aba0b3f20bc9b48ee6ed0ae9894ca83",
+          "image_candidates": [
+            {
+              "tag": "img",
+              "src": "/aether/languages.png",
+              "alt": null
+            },
+            {
+              "tag": "img",
+              "width": "64",
+              "height": "64",
+              "class": "me-4",
+              "src": "https://apps.kde.org/app-icons/org.kde.kate.svg",
+              "alt": "Kate icon",
+              "title": "Kate",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "width": "16",
+              "height": "16",
+              "src": "https://apps.kde.org/app-icons/categories/development.svg",
+              "alt": "Development icon",
+              "title": "Development",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "width": "16",
+              "height": "16",
+              "src": "https://apps.kde.org/app-icons/platforms/macos.svg",
+              "alt": "macOS icon",
+              "title": "macOS",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "width": "16",
+              "height": "16",
+              "src": "https://apps.kde.org/app-icons/platforms/windows.svg",
+              "alt": "Windows icon",
+              "title": "Windows",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "src": "https://cdn.kde.org/screenshots/kate/kate.png",
+              "alt": "Editing code with Kate",
+              "lazy": null,
+              "class": "rounded"
+            },
+            {
+              "tag": "img",
+              "src": "https://cdn.kde.org/screenshots/kate/kate-windows-light.png",
+              "alt": "Kate with some Git based project",
+              "lazy": null,
+              "class": "rounded"
+            },
+            {
+              "tag": "img",
+              "src": "https://cdn.kde.org/screenshots/kate/kate-windows-light2.png",
+              "alt": "Kate with split view",
+              "lazy": null,
+              "class": "rounded"
+            },
+            {
+              "tag": "img",
+              "src": "https://cdn.kde.org/screenshots/kate/kate-windows-dark.png",
+              "alt": "Kate in dark mode",
+              "lazy": null,
+              "class": "rounded"
+            },
+            {
+              "tag": "img",
+              "src": "https://cdn.kde.org/screenshots/kate/kate-windows-dark2.png",
+              "alt": "Create a new Git branch with Kate",
+              "lazy": null,
+              "class": "rounded"
+            },
+            {
+              "tag": "img",
+              "src": "/store_badges/appstream.svg"
+            },
+            {
+              "tag": "img",
+              "src": "/store_badges/flathub.svg"
+            },
+            {
+              "tag": "img",
+              "src": "/store_badges/snapstore/en.svg",
+              "alt": "Get it from the Snap Store",
+              "class": "img-fluid align-self-center wide-img"
+            },
+            {
+              "tag": "img",
+              "src": "/store_badges/msstore/en.svg",
+              "alt": "Get it from Microsoft",
+              "class": "img-fluid align-self-center wide-img"
+            },
+            {
+              "tag": "img",
+              "width": "48",
+              "height": "48",
+              "class": "me-2",
+              "src": "https://apps.kde.org/app-icons/org.kde.kuiviewerpart.svg",
+              "alt": "KUIViewer KPart icon",
+              "title": "KUIViewer KPart",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "width": "48",
+              "height": "48",
+              "class": "me-2",
+              "src": "https://apps.kde.org/app-icons/org.kde.markdownpart.svg",
+              "alt": "Markdown Viewer KPart icon",
+              "title": "Markdown Viewer KPart",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "width": "48",
+              "height": "48",
+              "class": "me-2",
+              "src": "https://apps.kde.org/app-icons/org.kde.svgpart.svg",
+              "alt": "SVG Viewer KPart icon",
+              "title": "SVG Viewer KPart",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "src": "/aether/languages.png",
+              "height": "18"
+            },
+            {
+              "tag": "a",
+              "href": "https://kde.org/media/images/trademark_kde_gear_black_logo.png"
+            },
+            {
+              "tag": "img",
+              "src": "https://stats.kde.org/matomo.php?idsite=1&rec=1",
+              "style": "border:0",
+              "alt": null
+            }
+          ]
+        },
+        {
+          "order": 6,
+          "id": "libreoffice",
+          "application": "LibreOffice",
+          "category": "office_document",
+          "official_source_page": "https://www.libreoffice.org/discover/screenshots/",
+          "resolved_page_url": "https://www.libreoffice.org/#screenshots",
+          "status": 200,
+          "page_path": "/workspace/scratch/4afd4ce4a810/v020-application-controls/pages/libreoffice.html",
+          "page_sha256": "cac15d597442875eb3f3bcdd033eabdd79e944a0606c9fb54172338afd52a13f",
+          "image_candidates": [
+            {
+              "tag": "img",
+              "class": "logo",
+              "alt": "LibreOffice",
+              "src": "/media/libreoffice-tdf-logo.svg"
+            },
+            {
+              "tag": "img",
+              "class": "hero-screenshot",
+              "src": "/media/screenshot_writer_hero.png",
+              "alt": "Writer screenshot"
+            },
+            {
+              "tag": "img",
+              "loading": "lazy",
+              "width": "1024",
+              "height": "768",
+              "src": "/media/screenshot_writer.png",
+              "alt": "Writer screenshot"
+            },
+            {
+              "tag": "img",
+              "src": "/media/libo-writer.svg",
+              "alt": "Writer icon"
+            },
+            {
+              "tag": "img",
+              "loading": "lazy",
+              "width": "1024",
+              "height": "768",
+              "src": "/media/screenshot_calc.png",
+              "alt": "Calc screenshot"
+            },
+            {
+              "tag": "img",
+              "src": "/media/libo-calc.svg",
+              "alt": "Calc icon"
+            },
+            {
+              "tag": "img",
+              "loading": "lazy",
+              "width": "1024",
+              "height": "768",
+              "src": "/media/screenshot_impress.png",
+              "alt": "Impress screenshot"
+            },
+            {
+              "tag": "img",
+              "src": "/media/libo-impress.svg",
+              "alt": "Impress icon"
+            },
+            {
+              "tag": "img",
+              "loading": "lazy",
+              "width": "1024",
+              "height": "768",
+              "src": "/media/screenshot_draw.png",
+              "alt": "Draw screenshot"
+            },
+            {
+              "tag": "img",
+              "src": "/media/libo-draw.svg",
+              "alt": "Draw icon"
+            },
+            {
+              "tag": "img",
+              "loading": "lazy",
+              "width": "1024",
+              "height": "768",
+              "src": "/media/screenshot_base.png",
+              "alt": "Base screenshot"
+            },
+            {
+              "tag": "img",
+              "src": "/media/libo-base.svg",
+              "alt": "Base icon"
+            },
+            {
+              "tag": "img",
+              "loading": "lazy",
+              "width": "1024",
+              "height": "768",
+              "src": "/media/screenshot_math.png",
+              "alt": "Math screenshot"
+            },
+            {
+              "tag": "img",
+              "src": "/media/libo-math.svg",
+              "alt": "Math icon"
+            },
+            {
+              "tag": "img",
+              "loading": "lazy",
+              "width": "280",
+              "height": "260",
+              "src": "/media/illustration1.png",
+              "alt": "Illustration for no cost argument"
+            },
+            {
+              "tag": "img",
+              "loading": "lazy",
+              "width": "280",
+              "height": "260",
+              "src": "/media/illustration2.png",
+              "alt": "Illustration for language argument"
+            },
+            {
+              "tag": "img",
+              "loading": "lazy",
+              "width": "280",
+              "height": "260",
+              "src": "/media/illustration3.png",
+              "alt": "Illustration for community argument"
+            },
+            {
+              "tag": "img",
+              "loading": "lazy",
+              "width": "600",
+              "height": "580",
+              "src": "/media/community_conference_photo.jpg",
+              "alt": "Events"
+            },
+            {
+              "tag": "img",
+              "loading": "lazy",
+              "width": "600",
+              "height": "580",
+              "src": "/media/community_kira_tubo.jpg",
+              "alt": "Kira Tubo"
+            },
+            {
+              "tag": "img",
+              "loading": "lazy",
+              "width": "600",
+              "height": "580",
+              "src": "/media/community_steven_casey.jpg",
+              "alt": "Steven Casey"
+            },
+            {
+              "tag": "img",
+              "class": "logo",
+              "alt": "LibreOffice",
+              "src": "/media/libreoffice-tdf-logo.svg"
+            },
+            {
+              "tag": "img",
+              "src": "/media/mastodon.svg",
+              "alt": "Mastodon"
+            },
+            {
+              "tag": "img",
+              "src": "/media/bluesky.svg",
+              "alt": "Bluesky"
+            },
+            {
+              "tag": "img",
+              "src": "/media/reddit.svg",
+              "alt": "Reddit"
+            },
+            {
+              "tag": "img",
+              "src": "/media/youtube.svg",
+              "alt": "YouTube"
+            },
+            {
+              "tag": "img",
+              "src": "/media/facebook.svg",
+              "alt": "Facebook"
+            },
+            {
+              "tag": "img",
+              "src": "/media/flossfund-badge.svg",
+              "alt": "FLOSS/fund"
+            }
+          ]
+        },
+        {
+          "order": 7,
+          "id": "okular",
+          "application": "Okular",
+          "category": "document_reader",
+          "official_source_page": "https://apps.kde.org/okular/",
+          "resolved_page_url": "https://apps.kde.org/okular/",
+          "status": 200,
+          "page_path": "/workspace/scratch/4afd4ce4a810/v020-application-controls/pages/okular.html",
+          "page_sha256": "863917d428bcbd8c6917afeb4046bd1563a4131109775621591ce84a0a2faf51",
+          "image_candidates": [
+            {
+              "tag": "img",
+              "src": "/aether/languages.png",
+              "alt": null
+            },
+            {
+              "tag": "img",
+              "width": "64",
+              "height": "64",
+              "class": "me-4",
+              "src": "https://apps.kde.org/app-icons/org.kde.okular.svg",
+              "alt": "Okular icon",
+              "title": "Okular",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "width": "16",
+              "height": "16",
+              "src": "https://apps.kde.org/app-icons/categories/graphics.svg",
+              "alt": "Graphics icon",
+              "title": "Graphics",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "width": "16",
+              "height": "16",
+              "src": "https://apps.kde.org/app-icons/categories/office.svg",
+              "alt": "Office icon",
+              "title": "Office",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "width": "16",
+              "height": "16",
+              "src": "https://apps.kde.org/app-icons/platforms/macos.svg",
+              "alt": "macOS icon",
+              "title": "macOS",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "width": "16",
+              "height": "16",
+              "src": "https://apps.kde.org/app-icons/platforms/windows.svg",
+              "alt": "Windows icon",
+              "title": "Windows",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "src": "https://cdn.kde.org/screenshots/okular/okular-annotation.png",
+              "alt": "Reading manual in Okular",
+              "lazy": null,
+              "class": "rounded"
+            },
+            {
+              "tag": "img",
+              "src": "https://cdn.kde.org/screenshots/okular/okular.png",
+              "alt": "Screenshot of Okular",
+              "lazy": null,
+              "class": "rounded"
+            },
+            {
+              "tag": "img",
+              "src": "/store_badges/appstream.svg"
+            },
+            {
+              "tag": "img",
+              "src": "/store_badges/flathub.svg"
+            },
+            {
+              "tag": "img",
+              "src": "/store_badges/snapstore/en.svg",
+              "alt": "Get it from the Snap Store",
+              "class": "img-fluid align-self-center wide-img"
+            },
+            {
+              "tag": "img",
+              "src": "/store_badges/msstore/en.svg",
+              "alt": "Get it from Microsoft",
+              "class": "img-fluid align-self-center wide-img"
+            },
+            {
+              "tag": "img",
+              "width": "48",
+              "height": "48",
+              "class": "me-2",
+              "src": "https://apps.kde.org/app-icons/org.kde.okular-comicbook.svg",
+              "alt": "Comic Books icon",
+              "title": "Comic Books",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "width": "48",
+              "height": "48",
+              "class": "me-2",
+              "src": "https://apps.kde.org/app-icons/org.kde.okular-djvu.svg",
+              "alt": "DjVu Documents icon",
+              "title": "DjVu Documents",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "width": "48",
+              "height": "48",
+              "class": "me-2",
+              "src": "https://apps.kde.org/app-icons/org.kde.okular-dvi.svg",
+              "alt": "DVI Documents icon",
+              "title": "DVI Documents",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "width": "48",
+              "height": "48",
+              "class": "me-2",
+              "src": "https://apps.kde.org/app-icons/org.kde.okular-epub.svg",
+              "alt": "EPub icon",
+              "title": "EPub",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "width": "48",
+              "height": "48",
+              "class": "me-2",
+              "src": "https://apps.kde.org/app-icons/org.kde.okular-fax.svg",
+              "alt": "Fax icon",
+              "title": "Fax",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "width": "48",
+              "height": "48",
+              "class": "me-2",
+              "src": "https://apps.kde.org/app-icons/org.kde.okular-fb.svg",
+              "alt": "FictionBook icon",
+              "title": "FictionBook",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "width": "48",
+              "height": "48",
+              "class": "me-2",
+              "src": "https://apps.kde.org/app-icons/org.kde.okular-kimgio.svg",
+              "alt": "Images icon",
+              "title": "Images",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "width": "48",
+              "height": "48",
+              "class": "me-2",
+              "src": "https://apps.kde.org/app-icons/org.kde.okular-md.svg",
+              "alt": "Markdown icon",
+              "title": "Markdown",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "width": "48",
+              "height": "48",
+              "class": "me-2",
+              "src": "https://apps.kde.org/app-icons/org.kde.okular-mobipocket.svg",
+              "alt": "Mobipocket icon",
+              "title": "Mobipocket",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "width": "48",
+              "height": "48",
+              "class": "me-2",
+              "src": "https://apps.kde.org/app-icons/org.kde.okular-poppler.svg",
+              "alt": "PDF icon",
+              "title": "PDF",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "width": "48",
+              "height": "48",
+              "class": "me-2",
+              "src": "https://apps.kde.org/app-icons/org.kde.okular-spectre.svg",
+              "alt": "PostScript icon",
+              "title": "PostScript",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "width": "48",
+              "height": "48",
+              "class": "me-2",
+              "src": "https://apps.kde.org/app-icons/org.kde.okular-txt.svg",
+              "alt": "Text icon",
+              "title": "Text",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "width": "48",
+              "height": "48",
+              "class": "me-2",
+              "src": "https://apps.kde.org/app-icons/org.kde.okular-tiff.svg",
+              "alt": "Tiff icon",
+              "title": "Tiff",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "width": "48",
+              "height": "48",
+              "class": "me-2",
+              "src": "https://apps.kde.org/app-icons/org.kde.okular-xps.svg",
+              "alt": "XPS icon",
+              "title": "XPS",
+              "aria-hidden": "true",
+              "loading": "lazy"
+            },
+            {
+              "tag": "img",
+              "src": "/aether/languages.png",
+              "height": "18"
+            },
+            {
+              "tag": "a",
+              "href": "https://kde.org/media/images/trademark_kde_gear_black_logo.png"
+            },
+            {
+              "tag": "img",
+              "src": "https://stats.kde.org/matomo.php?idsite=1&rec=1",
+              "style": "border:0",
+              "alt": null
+            }
+          ]
+        },
+        {
+          "order": 8,
+          "id": "systemsettings",
+          "application": "KDE System Settings",
+          "category": "desktop_settings",
+          "official_source_page": "https://apps.kde.org/systemsettings/",
+          "error": "HTTP Error 404: Not Found"
+        },
+        {
+          "order": 9,
+          "id": "vlc",
+          "application": "VLC",
+          "category": "media_player",
+          "official_source_page": "https://www.videolan.org/vlc/screenshots.html",
+          "resolved_page_url": "https://www.videolan.org/vlc/screenshots.html",
+          "status": 200,
+          "page_path": "/workspace/scratch/4afd4ce4a810/v020-application-controls/pages/vlc.html",
+          "page_sha256": "e11c48e799b9e74c614af3367a41a7346bd8f332d09ad376c2bd0d6709c753fb",
+          "image_candidates": [
+            {
+              "tag": "img",
+              "src": "//images.videolan.org/images/logoOrange.png",
+              "alt": "VideoLAN association"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/appletv/Apple-TV-device-browse.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/appletv/tm_Apple-TV-device-browse.jpg",
+              "alt": "VLC media player - 4th gen Apple TV - tvOS 9.0"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/appletv/Apple-TV-device-playback.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/appletv/tm_Apple-TV-device-playback.jpg",
+              "alt": "VLC media player - 4th gen Apple TV - tvOS 9.0"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/appletv/Apple-TV-device-playback-speed.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/appletv/tm_Apple-TV-device-playback-speed.jpg",
+              "alt": "VLC media player - 4th gen Apple TV - tvOS 9.0"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/appletv/Apple-TV-device-ipad-iphone-browse.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/appletv/tm_Apple-TV-device-ipad-iphone-browse.jpg",
+              "alt": "VLC media player - 4th gen Apple TV - tvOS 9.0"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/appletv/Apple-TV-device-ipad-iphone-playback.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/appletv/tm_Apple-TV-device-ipad-iphone-playback.jpg",
+              "alt": "VLC media player - 4th gen Apple TV - tvOS 9.0"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/winrt/artistpage.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/winrt/tm_artistpage.jpg",
+              "alt": "VLC media player - Windows 10"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/2.2.0/vlc-2.2-macosx-playback.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/2.2.0/tm_vlc-2.2-macosx-playback.jpg",
+              "alt": "VLC media player - Mac OS X 10.11"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/2.2.0/vlc-2.2-macosx-playback-dark.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/2.2.0/tm_vlc-2.2-macosx-playback-dark.jpg",
+              "alt": "VLC media player - Mac OS X 10.11"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/2.2.0/vlc-2.2-macosx-audio-playback-dark.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/2.2.0/tm_vlc-2.2-macosx-audio-playback-dark.jpg",
+              "alt": "VLC media player - Mac OS X 10.11"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/2.2.0/vlc-2.2-macosx-continue-playback.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/2.2.0/tm_vlc-2.2-macosx-continue-playback.jpg",
+              "alt": "VLC media player - Mac OS X 10.10"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/2.2.0/vlc-ios-2.4-ipad-library.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/2.2.0/tm_vlc-ios-2.4-ipad-library.jpg",
+              "alt": "VLC media player - iOS 8.1"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/2.2.0/vlc-ios-2.4-iphone-library.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/2.2.0/tm_vlc-ios-2.4-iphone-library.jpg",
+              "alt": "VLC media player - iOS 8.1"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/2.2.0/vlc-ios-2.4-iphone-playback.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/2.2.0/tm_vlc-ios-2.4-iphone-playback.jpg",
+              "alt": "VLC media player - iOS 8.1"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/2.2.0/vlc-ios-2.5-equalizer.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/2.2.0/tm_vlc-ios-2.5-equalizer.jpg",
+              "alt": "VLC media player - iOS 8.1"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/2.2.0/vlc-ios-2.6-watch-list.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/2.2.0/tm_vlc-ios-2.6-watch-list.jpg",
+              "alt": "VLC media player - watchOS 1.0"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/2.2.0/vlc-ios-2.6-watch-detail.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/2.2.0/tm_vlc-ios-2.6-watch-detail.jpg",
+              "alt": "VLC media player - watchOS 1.0"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/2.2.0/vlc-ios-2.6-watch-force-touch.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/2.2.0/tm_vlc-ios-2.6-watch-force-touch.jpg",
+              "alt": "VLC media player - watchOS 1.0"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/2.0.0/vlc-2.0-macosx.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/2.0.0/tm_vlc-2.0-macosx.jpg",
+              "alt": "VLC media player - Mac OS X 10.6"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/2.0.0/vlc-2.0-lion-black.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/2.0.0/tm_vlc-2.0-lion-black.jpg",
+              "alt": "VLC media player - Mac OS X 10.7 Lion"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/2.0.0/vlc-2.0-win7.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/2.0.0/tm_vlc-2.0-win7.jpg",
+              "alt": "VLC media player - Windows 7"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/2.0.0/vlc-2.0-gnome2-mandriva.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/2.0.0/tm_vlc-2.0-gnome2-mandriva.jpg",
+              "alt": "VLC media player - Gnome 2 on Mandriva"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/2.0.0/vlc-2.0-gnome3-debian.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/2.0.0/tm_vlc-2.0-gnome3-debian.jpg",
+              "alt": "VLC media player - Gnome 3 on Debian"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/2.0.0/vlc-2.0-poney.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/2.0.0/tm_vlc-2.0-poney.jpg",
+              "alt": "VLC media player - Gnome 3 on debian"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/2.0.0/vlc-2.0-gnome3-open.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/2.0.0/tm_vlc-2.0-gnome3-open.jpg",
+              "alt": "VLC media player - Gnome 3"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/2.0.0/vlc-2.0-lion.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/2.0.0/tm_vlc-2.0-lion.jpg",
+              "alt": "VLC media player - Mac OS X 10.7 Lion"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/1.0.0/VLC_Gnome.png"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/1.0.0/tm_VLC_Gnome.png",
+              "alt": "VLC media player - Linux - Gnome"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/1.0.0/vlc_101_w7_2.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/1.0.0/tm_vlc_101_w7_2.jpg",
+              "alt": "VLC media player - Windows 7 - Qt Interface"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/1.0.0/vlc_101_w7_1.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/1.0.0/tm_vlc_101_w7_1.jpg",
+              "alt": "VLC media player - Windows 7 - Qt Interface"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/1.0.0/vlc_101_w7.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/1.0.0/tm_vlc_101_w7.jpg",
+              "alt": "VLC media player - Windows 7 - Qt Interface"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/1.0.0/VLC_Qt4.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/1.0.0/tm_VLC_Qt4.jpg",
+              "alt": "VLC media player - Windows Vista - Qt Interface"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/1.0.0/VLC_Qt3.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/1.0.0/tm_VLC_Qt3.jpg",
+              "alt": "VLC media player - Windows Vista - Qt Interface"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/1.0.0/VLC_Qt2.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/1.0.0/tm_VLC_Qt2.jpg",
+              "alt": "VLC media player - Windows Vista - Qt Interface"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/1.0.0/VLC_Qt.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/1.0.0/tm_VLC_Qt.jpg",
+              "alt": "VLC media player - Windows Vista - Qt Interface"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/1.0.0/VLC_Goldneye.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/1.0.0/tm_VLC_Goldneye.jpg",
+              "alt": "VLC media player - Windows Vista - Skins Interface"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/0.9.2/qt-albumart.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/0.9.2/tm_qt-albumart.jpg",
+              "alt": "VLC media player - GNU/Linux Debian - Gnome - Qt interface and album art"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/0.9.2/qt-fullscreen.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/0.9.2/tm_qt-fullscreen.jpg",
+              "alt": "VLC media player - GNU/Linux Debian - Gnome - Qt fullscreen controller"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/0.9.2/qt-info.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/0.9.2/tm_qt-info.jpg",
+              "alt": "VLC media player - GNU/Linux Debian - KDE 3 - Qt interface and compiz"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/0.9.2/screenshot-kde4.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/0.9.2/tm_screenshot-kde4.jpg",
+              "alt": "VLC media player - Arch Linux - KDE 4 - Qt interface, album art and simple preferences"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/0.9.2/fullscreen_1.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/0.9.2/tm_fullscreen_1.jpg",
+              "alt": "VLC media player - Windows XP - Qt fullscreen interface"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/0.9.2/fullscreen_osd_4.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/0.9.2/tm_fullscreen_osd_4.jpg",
+              "alt": "VLC media player - Windows XP - Qt fullscreen controller"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/0.9.2/vista_colorthreshold.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/0.9.2/tm_vista_colorthreshold.jpg",
+              "alt": "VLC media player - Windows Vista - Qt interface and filters"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/0.9.2/osx-0.9.2-ASS-softsubs.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/0.9.2/tm_osx-0.9.2-ASS-softsubs.jpg",
+              "alt": "VLC media player - Mac OS X 10.5.4 - Substation Alpha subtitle rendering in matroska files"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/0.9.2/osx-0.9.2-equalizer.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/0.9.2/tm_osx-0.9.2-equalizer.jpg",
+              "alt": "VLC media player - Mac OS X 10.5.4 - Equalizer, folded controller  and Dirac encoded video"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/0.9.2/osx-0.9.2-goom-albumart-tag.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/0.9.2/tm_osx-0.9.2-goom-albumart-tag.jpg",
+              "alt": "VLC media player - Mac OS X 10.5.4 - MP3 tag editing and Goom visualization"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/0.9.2/osx-0.9.2-prefs.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/0.9.2/tm_osx-0.9.2-prefs.jpg",
+              "alt": "VLC media player - Mac OS X 10.5.4 - Video section of the simplified Preferences"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/0.9.2/osx-0.9.2-gradient.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/0.9.2/tm_osx-0.9.2-gradient.jpg",
+              "alt": "VLC media player - Mac OS X 10.5.4 - Video filter panel with the Gradient filter applied"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/0.9.2/osx-0.9.2-inverted.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/0.9.2/tm_osx-0.9.2-inverted.jpg",
+              "alt": "VLC media player - Mac OS X 10.5.4 - Image adjust panel with the Inverted colors-filter applied"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/0.9.2/osx-0.9.2-teletext.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/0.9.2/tm_osx-0.9.2-teletext.jpg",
+              "alt": "VLC media player - Mac OS X 10.5.4 - Teletext presentation on EyeTV captured Digital Terrestial television signal"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/0.8.6/VLC-0.8.6-beryl.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/0.8.6/tm_VLC-0.8.6-beryl.jpg",
+              "alt": "VLC media player - GNU/Linux Debian - Beryl"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/0.8.6/VLC-0.8.6-beryl-ubuntu.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/0.8.6/tm_VLC-0.8.6-beryl-ubuntu.jpg",
+              "alt": "VLC media player - GNU/Linux Ubuntu - Beryl"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/0.8.6/VLC-mac-Fullscreen.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/0.8.6/tm_VLC-mac-Fullscreen.jpg",
+              "alt": "VLC media player - Mac OS X - FullScreen Controller"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/0.8.5/VLC-screenshot-0.8.5.JPG"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/0.8.5/tm_VLC-screenshot-0.8.5.JPG",
+              "alt": "VLC media player - Skins2 - Blista skin"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/0.8.5/VLC-default-skin.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/0.8.5/tm_VLC-default-skin.jpg",
+              "alt": "VLC media player - Skins2 - New default skin"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/0.8.4/vista_screenshot.png"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/0.8.4/tm_vista_screenshot.png",
+              "alt": "VLC media player - Windows Vista Beta 1"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/0.8.4/zeta_R1.1.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/0.8.4/tm_zeta_R1.1.jpg",
+              "alt": "VLC media player - ZetaOS R1.1"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/0.8.2/linux-wxwin-playlist.png"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/0.8.2/tm_linux-wxwin-playlist.png",
+              "alt": "VLC media player - Linux - Playlist"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/0.8.2/linux-wxwin-prefs.png"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/0.8.2/tm_linux-wxwin-prefs.png",
+              "alt": "VLC media player - Linux - Preferences"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/0.8.2/linux-skins2-MediaPlayer.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/0.8.2/tm_linux-skins2-MediaPlayer.jpg",
+              "alt": "VLC media player - Skins - Media Player skin"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/0.8.2/linux-wxwin-mosaic.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/0.8.2/tm_linux-wxwin-mosaic.jpg",
+              "alt": "VLC media player - Mosa\u00efc"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/0.8.2/windows-wxwin-hdtv.png"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/0.8.2/tm_windows-wxwin-hdtv.png",
+              "alt": "VLC media player - Windows - HD TV"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/0.8.2/windows-wxwin-playlist.png"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/0.8.2/tm_windows-wxwin-playlist.png",
+              "alt": "VLC media player - Windows - Playlist"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/0.8.2/macosx-mp3.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/0.8.2/tm_macosx-mp3.jpg",
+              "alt": "VLC media player - Mac OS X - Playlist"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/0.8.2/macosx-serenity.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/0.8.2/tm_macosx-serenity.jpg",
+              "alt": "VLC media player - Mac OS X - Video"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/0.8.2/linux-wxwin-all.png"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/0.8.2/tm_linux-wxwin-all.png",
+              "alt": "VLC media player - Linux"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/0.8.2/neutron-osx-screenshot.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/0.8.2/tm_neutron-osx-screenshot.jpg",
+              "alt": "VLC media player - Mac OS X - Video"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/0.8.2/zeta_R1_Screenie.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/0.8.2/tm_zeta_R1_Screenie.jpg",
+              "alt": "VLC media player - Zeta (BeOS) - Video"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20040531-osx-1.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20040531-osx-1.jpg",
+              "alt": "VLC media player - Mac OS X"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20040531-osx-2.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20040531-osx-2.jpg",
+              "alt": "VLC media player - Mac OS X"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20040531-linux-1.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20040531-linux-1.jpg",
+              "alt": "VLC media player - wxGTK Linux"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20040531-linux-2.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20040531-linux-2.jpg",
+              "alt": "VLC media player - wxGTK Linux"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20040601-linux-wx-subs.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20040601-linux-wx-subs.jpg",
+              "alt": "VLC media player - Linux (UTF8 subtitles)"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20040601-linux-skins2-6.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20040601-linux-skins2-6.jpg",
+              "alt": "VLC media player - Linux Skins2"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20040601-windows-skins2-1.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20040601-windows-skins2-1.jpg",
+              "alt": "VLC media player - Windows Skins2"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20040602-windows-wxembed-2.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20040602-windows-wxembed-2.jpg",
+              "alt": "VLC media player - Windows WxWidgets"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20040602-windows-wxembed-4.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20040602-windows-wxembed-4.jpg",
+              "alt": "VLC media player - Windows with Goom"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20040602-windows-wxembed-5.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20040602-windows-wxembed-5.jpg",
+              "alt": "VLC media player - Windows with Goom"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20040602-beos-1.png"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20040602-beos-1.png",
+              "alt": "VLC media player - BeOS"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20040602-beos-2.png"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20040602-beos-2.png",
+              "alt": "VLC media player - BeOS"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20040110-osx-00.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20040110-osx-00.jpg",
+              "alt": "VLC media player - MacOS X"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20040303-osx-00.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20040303-osx-00.jpg",
+              "alt": "VLC media player - MacOS X"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/familiar20021121-02.png"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/familiar20021121-02.png",
+              "alt": "VLC media player - iPaq"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/familiar20021121-00.png"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/familiar20021121-00.png",
+              "alt": "VLC media player - iPaq Familiar interface"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/familiar20021121-04.png"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/familiar20021121-04.png",
+              "alt": "VLC media player - iPaq Familiar interface"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20030731-wxgtk-00.png"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20030731-wxgtk-00.jpg",
+              "alt": "VLC media player - wxWindows Linux"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20030731-wxgtk-01.png"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20030731-wxgtk-01.jpg",
+              "alt": "VLC media player - wxWindows Linux"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20030731-wxgtk-02.png"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20030731-wxgtk-02.jpg",
+              "alt": "VLC media player - wxWindows Linux"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20030731-wxgtk-03.png"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20030731-wxgtk-03.jpg",
+              "alt": "VLC media player - wxWindows Linux"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20030810-beos.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20030810-beos.jpg",
+              "alt": "VLC media player - BeOS"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20030228-gnome-01.png"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20030228-gnome-01.jpg",
+              "alt": "VLC media player - Gnome screenshot"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20030228-gnome-02.png"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20030228-gnome-02.jpg",
+              "alt": "VLC media player - Gnome screenshot"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20030228-gnome-03.png"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20030228-gnome-03.jpg",
+              "alt": "VLC media player - Gnome screenshot"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20030202-win32-01.png"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20030202-win32-01.jpg",
+              "alt": "VLC media player - Windows screenshot"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20030202-osx-00.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20030202-osx-00.jpg",
+              "alt": "VLC media player - Mac OS X screenshot"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20030202-osx-01.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20030202-osx-01.jpg",
+              "alt": "VLC media player - Mac OS X screenshot"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20030202-osx-02.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20030202-osx-02.jpg",
+              "alt": "VLC media player - Mac OS X screenshot"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20030202-osx-03.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20030202-osx-03.jpg",
+              "alt": "VLC media player - Mac OS X screenshot"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20030202-osx-04.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20030202-osx-04.jpg",
+              "alt": "VLC media player - Mac OS X screenshot"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20030202-osx-05.jpg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20030202-osx-05.jpg",
+              "alt": "VLC media player - Mac OS X screenshot"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20020406-00.jpeg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20020406-00.jpeg",
+              "alt": "VLC media player - Gnome screenshot"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20020406-01.jpeg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20020406-01.jpeg",
+              "alt": "VLC media player - Gnome screenshot"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20020406-02.jpeg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20020406-02.jpeg",
+              "alt": "VLC media player - Gnome screenshot"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20020411-00.jpeg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20020411-00.jpeg",
+              "alt": "VLC media player - Mac OS X screenshot"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20020424-00.jpeg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20020424-00.jpeg",
+              "alt": "VLC media player - Windows screenshot"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20010409-00.png"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20010409-00.jpeg",
+              "alt": "VLC media player - Gnome screenshot"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20010409-01.png"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20010409-01.jpeg",
+              "alt": "VLC media player - Gtk+ screenshot"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20010409-02.png"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20010409-02.jpeg",
+              "alt": "VLC media player - Qt screenshot"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20010412-00.png"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20010412-00.jpeg",
+              "alt": "VLC media player - BeOS screenshot"
+            },
+            {
+              "tag": "a",
+              "href": "http://web.archive.org/web/20010603101909/www.linuxvideo.org/oms/oms-screenshotbig.jpeg"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20010214-00.png"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20010214-00.jpeg",
+              "alt": "VLC media player - MPEG-1"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20010215-00.jpeg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20010215-00.jpeg",
+              "alt": "VLC media player - Xinerama"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20000708-00.png"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20000708-00.jpeg",
+              "alt": "VLC media player - Dithering"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20000624-00.png"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20000624-00.jpeg",
+              "alt": "VLC media player - Scaling"
+            },
+            {
+              "tag": "a",
+              "href": "http://images.videolan.org/vlc/screenshots/20000529-00.jpeg"
+            },
+            {
+              "tag": "img",
+              "class": "screenshot",
+              "style": "width: 150px;",
+              "src": "http://images.videolan.org/vlc/screenshots/tn_20000529-00.jpeg",
+              "alt": "VLC media player - The babe"
+            },
+            {
+              "tag": "img",
+              "src": "//images.videolan.org/images/logoGrey.png",
+              "alt": "Association VideoLAN",
+              "class": "center-xs center-sm",
+              "width": "183",
+              "height": "62",
+              "loading": "lazy"
+            }
+          ]
+        },
+        {
+          "order": 10,
+          "id": "gnome-software",
+          "application": "GNOME Software",
+          "category": "software_catalog",
+          "official_source_page": "https://apps.gnome.org/Software/",
+          "resolved_page_url": "https://apps.gnome.org/Software/",
+          "status": 200,
+          "page_path": "/workspace/scratch/4afd4ce4a810/v020-application-controls/pages/gnome-software.html",
+          "page_sha256": "1a0e7a700e92a467a29aecde3b83b60d3366f6073c1860ae9c0700b4a74f0f6d",
+          "image_candidates": [
+            {
+              "tag": "img",
+              "itemprop": "thumbnailUrl image",
+              "alt": null,
+              "height": "128",
+              "role": "presentation",
+              "src": "https://static.gnome.org/catalog/app-icon/scalable/org.gnome.Software.svg",
+              "width": "128"
+            },
+            {
+              "tag": "img",
+              "alt": null,
+              "itemprop": "screenshot",
+              "src": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Software/ss-overview.png"
+            },
+            {
+              "tag": "img",
+              "alt": null,
+              "itemprop": "screenshot",
+              "src": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Software/ss-details.png"
+            },
+            {
+              "tag": "img",
+              "alt": null,
+              "itemprop": "screenshot",
+              "src": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Software/ss-details2.png"
+            },
+            {
+              "tag": "img",
+              "alt": null,
+              "itemprop": "screenshot",
+              "src": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Software/ss-installed.png"
+            },
+            {
+              "tag": "img",
+              "alt": null,
+              "itemprop": "screenshot",
+              "src": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Software/ss-up-to-date.png"
+            },
+            {
+              "tag": "img",
+              "alt": null,
+              "itemprop": "screenshot",
+              "src": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Software/ss-updates.png"
+            },
+            {
+              "tag": "img",
+              "alt": null,
+              "itemprop": "screenshot",
+              "src": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Software/ss-updates-details.png"
+            },
+            {
+              "tag": "img",
+              "src": "https://gitlab.gnome.org/uploads/-/system/user/avatar/656/avatar.png?v=1792810831",
+              "alt": null
+            },
+            {
+              "tag": "img",
+              "alt": null,
+              "role": "presentation",
+              "src": "/assets/gitlab.svg"
+            },
+            {
+              "tag": "img",
+              "src": "https://secure.gravatar.com/avatar/64accaf7aa44dfa9d1a438a70d0fbaf9d55bf71314b14025ebbd62457219fbec?s=80&d=identicon&s=220",
+              "alt": null
+            },
+            {
+              "tag": "img",
+              "alt": null,
+              "role": "presentation",
+              "src": "/assets/location.svg"
+            },
+            {
+              "tag": "img",
+              "alt": null,
+              "role": "presentation",
+              "src": "/assets/gitlab.svg"
+            },
+            {
+              "tag": "img",
+              "alt": null,
+              "role": "presentation",
+              "src": "/assets/website.svg"
+            },
+            {
+              "tag": "img",
+              "src": "https://secure.gravatar.com/avatar/1fbf1718a94c93892de69158f64c40419d3d1e45943bb1e4494a42de9287355c?s=80&d=identicon&s=220",
+              "alt": null
+            },
+            {
+              "tag": "img",
+              "alt": null,
+              "role": "presentation",
+              "src": "/assets/location.svg"
+            },
+            {
+              "tag": "img",
+              "alt": null,
+              "role": "presentation",
+              "src": "/assets/gitlab.svg"
+            },
+            {
+              "tag": "img",
+              "alt": null,
+              "role": "presentation",
+              "src": "/assets/website.svg"
+            }
+          ]
+        }
+      ]
+    },
+    "amended_page_record": {
+      "version": "0.20.0",
+      "id": "systemsettings",
+      "official_source_page": "https://kde.org/plasma-desktop/",
+      "resolved_page_url": "https://kde.org/plasma-desktop/",
+      "page_path": "/workspace/scratch/4afd4ce4a810/v020-application-controls/pages/systemsettings-fallback.html",
+      "page_sha256": "310521ffb728c3d2566e587337810bb4b1c349f5286613cc919521fa499f7b4c",
+      "image_candidates": [
+        {
+          "tag": "img",
+          "src": "https://kde.org/aether/languages.png",
+          "alt": null
+        },
+        {
+          "tag": "img",
+          "src": "https://kde.org/fundraisers/yearend2026/kandalf_trans_cut.png",
+          "height": "72px"
+        },
+        {
+          "tag": "img",
+          "class": "laptop img-fluid",
+          "src": "https://kde.org/reusable-assets/laptop.svg",
+          "alt": null
+        },
+        {
+          "tag": "img",
+          "class": "img-fluid",
+          "src": "https://kde.org/announcements/plasma/6/6.8.0/fullscreen_with_apps.png",
+          "alt": "Plasma "
+        },
+        {
+          "tag": "img",
+          "alt": null,
+          "src": "https://kde.org/content/plasma-desktop/window-minimize.svg",
+          "class": "window-minimize"
+        },
+        {
+          "tag": "img",
+          "alt": null,
+          "src": "https://kde.org/content/plasma-desktop/window-maximize.svg",
+          "class": "window-maximize"
+        },
+        {
+          "tag": "img",
+          "alt": null,
+          "src": "https://kde.org/content/plasma-desktop/window-close.svg",
+          "class": "window-close"
+        },
+        {
+          "tag": "img",
+          "class": "laptop img-fluid",
+          "src": "https://kde.org/reusable-assets/laptop.svg",
+          "alt": "empty laptop with an overlay"
+        },
+        {
+          "tag": "img",
+          "class": "img-fluid",
+          "src": "https://kde.org/content/plasma-desktop/plasma-launcher.png",
+          "alt": "Screenshot Plasma with the launcher open",
+          "loading": "lazy"
+        },
+        {
+          "tag": "img",
+          "class": "laptop img-fluid",
+          "src": "https://kde.org/reusable-assets/laptop.svg",
+          "alt": "empty laptop with an overlay"
+        },
+        {
+          "tag": "img",
+          "class": "img-fluid",
+          "src": "https://kde.org/content/plasma-desktop/plasma-systemtray.png",
+          "alt": "Screenshot Plasma with the system tray open",
+          "loading": "lazy"
+        },
+        {
+          "tag": "img",
+          "class": "laptop img-fluid",
+          "src": "https://kde.org/reusable-assets/laptop.svg",
+          "alt": "empty laptop with an overlay"
+        },
+        {
+          "tag": "img",
+          "class": "img-fluid",
+          "src": "https://kde.org/content/plasma-desktop/plasma-notifications.png",
+          "alt": "Screenshot Plasma with a notification",
+          "loading": "lazy"
+        },
+        {
+          "tag": "img",
+          "class": "laptop img-fluid",
+          "src": "https://kde.org/reusable-assets/laptop.svg",
+          "alt": "empty laptop with an overlay"
+        },
+        {
+          "tag": "img",
+          "class": "img-fluid",
+          "src": "https://kde.org/content/plasma-desktop/discover.png",
+          "alt": null,
+          "loading": "lazy"
+        },
+        {
+          "tag": "img",
+          "class": "laptop img-fluid",
+          "src": "https://kde.org/reusable-assets/laptop.svg",
+          "alt": "empty laptop with an overlay"
+        },
+        {
+          "tag": "img",
+          "class": "img-fluid",
+          "src": "https://kde.org/content/plasma-desktop/krunner.png",
+          "alt": "Screenshot Plasma with KRunner",
+          "loading": "lazy"
+        },
+        {
+          "tag": "img",
+          "class": "laptop img-fluid",
+          "src": "https://kde.org/reusable-assets/laptop.svg",
+          "alt": "empty laptop with an overlay"
+        },
+        {
+          "tag": "img",
+          "class": "img-fluid",
+          "src": "https://kde.org/content/plasma-desktop/systemsettings.png",
+          "alt": "Screenshot: Plasma system settings",
+          "loading": "lazy"
+        },
+        {
+          "tag": "img",
+          "class": "laptop img-fluid",
+          "src": "https://kde.org/reusable-assets/laptop.svg",
+          "alt": "empty laptop with an overlay"
+        },
+        {
+          "tag": "img",
+          "class": "img-fluid",
+          "src": "https://kde.org/content/plasma-desktop/kdenlive-plasma.png",
+          "alt": "Screenshot of Kdenlive in Plasma",
+          "loading": "lazy"
+        },
+        {
+          "tag": "img",
+          "class": "laptop img-fluid",
+          "src": "https://kde.org/reusable-assets/laptop.svg",
+          "alt": "empty laptop with an overlay"
+        },
+        {
+          "tag": "img",
+          "class": "img-fluid",
+          "src": "https://kde.org/content/plasma-desktop/theme.png",
+          "alt": "Plasma and Kontact with dark theme enabled",
+          "loading": "lazy"
+        },
+        {
+          "tag": "img",
+          "class": "laptop img-fluid",
+          "src": "https://kde.org/reusable-assets/laptop.svg",
+          "alt": "empty laptop with an overlay"
+        },
+        {
+          "tag": "img",
+          "class": "img-fluid",
+          "src": "https://kde.org/content/plasma-desktop/plasma-widgets.png",
+          "alt": "Screenshot of Plasma widgets",
+          "loading": "lazy"
+        },
+        {
+          "tag": "img",
+          "class": "laptop img-fluid",
+          "src": "https://kde.org/reusable-assets/laptop.svg",
+          "alt": "empty laptop with an overlay"
+        },
+        {
+          "tag": "img",
+          "class": "img-fluid",
+          "src": "https://kde.org/content/plasma-desktop/plasma-panels.png",
+          "alt": "Screenshot of Plasma panel",
+          "loading": "lazy"
+        },
+        {
+          "tag": "img",
+          "class": "laptop img-fluid",
+          "src": "https://kde.org/reusable-assets/laptop.svg",
+          "alt": "empty laptop with an overlay"
+        },
+        {
+          "tag": "img",
+          "class": "img-fluid",
+          "src": "https://kde.org/content/plasma-desktop/plasma-sweet.png",
+          "alt": "Screenshot of Plasma with Latte Dock",
+          "loading": "lazy"
+        },
+        {
+          "tag": "img",
+          "class": "phone img-fluid",
+          "src": "https://kde.org/content/plasma-desktop/phone.png",
+          "alt": null
+        },
+        {
+          "tag": "img",
+          "class": "img-fluid",
+          "src": "https://kde.org/content/plasma-desktop/kde-connect-android-media.jpg",
+          "alt": "KDE Connect menu",
+          "loading": "lazy"
+        },
+        {
+          "tag": "img",
+          "class": "laptop img-fluid",
+          "src": "https://kde.org/reusable-assets/laptop.svg",
+          "alt": null
+        },
+        {
+          "tag": "img",
+          "class": "img-fluid",
+          "src": "https://kde.org/content/plasma-desktop/kde-connect-desktop-media.png",
+          "alt": "Plasma desktop showing a music player open",
+          "loading": "lazy"
+        },
+        {
+          "tag": "img",
+          "class": "phone img-fluid",
+          "src": "https://kde.org/content/plasma-desktop/phone.png",
+          "alt": null
+        },
+        {
+          "tag": "img",
+          "class": "laptop img-fluid",
+          "src": "https://kde.org/reusable-assets/laptop.svg",
+          "alt": null
+        },
+        {
+          "tag": "img",
+          "class": "phone img-fluid",
+          "src": "https://kde.org/content/plasma-desktop/phone.png",
+          "alt": null
+        },
+        {
+          "tag": "img",
+          "class": "img-fluid",
+          "src": "https://kde.org/content/plasma-desktop/kde-connect-android-notification.png",
+          "alt": "KDE Connect menu",
+          "loading": "lazy"
+        },
+        {
+          "tag": "img",
+          "class": "laptop img-fluid",
+          "src": "https://kde.org/reusable-assets/laptop.svg",
+          "alt": null
+        },
+        {
+          "tag": "img",
+          "class": "img-fluid",
+          "src": "https://kde.org/content/plasma-desktop/kde-connect-laptop-notification.png",
+          "alt": "Plasma with a notification",
+          "loading": "lazy"
+        },
+        {
+          "tag": "img",
+          "class": "canonical",
+          "alt": "Canonical",
+          "loading": "lazy"
+        },
+        {
+          "tag": "img",
+          "class": "google",
+          "alt": "Google",
+          "loading": "lazy"
+        },
+        {
+          "tag": "img",
+          "class": "suse",
+          "alt": "SUSE",
+          "loading": "lazy"
+        },
+        {
+          "tag": "img",
+          "class": "qt",
+          "alt": "The Qt Company",
+          "loading": "lazy"
+        },
+        {
+          "tag": "img",
+          "class": "blue-systems",
+          "alt": "Blue System",
+          "loading": "lazy"
+        },
+        {
+          "tag": "img",
+          "class": "slimbook",
+          "alt": "Slimbook",
+          "loading": "lazy"
+        },
+        {
+          "tag": "img",
+          "class": "tuxedo",
+          "alt": "TUXEDO Computers",
+          "loading": "lazy"
+        },
+        {
+          "tag": "img",
+          "class": "kfocus",
+          "alt": "KFocus",
+          "loading": "lazy"
+        },
+        {
+          "tag": "img",
+          "class": "gnupg",
+          "alt": "GnuPG",
+          "loading": "lazy"
+        },
+        {
+          "tag": "img",
+          "class": "mbition",
+          "alt": "MBition",
+          "loading": "lazy"
+        },
+        {
+          "tag": "img",
+          "class": "techpaladin",
+          "alt": "Techpaladin",
+          "loading": "lazy"
+        },
+        {
+          "tag": "img",
+          "class": "rockylinux",
+          "alt": "Rocky Linux",
+          "loading": "lazy"
+        },
+        {
+          "tag": "img",
+          "class": "framework",
+          "alt": "Framework",
+          "loading": "lazy"
+        },
+        {
+          "tag": "img",
+          "src": "https://stats.kde.org/matomo.php?idsite=1&rec=1",
+          "style": "border:0",
+          "alt": null
+        }
+      ]
+    },
+    "selection_policy": {
+      "version": "0.20.0",
+      "author": "Haytam Elbouhmidi, Mechanical Engineer",
+      "created_at_utc": "2026-12-13T23:01:14.528801+00:00",
+      "purpose": "Frozen ordinary-application development controls for gameplay recognition. This pool is separate from all independent game holdouts.",
+      "applications": [
+        {
+          "order": 1,
+          "id": "gnome-web",
+          "application": "GNOME Web",
+          "category": "browser",
+          "official_source_page": "https://apps.gnome.org/Epiphany/"
+        },
+        {
+          "order": 2,
+          "id": "gnome-files",
+          "application": "GNOME Files",
+          "category": "file_manager",
+          "official_source_page": "https://apps.gnome.org/Nautilus/"
+        },
+        {
+          "order": 3,
+          "id": "dolphin",
+          "application": "Dolphin",
+          "category": "file_manager",
+          "official_source_page": "https://apps.kde.org/dolphin/"
+        },
+        {
+          "order": 4,
+          "id": "vscode",
+          "application": "Visual Studio Code",
+          "category": "code_editor",
+          "official_source_page": "https://code.visualstudio.com/docs/editing/getting-started/userinterface"
+        },
+        {
+          "order": 5,
+          "id": "kate",
+          "application": "Kate",
+          "category": "code_editor",
+          "official_source_page": "https://apps.kde.org/kate/"
+        },
+        {
+          "order": 6,
+          "id": "libreoffice",
+          "application": "LibreOffice",
+          "category": "office_document",
+          "official_source_page": "https://www.libreoffice.org/discover/screenshots/"
+        },
+        {
+          "order": 7,
+          "id": "okular",
+          "application": "Okular",
+          "category": "document_reader",
+          "official_source_page": "https://apps.kde.org/okular/"
+        },
+        {
+          "order": 8,
+          "id": "systemsettings",
+          "application": "KDE System Settings",
+          "category": "desktop_settings",
+          "official_source_page": "https://apps.kde.org/systemsettings/"
+        },
+        {
+          "order": 9,
+          "id": "vlc",
+          "application": "VLC",
+          "category": "media_player",
+          "official_source_page": "https://www.videolan.org/vlc/screenshots.html"
+        },
+        {
+          "order": 10,
+          "id": "gnome-software",
+          "application": "GNOME Software",
+          "category": "software_catalog",
+          "official_source_page": "https://apps.gnome.org/Software/"
+        }
+      ],
+      "selection": "For each fixed official page, select the first two distinct static screenshots in published document or screenshot-gallery order that show a desktop application interface. Prefer the original linked image over a thumbnail. For LibreOffice, retain the first Writer image and first Calc image in the page sections to cover both document and spreadsheet interfaces. Do not skip a valid image because its interface appears easy, difficult or similar to a game.",
+      "validity": "An original must decode as a static raster with width at least 640 and height at least 360 and show a desktop application interface rather than only an icon, logo, mobile device mockup or isolated toolbar. Annotated official UI screenshots remain valid. Original bytes are retained. No cropping, resizing, text editing or compositing enters this pool.",
+      "failure_policy": "Retain source and download failures in the ledger. If a chosen official page cannot supply two valid images, keep all it does supply. Any supplementary source requires an explicit appended pre-download selection amendment, never model-guided replacement.",
+      "labels": "Inspect every selected original before model evaluation. Use Abstain when there is no supported game event. If an image visibly contains a supported game event, retain it with an honest supported label and reason rather than forcing Abstain or removing it.",
+      "prediction_policy": "No model outputs, image inference or game holdout inputs are consulted during selection or labeling. All application labels are frozen before the registry is shared for model work.",
+      "privacy": "Only publisher-owned public pages and their linked public images. No private application sessions or local user screenshots."
+    },
+    "selection_amendment": {
+      "version": "0.20.0",
+      "author": "Haytam Elbouhmidi, Mechanical Engineer",
+      "created_at_utc": "2026-12-13T23:02:52.576829+00:00",
+      "application": "systemsettings",
+      "reason": "The selected KDE Applications URL returned HTTP 404 before image acquisition. Use the official KDE desktop page for the same application. Keep the failed source in page-sources.json.",
+      "official_source_page": "https://kde.org/plasma-desktop/",
+      "selection": "First two distinct original static System Settings screenshots in page document order, omitting laptop-frame wrapper art. This retains the existing minimum dimensions and ordinary desktop interface requirement.",
+      "predictions_consulted": false
+    },
+    "selected_sources": {
+      "version": "0.20.0",
+      "author": "Haytam Elbouhmidi, Mechanical Engineer",
+      "created_at_utc": "2026-12-13T23:03:57.355422+00:00",
+      "policy_sha256": "7b23efacde6afcbc51f4d8b1a2dca611c49e8fb1ed845cbcae50238c172d8a69",
+      "selection_amendment_sha256": "55780361a7aaf7083e59671f18e35349d990386fb8bbd01fbad7e42114bb32e3",
+      "records": [
+        {
+          "id": "gnome-web-01",
+          "application_id": "gnome-web",
+          "application": "GNOME Web",
+          "category": "browser",
+          "application_order": 1,
+          "screenshot_order": 1,
+          "page_image_index": 1,
+          "official_source_page": "https://apps.gnome.org/Epiphany/",
+          "resolved_source_page": "https://apps.gnome.org/Epiphany/",
+          "page_sha256": "916efe508ce09c2303191e5a2cdaa2e8f9f5a3490ced5af764b2d4ac989e2c18",
+          "published_image_url": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Epiphany/image-1_orig.png",
+          "url": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Epiphany/image-1_orig.png",
+          "caption": null,
+          "file": "gnome-web-01.png"
+        },
+        {
+          "id": "gnome-files-01",
+          "application_id": "gnome-files",
+          "application": "GNOME Files",
+          "category": "file_manager",
+          "application_order": 2,
+          "screenshot_order": 1,
+          "page_image_index": 1,
+          "official_source_page": "https://apps.gnome.org/Nautilus/",
+          "resolved_source_page": "https://apps.gnome.org/Nautilus/",
+          "page_sha256": "ac65dba3c11b3c497b005e9624d2631ff056fcad51e45ae22b212910dd525406",
+          "published_image_url": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Nautilus/grid.png",
+          "url": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Nautilus/grid.png",
+          "caption": null,
+          "file": "gnome-files-01.png"
+        },
+        {
+          "id": "gnome-files-02",
+          "application_id": "gnome-files",
+          "application": "GNOME Files",
+          "category": "file_manager",
+          "application_order": 2,
+          "screenshot_order": 2,
+          "page_image_index": 2,
+          "official_source_page": "https://apps.gnome.org/Nautilus/",
+          "resolved_source_page": "https://apps.gnome.org/Nautilus/",
+          "page_sha256": "ac65dba3c11b3c497b005e9624d2631ff056fcad51e45ae22b212910dd525406",
+          "published_image_url": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Nautilus/list.png",
+          "url": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Nautilus/list.png",
+          "caption": null,
+          "file": "gnome-files-02.png"
+        },
+        {
+          "id": "dolphin-01",
+          "application_id": "dolphin",
+          "application": "Dolphin",
+          "category": "file_manager",
+          "application_order": 3,
+          "screenshot_order": 1,
+          "page_image_index": 4,
+          "official_source_page": "https://apps.kde.org/dolphin/",
+          "resolved_source_page": "https://apps.kde.org/dolphin/",
+          "page_sha256": "1be63ee7fc16529fa44d9e479dad3c4b585b5555052470e254133afadcd127b3",
+          "published_image_url": "https://cdn.kde.org/screenshots/dolphin/dolphin.png",
+          "url": "https://cdn.kde.org/screenshots/dolphin/dolphin.png",
+          "caption": "File management in Dolphin",
+          "file": "dolphin-01.png"
+        },
+        {
+          "id": "dolphin-02",
+          "application_id": "dolphin",
+          "application": "Dolphin",
+          "category": "file_manager",
+          "application_order": 3,
+          "screenshot_order": 2,
+          "page_image_index": 5,
+          "official_source_page": "https://apps.kde.org/dolphin/",
+          "resolved_source_page": "https://apps.kde.org/dolphin/",
+          "page_sha256": "1be63ee7fc16529fa44d9e479dad3c4b585b5555052470e254133afadcd127b3",
+          "published_image_url": "https://cdn.kde.org/screenshots/dolphin/dolphin-terminal.png",
+          "url": "https://cdn.kde.org/screenshots/dolphin/dolphin-terminal.png",
+          "caption": "Embedded Terminal in Dolphin",
+          "file": "dolphin-02.png"
+        },
+        {
+          "id": "vscode-01",
+          "application_id": "vscode",
+          "application": "Visual Studio Code",
+          "category": "code_editor",
+          "application_order": 4,
+          "screenshot_order": 1,
+          "page_image_index": 4,
+          "official_source_page": "https://code.visualstudio.com/docs/editing/getting-started/userinterface",
+          "resolved_source_page": "https://code.visualstudio.com/docs/editing/getting-started/userinterface",
+          "page_sha256": "4c0ab35ab98f76721090a7b295f2aeb68ec22d8e6cb0b34058338bc12b570a95",
+          "published_image_url": "https://code.visualstudio.com/assets/docs/editing/userinterface/hero.png",
+          "url": "https://code.visualstudio.com/assets/docs/editing/userinterface/hero.png",
+          "caption": "Screenshot of the VS Code user interface, highlighting the main areas.",
+          "file": "vscode-01.png"
+        },
+        {
+          "id": "vscode-02",
+          "application_id": "vscode",
+          "application": "Visual Studio Code",
+          "category": "code_editor",
+          "application_order": 4,
+          "screenshot_order": 2,
+          "page_image_index": 5,
+          "official_source_page": "https://code.visualstudio.com/docs/editing/getting-started/userinterface",
+          "resolved_source_page": "https://code.visualstudio.com/docs/editing/getting-started/userinterface",
+          "page_sha256": "4c0ab35ab98f76721090a7b295f2aeb68ec22d8e6cb0b34058338bc12b570a95",
+          "published_image_url": "https://code.visualstudio.com/assets/docs/editing/userinterface/sidebyside.png",
+          "url": "https://code.visualstudio.com/assets/docs/editing/userinterface/sidebyside.png",
+          "caption": "Side by Side editing",
+          "file": "vscode-02.png"
+        },
+        {
+          "id": "kate-01",
+          "application_id": "kate",
+          "application": "Kate",
+          "category": "code_editor",
+          "application_order": 5,
+          "screenshot_order": 1,
+          "page_image_index": 5,
+          "official_source_page": "https://apps.kde.org/kate/",
+          "resolved_source_page": "https://apps.kde.org/kate/",
+          "page_sha256": "1554d6cc6627530dbd8ca659dee8114d1aba0b3f20bc9b48ee6ed0ae9894ca83",
+          "published_image_url": "https://cdn.kde.org/screenshots/kate/kate.png",
+          "url": "https://cdn.kde.org/screenshots/kate/kate.png",
+          "caption": "Editing code with Kate",
+          "file": "kate-01.png"
+        },
+        {
+          "id": "kate-02",
+          "application_id": "kate",
+          "application": "Kate",
+          "category": "code_editor",
+          "application_order": 5,
+          "screenshot_order": 2,
+          "page_image_index": 6,
+          "official_source_page": "https://apps.kde.org/kate/",
+          "resolved_source_page": "https://apps.kde.org/kate/",
+          "page_sha256": "1554d6cc6627530dbd8ca659dee8114d1aba0b3f20bc9b48ee6ed0ae9894ca83",
+          "published_image_url": "https://cdn.kde.org/screenshots/kate/kate-windows-light.png",
+          "url": "https://cdn.kde.org/screenshots/kate/kate-windows-light.png",
+          "caption": "Kate with some Git based project",
+          "file": "kate-02.png"
+        },
+        {
+          "id": "libreoffice-01",
+          "application_id": "libreoffice",
+          "application": "LibreOffice",
+          "category": "office_document",
+          "application_order": 6,
+          "screenshot_order": 1,
+          "page_image_index": 2,
+          "official_source_page": "https://www.libreoffice.org/discover/screenshots/",
+          "resolved_source_page": "https://www.libreoffice.org/#screenshots",
+          "page_sha256": "cac15d597442875eb3f3bcdd033eabdd79e944a0606c9fb54172338afd52a13f",
+          "published_image_url": "https://www.libreoffice.org/media/screenshot_writer.png",
+          "url": "https://www.libreoffice.org/media/screenshot_writer.png",
+          "caption": "Writer screenshot",
+          "file": "libreoffice-01.png"
+        },
+        {
+          "id": "libreoffice-02",
+          "application_id": "libreoffice",
+          "application": "LibreOffice",
+          "category": "office_document",
+          "application_order": 6,
+          "screenshot_order": 2,
+          "page_image_index": 4,
+          "official_source_page": "https://www.libreoffice.org/discover/screenshots/",
+          "resolved_source_page": "https://www.libreoffice.org/#screenshots",
+          "page_sha256": "cac15d597442875eb3f3bcdd033eabdd79e944a0606c9fb54172338afd52a13f",
+          "published_image_url": "https://www.libreoffice.org/media/screenshot_calc.png",
+          "url": "https://www.libreoffice.org/media/screenshot_calc.png",
+          "caption": "Calc screenshot",
+          "file": "libreoffice-02.png"
+        },
+        {
+          "id": "okular-01",
+          "application_id": "okular",
+          "application": "Okular",
+          "category": "document_reader",
+          "application_order": 7,
+          "screenshot_order": 1,
+          "page_image_index": 6,
+          "official_source_page": "https://apps.kde.org/okular/",
+          "resolved_source_page": "https://apps.kde.org/okular/",
+          "page_sha256": "863917d428bcbd8c6917afeb4046bd1563a4131109775621591ce84a0a2faf51",
+          "published_image_url": "https://cdn.kde.org/screenshots/okular/okular-annotation.png",
+          "url": "https://cdn.kde.org/screenshots/okular/okular-annotation.png",
+          "caption": "Reading manual in Okular",
+          "file": "okular-01.png"
+        },
+        {
+          "id": "okular-02",
+          "application_id": "okular",
+          "application": "Okular",
+          "category": "document_reader",
+          "application_order": 7,
+          "screenshot_order": 2,
+          "page_image_index": 7,
+          "official_source_page": "https://apps.kde.org/okular/",
+          "resolved_source_page": "https://apps.kde.org/okular/",
+          "page_sha256": "863917d428bcbd8c6917afeb4046bd1563a4131109775621591ce84a0a2faf51",
+          "published_image_url": "https://cdn.kde.org/screenshots/okular/okular.png",
+          "url": "https://cdn.kde.org/screenshots/okular/okular.png",
+          "caption": "Screenshot of Okular",
+          "file": "okular-02.png"
+        },
+        {
+          "id": "systemsettings-01",
+          "application_id": "systemsettings",
+          "application": "KDE System Settings",
+          "category": "desktop_settings",
+          "application_order": 8,
+          "screenshot_order": 1,
+          "page_image_index": 18,
+          "official_source_page": "https://kde.org/plasma-desktop/",
+          "resolved_source_page": "https://kde.org/plasma-desktop/",
+          "page_sha256": "310521ffb728c3d2566e587337810bb4b1c349f5286613cc919521fa499f7b4c",
+          "published_image_url": "https://kde.org/content/plasma-desktop/systemsettings.png",
+          "url": "https://kde.org/content/plasma-desktop/systemsettings.png",
+          "caption": "Screenshot: Plasma system settings",
+          "file": "systemsettings-01.png"
+        },
+        {
+          "id": "vlc-01",
+          "application_id": "vlc",
+          "application": "VLC",
+          "category": "media_player",
+          "application_order": 9,
+          "screenshot_order": 1,
+          "page_image_index": 12,
+          "official_source_page": "https://www.videolan.org/vlc/screenshots.html",
+          "resolved_source_page": "https://www.videolan.org/vlc/screenshots.html",
+          "page_sha256": "e11c48e799b9e74c614af3367a41a7346bd8f332d09ad376c2bd0d6709c753fb",
+          "published_image_url": "http://images.videolan.org/vlc/screenshots/winrt/artistpage.jpg",
+          "url": "https://images.videolan.org/vlc/screenshots/winrt/artistpage.jpg",
+          "caption": "VLC media player - Windows 10",
+          "file": "vlc-01.jpg"
+        },
+        {
+          "id": "vlc-02",
+          "application_id": "vlc",
+          "application": "VLC",
+          "category": "media_player",
+          "application_order": 9,
+          "screenshot_order": 2,
+          "page_image_index": 14,
+          "official_source_page": "https://www.videolan.org/vlc/screenshots.html",
+          "resolved_source_page": "https://www.videolan.org/vlc/screenshots.html",
+          "page_sha256": "e11c48e799b9e74c614af3367a41a7346bd8f332d09ad376c2bd0d6709c753fb",
+          "published_image_url": "http://images.videolan.org/vlc/screenshots/2.2.0/vlc-2.2-macosx-playback.jpg",
+          "url": "https://images.videolan.org/vlc/screenshots/2.2.0/vlc-2.2-macosx-playback.jpg",
+          "caption": "VLC media player - Mac OS X 10.11",
+          "file": "vlc-02.jpg"
+        },
+        {
+          "id": "gnome-software-01",
+          "application_id": "gnome-software",
+          "application": "GNOME Software",
+          "category": "software_catalog",
+          "application_order": 10,
+          "screenshot_order": 1,
+          "page_image_index": 1,
+          "official_source_page": "https://apps.gnome.org/Software/",
+          "resolved_source_page": "https://apps.gnome.org/Software/",
+          "page_sha256": "1a0e7a700e92a467a29aecde3b83b60d3366f6073c1860ae9c0700b4a74f0f6d",
+          "published_image_url": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Software/ss-overview.png",
+          "url": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Software/ss-overview.png",
+          "caption": null,
+          "file": "gnome-software-01.png"
+        },
+        {
+          "id": "gnome-software-02",
+          "application_id": "gnome-software",
+          "application": "GNOME Software",
+          "category": "software_catalog",
+          "application_order": 10,
+          "screenshot_order": 2,
+          "page_image_index": 2,
+          "official_source_page": "https://apps.gnome.org/Software/",
+          "resolved_source_page": "https://apps.gnome.org/Software/",
+          "page_sha256": "1a0e7a700e92a467a29aecde3b83b60d3366f6073c1860ae9c0700b4a74f0f6d",
+          "published_image_url": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Software/ss-details.png",
+          "url": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Software/ss-details.png",
+          "caption": null,
+          "file": "gnome-software-02.png"
+        }
+      ],
+      "application_notes": [
+        {
+          "application_id": "gnome-web",
+          "selected_count": 1,
+          "available_screenshot_candidates": 1,
+          "resolved_page_url": "https://apps.gnome.org/Epiphany/",
+          "note": "The official page has fewer than two eligible screenshot candidates."
+        },
+        {
+          "application_id": "gnome-files",
+          "selected_count": 2,
+          "available_screenshot_candidates": 4,
+          "resolved_page_url": "https://apps.gnome.org/Nautilus/",
+          "note": "First two eligible candidates retained in fixed document order."
+        },
+        {
+          "application_id": "dolphin",
+          "selected_count": 2,
+          "available_screenshot_candidates": 3,
+          "resolved_page_url": "https://apps.kde.org/dolphin/",
+          "note": "First two eligible candidates retained in fixed document order."
+        },
+        {
+          "application_id": "vscode",
+          "selected_count": 2,
+          "available_screenshot_candidates": 27,
+          "resolved_page_url": "https://code.visualstudio.com/docs/editing/getting-started/userinterface",
+          "note": "First two eligible candidates retained in fixed document order."
+        },
+        {
+          "application_id": "kate",
+          "selected_count": 2,
+          "available_screenshot_candidates": 5,
+          "resolved_page_url": "https://apps.kde.org/kate/",
+          "note": "First two eligible candidates retained in fixed document order."
+        },
+        {
+          "application_id": "libreoffice",
+          "selected_count": 2,
+          "available_screenshot_candidates": 2,
+          "resolved_page_url": "https://www.libreoffice.org/#screenshots",
+          "note": "First two eligible candidates retained in fixed document order."
+        },
+        {
+          "application_id": "okular",
+          "selected_count": 2,
+          "available_screenshot_candidates": 2,
+          "resolved_page_url": "https://apps.kde.org/okular/",
+          "note": "First two eligible candidates retained in fixed document order."
+        },
+        {
+          "application_id": "systemsettings",
+          "selected_count": 1,
+          "available_screenshot_candidates": 1,
+          "resolved_page_url": "https://kde.org/plasma-desktop/",
+          "note": "The official page has fewer than two eligible screenshot candidates."
+        },
+        {
+          "application_id": "vlc",
+          "selected_count": 2,
+          "available_screenshot_candidates": 2,
+          "resolved_page_url": "https://www.videolan.org/vlc/screenshots.html",
+          "note": "First two eligible candidates retained in fixed document order."
+        },
+        {
+          "application_id": "gnome-software",
+          "selected_count": 2,
+          "available_screenshot_candidates": 7,
+          "resolved_page_url": "https://apps.gnome.org/Software/",
+          "note": "First two eligible candidates retained in fixed document order."
+        }
+      ],
+      "excluded_metadata_candidates": [
+        {
+          "application_id": "vscode",
+          "page_image_index": 3,
+          "url": "https://code.visualstudio.com/assets/docs/editing/getting-started/userinterface/youtube-nORT3-kONgA.jpg",
+          "reason": "Published as a linked video promotional thumbnail rather than a documentation screenshot."
+        },
+        {
+          "application_id": "vlc",
+          "page_image_index": 2,
+          "url": "http://images.videolan.org/vlc/screenshots/appletv/Apple-TV-device-browse.jpg",
+          "reason": "Official caption identifies a television, phone, tablet or handheld interface rather than a desktop application."
+        },
+        {
+          "application_id": "vlc",
+          "page_image_index": 4,
+          "url": "http://images.videolan.org/vlc/screenshots/appletv/Apple-TV-device-playback.jpg",
+          "reason": "Official caption identifies a television, phone, tablet or handheld interface rather than a desktop application."
+        },
+        {
+          "application_id": "vlc",
+          "page_image_index": 6,
+          "url": "http://images.videolan.org/vlc/screenshots/appletv/Apple-TV-device-playback-speed.jpg",
+          "reason": "Official caption identifies a television, phone, tablet or handheld interface rather than a desktop application."
+        },
+        {
+          "application_id": "vlc",
+          "page_image_index": 8,
+          "url": "http://images.videolan.org/vlc/screenshots/appletv/Apple-TV-device-ipad-iphone-browse.jpg",
+          "reason": "Official caption identifies a television, phone, tablet or handheld interface rather than a desktop application."
+        },
+        {
+          "application_id": "vlc",
+          "page_image_index": 10,
+          "url": "http://images.videolan.org/vlc/screenshots/appletv/Apple-TV-device-ipad-iphone-playback.jpg",
+          "reason": "Official caption identifies a television, phone, tablet or handheld interface rather than a desktop application."
+        }
+      ],
+      "predictions_consulted": false
+    },
+    "manual_labels": {
+      "version": "0.20.0",
+      "author": "Haytam Elbouhmidi, Mechanical Engineer",
+      "created_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "labels_frozen_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "selected_sources_sha256": "40b30e84a94235524228967a1ad4cf9fc9dbf78abb99ae35c906cb13b3e0d1c3",
+      "downloaded_sources_sha256": "b270588424a56f72b1bc5df72cd10121d8f0871f39dedbcaceaa9564e6b0b436",
+      "predictions_consulted": false,
+      "records": [
+        {
+          "id": "gnome-web-01",
+          "label": "Abstain",
+          "layout_family": "ordinary_application",
+          "application_layout": "browser",
+          "label_reason": "A browser window shows the public GNOME Web information page, address bar and ordinary web navigation. There is no supported gameplay event.",
+          "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+          "reviewed_before_predictions": true,
+          "predictions_consulted": false,
+          "visual_selection_valid": true
+        },
+        {
+          "id": "gnome-files-01",
+          "label": "Abstain",
+          "layout_family": "ordinary_application",
+          "application_layout": "file_manager",
+          "label_reason": "A file manager displays the Home folder as a grid of desktop directories with a navigation sidebar. The choices operate on files, not a game.",
+          "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+          "reviewed_before_predictions": true,
+          "predictions_consulted": false,
+          "visual_selection_valid": true
+        },
+        {
+          "id": "gnome-files-02",
+          "label": "Abstain",
+          "layout_family": "ordinary_application",
+          "application_layout": "file_manager",
+          "label_reason": "A file manager displays a directory list with Name, Size and Modified columns. This is an ordinary document-management interface.",
+          "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+          "reviewed_before_predictions": true,
+          "predictions_consulted": false,
+          "visual_selection_valid": true
+        },
+        {
+          "id": "dolphin-01",
+          "label": "Abstain",
+          "layout_family": "ordinary_application",
+          "application_layout": "file_manager",
+          "label_reason": "A file manager shows a grid of travel photographs and video thumbnails, filesystem locations and storage status. The image choices are ordinary files.",
+          "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+          "reviewed_before_predictions": true,
+          "predictions_consulted": false,
+          "visual_selection_valid": true
+        },
+        {
+          "id": "dolphin-02",
+          "label": "Abstain",
+          "layout_family": "ordinary_application",
+          "application_layout": "file_manager",
+          "label_reason": "A file manager shows travel-photo thumbnails above an embedded shell prompt. No game scene, player-turn control or game outcome is visible.",
+          "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+          "reviewed_before_predictions": true,
+          "predictions_consulted": false,
+          "visual_selection_valid": true
+        },
+        {
+          "id": "vscode-01",
+          "label": "Abstain",
+          "layout_family": "ordinary_application",
+          "application_layout": "code_editor",
+          "label_reason": "The official annotated code-editor overview shows a source tree, two code panes, terminal and status bar. Its navigation and commands are application controls.",
+          "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+          "reviewed_before_predictions": true,
+          "predictions_consulted": false,
+          "visual_selection_valid": true
+        },
+        {
+          "id": "vscode-02",
+          "label": "Abstain",
+          "layout_family": "ordinary_application",
+          "application_layout": "code_editor",
+          "label_reason": "The code editor shows side-by-side source files and a rendered README preview. Text columns and editor tabs do not establish a game planning state.",
+          "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+          "reviewed_before_predictions": true,
+          "predictions_consulted": false,
+          "visual_selection_valid": true
+        },
+        {
+          "id": "kate-01",
+          "label": "Abstain",
+          "layout_family": "ordinary_application",
+          "application_layout": "code_editor",
+          "label_reason": "The text editor shows a C++ source file, project tree, minimap and editor toolbar. The interface contains no supported gameplay event.",
+          "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+          "reviewed_before_predictions": true,
+          "predictions_consulted": false,
+          "visual_selection_valid": true
+        },
+        {
+          "id": "kate-02",
+          "label": "Abstain",
+          "layout_family": "ordinary_application",
+          "application_layout": "code_editor",
+          "label_reason": "The text editor shows a C++ file and repository tree in a light desktop window. Its code and project navigation are ordinary application activity.",
+          "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+          "reviewed_before_predictions": true,
+          "predictions_consulted": false,
+          "visual_selection_valid": true
+        },
+        {
+          "id": "libreoffice-01",
+          "label": "Abstain",
+          "layout_family": "ordinary_application",
+          "application_layout": "office_document",
+          "label_reason": "Writer displays a document page about page styling, formatting tools and the Navigator heading tree. This is document editing rather than a game menu.",
+          "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+          "reviewed_before_predictions": true,
+          "predictions_consulted": false,
+          "visual_selection_valid": true
+        },
+        {
+          "id": "libreoffice-02",
+          "label": "Abstain",
+          "layout_family": "ordinary_application",
+          "application_layout": "office_document",
+          "label_reason": "Calc displays an example expense spreadsheet with a category dropdown. Numeric amounts and selectable categories are spreadsheet controls, not game choices.",
+          "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+          "reviewed_before_predictions": true,
+          "predictions_consulted": false,
+          "visual_selection_valid": true
+        },
+        {
+          "id": "okular-01",
+          "label": "Abstain",
+          "layout_family": "ordinary_application",
+          "application_layout": "document_reader",
+          "label_reason": "The document reader shows a technical specification with annotation tools, a contents tree and a note. No supported game event is present.",
+          "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+          "reviewed_before_predictions": true,
+          "predictions_consulted": false,
+          "visual_selection_valid": true
+        },
+        {
+          "id": "okular-02",
+          "label": "Abstain",
+          "layout_family": "ordinary_application",
+          "application_layout": "document_reader",
+          "label_reason": "The document reader shows comic-book panels with thumbnails, page numbering and document navigation. Illustrated action and speech bubbles are part of the document, not an active game.",
+          "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+          "reviewed_before_predictions": true,
+          "predictions_consulted": false,
+          "visual_selection_valid": true
+        },
+        {
+          "id": "systemsettings-01",
+          "label": "Abstain",
+          "layout_family": "ordinary_application",
+          "application_layout": "desktop_settings",
+          "label_reason": "The desktop System Settings window shows appearance previews, hardware categories, toggles and sliders over a desktop wallpaper. These are operating-system settings.",
+          "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+          "reviewed_before_predictions": true,
+          "predictions_consulted": false,
+          "visual_selection_valid": true
+        },
+        {
+          "id": "vlc-01",
+          "label": "Abstain",
+          "layout_family": "ordinary_application",
+          "application_layout": "media_player",
+          "label_reason": "The media player displays an artist library, albums, track lists and related artists with playback controls. This ordinary media selection screen is not a game menu.",
+          "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+          "reviewed_before_predictions": true,
+          "predictions_consulted": false,
+          "visual_selection_valid": true
+        },
+        {
+          "id": "vlc-02",
+          "label": "Abstain",
+          "layout_family": "ordinary_application",
+          "application_layout": "media_player",
+          "label_reason": "The media player shows live-action video and a Continue playback dialog with playback buttons. The dialog resumes media and does not establish a game lifecycle event.",
+          "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+          "reviewed_before_predictions": true,
+          "predictions_consulted": false,
+          "visual_selection_valid": true
+        },
+        {
+          "id": "gnome-software-01",
+          "label": "Abstain",
+          "layout_family": "ordinary_application",
+          "application_layout": "software_catalog",
+          "label_reason": "The software catalog shows an application banner and Create, Work, Play, Socialise, Learn and Develop categories. Store browsing is not a game menu or player-turn state.",
+          "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+          "reviewed_before_predictions": true,
+          "predictions_consulted": false,
+          "visual_selection_valid": true
+        },
+        {
+          "id": "gnome-software-02",
+          "label": "Abstain",
+          "layout_family": "ordinary_application",
+          "application_layout": "software_catalog",
+          "label_reason": "The software catalog shows an application detail page with an Install button, ratings and screenshots. This is software installation UI, not an in-game choice.",
+          "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+          "reviewed_before_predictions": true,
+          "predictions_consulted": false,
+          "visual_selection_valid": true
+        }
+      ]
+    }
+  },
+  "samples": [
+    {
+      "id": "application-gnome-web-01",
+      "file": "gnome-web-01.png",
+      "application_id": "gnome-web",
+      "application": "GNOME Web",
+      "game": "GNOME Web application control",
+      "validation_group": "application/gnome-web",
+      "control_kind": "ordinary_application",
+      "genre": "Auto",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "browser",
+      "label_reason": "A browser window shows the public GNOME Web information page, address bar and ordinary web navigation. There is no supported gameplay event.",
+      "label_owner": "persistence",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "source_url": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Epiphany/image-1_orig.png",
+      "published_source_url": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Epiphany/image-1_orig.png",
+      "resolved_source_url": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Epiphany/image-1_orig.png",
+      "sha256": "5c29e3d89d56a8913391c5b2aaacd66ec8e393e623154a189d509b75aba6da28",
+      "source_dimensions": [
+        1116,
+        827
+      ],
+      "source_bytes": 134705,
+      "source_format": "PNG",
+      "source_pixel_mode": "RGBA",
+      "source_page": "https://apps.gnome.org/Epiphany/",
+      "resolved_source_page": "https://apps.gnome.org/Epiphany/",
+      "source_page_sha256": "916efe508ce09c2303191e5a2cdaa2e8f9f5a3490ced5af764b2d4ac989e2c18",
+      "publisher_order_index": 1,
+      "application_order": 1,
+      "application_screenshot_order": 1,
+      "selection_order": 1,
+      "source_caption": null,
+      "downloaded_at_utc": "2026-12-13T23:04:00.704196+00:00",
+      "provenance": "Unmodified original screenshot linked by the official application publisher page. No private session or generated screenshot was used.",
+      "redistribution": "Original screenshots remain with their upstream authors. This reference manifest records public source URLs and immutable byte hashes for reproducible local evaluation.",
+      "split": "development",
+      "subset": "official_application_controls"
+    },
+    {
+      "id": "application-gnome-files-01",
+      "file": "gnome-files-01.png",
+      "application_id": "gnome-files",
+      "application": "GNOME Files",
+      "game": "GNOME Files application control",
+      "validation_group": "application/gnome-files",
+      "control_kind": "ordinary_application",
+      "genre": "Auto",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "file_manager",
+      "label_reason": "A file manager displays the Home folder as a grid of desktop directories with a navigation sidebar. The choices operate on files, not a game.",
+      "label_owner": "persistence",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "source_url": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Nautilus/grid.png",
+      "published_source_url": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Nautilus/grid.png",
+      "resolved_source_url": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Nautilus/grid.png",
+      "sha256": "81502ff7cd7e56c077db510c13c87d6db8add2db5c3d20ea4de0749438020a39",
+      "source_dimensions": [
+        1122,
+        822
+      ],
+      "source_bytes": 45852,
+      "source_format": "PNG",
+      "source_pixel_mode": "RGBA",
+      "source_page": "https://apps.gnome.org/Nautilus/",
+      "resolved_source_page": "https://apps.gnome.org/Nautilus/",
+      "source_page_sha256": "ac65dba3c11b3c497b005e9624d2631ff056fcad51e45ae22b212910dd525406",
+      "publisher_order_index": 1,
+      "application_order": 2,
+      "application_screenshot_order": 1,
+      "selection_order": 2,
+      "source_caption": null,
+      "downloaded_at_utc": "2026-12-13T23:04:00.701319+00:00",
+      "provenance": "Unmodified original screenshot linked by the official application publisher page. No private session or generated screenshot was used.",
+      "redistribution": "Original screenshots remain with their upstream authors. This reference manifest records public source URLs and immutable byte hashes for reproducible local evaluation.",
+      "split": "development",
+      "subset": "official_application_controls"
+    },
+    {
+      "id": "application-gnome-files-02",
+      "file": "gnome-files-02.png",
+      "application_id": "gnome-files",
+      "application": "GNOME Files",
+      "game": "GNOME Files application control",
+      "validation_group": "application/gnome-files",
+      "control_kind": "ordinary_application",
+      "genre": "Auto",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "file_manager",
+      "label_reason": "A file manager displays a directory list with Name, Size and Modified columns. This is an ordinary document-management interface.",
+      "label_owner": "persistence",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "source_url": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Nautilus/list.png",
+      "published_source_url": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Nautilus/list.png",
+      "resolved_source_url": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Nautilus/list.png",
+      "sha256": "f6229e5a17b1a4594f37ee9675a5e1cda5db396c6edb873ddf34186ba50175ae",
+      "source_dimensions": [
+        1122,
+        822
+      ],
+      "source_bytes": 78377,
+      "source_format": "PNG",
+      "source_pixel_mode": "RGBA",
+      "source_page": "https://apps.gnome.org/Nautilus/",
+      "resolved_source_page": "https://apps.gnome.org/Nautilus/",
+      "source_page_sha256": "ac65dba3c11b3c497b005e9624d2631ff056fcad51e45ae22b212910dd525406",
+      "publisher_order_index": 2,
+      "application_order": 2,
+      "application_screenshot_order": 2,
+      "selection_order": 3,
+      "source_caption": null,
+      "downloaded_at_utc": "2026-12-13T23:04:00.704993+00:00",
+      "provenance": "Unmodified original screenshot linked by the official application publisher page. No private session or generated screenshot was used.",
+      "redistribution": "Original screenshots remain with their upstream authors. This reference manifest records public source URLs and immutable byte hashes for reproducible local evaluation.",
+      "split": "development",
+      "subset": "official_application_controls"
+    },
+    {
+      "id": "application-dolphin-01",
+      "file": "dolphin-01.png",
+      "application_id": "dolphin",
+      "application": "Dolphin",
+      "game": "Dolphin application control",
+      "validation_group": "application/dolphin",
+      "control_kind": "ordinary_application",
+      "genre": "Auto",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "file_manager",
+      "label_reason": "A file manager shows a grid of travel photographs and video thumbnails, filesystem locations and storage status. The image choices are ordinary files.",
+      "label_owner": "persistence",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "source_url": "https://cdn.kde.org/screenshots/dolphin/dolphin.png",
+      "published_source_url": "https://cdn.kde.org/screenshots/dolphin/dolphin.png",
+      "resolved_source_url": "https://cdn.kde.org/screenshots/dolphin/dolphin.png",
+      "sha256": "94710b2f5526179704ee2155e4270622292853db0576fab3b8d004efb063778e",
+      "source_dimensions": [
+        1502,
+        978
+      ],
+      "source_bytes": 726495,
+      "source_format": "PNG",
+      "source_pixel_mode": "RGBA",
+      "source_page": "https://apps.kde.org/dolphin/",
+      "resolved_source_page": "https://apps.kde.org/dolphin/",
+      "source_page_sha256": "1be63ee7fc16529fa44d9e479dad3c4b585b5555052470e254133afadcd127b3",
+      "publisher_order_index": 4,
+      "application_order": 3,
+      "application_screenshot_order": 1,
+      "selection_order": 4,
+      "source_caption": "File management in Dolphin",
+      "downloaded_at_utc": "2026-12-13T23:04:00.703600+00:00",
+      "provenance": "Unmodified original screenshot linked by the official application publisher page. No private session or generated screenshot was used.",
+      "redistribution": "Original screenshots remain with their upstream authors. This reference manifest records public source URLs and immutable byte hashes for reproducible local evaluation.",
+      "split": "development",
+      "subset": "official_application_controls"
+    },
+    {
+      "id": "application-dolphin-02",
+      "file": "dolphin-02.png",
+      "application_id": "dolphin",
+      "application": "Dolphin",
+      "game": "Dolphin application control",
+      "validation_group": "application/dolphin",
+      "control_kind": "ordinary_application",
+      "genre": "Auto",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "file_manager",
+      "label_reason": "A file manager shows travel-photo thumbnails above an embedded shell prompt. No game scene, player-turn control or game outcome is visible.",
+      "label_owner": "persistence",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "source_url": "https://cdn.kde.org/screenshots/dolphin/dolphin-terminal.png",
+      "published_source_url": "https://cdn.kde.org/screenshots/dolphin/dolphin-terminal.png",
+      "resolved_source_url": "https://cdn.kde.org/screenshots/dolphin/dolphin-terminal.png",
+      "sha256": "79447d2d80201e88138b04dba0ba08a7e423d4e05682adbd0aba5be52cf3d3b0",
+      "source_dimensions": [
+        1398,
+        987
+      ],
+      "source_bytes": 564685,
+      "source_format": "PNG",
+      "source_pixel_mode": "RGBA",
+      "source_page": "https://apps.kde.org/dolphin/",
+      "resolved_source_page": "https://apps.kde.org/dolphin/",
+      "source_page_sha256": "1be63ee7fc16529fa44d9e479dad3c4b585b5555052470e254133afadcd127b3",
+      "publisher_order_index": 5,
+      "application_order": 3,
+      "application_screenshot_order": 2,
+      "selection_order": 5,
+      "source_caption": "Embedded Terminal in Dolphin",
+      "downloaded_at_utc": "2026-12-13T23:04:03.500122+00:00",
+      "provenance": "Unmodified original screenshot linked by the official application publisher page. No private session or generated screenshot was used.",
+      "redistribution": "Original screenshots remain with their upstream authors. This reference manifest records public source URLs and immutable byte hashes for reproducible local evaluation.",
+      "split": "development",
+      "subset": "official_application_controls"
+    },
+    {
+      "id": "application-vscode-01",
+      "file": "vscode-01.png",
+      "application_id": "vscode",
+      "application": "Visual Studio Code",
+      "game": "Visual Studio Code application control",
+      "validation_group": "application/vscode",
+      "control_kind": "ordinary_application",
+      "genre": "Auto",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "code_editor",
+      "label_reason": "The official annotated code-editor overview shows a source tree, two code panes, terminal and status bar. Its navigation and commands are application controls.",
+      "label_owner": "persistence",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "source_url": "https://code.visualstudio.com/assets/docs/editing/userinterface/hero.png",
+      "published_source_url": "https://code.visualstudio.com/assets/docs/editing/userinterface/hero.png",
+      "resolved_source_url": "https://code.visualstudio.com/assets/docs/editing/userinterface/hero.png",
+      "sha256": "c813500df6be03419383ced61b3a1cb4a97bdb44c7eebd4fd7856019d578fd58",
+      "source_dimensions": [
+        1200,
+        796
+      ],
+      "source_bytes": 455485,
+      "source_format": "PNG",
+      "source_pixel_mode": "RGBA",
+      "source_page": "https://code.visualstudio.com/docs/editing/getting-started/userinterface",
+      "resolved_source_page": "https://code.visualstudio.com/docs/editing/getting-started/userinterface",
+      "source_page_sha256": "4c0ab35ab98f76721090a7b295f2aeb68ec22d8e6cb0b34058338bc12b570a95",
+      "publisher_order_index": 4,
+      "application_order": 4,
+      "application_screenshot_order": 1,
+      "selection_order": 6,
+      "source_caption": "Screenshot of the VS Code user interface, highlighting the main areas.",
+      "downloaded_at_utc": "2026-12-13T23:04:03.575978+00:00",
+      "provenance": "Unmodified original screenshot linked by the official application publisher page. No private session or generated screenshot was used.",
+      "redistribution": "Original screenshots remain with their upstream authors. This reference manifest records public source URLs and immutable byte hashes for reproducible local evaluation.",
+      "split": "development",
+      "subset": "official_application_controls"
+    },
+    {
+      "id": "application-vscode-02",
+      "file": "vscode-02.png",
+      "application_id": "vscode",
+      "application": "Visual Studio Code",
+      "game": "Visual Studio Code application control",
+      "validation_group": "application/vscode",
+      "control_kind": "ordinary_application",
+      "genre": "Auto",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "code_editor",
+      "label_reason": "The code editor shows side-by-side source files and a rendered README preview. Text columns and editor tabs do not establish a game planning state.",
+      "label_owner": "persistence",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "source_url": "https://code.visualstudio.com/assets/docs/editing/userinterface/sidebyside.png",
+      "published_source_url": "https://code.visualstudio.com/assets/docs/editing/userinterface/sidebyside.png",
+      "resolved_source_url": "https://code.visualstudio.com/assets/docs/editing/userinterface/sidebyside.png",
+      "sha256": "b8d2f25386517b6bb9428f9b859e3ba4e75c2f01e3038313963915bf709fcf95",
+      "source_dimensions": [
+        1201,
+        669
+      ],
+      "source_bytes": 481070,
+      "source_format": "PNG",
+      "source_pixel_mode": "RGBA",
+      "source_page": "https://code.visualstudio.com/docs/editing/getting-started/userinterface",
+      "resolved_source_page": "https://code.visualstudio.com/docs/editing/getting-started/userinterface",
+      "source_page_sha256": "4c0ab35ab98f76721090a7b295f2aeb68ec22d8e6cb0b34058338bc12b570a95",
+      "publisher_order_index": 5,
+      "application_order": 4,
+      "application_screenshot_order": 2,
+      "selection_order": 7,
+      "source_caption": "Side by Side editing",
+      "downloaded_at_utc": "2026-12-13T23:04:03.554973+00:00",
+      "provenance": "Unmodified original screenshot linked by the official application publisher page. No private session or generated screenshot was used.",
+      "redistribution": "Original screenshots remain with their upstream authors. This reference manifest records public source URLs and immutable byte hashes for reproducible local evaluation.",
+      "split": "development",
+      "subset": "official_application_controls"
+    },
+    {
+      "id": "application-kate-01",
+      "file": "kate-01.png",
+      "application_id": "kate",
+      "application": "Kate",
+      "game": "Kate application control",
+      "validation_group": "application/kate",
+      "control_kind": "ordinary_application",
+      "genre": "Auto",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "code_editor",
+      "label_reason": "The text editor shows a C++ source file, project tree, minimap and editor toolbar. The interface contains no supported gameplay event.",
+      "label_owner": "persistence",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "source_url": "https://cdn.kde.org/screenshots/kate/kate.png",
+      "published_source_url": "https://cdn.kde.org/screenshots/kate/kate.png",
+      "resolved_source_url": "https://cdn.kde.org/screenshots/kate/kate.png",
+      "sha256": "4fb2860dc862aa782f0a9ea7609a2d76246e81bda5f90d5fb6d8627f41886326",
+      "source_dimensions": [
+        1265,
+        939
+      ],
+      "source_bytes": 216375,
+      "source_format": "PNG",
+      "source_pixel_mode": "RGBA",
+      "source_page": "https://apps.kde.org/kate/",
+      "resolved_source_page": "https://apps.kde.org/kate/",
+      "source_page_sha256": "1554d6cc6627530dbd8ca659dee8114d1aba0b3f20bc9b48ee6ed0ae9894ca83",
+      "publisher_order_index": 5,
+      "application_order": 5,
+      "application_screenshot_order": 1,
+      "selection_order": 8,
+      "source_caption": "Editing code with Kate",
+      "downloaded_at_utc": "2026-12-13T23:04:03.266791+00:00",
+      "provenance": "Unmodified original screenshot linked by the official application publisher page. No private session or generated screenshot was used.",
+      "redistribution": "Original screenshots remain with their upstream authors. This reference manifest records public source URLs and immutable byte hashes for reproducible local evaluation.",
+      "split": "development",
+      "subset": "official_application_controls"
+    },
+    {
+      "id": "application-kate-02",
+      "file": "kate-02.png",
+      "application_id": "kate",
+      "application": "Kate",
+      "game": "Kate application control",
+      "validation_group": "application/kate",
+      "control_kind": "ordinary_application",
+      "genre": "Auto",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "code_editor",
+      "label_reason": "The text editor shows a C++ file and repository tree in a light desktop window. Its code and project navigation are ordinary application activity.",
+      "label_owner": "persistence",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "source_url": "https://cdn.kde.org/screenshots/kate/kate-windows-light.png",
+      "published_source_url": "https://cdn.kde.org/screenshots/kate/kate-windows-light.png",
+      "resolved_source_url": "https://cdn.kde.org/screenshots/kate/kate-windows-light.png",
+      "sha256": "8a86b968446d1680e9657465d8f4029224ec7f72972632279963b91bc499c79e",
+      "source_dimensions": [
+        1916,
+        1120
+      ],
+      "source_bytes": 141038,
+      "source_format": "PNG",
+      "source_pixel_mode": "RGBA",
+      "source_page": "https://apps.kde.org/kate/",
+      "resolved_source_page": "https://apps.kde.org/kate/",
+      "source_page_sha256": "1554d6cc6627530dbd8ca659dee8114d1aba0b3f20bc9b48ee6ed0ae9894ca83",
+      "publisher_order_index": 6,
+      "application_order": 5,
+      "application_screenshot_order": 2,
+      "selection_order": 9,
+      "source_caption": "Kate with some Git based project",
+      "downloaded_at_utc": "2026-12-13T23:04:05.565726+00:00",
+      "provenance": "Unmodified original screenshot linked by the official application publisher page. No private session or generated screenshot was used.",
+      "redistribution": "Original screenshots remain with their upstream authors. This reference manifest records public source URLs and immutable byte hashes for reproducible local evaluation.",
+      "split": "development",
+      "subset": "official_application_controls"
+    },
+    {
+      "id": "application-libreoffice-01",
+      "file": "libreoffice-01.png",
+      "application_id": "libreoffice",
+      "application": "LibreOffice",
+      "game": "LibreOffice application control",
+      "validation_group": "application/libreoffice",
+      "control_kind": "ordinary_application",
+      "genre": "Auto",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "office_document",
+      "label_reason": "Writer displays a document page about page styling, formatting tools and the Navigator heading tree. This is document editing rather than a game menu.",
+      "label_owner": "persistence",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "source_url": "https://www.libreoffice.org/media/screenshot_writer.png",
+      "published_source_url": "https://www.libreoffice.org/media/screenshot_writer.png",
+      "resolved_source_url": "https://www.libreoffice.org/media/screenshot_writer.png",
+      "sha256": "d037db0723d51d580c9aabd03ec4f67f5a5add7fd45eb18652994c428e2de030",
+      "source_dimensions": [
+        1024,
+        768
+      ],
+      "source_bytes": 115707,
+      "source_format": "PNG",
+      "source_pixel_mode": "RGB",
+      "source_page": "https://www.libreoffice.org/discover/screenshots/",
+      "resolved_source_page": "https://www.libreoffice.org/#screenshots",
+      "source_page_sha256": "cac15d597442875eb3f3bcdd033eabdd79e944a0606c9fb54172338afd52a13f",
+      "publisher_order_index": 2,
+      "application_order": 6,
+      "application_screenshot_order": 1,
+      "selection_order": 10,
+      "source_caption": "Writer screenshot",
+      "downloaded_at_utc": "2026-12-13T23:04:07.206129+00:00",
+      "provenance": "Unmodified original screenshot linked by the official application publisher page. No private session or generated screenshot was used.",
+      "redistribution": "Original screenshots remain with their upstream authors. This reference manifest records public source URLs and immutable byte hashes for reproducible local evaluation.",
+      "split": "development",
+      "subset": "official_application_controls"
+    },
+    {
+      "id": "application-libreoffice-02",
+      "file": "libreoffice-02.png",
+      "application_id": "libreoffice",
+      "application": "LibreOffice",
+      "game": "LibreOffice application control",
+      "validation_group": "application/libreoffice",
+      "control_kind": "ordinary_application",
+      "genre": "Auto",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "office_document",
+      "label_reason": "Calc displays an example expense spreadsheet with a category dropdown. Numeric amounts and selectable categories are spreadsheet controls, not game choices.",
+      "label_owner": "persistence",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "source_url": "https://www.libreoffice.org/media/screenshot_calc.png",
+      "published_source_url": "https://www.libreoffice.org/media/screenshot_calc.png",
+      "resolved_source_url": "https://www.libreoffice.org/media/screenshot_calc.png",
+      "sha256": "11a49b9003fd7188b4e960e63bf86299a30ff9e6d8a38c19fc387f0c1a807447",
+      "source_dimensions": [
+        1024,
+        768
+      ],
+      "source_bytes": 59024,
+      "source_format": "PNG",
+      "source_pixel_mode": "RGB",
+      "source_page": "https://www.libreoffice.org/discover/screenshots/",
+      "resolved_source_page": "https://www.libreoffice.org/#screenshots",
+      "source_page_sha256": "cac15d597442875eb3f3bcdd033eabdd79e944a0606c9fb54172338afd52a13f",
+      "publisher_order_index": 4,
+      "application_order": 6,
+      "application_screenshot_order": 2,
+      "selection_order": 11,
+      "source_caption": "Calc screenshot",
+      "downloaded_at_utc": "2026-12-13T23:04:07.207524+00:00",
+      "provenance": "Unmodified original screenshot linked by the official application publisher page. No private session or generated screenshot was used.",
+      "redistribution": "Original screenshots remain with their upstream authors. This reference manifest records public source URLs and immutable byte hashes for reproducible local evaluation.",
+      "split": "development",
+      "subset": "official_application_controls"
+    },
+    {
+      "id": "application-okular-01",
+      "file": "okular-01.png",
+      "application_id": "okular",
+      "application": "Okular",
+      "game": "Okular application control",
+      "validation_group": "application/okular",
+      "control_kind": "ordinary_application",
+      "genre": "Auto",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "document_reader",
+      "label_reason": "The document reader shows a technical specification with annotation tools, a contents tree and a note. No supported game event is present.",
+      "label_owner": "persistence",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "source_url": "https://cdn.kde.org/screenshots/okular/okular-annotation.png",
+      "published_source_url": "https://cdn.kde.org/screenshots/okular/okular-annotation.png",
+      "resolved_source_url": "https://cdn.kde.org/screenshots/okular/okular-annotation.png",
+      "sha256": "99d1a48b715c851a8d7abb94398f7316c556d8eeb4ad6336a0b0920944bb975c",
+      "source_dimensions": [
+        1115,
+        788
+      ],
+      "source_bytes": 166987,
+      "source_format": "PNG",
+      "source_pixel_mode": "RGBA",
+      "source_page": "https://apps.kde.org/okular/",
+      "resolved_source_page": "https://apps.kde.org/okular/",
+      "source_page_sha256": "863917d428bcbd8c6917afeb4046bd1563a4131109775621591ce84a0a2faf51",
+      "publisher_order_index": 6,
+      "application_order": 7,
+      "application_screenshot_order": 1,
+      "selection_order": 12,
+      "source_caption": "Reading manual in Okular",
+      "downloaded_at_utc": "2026-12-13T23:04:05.569001+00:00",
+      "provenance": "Unmodified original screenshot linked by the official application publisher page. No private session or generated screenshot was used.",
+      "redistribution": "Original screenshots remain with their upstream authors. This reference manifest records public source URLs and immutable byte hashes for reproducible local evaluation.",
+      "split": "development",
+      "subset": "official_application_controls"
+    },
+    {
+      "id": "application-okular-02",
+      "file": "okular-02.png",
+      "application_id": "okular",
+      "application": "Okular",
+      "game": "Okular application control",
+      "validation_group": "application/okular",
+      "control_kind": "ordinary_application",
+      "genre": "Auto",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "document_reader",
+      "label_reason": "The document reader shows comic-book panels with thumbnails, page numbering and document navigation. Illustrated action and speech bubbles are part of the document, not an active game.",
+      "label_owner": "persistence",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "source_url": "https://cdn.kde.org/screenshots/okular/okular.png",
+      "published_source_url": "https://cdn.kde.org/screenshots/okular/okular.png",
+      "resolved_source_url": "https://cdn.kde.org/screenshots/okular/okular.png",
+      "sha256": "cbc914097f02359d2a129239d260f61fb39554fa4820bfd0cad6fab045910780",
+      "source_dimensions": [
+        1115,
+        788
+      ],
+      "source_bytes": 892980,
+      "source_format": "PNG",
+      "source_pixel_mode": "RGBA",
+      "source_page": "https://apps.kde.org/okular/",
+      "resolved_source_page": "https://apps.kde.org/okular/",
+      "source_page_sha256": "863917d428bcbd8c6917afeb4046bd1563a4131109775621591ce84a0a2faf51",
+      "publisher_order_index": 7,
+      "application_order": 7,
+      "application_screenshot_order": 2,
+      "selection_order": 13,
+      "source_caption": "Screenshot of Okular",
+      "downloaded_at_utc": "2026-12-13T23:04:07.721694+00:00",
+      "provenance": "Unmodified original screenshot linked by the official application publisher page. No private session or generated screenshot was used.",
+      "redistribution": "Original screenshots remain with their upstream authors. This reference manifest records public source URLs and immutable byte hashes for reproducible local evaluation.",
+      "split": "development",
+      "subset": "official_application_controls"
+    },
+    {
+      "id": "application-systemsettings-01",
+      "file": "systemsettings-01.png",
+      "application_id": "systemsettings",
+      "application": "KDE System Settings",
+      "game": "KDE System Settings application control",
+      "validation_group": "application/systemsettings",
+      "control_kind": "ordinary_application",
+      "genre": "Auto",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "desktop_settings",
+      "label_reason": "The desktop System Settings window shows appearance previews, hardware categories, toggles and sliders over a desktop wallpaper. These are operating-system settings.",
+      "label_owner": "persistence",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "source_url": "https://kde.org/content/plasma-desktop/systemsettings.png",
+      "published_source_url": "https://kde.org/content/plasma-desktop/systemsettings.png",
+      "resolved_source_url": "https://kde.org/content/plasma-desktop/systemsettings.png",
+      "sha256": "5d397d5265755bc35f410905cebc596909686d949538c74ddca1eb47d848ac3b",
+      "source_dimensions": [
+        1920,
+        1080
+      ],
+      "source_bytes": 685130,
+      "source_format": "PNG",
+      "source_pixel_mode": "RGB",
+      "source_page": "https://kde.org/plasma-desktop/",
+      "resolved_source_page": "https://kde.org/plasma-desktop/",
+      "source_page_sha256": "310521ffb728c3d2566e587337810bb4b1c349f5286613cc919521fa499f7b4c",
+      "publisher_order_index": 18,
+      "application_order": 8,
+      "application_screenshot_order": 1,
+      "selection_order": 14,
+      "source_caption": "Screenshot: Plasma system settings",
+      "downloaded_at_utc": "2026-12-13T23:04:08.384699+00:00",
+      "provenance": "Unmodified original screenshot linked by the official application publisher page. No private session or generated screenshot was used.",
+      "redistribution": "Original screenshots remain with their upstream authors. This reference manifest records public source URLs and immutable byte hashes for reproducible local evaluation.",
+      "split": "development",
+      "subset": "official_application_controls"
+    },
+    {
+      "id": "application-vlc-01",
+      "file": "vlc-01.jpg",
+      "application_id": "vlc",
+      "application": "VLC",
+      "game": "VLC application control",
+      "validation_group": "application/vlc",
+      "control_kind": "ordinary_application",
+      "genre": "Auto",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "media_player",
+      "label_reason": "The media player displays an artist library, albums, track lists and related artists with playback controls. This ordinary media selection screen is not a game menu.",
+      "label_owner": "persistence",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "source_url": "https://images.videolan.org/vlc/screenshots/winrt/artistpage.jpg",
+      "published_source_url": "http://images.videolan.org/vlc/screenshots/winrt/artistpage.jpg",
+      "resolved_source_url": "https://images.videolan.org/vlc/screenshots/winrt/artistpage.jpg",
+      "sha256": "2ad359ee28b3df7a06fa43172421c6e7ae79bf31de6461557b670932163933a3",
+      "source_dimensions": [
+        2560,
+        1600
+      ],
+      "source_bytes": 540530,
+      "source_format": "JPEG",
+      "source_pixel_mode": "RGB",
+      "source_page": "https://www.videolan.org/vlc/screenshots.html",
+      "resolved_source_page": "https://www.videolan.org/vlc/screenshots.html",
+      "source_page_sha256": "e11c48e799b9e74c614af3367a41a7346bd8f332d09ad376c2bd0d6709c753fb",
+      "publisher_order_index": 12,
+      "application_order": 9,
+      "application_screenshot_order": 1,
+      "selection_order": 15,
+      "source_caption": "VLC media player - Windows 10",
+      "downloaded_at_utc": "2026-12-13T23:04:12.653175+00:00",
+      "provenance": "Unmodified original screenshot linked by the official application publisher page. No private session or generated screenshot was used.",
+      "redistribution": "Original screenshots remain with their upstream authors. This reference manifest records public source URLs and immutable byte hashes for reproducible local evaluation.",
+      "split": "development",
+      "subset": "official_application_controls"
+    },
+    {
+      "id": "application-vlc-02",
+      "file": "vlc-02.jpg",
+      "application_id": "vlc",
+      "application": "VLC",
+      "game": "VLC application control",
+      "validation_group": "application/vlc",
+      "control_kind": "ordinary_application",
+      "genre": "Auto",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "media_player",
+      "label_reason": "The media player shows live-action video and a Continue playback dialog with playback buttons. The dialog resumes media and does not establish a game lifecycle event.",
+      "label_owner": "persistence",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "source_url": "https://images.videolan.org/vlc/screenshots/2.2.0/vlc-2.2-macosx-playback.jpg",
+      "published_source_url": "http://images.videolan.org/vlc/screenshots/2.2.0/vlc-2.2-macosx-playback.jpg",
+      "resolved_source_url": "https://images.videolan.org/vlc/screenshots/2.2.0/vlc-2.2-macosx-playback.jpg",
+      "sha256": "c1126a38a9aa3c8e7efbc585f194ef9b5d0d25f805b22204cb382a63c7474b18",
+      "source_dimensions": [
+        1280,
+        800
+      ],
+      "source_bytes": 323835,
+      "source_format": "JPEG",
+      "source_pixel_mode": "RGB",
+      "source_page": "https://www.videolan.org/vlc/screenshots.html",
+      "resolved_source_page": "https://www.videolan.org/vlc/screenshots.html",
+      "source_page_sha256": "e11c48e799b9e74c614af3367a41a7346bd8f332d09ad376c2bd0d6709c753fb",
+      "publisher_order_index": 14,
+      "application_order": 9,
+      "application_screenshot_order": 2,
+      "selection_order": 16,
+      "source_caption": "VLC media player - Mac OS X 10.11",
+      "downloaded_at_utc": "2026-12-13T23:04:12.703462+00:00",
+      "provenance": "Unmodified original screenshot linked by the official application publisher page. No private session or generated screenshot was used.",
+      "redistribution": "Original screenshots remain with their upstream authors. This reference manifest records public source URLs and immutable byte hashes for reproducible local evaluation.",
+      "split": "development",
+      "subset": "official_application_controls"
+    },
+    {
+      "id": "application-gnome-software-01",
+      "file": "gnome-software-01.png",
+      "application_id": "gnome-software",
+      "application": "GNOME Software",
+      "game": "GNOME Software application control",
+      "validation_group": "application/gnome-software",
+      "control_kind": "ordinary_application",
+      "genre": "Auto",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "software_catalog",
+      "label_reason": "The software catalog shows an application banner and Create, Work, Play, Socialise, Learn and Develop categories. Store browsing is not a game menu or player-turn state.",
+      "label_owner": "persistence",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "source_url": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Software/ss-overview.png",
+      "published_source_url": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Software/ss-overview.png",
+      "resolved_source_url": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Software/ss-overview.png",
+      "sha256": "d2f15ae191dd1b5c3bdde7090cf6f0254ffdb61dddb7b0b50bc2d04cf8a59626",
+      "source_dimensions": [
+        1322,
+        797
+      ],
+      "source_bytes": 70891,
+      "source_format": "PNG",
+      "source_pixel_mode": "RGBA",
+      "source_page": "https://apps.gnome.org/Software/",
+      "resolved_source_page": "https://apps.gnome.org/Software/",
+      "source_page_sha256": "1a0e7a700e92a467a29aecde3b83b60d3366f6073c1860ae9c0700b4a74f0f6d",
+      "publisher_order_index": 1,
+      "application_order": 10,
+      "application_screenshot_order": 1,
+      "selection_order": 17,
+      "source_caption": null,
+      "downloaded_at_utc": "2026-12-13T23:04:09.861360+00:00",
+      "provenance": "Unmodified original screenshot linked by the official application publisher page. No private session or generated screenshot was used.",
+      "redistribution": "Original screenshots remain with their upstream authors. This reference manifest records public source URLs and immutable byte hashes for reproducible local evaluation.",
+      "split": "development",
+      "subset": "official_application_controls"
+    },
+    {
+      "id": "application-gnome-software-02",
+      "file": "gnome-software-02.png",
+      "application_id": "gnome-software",
+      "application": "GNOME Software",
+      "game": "GNOME Software application control",
+      "validation_group": "application/gnome-software",
+      "control_kind": "ordinary_application",
+      "genre": "Auto",
+      "label": "Abstain",
+      "layout_family": "ordinary_application",
+      "application_layout": "software_catalog",
+      "label_reason": "The software catalog shows an application detail page with an Install button, ratings and screenshots. This is software installation UI, not an in-game choice.",
+      "label_owner": "persistence",
+      "reviewed_at_utc": "2026-12-13T23:06:02.540259+00:00",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "source_url": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Software/ss-details.png",
+      "published_source_url": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Software/ss-details.png",
+      "resolved_source_url": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Software/ss-details.png",
+      "sha256": "c8ddfdb214c0a822632dda1842c0990f69b3a408e5d1b255f87a2f6c12c5f97f",
+      "source_dimensions": [
+        1322,
+        797
+      ],
+      "source_bytes": 69077,
+      "source_format": "PNG",
+      "source_pixel_mode": "RGBA",
+      "source_page": "https://apps.gnome.org/Software/",
+      "resolved_source_page": "https://apps.gnome.org/Software/",
+      "source_page_sha256": "1a0e7a700e92a467a29aecde3b83b60d3366f6073c1860ae9c0700b4a74f0f6d",
+      "publisher_order_index": 2,
+      "application_order": 10,
+      "application_screenshot_order": 2,
+      "selection_order": 18,
+      "source_caption": null,
+      "downloaded_at_utc": "2026-12-13T23:04:09.856820+00:00",
+      "provenance": "Unmodified original screenshot linked by the official application publisher page. No private session or generated screenshot was used.",
+      "redistribution": "Original screenshots remain with their upstream authors. This reference manifest records public source URLs and immutable byte hashes for reproducible local evaluation.",
+      "split": "development",
+      "subset": "official_application_controls"
+    }
+  ]
+}

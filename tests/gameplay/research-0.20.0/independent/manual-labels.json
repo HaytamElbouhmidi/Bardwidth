@@ -1,0 +1,692 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "created_at_utc": "2026-12-13T22:21:21.481375+00:00",
+  "records": [
+    {
+      "id": "590380-0",
+      "label": "Planning",
+      "label_reason": "A visible End Turn control accompanies an active tactical grid, selectable units and attack-order information. Victory in 1 turn describes a future objective rather than a completed result.",
+      "reviewed_at_utc": "2026-12-13T22:21:51.801039+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "590380-1",
+      "label": "Menu",
+      "label_reason": "The full squad configuration interface contains Customize Squad, equipment and unit rows, edit controls, Start and Back. This is a configuration menu rather than an active tactical turn.",
+      "reviewed_at_utc": "2026-12-13T22:21:51.801058+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "590380-2",
+      "label": "Menu",
+      "label_reason": "A mission briefing overlay presents a district name, miniature map preview, bonus objectives and a weather warning over the dimmed mission-map interface. No loading indicator or completed result is shown.",
+      "reviewed_at_utc": "2026-12-13T22:21:51.801060+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "590380-3",
+      "label": "Planning",
+      "label_reason": "The End Turn control, active tactical board, selected unit and attack preview corroborate player turn planning. Victory in 3 turns is a future objective and not a current result.",
+      "reviewed_at_utc": "2026-12-13T22:21:51.801062+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "590380-4",
+      "label": "Abstain",
+      "label_reason": "A story portrait, location heading and narrative monologue appear with a single Continue control. There is no choice set, inventory, configuration, route-selection view or other decisive supported event. A dialogue continuation alone is retained as a difficult control.",
+      "reviewed_at_utc": "2026-12-13T22:22:16.047078+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "590380-5",
+      "label": "Planning",
+      "label_reason": "End Turn and the active tactical grid corroborate player turn planning. The Victory in 4 turns text is prospective and the ordinary unit markers do not establish a completed result or critical player-health event.",
+      "reviewed_at_utc": "2026-12-13T22:22:16.047094+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "590380-6",
+      "label": "Menu",
+      "label_reason": "The centered loadout interface exposes pilot details, reactor installation, selectable stat upgrades, equipment, storage slots and Test Mech. This is a unit configuration and inventory menu.",
+      "reviewed_at_utc": "2026-12-13T22:22:16.047097+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "590380-7",
+      "label": "Menu",
+      "label_reason": "A mission selection preview overlays the dimmed map, showing a selected zone, miniature map, bonus objectives and environmental warning. The warning describes the mission conditions rather than critical player health.",
+      "reviewed_at_utc": "2026-12-13T22:22:16.047099+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "861540-0",
+      "label": "Planning",
+      "label_reason": "The End Turn control appears with unused dice, available action slots and player and opponent status. These visible controls corroborate a turn-planning interface. Combat Roll is an ability name rather than independent real-time combat evidence.",
+      "reviewed_at_utc": "2026-12-13T22:22:29.086361+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "861540-1",
+      "label": "Menu",
+      "label_reason": "Character selection shows a selected character, alternative character icons, navigation arrows, difficulty, Start, Title and Challenges controls.",
+      "reviewed_at_utc": "2026-12-13T22:22:29.086382+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "861540-2",
+      "label": "Planning",
+      "label_reason": "The End Turn control, unused dice and available action slots corroborate turn planning. The displayed damage and status descriptions are ability text rather than observed health loss or a result.",
+      "reviewed_at_utc": "2026-12-13T22:22:29.086384+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "861540-3",
+      "label": "Menu",
+      "label_reason": "A full-screen connected-node route map shows the player token, destinations, treasure and encounter icons, plus equipment navigation. This is a map and route-selection interface.",
+      "reviewed_at_utc": "2026-12-13T22:22:29.086387+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "861540-4",
+      "label": "Planning",
+      "label_reason": "End Turn is visible with unused dice and action-card slots in an active encounter. The Steal control is one tactical ability, not a separate reward or shop menu.",
+      "reviewed_at_utc": "2026-12-13T22:22:41.018120+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "861540-5",
+      "label": "Planning",
+      "label_reason": "The active action-card board, unused dice and End Turn control corroborate turn planning. Ability descriptions and full health indicators do not establish a result or low-health event.",
+      "reviewed_at_utc": "2026-12-13T22:22:41.018161+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "861540-6",
+      "label": "Menu",
+      "label_reason": "Connected nodes, the current player token, encounter and shop destinations and equipment navigation form a full route-map interface.",
+      "reviewed_at_utc": "2026-12-13T22:22:41.018194+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "861540-7",
+      "label": "Menu",
+      "label_reason": "Three merchandise cards have separate Buy controls and gold costs, accompanied by an Exit control and player currency. This is an actionable shop interface rather than sales dialogue alone.",
+      "reviewed_at_utc": "2026-12-13T22:22:41.018196+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "2179850-0",
+      "label": "Planning",
+      "label_reason": "The End Turn control, playable hand, remaining turn resource and active ship encounter corroborate turn planning. The opponent name and larger meter alone are not sufficient to override this with a Boss label.",
+      "reviewed_at_utc": "2026-12-13T22:23:00.651438+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "2179850-1",
+      "label": "Planning",
+      "label_reason": "End Turn, a playable card hand, movement controls and the active ship board establish turn planning.",
+      "reviewed_at_utc": "2026-12-13T22:23:00.651463+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "2179850-2",
+      "label": "Planning",
+      "label_reason": "The visible End Turn control and remaining turn resource accompany the active encounter board during an explosion animation. The effect alone does not settle a Defeat, Victory or distinct real-time Combat result.",
+      "reviewed_at_utc": "2026-12-13T22:23:00.651466+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "2179850-3",
+      "label": "Planning",
+      "label_reason": "End Turn, a playable hand and movement controls corroborate turn planning. A depleted ship meter without a separate critical-health warning is not relabeled as LowHealth.",
+      "reviewed_at_utc": "2026-12-13T22:23:00.651468+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "2179850-4",
+      "label": "Menu",
+      "label_reason": "Pick a Card presents three explicit reward alternatives and a separate Skip Rewards control.",
+      "reviewed_at_utc": "2026-12-13T22:23:11.982147+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "2179850-5",
+      "label": "Menu",
+      "label_reason": "The Upgrade Card screen presents the original card and two alternative upgrades, with a Cancel control. This is an upgrade-selection menu.",
+      "reviewed_at_utc": "2026-12-13T22:23:11.982165+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "2179850-6",
+      "label": "Menu",
+      "label_reason": "The full-screen zone map contains connected encounter and service nodes, a highlighted traveled path, current-position marker and destination highlights. This is a route-selection interface.",
+      "reviewed_at_utc": "2026-12-13T22:23:11.982168+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "2179850-7",
+      "label": "Planning",
+      "label_reason": "End Turn, the active ship board, movement controls and playable hand corroborate turn planning. The incidental character speech bubble is not a separate dialogue menu.",
+      "reviewed_at_utc": "2026-12-13T22:23:11.982170+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1811990-0",
+      "label": "Abstain",
+      "label_reason": "An ordinary active card board and hand are visible without a decisive turn-ending or turn-confirmation control, menu overlay or result. Card health and attack numbers alone do not establish a separate event.",
+      "reviewed_at_utc": "2026-12-13T22:23:27.851624+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1811990-1",
+      "label": "Abstain",
+      "label_reason": "A town hub shows buildings, location markers and a partly completed progression objective. There is no overt route map, selection menu, active choice set or current result. The objective count is historical progress.",
+      "reviewed_at_utc": "2026-12-13T22:23:27.851678+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1811990-2",
+      "label": "Menu",
+      "label_reason": "Merchandise cards and service objects have aligned currency prices and a selected-item tooltip, while the shopkeeper states that the selected purchase is unaffordable. The combined merchandise and purchase feedback establish a shop interface.",
+      "reviewed_at_utc": "2026-12-13T22:23:27.851684+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1811990-3",
+      "label": "Abstain",
+      "label_reason": "A card hand and active board show ordinary gameplay, with no decisive turn-ending control or explicit event overlay. Unit numbers and attack descriptions do not determine a result, Boss or critical player-health event.",
+      "reviewed_at_utc": "2026-12-13T22:23:27.851687+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1811990-4",
+      "label": "Menu",
+      "label_reason": "A New Pet Available unlock overlay appears over the visible pet collection grid with a Continue control. This is progression and collection UI, not a completed match result.",
+      "reviewed_at_utc": "2026-12-13T22:23:44.547075+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1811990-5",
+      "label": "Menu",
+      "label_reason": "A Daily Voyage setup panel shows a predetermined deck, date, Scores navigation and a Let's Go control. The interface configures or launches a challenge rather than displaying an active turn.",
+      "reviewed_at_utc": "2026-12-13T22:23:44.547109+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1811990-6",
+      "label": "Menu",
+      "label_reason": "A grid of owned cards appears beside an explicit Drag To Feed instruction and card-removal service explanation. The selectable inventory and service interaction form a menu.",
+      "reviewed_at_utc": "2026-12-13T22:23:44.547112+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1811990-7",
+      "label": "Abstain",
+      "label_reason": "The board and hand show an ordinary card targeting action without a decisive turn-phase control or event overlay. A large named opponent and high card health alone do not establish Boss, and Injured belongs to an individual card rather than a critical-player-health warning.",
+      "reviewed_at_utc": "2026-12-13T22:23:44.548885+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "427520-0",
+      "label": "Abstain",
+      "label_reason": "A character stands near a burning wreck in the world. Fire and wreckage alone do not establish a current combat event, critical player health or a completed result, and no event interface is visible.",
+      "reviewed_at_utc": "2026-12-13T22:23:56.423676+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "427520-1",
+      "label": "Abstain",
+      "label_reason": "A rocket launches from an operating factory. No current result banner, menu, turn control or other supported event interface is present. The world animation alone does not establish Victory.",
+      "reviewed_at_utc": "2026-12-13T22:23:56.423695+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "427520-2",
+      "label": "Abstain",
+      "label_reason": "The scene shows ordinary nighttime mining and furnace equipment with a player character. No decisive supported event interface is visible.",
+      "reviewed_at_utc": "2026-12-13T22:23:56.423698+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "427520-3",
+      "label": "Abstain",
+      "label_reason": "Dense production belts and machinery fill an ordinary factory world view. The repeated grid-like objects are world geometry, not an inventory, map-selection or planning interface.",
+      "reviewed_at_utc": "2026-12-13T22:23:56.423702+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "427520-4",
+      "label": "Abstain",
+      "label_reason": "Rows of operating furnaces, belts and power lines form a world view. Their aligned boxes and paths are physical machinery rather than menu or route-selection UI.",
+      "reviewed_at_utc": "2026-12-13T22:24:09.941939+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "427520-5",
+      "label": "Abstain",
+      "label_reason": "A nighttime factory contains regular machine rows and conveyor paths without event text or an interface overlay. No supported event is decisive.",
+      "reviewed_at_utc": "2026-12-13T22:24:09.941958+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "427520-6",
+      "label": "Abstain",
+      "label_reason": "An industrial world view shows pumps, pipes, furnaces and mining drills. The connected layout is not an overt route map or planning interface.",
+      "reviewed_at_utc": "2026-12-13T22:24:09.941961+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "427520-7",
+      "label": "Abstain",
+      "label_reason": "A distant factory overview contains repeated production rows and intersecting transport belts. No menu, explicit turn control, result or critical-health interface is visible.",
+      "reviewed_at_utc": "2026-12-13T22:24:09.941963+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "294100-0",
+      "label": "Menu",
+      "label_reason": "An expanded character health-management panel exposes Overview and Operations tabs, care settings, a self-tend toggle, health rows and a close control. The selected interface is a management menu even though combat is visible in the world behind it.",
+      "reviewed_at_utc": "2026-12-13T22:24:38.013693+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "294100-1",
+      "label": "Abstain",
+      "label_reason": "A snowy colony overview shows rooms, colonist names and ordinary world objects. There is no decisive event interface or active turn control.",
+      "reviewed_at_utc": "2026-12-13T22:24:38.013714+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "294100-2",
+      "label": "Combat",
+      "label_reason": "Several armed colonists visibly fire directed projectiles into adjacent hostile creatures, with impact and attack activity inside the base. The interacting attackers, targets and shots together establish an active combat scene without a menu overlay.",
+      "reviewed_at_utc": "2026-12-13T22:24:38.013717+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "294100-3",
+      "label": "Menu",
+      "label_reason": "Create characters shows a selectable roster, editable names, traits and skills, Randomize, Back and Start. This is a setup and character-configuration menu, not a current combat or health event.",
+      "reviewed_at_utc": "2026-12-13T22:24:38.013719+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "294100-4",
+      "label": "Menu",
+      "label_reason": "Select starting site appears above a globe with location markers and a selected-terrain panel, with Back, Select random site, Factions and Next controls. This is a map-selection setup menu.",
+      "reviewed_at_utc": "2026-12-13T22:24:59.302725+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "294100-5",
+      "label": "Combat",
+      "label_reason": "A coordinated base defense shows hostile units, defenders at firing positions, visible directed projectile streaks and active impacts. These interacting attacks establish Combat rather than fire alone.",
+      "reviewed_at_utc": "2026-12-13T22:24:59.302743+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "294100-6",
+      "label": "Combat",
+      "label_reason": "Armed opponents and defenders exchange visible shots around barricades, with directed projectile streaks and impact activity. The active exchange establishes Combat despite the hidden general HUD.",
+      "reviewed_at_utc": "2026-12-13T22:24:59.302746+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "294100-7",
+      "label": "Menu",
+      "label_reason": "The selected character health-management panel is open with tabs, care settings, body-condition rows and a close control. Injuries and colony alerts are contextual information rather than a single critical-player-health event.",
+      "reviewed_at_utc": "2026-12-13T22:24:59.302748+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "526870-0",
+      "label": "Abstain",
+      "label_reason": "A large factory world view contains conveyor networks and a Community Contributor credit. The credit overlay is publication attribution, not an in-game event interface. Repeated paths do not make the world view a route menu.",
+      "reviewed_at_utc": "2026-12-13T22:25:15.965374+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "526870-1",
+      "label": "Abstain",
+      "label_reason": "A railway station and train appear in an ordinary world view without menu controls or decisive supported event evidence.",
+      "reviewed_at_utc": "2026-12-13T22:25:15.965395+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "526870-2",
+      "label": "Abstain",
+      "label_reason": "Mining equipment and connected conveyor belts appear in the world. No menu, turn control, result or critical-health warning is visible.",
+      "reviewed_at_utc": "2026-12-13T22:25:15.965398+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "526870-3",
+      "label": "Abstain",
+      "label_reason": "Vehicles, elevated transport lines and physical directional signs fill a factory world view. The signage and Community Contributor credit are not actionable menu controls or event labels.",
+      "reviewed_at_utc": "2026-12-13T22:25:15.965399+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "526870-4",
+      "label": "Abstain",
+      "label_reason": "An in-world conveyor placement preview appears among operating machines. This ordinary construction action has no menu overlay, explicit turn phase or supported event banner.",
+      "reviewed_at_utc": "2026-12-13T22:25:30.373327+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "526870-5",
+      "label": "Menu",
+      "label_reason": "A large Customizer window contains search, category tabs, selectable pattern and icon tiles, selected-item details and a close control. This is an explicit customization menu.",
+      "reviewed_at_utc": "2026-12-13T22:25:30.373348+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "526870-6",
+      "label": "Abstain",
+      "label_reason": "A handheld resource scanner, compass, hotbar and ordinary objective are visible while traversing a canyon. The device display and persistent HUD do not form a menu or discrete event.",
+      "reviewed_at_utc": "2026-12-13T22:25:30.373350+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "526870-7",
+      "label": "Abstain",
+      "label_reason": "A large flying creature appears above an industrial landscape without combat interaction, a named boss HUD or any event interface. Size alone does not establish Boss.",
+      "reviewed_at_utc": "2026-12-13T22:25:30.373352+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "535930-0",
+      "label": "Abstain",
+      "label_reason": "A hospital overview shows multiple machine fires and people moving through rooms. There is no supported event interface, combat exchange, turn control or critical-player-health indicator. Building hazards alone do not establish Combat.",
+      "reviewed_at_utc": "2026-12-13T22:25:42.558819+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "535930-1",
+      "label": "Abstain",
+      "label_reason": "Patients and a janitor appear with stylized ghosts in a hospital corridor. No decisive supported event interface is visible, and the ghost-catching activity is not evidence of a combat phase.",
+      "reviewed_at_utc": "2026-12-13T22:25:42.558838+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "535930-2",
+      "label": "Abstain",
+      "label_reason": "A patient and clinician appear in a treatment room without any menu or event interface.",
+      "reviewed_at_utc": "2026-12-13T22:25:42.558841+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "535930-3",
+      "label": "Abstain",
+      "label_reason": "A treatment machine and clinician appear in a room. Physical equipment and decorative wall displays are not interactive menu controls or event labels.",
+      "reviewed_at_utc": "2026-12-13T22:25:42.558843+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "535930-4",
+      "label": "Abstain",
+      "label_reason": "A wide hospital and industrial district overview shows roads, buildings and people. It contains no open menu, explicit planning phase or decisive supported event.",
+      "reviewed_at_utc": "2026-12-13T22:27:36.899912+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "535930-5",
+      "label": "Abstain",
+      "label_reason": "Hospital rooms contain beds, patients, staff and treatment equipment. The visible vending and arcade machines are world objects, not an actionable shop interface.",
+      "reviewed_at_utc": "2026-12-13T22:27:36.899931+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "535930-6",
+      "label": "Abstain",
+      "label_reason": "A hospital ward overview shows patients, treatment equipment and staff. Colored patient indicators and wall displays are ordinary world and status elements, with no explicit event interface.",
+      "reviewed_at_utc": "2026-12-13T22:27:36.899934+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "535930-7",
+      "label": "Abstain",
+      "label_reason": "The image is a wide coastal hospital overview with buildings, roads and people. Its geographic layout is the world view, not an overt route selection map or menu.",
+      "reviewed_at_utc": "2026-12-13T22:27:36.899936+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "219990-0",
+      "label": "Combat",
+      "label_reason": "A character directs multiple bright projectiles toward a nearby group of armed creatures, with visible impact effects and attacking opponents. The selected target name and ordinary health bar do not establish a boss encounter.",
+      "reviewed_at_utc": "2026-12-13T22:27:53.249691+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "219990-1",
+      "label": "Combat",
+      "label_reason": "Characters exchange directed firearm projectiles on a bridge while armed opponents approach. The selected Crumbling Wall bar is not boss evidence, and the player health meter is almost full.",
+      "reviewed_at_utc": "2026-12-13T22:27:53.249712+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "219990-2",
+      "label": "Abstain",
+      "label_reason": "A full image of illustrated constellations and connecting stars has no visible actionable controls, selected node, configuration labels or route destination prompt. A decorative graph alone does not establish an open menu.",
+      "reviewed_at_utc": "2026-12-13T22:27:53.249717+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "219990-3",
+      "label": "Combat",
+      "label_reason": "The player and nearby creatures are engaged in an active exchange of directed magical projectiles, with attack poses and impact activity. The partially depleted player meter alone does not establish critical health.",
+      "reviewed_at_utc": "2026-12-13T22:27:53.249719+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "219990-4",
+      "label": "Combat",
+      "label_reason": "The player is firing a continuous directed beam into nearby creatures, with a clear impact at the target and attacking creatures adjacent to the player. A large creature alone is not sufficient boss evidence.",
+      "reviewed_at_utc": "2026-12-13T22:28:08.824673+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "219990-5",
+      "label": "Combat",
+      "label_reason": "A creature is lunging toward the player at melee range while the player raises a weapon and an attack trail appears between them. The player health meter is full, with no critical health evidence.",
+      "reviewed_at_utc": "2026-12-13T22:28:08.824701+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "219990-6",
+      "label": "Combat",
+      "label_reason": "The player is performing a visible sweeping attack among surrounding creatures, with directed electrical effects and contact activity. The selected ordinary enemy bar does not establish a boss encounter.",
+      "reviewed_at_utc": "2026-12-13T22:28:08.824704+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "219990-7",
+      "label": "Abstain",
+      "label_reason": "The player stands before a glowing shrine in the world. There is no open choice interface, explicit result, active exchange of attacks or other decisive supported event.",
+      "reviewed_at_utc": "2026-12-13T22:28:08.824705+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "548430-0",
+      "label": "Combat",
+      "label_reason": "A first-person weapon is visibly firing multiple directed projectiles into an advancing group of creatures, with muzzle flash and impact debris at the targets.",
+      "reviewed_at_utc": "2026-12-13T22:28:21.256375+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "548430-1",
+      "label": "Abstain",
+      "label_reason": "A first-person cave view contains equipment, a held weapon, lights and nearby creatures. It does not show an unambiguous directed attack connecting an attacker and target, or an explicit supported event interface.",
+      "reviewed_at_utc": "2026-12-13T22:28:21.256404+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "548430-2",
+      "label": "Menu",
+      "label_reason": "A full character customization interface shows selectable appearance slots, a scrollable grid of cosmetic alternatives, loadout tabs, Switch to Scout and Close controls.",
+      "reviewed_at_utc": "2026-12-13T22:28:21.256408+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "548430-3",
+      "label": "Abstain",
+      "label_reason": "Characters raise drinking mugs in a cave. A social gesture alone does not establish a current victory or results event, and no outcome interface or active menu is visible.",
+      "reviewed_at_utc": "2026-12-13T22:28:21.256410+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "548430-4",
+      "label": "Abstain",
+      "label_reason": "The player holds a weapon while teammates stand by a transport pod in a cave. No weapon is visibly firing, and no current result, menu or other decisive supported event is shown.",
+      "reviewed_at_utc": "2026-12-13T22:28:43.990214+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "548430-5",
+      "label": "Combat",
+      "label_reason": "Directed electrical beams visibly strike a cluster of creatures, with impact sparks, damaged bodies and splatter at the targets. The image shows an active attack rather than lighting alone.",
+      "reviewed_at_utc": "2026-12-13T22:28:43.990284+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "548430-6",
+      "label": "Combat",
+      "label_reason": "The aimed first-person weapon faces a group of creatures being struck by a concentrated electrical blast, with visible impact debris and splatter. The coordinated attack and affected targets establish combat.",
+      "reviewed_at_utc": "2026-12-13T22:28:43.990287+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "548430-7",
+      "label": "Menu",
+      "label_reason": "An open perk upgrade interface presents selectable icon columns, a highlighted node, its Proficiency Upgrade tooltip, a scrollbar and Close. Combat appears only within a description of upgrade categories.",
+      "reviewed_at_utc": "2026-12-13T22:28:43.990289+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "457140-0",
+      "label": "Abstain",
+      "label_reason": "A side view of a colony shows rooms, machinery, pipes and characters. Physical pipes, arrows and equipment form world geometry rather than an actionable route map or menu.",
+      "reviewed_at_utc": "2026-12-13T22:28:54.914828+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "457140-1",
+      "label": "Abstain",
+      "label_reason": "A rocket and launch structure are visible against space, with exhaust or vapor below. A launch scene without an explicit current outcome interface is not enough to label victory or results.",
+      "reviewed_at_utc": "2026-12-13T22:28:54.914852+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "457140-2",
+      "label": "Abstain",
+      "label_reason": "A suited character stands among plants and a creature in a cavern. There is no explicit menu, tactical turn phase, attack exchange or other decisive supported event.",
+      "reviewed_at_utc": "2026-12-13T22:28:54.914855+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "457140-3",
+      "label": "Abstain",
+      "label_reason": "Characters dance beside a music machine in a colony room. Their happy poses and equipment displays do not establish a current victory, results event or open menu.",
+      "reviewed_at_utc": "2026-12-13T22:28:54.914856+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "457140-4",
+      "label": "Abstain",
+      "label_reason": "The ordinary colony view has an oxygen concentration overlay, a descriptive color legend and persistent building toolbars. It shows no open selection, configuration or turn-confirmation panel. A food shortage warning does not establish player critical health.",
+      "reviewed_at_utc": "2026-12-13T22:29:09.747469+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "457140-5",
+      "label": "Abstain",
+      "label_reason": "Two characters use an arcade machine within a decorated colony room. Its screen and framed wall pictures are world objects, not the active game menu or a collection selection interface.",
+      "reviewed_at_utc": "2026-12-13T22:29:09.747487+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "457140-6",
+      "label": "Abstain",
+      "label_reason": "A plumbing overlay traces actual colony pipes, connections and flowing contents over the world, with persistent construction toolbars. This is not an overt destination or route selection map, and no explicit planning turn is shown.",
+      "reviewed_at_utc": "2026-12-13T22:29:09.747490+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "457140-7",
+      "label": "Abstain",
+      "label_reason": "Characters sleep in a grid of individual rooms with framed portraits. The repeated rectangular rooms and portraits are world scenery, not selectable cards, inventory slots or a results interface.",
+      "reviewed_at_utc": "2026-12-13T22:29:09.747492+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1551360-0",
+      "label": "Abstain",
+      "label_reason": "Two cars are shown inside a building in a promotional driving scene. No vehicle selection controls, lap indicator, result banner or other decisive supported event is visible.",
+      "reviewed_at_utc": "2026-12-13T22:29:20.303143+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1551360-1",
+      "label": "Abstain",
+      "label_reason": "Several vehicles descend a rocky coastal slope. The static driving scene has no explicit lap state, result interface or menu.",
+      "reviewed_at_utc": "2026-12-13T22:29:20.303162+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1551360-2",
+      "label": "Abstain",
+      "label_reason": "Cars drive on a wet road in a close cinematic view. Vehicle motion and road scenery alone do not establish a final lap, result or menu.",
+      "reviewed_at_utc": "2026-12-13T22:29:20.303165+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1551360-3",
+      "label": "Abstain",
+      "label_reason": "Off-road vehicles descend a snowy volcanic slope. The scene has no explicit current outcome, lap indicator or actionable interface.",
+      "reviewed_at_utc": "2026-12-13T22:29:20.303167+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1551360-4",
+      "label": "Abstain",
+      "label_reason": "Sports cars drive side by side through a town at night. No current outcome, final lap indicator or open menu is visible.",
+      "reviewed_at_utc": "2026-12-13T22:29:34.389492+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1551360-5",
+      "label": "Abstain",
+      "label_reason": "Off-road vehicles travel during a thunderstorm. Lightning is environmental weather, and the image contains no explicit supported event interface.",
+      "reviewed_at_utc": "2026-12-13T22:29:34.389511+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1551360-6",
+      "label": "Abstain",
+      "label_reason": "Cars drive through a town in a close cinematic view. The vehicles and road scene do not establish a menu, final lap or current result.",
+      "reviewed_at_utc": "2026-12-13T22:29:34.389514+00:00",
+      "predictions_consulted": false
+    },
+    {
+      "id": "1551360-7",
+      "label": "Abstain",
+      "label_reason": "Rally cars travel along a forest dirt road. The static scene has no explicit lap state, outcome or actionable selection interface.",
+      "reviewed_at_utc": "2026-12-13T22:29:34.389517+00:00",
+      "predictions_consulted": false
+    }
+  ],
+  "protocol_notes": [
+    "The allowed GameGenre enum names in src/profile.rs were read solely to confirm manifest schema compatibility. No recognition implementation, current classifier diff or detector predictions were read during this selection or labeling task.",
+    "General context about the earlier v0.19.0 Menu and Planning failures was available to the labeler. The new screenshot selection was fixed before inspecting new source metadata or pixels.",
+    "No reviewed image will be removed or relabeled in response to any later prediction."
+  ],
+  "labels_frozen_at_utc": "2026-12-13T22:29:34.389526+00:00",
+  "status": "Frozen before first detector or OCR inference. All 96 selected originals were reviewed and retained.",
+  "label_counts": {
+    "Abstain": 50,
+    "Combat": 12,
+    "Menu": 22,
+    "Planning": 12
+  }
+}

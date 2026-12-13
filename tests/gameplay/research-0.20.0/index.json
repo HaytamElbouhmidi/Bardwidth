@@ -1,0 +1,268 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "base_commit": "3f60fe59620aa52f8c3f19fe04adea21319d2e9c",
+  "base_tree": "43a7ed300776017746a1522acf51b54ee360d8c2",
+  "scope": "Exact frozen selection, labeling, provenance and native CI metadata. Original media, HTML and model bytes remain outside this snapshot.",
+  "counts": {
+    "corpus_manifests": 4,
+    "independent_images": 96,
+    "independent_titles": 12,
+    "main_development_images": 211,
+    "main_development_titles": 20,
+    "supplement_images": 36,
+    "supplement_titles": 4,
+    "combined_development_images": 247,
+    "combined_development_titles": 24,
+    "application_control_images": 18,
+    "application_identities": 10,
+    "ci_evidence_files": 4
+  },
+  "files": [
+    {
+      "path": "tests/gameplay/independent-corpus-0.20.0.json",
+      "source_path": "Bardwidth/tests/gameplay/independent-corpus-0.20.0.json",
+      "bytes": 253880,
+      "sha256": "29ec159763654fefc94b52fc76fba6cca7ac02872674bc272bcb743400351ae9",
+      "git_blob_sha": "13d8f6b991b9077f48b10414815b94416d3dcc7a"
+    },
+    {
+      "path": "tests/gameplay/layout-development-corpus-0.20.0.json",
+      "source_path": "Bardwidth/tests/gameplay/layout-development-corpus-0.20.0.json",
+      "bytes": 553291,
+      "sha256": "f7a56da03913ea9804422384e7c8e7db9588cded83cf7a8b39ab05b492860fd1",
+      "git_blob_sha": "e865a7b7e0effcb692ce2dd08034e6880e8315c8"
+    },
+    {
+      "path": "tests/gameplay/layout-development-supplement-0.20.0.json",
+      "source_path": "Bardwidth/tests/gameplay/layout-development-supplement-0.20.0.json",
+      "bytes": 107150,
+      "sha256": "cd30f73b763bf0099f84ca80e9d598297557010475b7b142cab891782ede5b3e",
+      "git_blob_sha": "901cf8374622fa8ecd6f651ae7f6dd6b5fcd55a0"
+    },
+    {
+      "path": "tests/gameplay/application-controls-0.20.0.json",
+      "source_path": "Bardwidth/tests/gameplay/application-controls-0.20.0.json",
+      "bytes": 184065,
+      "sha256": "e8cfb14544adcf146e897abd2a64bb5d916a40f2e0d10424efbb78becbfcef2a",
+      "git_blob_sha": "10cc6e93160ab650d5f9d5f5df965746c734d2f9"
+    },
+    {
+      "path": "tests/gameplay/research-0.20.0/independent/selection-policy.json",
+      "source_path": "v020-independent-validation/selection-policy.json",
+      "bytes": 4329,
+      "sha256": "caa1d8f48cfeb12f58fd9b8a527b9b87c98e0eacb8d1fbaa6b4627b8f3b1924b",
+      "git_blob_sha": "d723c442819a7bbd82175078f67d13cbe6c444f5"
+    },
+    {
+      "path": "tests/gameplay/research-0.20.0/independent/selected-sources.json",
+      "source_path": "v020-independent-validation/selected-sources.json",
+      "bytes": 55875,
+      "sha256": "07a4b5252959588bfa6230ae87caa369ebd97aa88a7fcb48561dbaa398785833",
+      "git_blob_sha": "792a0f0a73adf00bbc73a8d18b5bc37c3627ae82"
+    },
+    {
+      "path": "tests/gameplay/research-0.20.0/independent/downloaded-sources.json",
+      "source_path": "v020-independent-validation/downloaded-sources.json",
+      "bytes": 150431,
+      "sha256": "f382844b36782aeb83ce754487e2d9e99268807f53d47dadce7e0aa7e6e152a5",
+      "git_blob_sha": "a4e3a4a6c74fd8bc8177978a0088307820196343"
+    },
+    {
+      "path": "tests/gameplay/research-0.20.0/independent/manual-labels.json",
+      "source_path": "v020-independent-validation/manual-labels.json",
+      "bytes": 36388,
+      "sha256": "791bc28e76276f1e0c2fbf11eabbe2ef2dced714300dd5f9f50598d52bee486e",
+      "git_blob_sha": "f24dfaaec236bb4e6a607e3788e598eb75e25699"
+    },
+    {
+      "path": "tests/gameplay/research-0.20.0/development/selection-policy.json",
+      "source_path": "v020-layout-development/selection-policy.json",
+      "bytes": 5791,
+      "sha256": "1eeba4b3d5fbd064f878836323f0a24a19b1e115565043510e0e01b2d0c0685a",
+      "git_blob_sha": "d93bad1591860a85f11cc9eb166b477d4d6aabfc"
+    },
+    {
+      "path": "tests/gameplay/research-0.20.0/development/selected-sources.json",
+      "source_path": "v020-layout-development/selected-sources.json",
+      "bytes": 125933,
+      "sha256": "262460c453b13267f2f40b169722ca3e3f7216fe6c5e42660606a04adb502b1d",
+      "git_blob_sha": "cfc45ee635eb005e829bf6d716d5d4ab6976ea22"
+    },
+    {
+      "path": "tests/gameplay/research-0.20.0/development/downloaded-sources.json",
+      "source_path": "v020-layout-development/downloaded-sources.json",
+      "bytes": 399652,
+      "sha256": "a4bd8f891a07309734cd7e924325ef738cadf4e1930d7826e6c9722c6c87e5a4",
+      "git_blob_sha": "61f4f10845d7722ef31abcf404381f1e5d82299c"
+    },
+    {
+      "path": "tests/gameplay/research-0.20.0/development/labels-release.json",
+      "source_path": "v020-layout-development/labels-release.json",
+      "bytes": 47397,
+      "sha256": "851ae7530577b744c00e62f9f6b0e2b56f2d4f42f0c14b8ff62c3778944cce07",
+      "git_blob_sha": "bccc2aa91ca60178e48a9e7fee78dad2febeb638"
+    },
+    {
+      "path": "tests/gameplay/research-0.20.0/development/labels-persistence.json",
+      "source_path": "v020-layout-development/labels-persistence.json",
+      "bytes": 37214,
+      "sha256": "379e01c8f21b353320c24c36c46f8f964796d90389902a60c226b5712e210828",
+      "git_blob_sha": "d91e558992d1deb543ef720a10630c860e6a3b33"
+    },
+    {
+      "path": "tests/gameplay/research-0.20.0/development/labels-root.json",
+      "source_path": "v020-layout-development/labels-root.json",
+      "bytes": 6804,
+      "sha256": "c07a2a2d4adb8353e021f3be66635ec61001eb66453f7d6c2dde468a648bc891",
+      "git_blob_sha": "c994b4448014d8038c8dfd6be24025cd1cfd5fd2"
+    },
+    {
+      "path": "tests/gameplay/research-0.20.0/development/dialogue-policy-clarification.json",
+      "source_path": "v020-layout-development/dialogue-policy-clarification.json",
+      "bytes": 1168,
+      "sha256": "1640fb5b2d036325a4da200489bfef9fa5dc22cb14f968d6d67a29de79443a0c",
+      "git_blob_sha": "1b69d8c18f633c44e1320fb7c2e54af9a34ee6fd"
+    },
+    {
+      "path": "tests/gameplay/research-0.20.0/development/historical-label-scope-audit.json",
+      "source_path": "v020-layout-development/historical-label-scope-audit.json",
+      "bytes": 8223,
+      "sha256": "ceb44790a199abfcf097a34f50f14e0737bd6ca2d97c5c7a13e88c4c953cdbc1",
+      "git_blob_sha": "d97abcf9934a4f75935f3b8c814c7d312fb59a1a"
+    },
+    {
+      "path": "tests/gameplay/research-0.20.0/development/genre-schema-correction.json",
+      "source_path": "v020-layout-development/genre-schema-correction.json",
+      "bytes": 622,
+      "sha256": "c15c2455e340d599b651f30bd37cc9cfe282cc9ea2dc767ec3b5e7c0017d64a5",
+      "git_blob_sha": "6c8f912db1df0e488d900bebaee721350dd682e5"
+    },
+    {
+      "path": "tests/gameplay/research-0.20.0/development/label-ownership-amendment.json",
+      "source_path": "v020-layout-development/label-ownership-amendment.json",
+      "bytes": 669,
+      "sha256": "edff699e29723c0de65231da0e67bbbd7ac23c3cd525bfa0ba4b58bc36ff1772",
+      "git_blob_sha": "d0863368f8ad83627eb39b0c92bffc2cb182955f"
+    },
+    {
+      "path": "tests/gameplay/research-0.20.0/supplement/selection-policy.json",
+      "source_path": "v020-layout-development-supplement/selection-policy.json",
+      "bytes": 1938,
+      "sha256": "044866a16fa0b0fd9015a1c5dfd2f3b1c8eb9daea6e8eeb8874a52729426cbf0",
+      "git_blob_sha": "ac50b3a42e4e80497711c05dc191e8e9842a10ee"
+    },
+    {
+      "path": "tests/gameplay/research-0.20.0/supplement/selected-sources.json",
+      "source_path": "v020-layout-development-supplement/selected-sources.json",
+      "bytes": 23044,
+      "sha256": "197bce8219e16b97169903d314b98e818afbe2e4ed8af87589c094fdea6b4841",
+      "git_blob_sha": "856d4c213d1e196cbf14c43889b2a79ab0f8589e"
+    },
+    {
+      "path": "tests/gameplay/research-0.20.0/supplement/downloaded-sources.json",
+      "source_path": "v020-layout-development-supplement/downloaded-sources.json",
+      "bytes": 69218,
+      "sha256": "93e246a30621924483a9127c63f2daaa170446d4ce0db55be7fa7d970f7ed81f",
+      "git_blob_sha": "cc526657d5894762898323098b8b15e3af708ab2"
+    },
+    {
+      "path": "tests/gameplay/research-0.20.0/supplement/label-ownership.json",
+      "source_path": "v020-layout-development-supplement/label-ownership.json",
+      "bytes": 859,
+      "sha256": "df3d3f3b5c9e8e02fd3558a216e6a6459651d696d25ddff950d8bd3c3531f0c4",
+      "git_blob_sha": "f254dc0dc416faeb7c8680f100ea08a83ba9280a"
+    },
+    {
+      "path": "tests/gameplay/research-0.20.0/supplement/labels-release.json",
+      "source_path": "v020-layout-development-supplement/labels-release.json",
+      "bytes": 7644,
+      "sha256": "c5c764aeeae1d060f1fc4c56e4f1f656a7f9390b383cadb6dd03314d71988636",
+      "git_blob_sha": "197b2606f21c3b9df86b061e01a10aae0e54c8ba"
+    },
+    {
+      "path": "tests/gameplay/research-0.20.0/supplement/labels-persistence.json",
+      "source_path": "v020-layout-development-supplement/labels-persistence.json",
+      "bytes": 8266,
+      "sha256": "30db53940951792c6515258ac27f459f43d19726713fd3138b32a1bec96a2de3",
+      "git_blob_sha": "a627e75ec6357113c237349b6319203050ba326b"
+    },
+    {
+      "path": "tests/gameplay/research-0.20.0/application-controls/selection-policy.json",
+      "source_path": "v020-application-controls/selection-policy.json",
+      "bytes": 4017,
+      "sha256": "7b23efacde6afcbc51f4d8b1a2dca611c49e8fb1ed845cbcae50238c172d8a69",
+      "git_blob_sha": "85758f45f14cc9fbc5ac7a7532369e5f2113831c"
+    },
+    {
+      "path": "tests/gameplay/research-0.20.0/application-controls/selection-amendment-1.json",
+      "source_path": "v020-application-controls/selection-amendment-1.json",
+      "bytes": 693,
+      "sha256": "55780361a7aaf7083e59671f18e35349d990386fb8bbd01fbad7e42114bb32e3",
+      "git_blob_sha": "39731c001a96e34d5c2b590bae00bb17570a10f3"
+    },
+    {
+      "path": "tests/gameplay/research-0.20.0/application-controls/page-sources.json",
+      "source_path": "v020-application-controls/page-sources.json",
+      "bytes": 85405,
+      "sha256": "45c3808c64d5bd51588b8095fd9859edfd5e186d7259316673a0627734c9b50a",
+      "git_blob_sha": "e60fe73ec5a843639a5933fb7b37ce70919a42ac"
+    },
+    {
+      "path": "tests/gameplay/research-0.20.0/application-controls/page-sources-amendment-1.json",
+      "source_path": "v020-application-controls/page-sources-amendment-1.json",
+      "bytes": 8884,
+      "sha256": "d6720286817ba1f369cd7ad79fc54825256d3f59b23f5007e84c3545252be501",
+      "git_blob_sha": "53f8b075aedf2e2ee59481d753a9a7e730fa66f6"
+    },
+    {
+      "path": "tests/gameplay/research-0.20.0/application-controls/selected-sources.json",
+      "source_path": "v020-application-controls/selected-sources.json",
+      "bytes": 17958,
+      "sha256": "40b30e84a94235524228967a1ad4cf9fc9dbf78abb99ae35c906cb13b3e0d1c3",
+      "git_blob_sha": "52bd67580bd95a84d0efdb0f007ee1ea7c83b562"
+    },
+    {
+      "path": "tests/gameplay/research-0.20.0/application-controls/downloaded-sources.json",
+      "source_path": "v020-application-controls/downloaded-sources.json",
+      "bytes": 22952,
+      "sha256": "b270588424a56f72b1bc5df72cd10121d8f0871f39dedbcaceaa9564e6b0b436",
+      "git_blob_sha": "e6c378fdb938f8fffba5de79c636e482a16f02f0"
+    },
+    {
+      "path": "tests/gameplay/research-0.20.0/application-controls/labels-persistence.json",
+      "source_path": "v020-application-controls/labels-persistence.json",
+      "bytes": 9718,
+      "sha256": "a1ecbe05b9bff6c810b6b7935a390ca6f000e5c9a5ebea02ce2b70265a920f6a",
+      "git_blob_sha": "671fc6d6386f9212669d02bc62bf6e143a3ceb3f"
+    },
+    {
+      "path": "tests/gameplay/research-0.20.0/ci/native-ci-history.json",
+      "source_path": "v020-ci-evidence/native-ci-history.json",
+      "bytes": 11194,
+      "sha256": "e074984d1341bc113d46b26d924eb17da0b65c7a58d965801418811984eb9654",
+      "git_blob_sha": "413fd53648673f1fe25f94f9c61ccca26ad4d7d3"
+    },
+    {
+      "path": "tests/gameplay/research-0.20.0/ci/windows-reader-d57276d.json",
+      "source_path": "v020-ci-evidence/windows-reader-d57276d.json",
+      "bytes": 17404,
+      "sha256": "4e91a8c6bc5917973116a6c2d67a4d8c851560cd7d886394f9e9050c4309d83c",
+      "git_blob_sha": "b79427993cc99caed9a65dbf5d4a416f4a3c2bf4"
+    },
+    {
+      "path": "tests/gameplay/research-0.20.0/ci/linux-reader-3f60fe5.json",
+      "source_path": "v020-ci-evidence/linux-reader-3f60fe5.json",
+      "bytes": 17747,
+      "sha256": "8d9c7dad3b81766b4793a8d2b6d65d58d2b54e2113fc89b63c5a0f0c1f89ca41",
+      "git_blob_sha": "ea0223e498d6d5c099bf1b70cbb5fa68b511c9d6"
+    },
+    {
+      "path": "tests/gameplay/research-0.20.0/ci/windows-reader-3f60fe5.json",
+      "source_path": "v020-ci-evidence/windows-reader-3f60fe5.json",
+      "bytes": 17476,
+      "sha256": "0bf9f263d6441d0bfd5ee93b59ec1d96d0746cd0ad4a70016ec752e32e45f1aa",
+      "git_blob_sha": "e914f1ac11453c86fe645f9f650dd4e025793be1"
+    }
+  ]
+}
