@@ -344,7 +344,7 @@ Open **Settings → Library backup and recovery** to export, import or restore a
 
 ## What has been verified
 
-The automated checks cover playback state, saved sessions, queue cancellation, scan exclusions, package validation and update rollback. The v0.15.0 regression set also covers lifecycle precedence, lock and call policies, pending device recovery, persistent variety, source-specific audio attribution, capture geometry and bounded context continuity. The [scenario verification matrix](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/scenarios-v0.15.0.md) records the specific paths and remaining live-hardware checks. These checks do not establish reliable gameplay recognition for every game or scene.
+The automated checks cover playback state, saved sessions, queue cancellation, scan exclusions, package validation and update rollback. The v0.16.0 regressions add independent call and media handling, output scope, pinned source identity, controller activity, recording fingerprints, connection retries, library recovery and startup-confirmed update transactions. The [scenario verification matrix](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/scenarios-v0.16.0.md) records the specific paths and remaining live-hardware checks. These checks do not establish reliable gameplay recognition for every game or scene.
 
 The current production-size OCR fixture set contains **54 original frames**. In v0.15.0, **2 of 19 labeled situation cases** were recognized, with **0 triggers across 35 controls**. The two recognized cases are menus. The existing combat, boss and other small-text misses remain. That result is a substantial limitation of the current cue coverage. Installed-game identification and genre metadata cover a different problem and do not prove that a boss, victory or low-health moment will be recognized. The [fixture report](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/gameplay/results-full-app-0.15.0.json) retains those results and the transparent migration from older generic labels.
 
@@ -358,7 +358,7 @@ Windows signing and Store distribution still require the maintainer account setu
 
 Bardwidth includes playback code from [ytm-rs](https://github.com/grapedjuice/ytm-rs) and is distributed under [GPLv3](LICENSE). Each GitHub release includes the exact version's source archive. See [third-party notices](THIRD-PARTY-NOTICES.md) for the upstream code and playback components.
 
-Use stable Rust. On Windows x64, install the Visual Studio C++ build tools and Windows SDK. On Linux x64, install your distribution's ALSA, OpenSSL, Wayland, OpenGL and XKB development packages. For example, on Ubuntu these are `libasound2-dev`, `libssl-dev`, `libwayland-dev`, `libgl1-mesa-dev`, `libxkbcommon-dev`, `libpipewire-0.3-dev`, `libspa-0.2-dev`, `libpulse-dev` and `libclang-dev`. The desktop build workflow verifies and packages the OCR models. A source build without the models can still read HUD cues and motion.
+Use stable Rust. On Windows x64, install the Visual Studio C++ build tools and Windows SDK. On Linux x64, install your distribution's ALSA, OpenSSL, Wayland, OpenGL and XKB development packages. For example, on Ubuntu these are `libasound2-dev`, `libssl-dev`, `libwayland-dev`, `libgl1-mesa-dev`, `libxkbcommon-dev`, `libxkbcommon-x11-dev`, `libpipewire-0.3-dev`, `libspa-0.2-dev`, `libpulse-dev` and `libclang-dev`. The desktop build workflow verifies and packages the OCR models. A source build without the models can still read HUD cues and motion.
 
 ```sh
 cargo test --locked

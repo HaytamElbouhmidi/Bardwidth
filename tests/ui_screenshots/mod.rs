@@ -380,6 +380,10 @@ impl eframe::App for CaptureApp {
     }
 
     fn update(&mut self, ctx: &Context, _: &mut eframe::Frame) {
+        if self.page >= SCREENS.len() || self.result.lock().unwrap().error.is_some() {
+            ctx.send_viewport_cmd(ViewportCommand::Close);
+            return;
+        }
         if self.started.elapsed() > Duration::from_secs(30) {
             self.fail(ctx, "Native screenshot capture exceeded 30 seconds.".into());
             return;

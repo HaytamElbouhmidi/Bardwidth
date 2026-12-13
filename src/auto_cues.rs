@@ -1,4 +1,4 @@
-//! Bardwidth v0.16.0 | Conservative HUD cues with bounded full-frame detail.
+//! Bardwidth v0.16.0 | Conservative visible HUD cues without motion-based phase claims.
 
 use crate::{
     cue::{FRAME_HEIGHT, FRAME_WIDTH},
@@ -10,15 +10,6 @@ use std::borrow::Cow;
 /// Inspect the same small RGB frame used by game sync. The caller confirms
 /// detections across frames before using them to change the music.
 pub fn detect(genre: GameGenre, frame: &RgbImage) -> Option<Situation> {
-    detect_bounded(genre, frame, [FRAME_WIDTH, FRAME_HEIGHT])
-}
-
-/// Reuse an already captured OCR frame to preserve thin HUD outlines and labels.
-pub(crate) fn detect_detail(genre: GameGenre, frame: &RgbImage) -> Option<Situation> {
-    detect_bounded(genre, frame, [FRAME_WIDTH * 2, FRAME_HEIGHT * 2])
-}
-
-fn detect_bounded(genre: GameGenre, frame: &RgbImage, size: [u32; 2]) -> Option<Situation> {
     let known_health_effect = matches!(
         genre,
         GameGenre::ActionRpg
@@ -38,13 +29,10 @@ fn detect_bounded(genre: GameGenre, frame: &RgbImage, size: [u32; 2]) -> Option<
     if !(known_health_effect || boss_possible) || frame.width() < 64 || frame.height() < 36 {
         return None;
     }
-    let at_size = frame.dimensions() == (size[0], size[1]);
-    let detail_fits =
-        size[0] > FRAME_WIDTH && frame.width() <= size[0] && frame.height() <= size[1];
-    let frame = if at_size || detail_fits {
+    let frame = if frame.dimensions() == (FRAME_WIDTH, FRAME_HEIGHT) {
         Cow::Borrowed(frame)
     } else {
-        Cow::Owned(image::imageops::thumbnail(frame, size[0], size[1]))
+        Cow::Owned(image::imageops::thumbnail(frame, FRAME_WIDTH, FRAME_HEIGHT))
     };
     let (x, y, width, height) = viewport(&frame);
     if width < 64 || height < 36 {

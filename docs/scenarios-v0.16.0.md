@@ -38,7 +38,6 @@ Network retries do not establish that every public YouTube video will remain ava
 | Native Wayland | Continue using the explicit portal source | Existing portal routing, format and lifecycle tests |
 | League or another supported game waits for a match | Separate waiting, ready check, selection and preparation | Supplied-text rules plus separately reported original queue images |
 | A dense game screen contains useful controls | Keep the first bounded words rather than discard the whole reading | Dense-text and corroborated menu regressions |
-| Full-screen text is inconclusive | Reuse bounded full-screen pixels for existing strict visual cues | Original-image evaluation and visual rule tests |
 | Document, text file, blank screen or unavailable capture | Keep a labeled current activity estimate | Existing desktop and live-reading regressions |
 | Results, death or a lifecycle panel replaces combat | Preserve phase precedence and expire old combat evidence | Existing temporal regressions from v0.15 |
 

@@ -83,28 +83,9 @@ fn read_situation_region(
     frame: &RgbImage,
     viewport: [u16; 4],
 ) -> HudText {
-    classify_frame(
-        genre,
-        frame,
-        recognize_hud_lines_region(engine, frame, viewport),
-        viewport,
-    )
-}
-
-fn classify_frame(
-    genre: GameGenre,
-    frame: &RgbImage,
-    lines: Option<Vec<HudLine>>,
-    viewport: [u16; 4],
-) -> HudText {
-    let text = lines.map_or(HudText::Unknown, |lines| {
+    recognize_hud_lines_region(engine, frame, viewport).map_or(HudText::Unknown, |lines| {
         classify_region(genre, lines, viewport)
-    });
-    if text == HudText::Unknown && viewport == [0, 0, 1000, 1000] {
-        auto_cues::detect_detail(genre, frame).map_or(text, HudText::Scene)
-    } else {
-        text
-    }
+    })
 }
 
 fn classify_region(genre: GameGenre, lines: Vec<HudLine>, viewport: [u16; 4]) -> HudText {

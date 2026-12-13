@@ -88,7 +88,7 @@ fn publisher_gameplay_corpus() {
                 })
                 .collect()
         });
-        let text = classify_frame(sample.genre, &frame, lines, [0, 0, 1000, 1000]);
+        let text = lines.map_or(HudText::Unknown, |lines| classify(sample.genre, lines));
         let visual = auto_cues::detect(sample.genre, &original);
         let predicted = match text {
             HudText::Inactive => "Inactive".to_owned(),

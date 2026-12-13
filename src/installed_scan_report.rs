@@ -30,6 +30,10 @@ pub struct LauncherReport {
     pub scan_limited: bool,
 }
 
+fn plural(count: usize) -> &'static str {
+    if count == 1 { "" } else { "s" }
+}
+
 impl LauncherReport {
     pub fn needs_attention(&self) -> bool {
         self.unreadable_records > 0
@@ -52,25 +56,39 @@ impl LauncherReport {
 
     pub fn detail(&self) -> String {
         let mut detail = format!(
-            "{} games found. {} of {} locations available.",
-            self.games_found, self.locations_present, self.locations_checked
+            "{} game{} found. {} of {} location{} available.",
+            self.games_found,
+            plural(self.games_found),
+            self.locations_present,
+            self.locations_checked,
+            plural(self.locations_checked)
         );
         if self.unreadable_records > 0 {
             detail.push_str(&format!(
-                " {} records or folders could not be read.",
-                self.unreadable_records
+                " {} record{} or folder{} could not be read.",
+                self.unreadable_records,
+                plural(self.unreadable_records),
+                plural(self.unreadable_records)
             ));
         }
         if self.unrecognized_records > 0 {
             detail.push_str(&format!(
-                " {} records or game programs could not be recognized.",
-                self.unrecognized_records
+                " {} record{} or game program{} could not be recognized.",
+                self.unrecognized_records,
+                plural(self.unrecognized_records),
+                plural(self.unrecognized_records)
             ));
         }
         if self.unavailable_installs > 0 {
             detail.push_str(&format!(
-                " {} saved installation locations were unavailable.",
-                self.unavailable_installs
+                " {} saved installation location{} {} unavailable.",
+                self.unavailable_installs,
+                plural(self.unavailable_installs),
+                if self.unavailable_installs == 1 {
+                    "was"
+                } else {
+                    "were"
+                }
             ));
         }
         if self.scan_limited {
@@ -120,11 +138,18 @@ impl ScanReport {
             .filter(|launcher| launcher.needs_attention())
             .count();
         if attention == 0 {
-            format!("Found {} games in this scan.", self.games.len())
+            format!(
+                "Found {} game{} in this scan.",
+                self.games.len(),
+                plural(self.games.len())
+            )
         } else {
             format!(
-                "Found {} games. {attention} launcher reports need attention.",
-                self.games.len()
+                "Found {} game{}. {attention} launcher report{} need{} attention.",
+                self.games.len(),
+                plural(self.games.len()),
+                plural(attention),
+                if attention == 1 { "s" } else { "" }
             )
         }
     }
