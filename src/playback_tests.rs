@@ -1,4 +1,4 @@
-//! Bardwidth v0.14.1 | Regression checks for playback setup and current screen readings.
+//! Bardwidth v0.15.0 | Regression checks for playback setup and current screen readings.
 
 use super::*;
 
@@ -1227,6 +1227,122 @@ fn prepared(song: &Track) -> Online {
 }
 
 #[test]
+fn a_buffered_song_stays_ready_through_lock_and_cannot_bypass_a_manual_pause() {
+    let (_directory, mut session) = session();
+    let song = online("locked00001");
+    Arc::make_mut(&mut session.view.db).merge(vec![song.clone()]);
+    let mut task = prepared(&song);
+    task.start = Some(TrackStart {
+        requested: true,
+        ..TrackStart::default()
+    });
+    let cancel = task.cancel.clone();
+    session.online = Some(task);
+    session.system_snapshot.locked = Some(true);
+    session.apply_playback_response();
+    session.collect_online();
+    assert!(session.audio.is_none());
+    assert!(session.view.playback_response.paused());
+    assert!(matches!(
+        session.online.as_ref().unwrap().state,
+        OnlineState::Ready(Some(_))
+    ));
+
+    session.system_snapshot.locked = Some(false);
+    session.apply_playback_response();
+    session.collect_online();
+    assert!(session.audio.is_none());
+    assert_eq!(
+        session.view.playback_response.reason,
+        crate::playback_policy::Reason::ResumeRequired
+    );
+    session.view.paused = true;
+    session.playback_controller.request_play();
+    session.apply_playback_response();
+    assert!(!session.view.playback_response.paused());
+    session.collect_online();
+    assert!(session.view.paused);
+    assert!(session.audio.is_none());
+    assert!(!cancel.load(Ordering::Relaxed));
+    session.handle(Command::Stop);
+    assert!(cancel.load(Ordering::Relaxed));
+    assert!(session.online.is_none());
+}
+
+#[test]
+fn a_missing_output_keeps_the_song_pending_and_stop_cancels_its_future_start() {
+    let (_directory, mut session) = session();
+    let song = local("output-wait", "Artist", "Ambient", 0, Mood::Ambient);
+    Arc::make_mut(&mut session.view.db).merge(vec![song.clone()]);
+    session.output_missing = true;
+    session.last_output_retry = Some(Instant::now());
+    session.view.audio_device_error = "The saved device is disconnected.".into();
+    session
+        .start_track(&song, true, TrackStart::default())
+        .unwrap();
+    assert_eq!(session.pending_start.as_ref().unwrap().0.id, song.id);
+    assert!(session.view.playback_response.paused());
+    assert!(!session.unavailable.contains(&song.id));
+    assert!(session.view.playback_error.is_empty());
+    session.handle(Command::Stop);
+    assert!(session.pending_start.is_none());
+    assert!(!session.view.pending_playback);
+    assert!(session.view.current.is_none());
+}
+
+#[test]
+fn changing_filters_cancels_a_deferred_song_without_clearing_repeat_history() {
+    let (_directory, mut session) = session();
+    let song = local("deferred", "Artist", "Ambient", 0, Mood::Ambient);
+    Arc::make_mut(&mut session.view.db).merge(vec![song.clone()]);
+    session.pending_start = Some((
+        song.clone(),
+        TrackStart {
+            requested: true,
+            ..TrackStart::default()
+        },
+    ));
+    session.handle(Command::Dislike(song.id.clone(), true));
+    assert!(session.pending_start.is_none());
+    assert!(session.view.db.playable(&song.id).is_none());
+}
+
+#[test]
+fn interruption_preferences_and_output_safety_defaults_survive_restart() {
+    let (directory, mut session) = session();
+    let mut preferences = session.view.db.playback.clone();
+    assert!(!preferences.allow_default_fallback);
+    assert!(!preferences.resume_after_unlock);
+    assert_eq!(preferences.idle_after_minutes, 0);
+    preferences.speech = crate::playback_policy::Action::Pause;
+    preferences.other_audio = crate::playback_policy::Action::Keep;
+    preferences.lowered_volume = 0.4;
+    preferences.context_continuity = false;
+    session.handle(Command::PlaybackPreferences(preferences.clone()));
+    session.handle(Command::Variety(false));
+    let path = directory.path().join("preferences.json");
+    session.save(&path);
+    let restored = Session::load(&path);
+    assert_eq!(restored.view.db.playback, preferences);
+    assert!(!restored.view.db.variety);
+}
+
+#[test]
+fn manual_energy_keeps_unattributed_game_audio_out_of_other_app_decisions() {
+    let (_directory, mut session) = session();
+    session.handle(Command::Level(2));
+    assert!(!session.view.db.adaptive);
+    assert_eq!(session.audio_attribution(), (None, true));
+    session.system_snapshot.communications_active = Some(true);
+    session.apply_playback_response();
+    assert_eq!(
+        session.view.playback_response.reason,
+        crate::playback_policy::Reason::Communications
+    );
+    assert_eq!(session.view.playback_response.gain, 0.25);
+}
+
+#[test]
 fn two_prepared_tracks_survive_reordering_and_promoting_the_second_track() {
     let (_directory, mut session) = session();
     let current = local("current", "Artist", "Ambient", 0, Mood::Ambient);
@@ -1515,10 +1631,14 @@ fn startup_can_retry_immediately_but_cannot_search_forever() {
     assert!(session.discovery_is_due(false, now + DISCOVERY_INTERVAL));
     for category in [MusicCategory::GameSoundtracks, MusicCategory::Anime] {
         let queries: BTreeSet<_> = (0..MAX_START_SEARCHES)
-            .map(|attempt| category_search(category, 2, "rock hip hop", attempt))
+            .map(|attempt| category_search(category, 0, "somber reflective", attempt))
             .collect();
         assert_eq!(queries.len(), MAX_START_SEARCHES as usize);
-        assert!(queries.iter().all(|query| !query.contains("hip hop")));
+        assert!(
+            queries
+                .iter()
+                .all(|query| query.contains("somber reflective"))
+        );
     }
 }
 

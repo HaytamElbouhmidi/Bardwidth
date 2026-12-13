@@ -1,4 +1,4 @@
-//! Bardwidth v0.5.0 | Optional local health signal from the League game client.
+//! Bardwidth v0.15.0 | Fresh optional player health, subordinate to explicit match phases.
 
 #[cfg(any(windows, test))]
 use serde::Deserialize;

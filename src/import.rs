@@ -1,4 +1,4 @@
-//! Bardwidth v0.14.0 | Track metadata, source provenance and local library import.
+//! Bardwidth v0.15.0 | Compatible 32-bit lyric themes and source metadata.
 
 use crate::music_match::lyric_themes;
 use crate::profile::Mood;
@@ -29,7 +29,7 @@ pub struct Track {
     #[serde(default)]
     pub mood_override: Option<Mood>,
     #[serde(default, skip_serializing_if = "no_lyric_themes")]
-    pub lyric_themes: u16,
+    pub lyric_themes: u32,
     pub duration_secs: f32,
     pub energy: u8,
     #[serde(default)]
@@ -58,7 +58,7 @@ pub struct LibraryScan {
 
 const MAX_LYRIC_BYTES: usize = 32 * 1024;
 
-fn no_lyric_themes(themes: &u16) -> bool {
+fn no_lyric_themes(themes: &u32) -> bool {
     *themes == 0
 }
 
@@ -274,7 +274,7 @@ fn read_track(path: &Path) -> Result<Option<Track>, LoftyError> {
     }))
 }
 
-fn track_lyric_themes(path: &Path, tag: Option<&Tag>) -> u16 {
+fn track_lyric_themes(path: &Path, tag: Option<&Tag>) -> u32 {
     if let Some(lyrics) = tag
         .and_then(|tag| tag.get_string(&ItemKey::Lyrics))
         .filter(|lyrics| !lyrics.trim().is_empty())

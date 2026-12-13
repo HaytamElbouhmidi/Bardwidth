@@ -1,4 +1,4 @@
-//! Bardwidth v0.14.0 | Seekable playback and sample-clocked, equal-power crossfades.
+//! Bardwidth v0.15.0 | Independent ducking, safe output recovery and sample-clocked playback.
 
 use crate::youtube::Clip;
 use rodio::cpal::traits::HostTrait;
@@ -10,7 +10,7 @@ use std::io::BufReader;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OutputDevice {
@@ -36,10 +36,12 @@ fn available_outputs() -> Result<Vec<(OutputDevice, Device)>, String> {
         .collect();
     devices.sort_by(|left, right| left.0.cmp(&right.0));
     let mut outputs = Vec::with_capacity(devices.len());
-    // CPAL exposes display names. Disambiguate equal names within the current list.
+    #[cfg(windows)]
+    let native = crate::system_context::windows::output_endpoints().unwrap_or_default();
+    // Only unique name matches can safely bridge CPAL to native endpoint identities.
     for group in devices.chunk_by(|left, right| left.0 == right.0) {
         for (index, (name, device)) in group.iter().enumerate() {
-            let output = if group.len() == 1 {
+            let mut output = if group.len() == 1 {
                 OutputDevice {
                     id: name.clone(),
                     name: name.clone(),
@@ -51,42 +53,184 @@ fn available_outputs() -> Result<Vec<(OutputDevice, Device)>, String> {
                     name: format!("{name} ({ordinal})"),
                 }
             };
+            #[cfg(windows)]
+            if group.len() == 1 {
+                let mut matching = native.iter().filter(|(_, candidate)| candidate == name);
+                if let Some((id, _)) = matching.next()
+                    && matching.next().is_none()
+                {
+                    output.id = format!("wasapi:{id}");
+                }
+            }
+            #[cfg(not(windows))]
+            let _ = &mut output;
             outputs.push((output, device.clone()));
         }
     }
     Ok(outputs)
 }
 
-fn open_output(id: Option<&str>) -> Result<OutputStream, String> {
-    let result = match id {
-        Some(id) => {
-            let (_, device) = available_outputs()?
-                .into_iter()
-                .find(|(output, _)| output.id == id)
-                .ok_or("The selected playback device is unavailable.")?;
-            OutputStreamBuilder::from_device(device)
-                .and_then(|builder| builder.open_stream_or_fallback())
-        }
-        None => OutputStreamBuilder::open_default_stream(),
-    };
-    let mut stream =
-        result.map_err(|error| format!("Could not open the playback device. {error}"))?;
-    stream.log_on_drop(false);
-    Ok(stream)
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum OutputHealth {
+    Ready,
+    Failed { message: String },
 }
 
 #[derive(Default)]
+struct StreamFault {
+    failed: AtomicBool,
+    message: Mutex<Option<String>>,
+}
+
+struct OpenedOutput {
+    stream: OutputStream,
+    device: Device,
+    identity: OutputDevice,
+    fault: Arc<StreamFault>,
+    default_id: Option<String>,
+}
+
+fn matches_output_id(output: &OutputDevice, id: &str) -> bool {
+    output.id == id
+        || output.name == id
+        || id
+            .split_once('\0')
+            .is_some_and(|(name, ordinal)| output.name == format!("{name} ({ordinal})"))
+}
+
+fn default_output_id() -> Option<String> {
+    #[cfg(windows)]
+    if let Some(id) = crate::system_context::windows::default_output_id() {
+        return Some(format!("wasapi:{id}"));
+    }
+    #[cfg(target_os = "linux")]
+    if let Some(id) = crate::system_context::default_output_id() {
+        return Some(id);
+    }
+    cpal::default_host()
+        .default_output_device()
+        .and_then(|device| device.name().ok())
+}
+
+fn open_device(device: Device, identity: OutputDevice) -> Result<OpenedOutput, String> {
+    let fault = Arc::new(StreamFault::default());
+    let callback_fault = fault.clone();
+    let mut stream = OutputStreamBuilder::from_device(device.clone())
+        .map(|builder| {
+            builder.with_error_callback(move |error| {
+                callback_fault.failed.store(true, Relaxed);
+                if let Ok(mut message) = callback_fault.message.try_lock() {
+                    *message = Some(format!("The playback device stopped responding. {error}"));
+                }
+            })
+        })
+        .and_then(|builder| builder.open_stream_or_fallback())
+        .map_err(|error| format!("Could not open the playback device. {error}"))?;
+    stream.log_on_drop(false);
+    Ok(OpenedOutput {
+        stream,
+        device,
+        identity,
+        fault,
+        default_id: default_output_id(),
+    })
+}
+
+fn open_output(id: Option<&str>) -> Result<OpenedOutput, String> {
+    let (identity, device) = match id {
+        Some(id) => available_outputs()?
+            .into_iter()
+            .find(|(output, _)| matches_output_id(output, id))
+            .ok_or("The selected playback device is unavailable.")?,
+        None => {
+            let device = cpal::default_host()
+                .default_output_device()
+                .ok_or("The system default playback device is unavailable.")?;
+            let name = device
+                .name()
+                .map_err(|error| format!("Could not identify the playback device. {error}"))?;
+            let identity = available_outputs()
+                .ok()
+                .and_then(|outputs| {
+                    let default = default_output_id();
+                    let mut matching = outputs.into_iter().filter(|(output, _)| {
+                        default.as_ref().is_some_and(|id| output.id == *id) || output.name == name
+                    });
+                    let first = matching.next()?;
+                    matching.next().is_none().then_some(first.0)
+                })
+                .unwrap_or_else(|| OutputDevice {
+                    id: default_output_id().unwrap_or_else(|| name.clone()),
+                    name,
+                });
+            (identity, device)
+        }
+    };
+    open_device(device, identity)
+}
+
 struct Master {
     // Publish direction and duration together so both decks read one coherent request.
     pause_request: AtomicU32,
+    user_pause_request: AtomicU32,
+    interruption_pause_request: AtomicU32,
+    route_paused: AtomicBool,
     volume: AtomicU32,
+    duck_request: AtomicU64,
+}
+
+impl Default for Master {
+    fn default() -> Self {
+        Self {
+            pause_request: AtomicU32::new(0),
+            user_pause_request: AtomicU32::new(0),
+            interruption_pause_request: AtomicU32::new(0),
+            route_paused: AtomicBool::new(false),
+            volume: AtomicU32::new(1.0_f32.to_bits()),
+            duck_request: AtomicU64::new(u64::from(1.0_f32.to_bits())),
+        }
+    }
 }
 
 impl Master {
     fn request_pause(&self, pause: bool, seconds: f32) {
         let millis = (seconds.clamp(0.0, 30.0) * 1000.0).round() as u32;
-        self.pause_request
+        self.user_pause_request
             .store((millis << 1) | u32::from(pause), Relaxed);
+        self.publish_pause(millis);
+    }
+
+    fn request_interruption_pause(&self, pause: bool, seconds: f32) {
+        let millis = (seconds.clamp(0.0, 30.0) * 1000.0).round() as u32;
+        self.interruption_pause_request
+            .store((millis << 1) | u32::from(pause), Relaxed);
+        self.publish_pause(millis);
+    }
+
+    fn request_route_pause(&self, pause: bool) {
+        self.route_paused.store(pause, Relaxed);
+        self.publish_pause(if pause { 0 } else { 150 });
+    }
+
+    fn publish_pause(&self, millis: u32) {
+        let route_paused = self.route_paused.load(Relaxed);
+        let paused = route_paused
+            || self.user_pause_request.load(Relaxed) & 1 != 0
+            || self.interruption_pause_request.load(Relaxed) & 1 != 0;
+        let millis = if route_paused { 0 } else { millis };
+        self.pause_request
+            .store((millis << 1) | u32::from(paused), Relaxed);
+    }
+
+    fn request_duck(&self, gain: f32, seconds: f32) {
+        let gain = if gain.is_finite() {
+            gain.clamp(0.0, 1.0)
+        } else {
+            1.0
+        };
+        let millis = (seconds.clamp(0.0, 30.0) * 1000.0).round() as u64;
+        self.duck_request
+            .store((millis << 32) | u64::from(gain.to_bits()), Relaxed);
     }
 
     fn wants_pause(&self) -> bool {
@@ -141,11 +285,13 @@ struct Voice<S> {
     frame_volume: f32,
     channels_left: u16,
     pause_level: f64,
+    duck_level: f32,
 }
 
 impl<S: Source> Voice<S> {
     fn new(input: S, master: Arc<Master>, controls: Arc<Controls>, attack_frames: u32) -> Self {
         let pause_level = if master.wants_pause() { 0.0 } else { 1.0 };
+        let duck_level = f32::from_bits(master.duck_request.load(Relaxed) as u32);
         Self {
             input,
             master,
@@ -157,6 +303,7 @@ impl<S: Source> Voice<S> {
             frame_volume: 0.0,
             channels_left: 0,
             pause_level,
+            duck_level,
         }
     }
 
@@ -184,6 +331,11 @@ impl<S: Source> Voice<S> {
         }
         self.channels_left = self.input.channels();
         self.advance_pause();
+        let request = self.master.duck_request.load(Relaxed);
+        let target = f32::from_bits(request as u32);
+        let frames = ((request >> 32) as f32 * self.input.sample_rate() as f32 / 1000.0).max(1.0);
+        let distance = target - self.duck_level;
+        self.duck_level += distance.clamp(-1.0 / frames, 1.0 / frames);
         if self.pause_level == 0.0 {
             return Some(());
         }
@@ -207,7 +359,7 @@ impl<S: Source> Voice<S> {
         // A cubic envelope flattens at both ends to prevent clicks on pause and resume.
         let level = self.pause_level as f32;
         let attenuation = level * level * (3.0 - 2.0 * level);
-        self.frame_volume = self.gain * volume * attenuation * FRAC_1_SQRT_2;
+        self.frame_volume = self.gain * volume * attenuation * self.duck_level * FRAC_1_SQRT_2;
         Some(())
     }
 }
@@ -258,6 +410,13 @@ impl<S> Drop for Voice<S> {
 
 pub struct Player {
     stream: OutputStream,
+    output_device: Device,
+    output_identity: OutputDevice,
+    output_fault: Arc<StreamFault>,
+    follows_default: bool,
+    observed_default: Option<String>,
+    output_health: OutputHealth,
+    last_output_check: Option<Instant>,
     mixer: Mixer,
     mix_source: Arc<Mutex<MixerSource>>,
     mix_channels: u16,
@@ -269,14 +428,22 @@ pub struct Player {
 
 impl Player {
     pub fn new_for_output(device: Option<&str>) -> Result<Self, String> {
-        let stream = open_output(device)?;
-        let mix_channels = stream.config().channel_count().max(2);
-        let mix_rate = stream.config().sample_rate();
+        let opened = open_output(device)?;
+        let follows_default = device.is_none() || is_default_proxy(&opened.identity.name);
+        let mix_channels = opened.stream.config().channel_count().max(2);
+        let mix_rate = opened.stream.config().sample_rate();
         let (mixer, source) = mixer(mix_channels, mix_rate);
         let master = Arc::new(Master::default());
         master.volume.store(1.0_f32.to_bits(), Relaxed);
         let player = Self {
-            stream,
+            stream: opened.stream,
+            output_device: opened.device,
+            output_identity: opened.identity,
+            output_fault: opened.fault,
+            follows_default,
+            observed_default: opened.default_id,
+            output_health: OutputHealth::Ready,
+            last_output_check: None,
             mixer,
             mix_source: Arc::new(Mutex::new(source)),
             mix_channels,
@@ -290,10 +457,151 @@ impl Player {
     }
 
     pub fn set_output_device(&mut self, device: Option<&str>) -> Result<(), String> {
-        let stream = open_output(device)?;
+        let opened = open_output(device)?;
+        self.follows_default = device.is_none() || is_default_proxy(&opened.identity.name);
+        self.replace_output(opened);
+        Ok(())
+    }
+
+    fn replace_output(&mut self, opened: OpenedOutput) {
+        // Only the engine may reopen the interruption gate after applying recovery policy.
+        self.master.request_interruption_pause(true, 0.0);
         // Retire the old consumer before the new stream can advance the same voices.
-        drop(std::mem::replace(&mut self.stream, stream));
+        drop(std::mem::replace(&mut self.stream, opened.stream));
+        self.output_device = opened.device;
+        self.output_identity = opened.identity;
+        self.output_fault = opened.fault;
+        self.observed_default = opened.default_id;
+        self.output_health = OutputHealth::Ready;
+        self.last_output_check = None;
         self.attach_mix();
+        self.master.request_route_pause(false);
+    }
+
+    pub fn output_identity(&self) -> &OutputDevice {
+        &self.output_identity
+    }
+
+    pub fn output_health(&self) -> OutputHealth {
+        if self.output_fault.failed.load(Relaxed) {
+            self.master.request_route_pause(true);
+            let message = self
+                .output_fault
+                .message
+                .try_lock()
+                .ok()
+                .and_then(|message| message.clone())
+                .unwrap_or_else(|| "The playback device stopped responding.".into());
+            OutputHealth::Failed { message }
+        } else {
+            self.output_health.clone()
+        }
+    }
+
+    pub fn check_output(&mut self) -> OutputHealth {
+        let stream_health = self.output_health();
+        if stream_health != OutputHealth::Ready {
+            return stream_health;
+        }
+        if self
+            .last_output_check
+            .is_some_and(|last| last.elapsed() < Duration::from_secs(1))
+        {
+            return OutputHealth::Ready;
+        }
+        self.last_output_check = Some(Instant::now());
+        let present = self.output_present();
+        let current_default = default_output_id();
+        if is_default_proxy(&self.output_identity.name)
+            && self
+                .observed_default
+                .as_ref()
+                .is_none_or(|id| !id.starts_with("pulse:"))
+            && current_default
+                .as_ref()
+                .is_some_and(|id| id.starts_with("pulse:"))
+        {
+            // The asynchronous server observer has identified the initially opened route.
+            self.observed_default = current_default.clone();
+        }
+        let default_changed = self.follows_default
+            && self.observed_default.is_some()
+            && current_default != self.observed_default;
+        let message = match (present, default_changed) {
+            (Ok(false), _) => Some(format!(
+                "{} is disconnected. Playback is paused until that device returns or you choose another output.",
+                self.output_identity.name
+            )),
+            (_, true) => Some(
+                "The system playback output changed. Playback is paused before changing routes."
+                    .into(),
+            ),
+            (Err(error), _) => Some(error),
+            _ => None,
+        };
+        if let Some(message) = message {
+            self.master.request_route_pause(true);
+            self.output_health = OutputHealth::Failed { message };
+        }
+        self.output_health.clone()
+    }
+
+    fn output_present(&self) -> Result<bool, String> {
+        #[cfg(windows)]
+        if let Some(id) = self.output_identity.id.strip_prefix("wasapi:") {
+            return crate::system_context::windows::output_endpoints()
+                .map(|outputs| outputs.iter().any(|(candidate, _)| candidate == id));
+        }
+        if is_default_proxy(&self.output_identity.name) {
+            return Ok(cpal::default_host().default_output_device().is_some());
+        }
+        available_outputs().map(|outputs| {
+            outputs
+                .iter()
+                .any(|(output, _)| output.id == self.output_identity.id)
+        })
+    }
+
+    pub fn reconnect_output(&mut self, allow_default_fallback: bool) -> Result<(), String> {
+        self.master.request_route_pause(true);
+        if !allow_default_fallback
+            && is_default_proxy(&self.output_identity.name)
+            && self
+                .observed_default
+                .as_ref()
+                .is_some_and(|id| id.starts_with("pulse:"))
+            && default_output_id() != self.observed_default
+        {
+            return Err("The original system output has changed. Choose an output or enable fallback before resuming.".into());
+        }
+        let opened = if allow_default_fallback && self.follows_default {
+            open_output(None)
+        } else {
+            self.output_present()
+                .and_then(|present| {
+                    if !present {
+                        return Err("The selected playback device has not returned.".into());
+                    }
+                    open_device(self.output_device.clone(), self.output_identity.clone())
+                })
+                .or_else(|error| {
+                    if allow_default_fallback {
+                        open_output(None)
+                    } else {
+                        Err(error)
+                    }
+                })
+        };
+        let opened = match opened {
+            Ok(opened) => opened,
+            Err(message) => {
+                self.output_health = OutputHealth::Failed {
+                    message: message.clone(),
+                };
+                return Err(message);
+            }
+        };
+        self.replace_output(opened);
         Ok(())
     }
 
@@ -428,6 +736,14 @@ impl Player {
         self.master.request_pause(pause, seconds);
     }
 
+    pub fn set_interruption_paused(&self, paused: bool, seconds: f32) {
+        self.master.request_interruption_pause(paused, seconds);
+    }
+
+    pub fn set_duck_gain(&self, gain: f32, seconds: f32) {
+        self.master.request_duck(gain, seconds);
+    }
+
     pub fn set_volume(&mut self, volume: f32) {
         self.master
             .volume
@@ -472,6 +788,10 @@ impl Player {
     pub fn ended(&self) -> bool {
         self.current.as_ref().is_some_and(Deck::finished)
     }
+}
+
+fn is_default_proxy(name: &str) -> bool {
+    cfg!(target_os = "linux") && matches!(name, "default" | "pulse" | "pipewire")
 }
 
 // Keep decoders and their fade clocks alive while the operating system stream is replaced.
@@ -545,6 +865,92 @@ mod tests {
             Arc::new(Controls::default()),
             attack,
         )
+    }
+
+    #[test]
+    fn track_start_cannot_bypass_interruption_or_route_pause() {
+        let mut voice = test_voice(0);
+        let master = voice.master.clone();
+        master.request_interruption_pause(true, 0.0);
+        // This is the unpause request issued by play_source after it validates a new track.
+        master.request_pause(false, 0.0);
+        assert!(voice.by_ref().take(64).all(|sample| sample == 0.0));
+        assert_eq!(voice.controls.frames.load(Relaxed), 0);
+        master.request_route_pause(true);
+        master.request_interruption_pause(false, 0.0);
+        master.request_pause(false, 0.0);
+        assert!(voice.by_ref().take(64).all(|sample| sample == 0.0));
+        assert_eq!(voice.controls.frames.load(Relaxed), 0);
+        master.request_interruption_pause(true, 0.0);
+        master.request_route_pause(false);
+        assert!(voice.by_ref().take(64).all(|sample| sample == 0.0));
+        assert_eq!(voice.controls.frames.load(Relaxed), 0);
+        master.request_interruption_pause(false, 0.0);
+        assert!(voice.next().unwrap() > 0.0);
+    }
+
+    #[test]
+    fn later_soft_policy_updates_cannot_turn_route_loss_into_a_fade() {
+        let mut voice = test_voice(0);
+        assert!(voice.by_ref().take(64).all(|sample| sample > 0.0));
+        let stopped_at = voice.controls.frames.load(Relaxed);
+        voice.master.request_route_pause(true);
+        voice.master.request_interruption_pause(true, 0.75);
+        voice.master.request_pause(false, 0.75);
+        assert!(voice.by_ref().take(64).all(|sample| sample == 0.0));
+        assert_eq!(voice.controls.frames.load(Relaxed), stopped_at);
+    }
+
+    #[test]
+    fn ducking_preserves_user_volume_and_does_not_release_user_pause() {
+        let master = Arc::new(Master::default());
+        master.volume.store(0.6_f32.to_bits(), Relaxed);
+        let mut voice = Voice::new(
+            SamplesBuffer::new(2, 48_000, vec![1.0; 96_000]),
+            master.clone(),
+            Arc::new(Controls::default()),
+            0,
+        );
+        let initial = voice.next().unwrap();
+        voice.next();
+        master.request_duck(0.25, 0.2);
+        let transition: Vec<_> = voice.by_ref().take(19_200).collect();
+        let end = *transition.last().unwrap();
+        assert!((initial - 0.6 * FRAC_1_SQRT_2).abs() < 1e-6);
+        assert!((end - initial * 0.25).abs() < 1e-5);
+        assert!(
+            transition
+                .windows(2)
+                .all(|samples| samples[1] <= samples[0] + 1e-6)
+        );
+        assert_eq!(f32::from_bits(master.volume.load(Relaxed)), 0.6);
+        master.request_pause(true, 0.0);
+        master.request_duck(1.0, 0.1);
+        let paused_at = voice.controls.frames.load(Relaxed);
+        assert!(voice.by_ref().take(12_000).all(|sample| sample == 0.0));
+        master.request_interruption_pause(false, 0.0);
+        assert!(voice.by_ref().take(64).all(|sample| sample == 0.0));
+        assert_eq!(voice.controls.frames.load(Relaxed), paused_at);
+        master.request_pause(false, 0.0);
+        assert!((voice.next().unwrap() - initial).abs() < 1e-5);
+        assert_eq!(f32::from_bits(master.volume.load(Relaxed)), 0.6);
+    }
+
+    #[test]
+    fn saved_display_names_migrate_without_merging_different_outputs() {
+        let unique = OutputDevice {
+            id: "wasapi:{hardware-id}".into(),
+            name: "USB headphones".into(),
+        };
+        assert!(matches_output_id(&unique, "USB headphones"));
+        assert!(matches_output_id(&unique, "wasapi:{hardware-id}"));
+        assert!(!matches_output_id(&unique, "USB speakers"));
+        let duplicate = OutputDevice {
+            id: "USB audio\x002".into(),
+            name: "USB audio (2)".into(),
+        };
+        assert!(matches_output_id(&duplicate, "USB audio\x002"));
+        assert!(!matches_output_id(&duplicate, "USB audio\x001"));
     }
 
     #[test]

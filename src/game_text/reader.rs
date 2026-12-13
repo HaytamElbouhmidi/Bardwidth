@@ -1,7 +1,9 @@
-//! Bardwidth v0.14.1 | Bounded and fresh background HUD recognition.
+//! Bardwidth v0.15.0 | Bounded, timestamped lifecycle and gameplay recognition.
 
 use super::{HudText, load_engine, read_situation_region};
-use crate::profile::{GameGenre, Situation};
+use crate::profile::GameGenre;
+#[cfg(test)]
+use crate::profile::Situation;
 use image::RgbImage;
 use std::{
     env,
@@ -189,7 +191,8 @@ impl Reader {
                 );
                 self.last_finished = Some(now);
                 let max_age = match result.text {
-                    HudText::Inactive | HudText::Scene(Situation::Waiting) => MAX_INTERRUPTION_AGE,
+                    HudText::Inactive => MAX_INTERRUPTION_AGE,
+                    HudText::Scene(scene) if scene.is_lifecycle() => MAX_INTERRUPTION_AGE,
                     _ => MAX_RESULT_AGE,
                 };
                 (now.saturating_duration_since(result.captured) <= max_age).then_some(Observation {
@@ -406,8 +409,13 @@ mod tests {
     }
 
     #[test]
-    fn capture_time_is_preserved_and_old_waiting_frames_are_rejected() {
-        for text in [HudText::Inactive, HudText::Scene(Situation::Waiting)] {
+    fn capture_time_is_preserved_and_old_lifecycle_frames_are_rejected() {
+        for text in std::iter::once(HudText::Inactive).chain(
+            Situation::ALL
+                .into_iter()
+                .filter(|scene| scene.is_lifecycle())
+                .map(HudText::Scene),
+        ) {
             let (mut reader, requests, reply) = reader();
             let now = Instant::now();
             reader.submit_at(GameGenre::Moba, frame(), now);
@@ -684,7 +692,7 @@ mod tests {
         eprintln!(
             "{}",
             serde_json::json!({
-                "version": "0.14.1",
+                "version": env!("CARGO_PKG_VERSION"),
                 "fixture": fixture,
                 "steps": steps.iter().map(|step| serde_json::json!({
                     "viewport": step.viewport,

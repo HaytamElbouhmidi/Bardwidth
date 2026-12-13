@@ -8,7 +8,7 @@ Bardwidth incorporates portions of the ytm-rs AAC playback preparation code by g
 
 ## Playback components
 
-For v0.14.0, the full Windows download includes unmodified official yt-dlp and Node.js releases with their upstream license notices. Bardwidth validates the executable hashes before use. Linux, compatibility downloads and source builds can obtain the same pinned components from their upstream sites on first use. The exact release versions and hashes appear in `src/youtube_runtime.rs`.
+For v0.15.0, the full Windows download includes unmodified official yt-dlp and Node.js releases with their upstream license notices. Bardwidth validates the executable hashes before use. Linux, compatibility downloads and source builds can obtain the same pinned components from their upstream sites on first use. The exact release versions and hashes appear in `src/youtube_runtime.rs`.
 
 - [yt-dlp release source and licenses](https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.12)
 - [Node.js release source and notices](https://github.com/nodejs/node/tree/v24.24.0)
@@ -60,5 +60,33 @@ DEALINGS IN THE SOFTWARE.
 ```
 
 ## Other dependencies
+
+### PulseAudio Rust bindings
+
+The Linux audio-activity observer uses `libpulse-binding` 2.30.1 and `libpulse-sys` 1.23.0 from [pulse-binding-rust](https://github.com/jnqnfe/pulse-binding-rust) by Lyndon Brown. These crates are available under MIT or Apache-2.0. The MIT notice follows. The PulseAudio client library is supplied by the Linux distribution and linked dynamically.
+
+```text
+Copyright (c) 2019 Lyndon Brown
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### Dependency inventory
 
 The Cargo manifest and lockfile identify the Rust dependencies. Each dependency retains its original license and notices. The Riot Games root certificate in `windows/riotgames.pem` comes from [Riot Games' developer documentation](https://developer.riotgames.com/docs/lol#root-certificatessl-errors) and is used only for the optional local health connection.

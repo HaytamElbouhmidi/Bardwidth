@@ -1,4 +1,4 @@
-//! Bardwidth v0.14.1 | Fast live observations with stable music and waiting states.
+//! Bardwidth v0.15.0 | Fresh lifecycle precedence and stable gameplay observations.
 
 use crate::{game_text::HudText, profile::Situation};
 use std::time::{Duration, Instant};
@@ -11,7 +11,7 @@ const LOW_HEALTH_MAX_SAMPLE_GAP: Duration = Duration::from_millis(650);
 const TEXT_CONFIRMATION: Duration = Duration::from_millis(500);
 const TEXT_HOLD: Duration = Duration::from_secs(10);
 const LIVE_TEXT_MAX_AGE: Duration = Duration::from_secs(3);
-const WAITING_HOLD: Duration = Duration::from_secs(4);
+const PHASE_HOLD: Duration = Duration::from_secs(4);
 const MAX_TEXT_RESULT_AGE: Duration = Duration::from_secs(4);
 const MAX_INACTIVE_RESULT_AGE: Duration = Duration::from_millis(2_500);
 const TEXT_CONFIRMATION_WINDOW: Duration = Duration::from_secs(12);
@@ -121,9 +121,16 @@ struct VisualCandidate {
     last_sample: Instant,
 }
 
+fn begins_new_match(situation: Situation) -> bool {
+    situation.is_queue_phase() || matches!(situation, Situation::Preparation | Situation::Loading)
+}
+
 #[derive(Default)]
 pub struct Tracker {
     low_health: bool,
+    phase_zero_health: bool,
+    post_outcome: bool,
+    post_outcome_zero_health: bool,
     last_capture: Option<Instant>,
     capture_available: bool,
     last_capture_failure: Option<Instant>,
@@ -152,7 +159,7 @@ impl Tracker {
     /// Keep the capture time so a slow read cannot renew an old scene.
     pub fn observe_text_at(&mut self, now: Instant, captured: Instant, reading: HudText) {
         let max_age = match reading {
-            HudText::Scene(Situation::Waiting) => WAITING_HOLD,
+            HudText::Scene(scene) if scene.is_lifecycle() => MAX_INACTIVE_RESULT_AGE,
             HudText::Inactive => MAX_INACTIVE_RESULT_AGE,
             _ => MAX_TEXT_RESULT_AGE,
         };
@@ -183,11 +190,7 @@ impl Tracker {
                 }
                 // One missed OCR reading is common when the HUD animates. Let the
                 // existing deadline stand until the next reading.
-                if self.missed_text
-                    || self
-                        .text
-                        .is_some_and(|(scene, _)| scene == Situation::Waiting)
-                {
+                if self.missed_text || self.text.is_some_and(|(scene, _)| scene.is_lifecycle()) {
                     self.text_candidate = None;
                     self.shorten_text_hold(now);
                 }
@@ -198,20 +201,28 @@ impl Tracker {
         };
         self.inactive_until = None;
         self.missed_text = false;
+        if situation.is_outcome() {
+            if !self.post_outcome {
+                self.post_outcome_zero_health = false;
+            }
+            self.post_outcome = true;
+        } else if !situation.is_interruption() || begins_new_match(situation) {
+            self.post_outcome = false;
+            self.post_outcome_zero_health = false;
+        }
 
-        if situation == Situation::Waiting {
-            // The text classifier requires an active queue status and its layout.
-            // Queue artwork must not inherit the previous match's combat or health.
+        if situation.is_lifecycle() {
+            // A corroborated phase replaces the old match's bars, health and motion.
+            let zero_seen = self.phase_zero_health
+                && self.text.is_some_and(|(previous, _)| previous == situation);
             self.clear_observations();
             self.low_health = false;
+            self.phase_zero_health = zero_seen;
             self.text_observation = Some((situation, captured));
-            self.text = Some((situation, captured + WAITING_HOLD));
+            self.text = Some((situation, captured + PHASE_HOLD));
             return;
         }
-        if self
-            .text
-            .is_some_and(|(scene, _)| scene == Situation::Waiting)
-        {
+        if self.text.is_some_and(|(scene, _)| scene.is_lifecycle()) {
             self.text = None;
             self.last_visual_decision = None;
             self.low_health = false;
@@ -266,8 +277,8 @@ impl Tracker {
             Evidence::Text => {
                 self.capture_fresh(now)
                     && self.text_observation.is_some_and(|(situation, observed)| {
-                        let limit = if situation == Situation::Waiting {
-                            WAITING_HOLD
+                        let limit = if situation.is_lifecycle() {
+                            PHASE_HOLD
                         } else {
                             LIVE_TEXT_MAX_AGE
                         };
@@ -292,22 +303,20 @@ impl Tracker {
             return None;
         }
         let current = self.current_observation(now);
-        if let Some(detection) = current.filter(|detection| detection.evidence == Evidence::Health)
-        {
-            return Some(LiveObservation {
-                detection,
-                provisional: false,
-            });
-        }
         if !self.capture_fresh(now) {
-            return None;
+            return current
+                .filter(|detection| detection.evidence == Evidence::Health)
+                .map(|detection| LiveObservation {
+                    detection,
+                    provisional: false,
+                });
         }
         let fresh = |observed, limit| now.saturating_duration_since(observed) < limit;
         let text = self
             .text_observation
             .filter(|(situation, observed)| {
-                let limit = if *situation == Situation::Waiting {
-                    WAITING_HOLD
+                let limit = if situation.is_lifecycle() {
+                    PHASE_HOLD
                 } else {
                     LIVE_TEXT_MAX_AGE
                 };
@@ -329,8 +338,26 @@ impl Tracker {
                 situation,
                 evidence: Evidence::Motion,
             });
+        let phase = visual
+            .filter(|detection| {
+                detection.evidence == Evidence::Visual && detection.situation.is_lifecycle()
+            })
+            .or(text.filter(|detection| detection.situation.is_lifecycle()));
+        if let Some(detection) = phase {
+            return Some(LiveObservation {
+                detection,
+                provisional: current != Some(detection),
+            });
+        }
+        if let Some(detection) = current.filter(|detection| detection.evidence == Evidence::Health)
+        {
+            return Some(LiveObservation {
+                detection,
+                provisional: false,
+            });
+        }
         let detection = text
-            .filter(|detection| detection.situation == Situation::Waiting)
+            .filter(|detection| detection.situation.is_outcome())
             .or(visual.filter(|detection| detection.evidence == Evidence::Visual))
             .or(text.filter(|detection| {
                 matches!(
@@ -363,6 +390,7 @@ impl Tracker {
     }
 
     fn clear_observations(&mut self) {
+        self.phase_zero_health = false;
         self.last_visual_decision = None;
         self.visual = None;
         self.visual_candidate = None;
@@ -526,30 +554,35 @@ impl Tracker {
         if self.inactive(now) {
             return None;
         }
-        if let Some((Situation::Waiting, until)) = self.text
-            && now < until
-            && captured
+        if capture == CaptureState::Fresh
+            && let Some(sample) = visual_sample
         {
-            self.low_health = false;
-            let waiting = Detection {
-                situation: Situation::Waiting,
-                evidence: Evidence::Text,
-            };
-            self.last_visual_decision = Some(waiting);
-            return Some(waiting);
+            let phase = self
+                .text
+                .is_some_and(|(scene, until)| scene.is_lifecycle() && now < until);
+            // Background HUD artwork cannot interrupt a specific lifecycle panel.
+            self.observe_visual(
+                now,
+                sample.filter(|sample| {
+                    let custom = sample.evidence == Evidence::Visual;
+                    let outcome_compatible = !self.post_outcome
+                        || custom
+                            && !matches!(
+                                sample.situation,
+                                Situation::Downed
+                                    | Situation::Death
+                                    | Situation::Respawning
+                                    | Situation::Spectating
+                            );
+                    outcome_compatible && (!phase || custom && sample.situation.is_lifecycle())
+                }),
+            );
         }
-        if capture == CaptureState::Fresh {
-            if let Some(sample) = visual_sample {
-                self.observe_visual(now, sample);
-            }
-            self.motion_observation = fallback.map(|situation| (situation, now));
-            self.observe_motion(now, fallback);
-        }
-        let vision = self
+        let mut vision = self
             .visual
             .filter(|(_, until)| now < *until)
             .map(|(detection, _)| detection);
-        let text = self
+        let mut text = self
             .text
             .filter(|(_, until)| now < *until)
             .map(|(situation, _)| Detection {
@@ -558,6 +591,70 @@ impl Tracker {
             });
 
         let health = health.filter(|value| (0.0..=1.0).contains(value));
+        if vision
+            .is_some_and(|cue| cue.evidence == Evidence::Visual && !cue.situation.is_lifecycle())
+        {
+            self.post_outcome = false;
+            self.post_outcome_zero_health = false;
+        }
+        if self.post_outcome {
+            if health == Some(0.0) {
+                self.post_outcome_zero_health = true;
+            } else if self.post_outcome_zero_health && health.is_some_and(|value| value > 0.0) {
+                self.post_outcome = false;
+                self.post_outcome_zero_health = false;
+            }
+        }
+        let phase = vision
+            .filter(|detection| {
+                detection.evidence == Evidence::Visual && detection.situation.is_lifecycle()
+            })
+            .or(text.filter(|detection| detection.situation.is_lifecycle()));
+        if let Some(phase) = phase.filter(|_| captured) {
+            if matches!(phase.situation, Situation::Death | Situation::Respawning)
+                && health == Some(0.0)
+            {
+                self.phase_zero_health = true;
+            }
+            let alive_again = matches!(phase.situation, Situation::Death | Situation::Respawning)
+                && self.phase_zero_health
+                && health.is_some_and(|value| value > 0.0);
+            if !alive_again {
+                if phase.situation.is_outcome() {
+                    self.post_outcome = true;
+                    self.post_outcome_zero_health |= health == Some(0.0);
+                } else if begins_new_match(phase.situation) {
+                    self.post_outcome = false;
+                    self.post_outcome_zero_health = false;
+                }
+                self.low_health = false;
+                self.motion = None;
+                self.motion_candidate = None;
+                self.motion_observation = None;
+                if phase.evidence == Evidence::Visual {
+                    self.text = None;
+                    self.text_observation = None;
+                    self.text_candidate = None;
+                }
+                self.last_visual_decision = Some(phase);
+                return Some(phase);
+            }
+            self.text = None;
+            self.text_observation = None;
+            self.text_candidate = None;
+            self.visual = None;
+            self.visual_candidate = None;
+            self.last_visual_decision = None;
+            self.phase_zero_health = false;
+            vision = None;
+            text = None;
+        }
+        if capture == CaptureState::Fresh {
+            self.motion_observation = fallback.map(|situation| (situation, now));
+            self.observe_motion(now, fallback);
+        }
+        // A finished match's health response cannot turn results back into death or danger.
+        let health = health.filter(|_| !self.post_outcome);
         self.low_health = health.is_some_and(|value| {
             value > 0.
                 && value
@@ -572,7 +669,7 @@ impl Tracker {
                 situation: if self.low_health {
                     Situation::LowHealth
                 } else {
-                    Situation::Recovery
+                    Situation::Death
                 },
                 evidence: Evidence::Health,
             });
@@ -643,7 +740,7 @@ mod tests {
             (0.28, Situation::LowHealth),
             (0.35, Situation::LowHealth),
             (0.50, Situation::Exploration),
-            (0.0, Situation::Recovery),
+            (0.0, Situation::Death),
         ] {
             let outcome = tracker.update(now, Some(health), None, Some(Situation::Exploration));
             assert_eq!(outcome.unwrap().situation, expected);
@@ -805,11 +902,15 @@ mod tests {
         assert_eq!(tracker.current_observation(renewed), Some(detection));
         let different = renewed + Duration::from_millis(250);
         tracker.observe_text(different, HudText::Scene(Situation::Victory));
+        let victory = Detection {
+            situation: Situation::Victory,
+            evidence: Evidence::Text,
+        };
         assert_eq!(
             tracker.update(different, None, Some(None), fallback),
-            Some(detection)
+            Some(victory)
         );
-        assert_eq!(tracker.current_observation(different), None);
+        assert_eq!(tracker.current_observation(different), Some(victory));
         let menu = different + Duration::from_millis(250);
         tracker.observe_text(menu, HudText::Inactive);
         assert_eq!(tracker.current_observation(menu), None);
@@ -1024,7 +1125,7 @@ mod tests {
     }
 
     #[test]
-    fn precise_hud_survives_generic_text_and_repeated_outcome_can_take_over() {
+    fn precise_hud_survives_generic_text_but_a_current_outcome_replaces_it() {
         let mut tracker = Tracker::default();
         let started = Instant::now();
         let fallback = Some(Situation::Traversal);
@@ -1039,7 +1140,7 @@ mod tests {
             Some(BOSS)
         );
 
-        for (ms, expected) in [(1_350, Situation::Boss), (2_100, Situation::Victory)] {
+        for (ms, expected) in [(1_350, Situation::Victory), (2_100, Situation::Victory)] {
             let now = started + Duration::from_millis(ms);
             tracker.observe_text(now, HudText::Scene(Situation::Victory));
             assert_eq!(
@@ -1262,6 +1363,87 @@ mod tests {
     }
 
     #[test]
+    fn requeue_and_loading_restore_automatic_hud_detection_without_a_health_api() {
+        let mut tracker = Tracker::default();
+        let started = Instant::now();
+        for (index, situation) in [
+            Situation::Victory,
+            Situation::Results,
+            Situation::Waiting,
+            Situation::Loading,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            for offset in [0, 250, 500, 750] {
+                let now = started + Duration::from_millis(index as u64 * 1_000 + offset);
+                if offset == 0 {
+                    tracker.observe_text(now, HudText::Scene(situation));
+                }
+                assert_eq!(
+                    tracker
+                        .update(now, None, Some(Some(BOSS)), Some(Situation::Combat))
+                        .unwrap()
+                        .situation,
+                    situation
+                );
+            }
+        }
+        let resumed = started + Duration::from_secs(4);
+        tracker.observe_text(resumed, HudText::Unknown);
+        for ms in (4_000..=5_750).step_by(250) {
+            let now = started + Duration::from_millis(ms);
+            tracker.update(now, None, Some(Some(BOSS)), Some(Situation::Exploration));
+        }
+        let now = started + Duration::from_millis(5_750);
+        assert_eq!(tracker.current_observation(now), Some(BOSS));
+        assert_eq!(tracker.live_observation(now).unwrap().detection, BOSS);
+    }
+
+    #[test]
+    fn a_finished_match_does_not_revert_to_a_lingering_custom_death_cue() {
+        for situation in [
+            Situation::Downed,
+            Situation::Death,
+            Situation::Respawning,
+            Situation::Spectating,
+        ] {
+            let mut tracker = Tracker::default();
+            let started = Instant::now();
+            let lingering = Detection {
+                situation,
+                evidence: Evidence::Visual,
+            };
+            tracker.observe_text(started, HudText::Scene(Situation::Victory));
+            for ms in (0..=6_000).step_by(250) {
+                let now = started + Duration::from_millis(ms);
+                if ms == 2_000 {
+                    tracker.observe_text(now, HudText::Unknown);
+                }
+                let music = tracker.update(
+                    now,
+                    Some(0.0),
+                    Some(Some(lingering)),
+                    Some(Situation::Exploration),
+                );
+                assert!(music.is_none_or(|cue| cue.situation != situation));
+                assert!(
+                    tracker
+                        .live_observation(now)
+                        .is_none_or(|live| live.detection.situation != situation)
+                );
+                if ms < 2_000 {
+                    assert_eq!(music.unwrap().situation, Situation::Victory);
+                    assert_eq!(
+                        tracker.live_observation(now).unwrap().detection.situation,
+                        Situation::Victory
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
     fn confirmed_queue_clears_previous_match_health_and_resumes_from_fresh_gameplay() {
         let mut tracker = Tracker::default();
         let started = Instant::now();
@@ -1351,7 +1533,7 @@ mod tests {
                 Situation::Waiting
             );
         }
-        let now = captured + WAITING_HOLD;
+        let now = captured + PHASE_HOLD;
         let music = tracker.update(now, None, Some(None), Some(Situation::Combat));
         assert_eq!(music.unwrap().situation, Situation::Traversal);
         assert_ne!(

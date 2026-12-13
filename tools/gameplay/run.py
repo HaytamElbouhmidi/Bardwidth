@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bardwidth 0.14.1 | Run publisher-frame evaluation by Haytam Elbouhmidi."""
+"""Bardwidth 0.15.0 | Run publisher-frame evaluation by Haytam Elbouhmidi."""
 
 import argparse
 import os
@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 
 
-VERSION = "0.14.1"
+VERSION = "0.15.0"
 ROOT = Path(__file__).resolve().parents[2]
 OPTIMIZED = (
     "rten", "rten-tensor", "rten-gemm", "rten-simd", "rten-vecmath",
@@ -35,6 +35,7 @@ def main():
     environment["BARDWIDTH_GAMEPLAY_DIR"] = str(cache / "frames")
     environment["BARDWIDTH_TEST_VISION_DIR"] = str(models)
     environment["BARDWIDTH_GAMEPLAY_REPORT"] = str(report)
+    environment["BARDWIDTH_GAMEPLAY_PROFILE"] = "test profile with OCR dependencies optimized at level 2"
     environment["BARDWIDTH_GAMEPLAY_STRICT"] = "1" if args.strict else "0"
     environment["BARDWIDTH_GAMEPLAY_SCALE"] = str(args.scale)
     environment.setdefault("RTEN_NUM_THREADS", "1")

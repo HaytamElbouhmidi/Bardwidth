@@ -1,4 +1,4 @@
-# Bardwidth v0.14.1
+# Bardwidth v0.15.0
 # Exercise both current and legacy staging with the actual portable payload.
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Directory)

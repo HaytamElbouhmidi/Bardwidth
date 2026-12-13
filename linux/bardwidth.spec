@@ -1,4 +1,4 @@
-# Bardwidth v0.14.0 | Install the native Linux release and bundled vision models.
+# Bardwidth v0.15.0 | Install the native Linux release and bundled vision models.
 %global debug_package %{nil}
 
 Name:           bardwidth
@@ -21,6 +21,7 @@ Requires:       libxkbcommon.so.0()(64bit)
 Requires:       libxkbcommon-x11.so.0()(64bit)
 Requires:       libwayland-client.so.0()(64bit)
 Requires:       libpipewire-0.3.so.0()(64bit)
+Requires:       libpulse.so.0()(64bit)
 Requires:       libstdc++.so.6()(64bit)
 Requires:       libz.so.1()(64bit)
 Requires:       xdg-desktop-portal

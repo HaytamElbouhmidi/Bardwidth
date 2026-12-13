@@ -1,8 +1,9 @@
-//! Bardwidth v0.14.1 | Monitor selection and focused text capture on X11.
+//! Bardwidth v0.15.0 | Visible X11 viewports and bounded game continuity.
 
 use super::{
-    Executable, Frame, HEIGHT, MAX_START_WINDOWS, Monitor, RgbImage, StartCandidate, TextRegion,
-    WIDTH, Window, covers_monitor, exposed_start_area, has_visible_pixels, text_sample_geometry,
+    CaptureAccess, CaptureIssue, CaptureView, Executable, Frame, HEIGHT, MAX_START_WINDOWS,
+    Monitor, RgbImage, StartCandidate, TextRegion, WIDTH, Window, covers_monitor,
+    exposed_start_area, has_visible_pixels, text_sample_geometry,
 };
 use crate::cue::{FRAME_HEIGHT, FRAME_WIDTH};
 use std::{
@@ -429,6 +430,134 @@ impl Display {
             .is_some_and(|active| self.keyboard_focus() == Some(active.focus))
     }
 
+    fn visible_bounds(&self, handle: u32) -> Option<[i32; 4]> {
+        let attrs = self.conn.get_window_attributes(handle).ok()?.reply().ok()?;
+        if attrs.map_state != MapState::VIEWABLE {
+            return None;
+        }
+        let geometry = self.conn.get_geometry(handle).ok()?.reply().ok()?;
+        let position = self
+            .conn
+            .translate_coordinates(handle, self.root, 0, 0)
+            .ok()?
+            .reply()
+            .ok()?;
+        if !position.same_screen {
+            return None;
+        }
+        let x = i32::from(position.dst_x);
+        let y = i32::from(position.dst_y);
+        Some([
+            x,
+            y,
+            x + i32::from(geometry.width),
+            y + i32::from(geometry.height),
+        ])
+    }
+
+    fn window_view(&self, window: Window) -> Result<CaptureView, CaptureIssue> {
+        if !native_visibility_available() {
+            return Err(CaptureIssue::ExplicitSourceRequired);
+        }
+        let handle = u32::try_from(window.handle).map_err(|_| CaptureIssue::SourceClosed)?;
+        let attrs = self
+            .conn
+            .get_window_attributes(handle)
+            .ok()
+            .and_then(|reply| reply.reply().ok())
+            .ok_or(CaptureIssue::SourceClosed)?;
+        if self
+            .property32(handle, self.atoms._NET_WM_PID, AtomEnum::CARDINAL)
+            .unwrap_or(0)
+            != window.pid
+        {
+            return Err(CaptureIssue::SourceClosed);
+        }
+        if attrs.map_state != MapState::VIEWABLE {
+            return Err(CaptureIssue::SourceHidden);
+        }
+        let current = self.property32(
+            self.root,
+            self.atoms._NET_CURRENT_DESKTOP,
+            AtomEnum::CARDINAL,
+        );
+        let desktop = self.property32(handle, self.atoms._NET_WM_DESKTOP, AtomEnum::CARDINAL);
+        if current
+            .zip(desktop)
+            .is_some_and(|(current, desktop)| desktop != u32::MAX && current != desktop)
+        {
+            return Err(CaptureIssue::SourceHidden);
+        }
+        let state = self
+            .conn
+            .get_property(
+                false,
+                handle,
+                self.atoms._NET_WM_STATE,
+                AtomEnum::ATOM,
+                0,
+                32,
+            )
+            .ok()
+            .and_then(|reply| reply.reply().ok())
+            .ok_or(CaptureIssue::Unavailable)?;
+        if state
+            .value32()
+            .is_some_and(|mut values| values.any(|value| value == self.atoms._NET_WM_STATE_HIDDEN))
+        {
+            return Err(CaptureIssue::SourceHidden);
+        }
+        let bounds = self
+            .visible_bounds(handle)
+            .ok_or(CaptureIssue::Unavailable)?;
+        let mut top_level = handle;
+        for _ in 0..MAX_PARENT_DEPTH {
+            let parent = self.parent(top_level).ok_or(CaptureIssue::SourceClosed)?;
+            if parent == self.root {
+                break;
+            }
+            top_level = parent;
+        }
+        if self.parent(top_level) != Some(self.root) {
+            return Err(CaptureIssue::Unavailable);
+        }
+        // QueryTree includes override-redirect popups that the EWMH client list omits.
+        let stack = self
+            .conn
+            .query_tree(self.root)
+            .ok()
+            .and_then(|reply| reply.reply().ok())
+            .ok_or(CaptureIssue::Unavailable)?
+            .children;
+        let index = stack
+            .iter()
+            .position(|&item| item == top_level)
+            .ok_or(CaptureIssue::Unavailable)?;
+        if stack.len() - index - 1 > MAX_START_WINDOWS {
+            return Err(CaptureIssue::Unavailable);
+        }
+        let mut occluders = Vec::new();
+        for &above in &stack[index + 1..] {
+            let attrs = self
+                .conn
+                .get_window_attributes(above)
+                .ok()
+                .and_then(|reply| reply.reply().ok())
+                .ok_or(CaptureIssue::Unavailable)?;
+            if attrs.map_state == MapState::VIEWABLE {
+                occluders.push(
+                    self.visible_bounds(above)
+                        .ok_or(CaptureIssue::Unavailable)?,
+                );
+            }
+        }
+        Ok(CaptureView {
+            bounds,
+            occluders,
+            foreground: self.is_current(window),
+        })
+    }
+
     fn update_monitors(&mut self) {
         let now = Instant::now();
         if self
@@ -546,11 +675,30 @@ impl Display {
         )
     }
 
-    fn capture(&mut self, window: Window, sample: Sample) -> Option<RgbImage> {
-        let active = self.active.filter(|a| a.window == window)?;
-        if !self.is_current(window) {
+    fn capture(
+        &mut self,
+        window: Window,
+        sample: Sample,
+        access: CaptureAccess,
+    ) -> Option<RgbImage> {
+        let before = self.window_view(window).ok()?;
+        if !access.background && !before.foreground {
             return None;
         }
+        if !before.permits_full(access) {
+            return None;
+        }
+        let attributes = self
+            .conn
+            .get_window_attributes(window.handle as u32)
+            .ok()?
+            .reply()
+            .ok()?;
+        let active = Active {
+            window,
+            focus: self.keyboard_focus().unwrap_or(self.root),
+            visual: attributes.visual,
+        };
         if !self.render_checked {
             self.render_checked = true;
             self.render = Painter::new(&self.conn, self.screen);
@@ -591,9 +739,16 @@ impl Display {
                 (area.map(|value| value as u16), size)
             }
         };
+        if !before.permits(area.map(u32::from), access) {
+            return None;
+        }
         let painter = self.render.as_mut()?;
         let image = painter.copy(&self.conn, self.root, active, area, size)?;
-        self.is_current(window).then_some(image)
+        let after = self.window_view(window).ok()?;
+        (before.bounds == after.bounds
+            && after.permits_full(access)
+            && after.permits(area.map(u32::from), access))
+        .then_some(image)
     }
 }
 
@@ -609,6 +764,35 @@ fn mostly_on_screen(origin: [i32; 2], size: [i32; 2], root: [i32; 2]) -> bool {
 
 pub(super) fn foreground() -> Option<Window> {
     display(true, Display::foreground)
+}
+
+pub(super) fn foreground_known() -> bool {
+    native_visibility_available() && display(false, |_| Some(())).is_some()
+}
+
+fn native_visibility_available() -> bool {
+    native_visibility_for(
+        std::env::var_os("WAYLAND_DISPLAY").is_some(),
+        std::env::var("XDG_SESSION_TYPE").ok().as_deref(),
+    )
+}
+
+fn native_visibility_for(wayland_display: bool, session_type: Option<&str>) -> bool {
+    !wayland_display && !session_type.is_some_and(|value| value.eq_ignore_ascii_case("wayland"))
+}
+
+pub(super) fn window_view(window: Window) -> Result<CaptureView, CaptureIssue> {
+    display(false, |display| Some(display.window_view(window)))
+        .unwrap_or(Err(CaptureIssue::Unavailable))
+}
+
+pub(super) fn visible_title(window: Window) -> Option<String> {
+    display(false, |display| {
+        display.window_view(window).ok()?;
+        let title = display.read_title(window.handle as u32)?;
+        display.window_view(window).ok()?;
+        Some(title)
+    })
 }
 
 pub(super) fn monitors() -> Vec<Monitor> {
@@ -783,9 +967,20 @@ fn wine_executable(
 }
 
 #[derive(Default)]
-pub(super) struct Capture {}
+pub(super) struct Capture {
+    access: CaptureAccess,
+    issue: CaptureIssue,
+}
 
 impl Capture {
+    pub(super) fn set_access(&mut self, access: CaptureAccess) {
+        self.access = access;
+    }
+
+    pub(super) fn issue(&self) -> CaptureIssue {
+        self.issue
+    }
+
     pub(super) fn clear_visual(&mut self) {}
 
     pub(super) fn sample(
@@ -793,31 +988,73 @@ impl Capture {
         window: Window,
         visual: bool,
     ) -> (Option<Frame>, Option<RgbImage>) {
+        let view = match window_view(window) {
+            Ok(view) => view,
+            Err(issue) => {
+                self.issue = issue;
+                return (None, None);
+            }
+        };
+        self.issue = if view.permits_full(self.access) {
+            CaptureIssue::None
+        } else {
+            CaptureIssue::Occluded
+        };
+        if self.issue == CaptureIssue::Occluded {
+            return (None, None);
+        }
         let Some((motion, visual)) = display(false, |display| {
-            let motion = display.capture(window, Sample::Motion).map(|image| {
-                std::array::from_fn(|i| {
-                    let [r, g, b] = image.as_raw()[i * 3..i * 3 + 3].try_into().unwrap();
-                    ((29 * u32::from(b) + 150 * u32::from(g) + 77 * u32::from(r)) >> 8) as u8
-                })
-            });
+            let motion = display
+                .capture(window, Sample::Motion, self.access)
+                .map(|image| {
+                    std::array::from_fn(|i| {
+                        let [r, g, b] = image.as_raw()[i * 3..i * 3 + 3].try_into().unwrap();
+                        ((29 * u32::from(b) + 150 * u32::from(g) + 77 * u32::from(r)) >> 8) as u8
+                    })
+                });
             let visual_frame = if visual {
-                display.capture(window, Sample::Visual)
+                display.capture(window, Sample::Visual, self.access)
             } else {
                 None
             };
-            if visual && motion.is_some() && visual_frame.is_none() && !display.is_current(window) {
+            if visual
+                && motion.is_some()
+                && visual_frame.is_none()
+                && !self.access.background
+                && !display.is_current(window)
+            {
                 return None;
             }
             (motion.is_some() || visual_frame.is_some()).then_some((motion, visual_frame))
         }) else {
+            self.issue = match window_view(window) {
+                Ok(after) if !after.permits_full(self.access) => CaptureIssue::Occluded,
+                Err(issue) => issue,
+                Ok(_) => CaptureIssue::NoUsablePixels,
+            };
             return (None, None);
         };
+        match window_view(window) {
+            Ok(after) if after.bounds != view.bounds => {
+                self.issue = CaptureIssue::Unavailable;
+                return (None, None);
+            }
+            Ok(after) if !after.permits_full(self.access) => {
+                self.issue = CaptureIssue::Occluded;
+                return (None, None);
+            }
+            Err(issue) => {
+                self.issue = issue;
+                return (None, None);
+            }
+            Ok(_) => {}
+        }
         (motion, visual)
     }
 
     pub(super) fn text_sample(&mut self, window: Window, region: TextRegion) -> Option<RgbImage> {
         display(false, |display| {
-            display.capture(window, Sample::Text(region))
+            display.capture(window, Sample::Text(region), self.access)
         })
     }
 }
@@ -1069,6 +1306,23 @@ mod tests {
     };
 
     #[test]
+    fn native_pixels_require_global_visibility_and_wayland_uses_the_portal() {
+        assert!(native_visibility_for(false, None));
+        assert!(native_visibility_for(false, Some("x11")));
+        assert!(!native_visibility_for(true, None));
+        assert!(!native_visibility_for(true, Some("x11")));
+        assert!(!native_visibility_for(false, Some("wayland")));
+        assert!(!native_visibility_for(false, Some("Wayland")));
+        let issue = CaptureIssue::ExplicitSourceRequired;
+        let status = super::super::CaptureStatus {
+            issue,
+            ..Default::default()
+        };
+        assert!(status.label().contains("shared source"));
+        assert!(status.detail().contains("overlays"));
+    }
+
+    #[test]
     fn cropped_windows_need_most_game_pixels_to_be_visible() {
         assert!(mostly_on_screen([-4, -4], [1928, 1088], [1920, 1080]));
         assert!(mostly_on_screen([540, 450], [640, 360], [1920, 1080]));
@@ -1225,7 +1479,7 @@ mod tests {
         assert!(displays.iter().any(|monitor| monitor.primary));
         let bounds = window_bounds(front).expect("read focused window bounds");
         assert!(crate::game::on_selected_monitor(bounds, &displays, None));
-        assert!(crate::game::on_selected_monitor(
+        assert!(!crate::game::on_selected_monitor(
             bounds,
             &displays,
             Some("disconnected-display")
@@ -1389,6 +1643,29 @@ mod tests {
             .unwrap();
         assert!(foreground().is_none());
         assert!(capture.sample(front, true).1.is_none());
+        let access = CaptureAccess {
+            background: true,
+            monitor: Some([
+                0,
+                0,
+                info.width_in_pixels.into(),
+                info.height_in_pixels.into(),
+            ]),
+        };
+        capture.set_access(access);
+        let covered = window_view(front).expect("read the background fixture visibility");
+        assert!(!covered.foreground);
+        assert!(covered.visible(access.monitor.unwrap()));
+        assert!(!covered.permits_full(access));
+        assert_eq!(capture.sample(front, true), (None, None));
+        assert_eq!(capture.issue(), CaptureIssue::Occluded);
+        for region in [
+            TextRegion::Full,
+            TextRegion::QueueTop,
+            TextRegion::QueueBottom,
+        ] {
+            assert!(capture.text_sample(front, region).is_none());
+        }
         let context = sensor
             .start_context(crate::game::TargetMode::Automatic, &[])
             .unwrap();
@@ -1418,6 +1695,44 @@ mod tests {
                 .start_context(crate::game::TargetMode::Automatic, &[])
                 .is_none()
         );
+        let split_width = u32::from(info.width_in_pixels) * 2 / 3;
+        conn.configure_window(handle, &ConfigureWindowAux::new().width(split_width))
+            .unwrap()
+            .check()
+            .unwrap();
+        conn.configure_window(
+            player,
+            &ConfigureWindowAux::new()
+                .x(split_width as i32)
+                .y(20)
+                .width(u32::from(info.width_in_pixels) - split_width)
+                .height(200),
+        )
+        .unwrap()
+        .check()
+        .unwrap();
+        let exposed = window_view(front).expect("read the fully visible split window");
+        assert!(!exposed.foreground);
+        assert!(exposed.permits_full(access));
+        let (background_motion, background_image) = capture.sample(front, true);
+        assert!(background_motion.is_some());
+        let background_image = background_image.expect("capture the visible background game");
+        assert_eq!(
+            background_image
+                .get_pixel(FRAME_WIDTH / 2, FRAME_HEIGHT / 2)
+                .0,
+            [150, 81, 40]
+        );
+        assert!(capture.text_sample(front, TextRegion::QueueTop).is_some());
+        capture.set_access(CaptureAccess::default());
+        assert!(capture.sample(front, true).1.is_none());
+        conn.configure_window(
+            handle,
+            &ConfigureWindowAux::new().width(u32::from(info.width_in_pixels)),
+        )
+        .unwrap()
+        .check()
+        .unwrap();
         conn.destroy_window(player).unwrap().check().unwrap();
         conn.delete_property(root, atoms._NET_CLIENT_LIST_STACKING)
             .unwrap()

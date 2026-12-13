@@ -1,4 +1,4 @@
-//! Bardwidth 0.6.0 | Optional game profiles and visual cue tuning.
+//! Bardwidth 0.15.0 | Optional lifecycle soundtrack rules and visual cue tuning.
 
 use crate::{
     catalog::ENERGY,

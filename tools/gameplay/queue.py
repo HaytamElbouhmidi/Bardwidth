@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bardwidth 0.14.1 | Evaluate public matchmaking screenshots and gameplay controls."""
+"""Bardwidth 0.15.0 | Evaluate public matchmaking screenshots and gameplay controls."""
 
 import argparse
 import json
@@ -11,7 +11,7 @@ from run import OPTIMIZED, ROOT
 from fetch import fetch
 
 
-VERSION = "0.14.1"
+VERSION = "0.15.0"
 
 
 def main():

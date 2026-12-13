@@ -1,6 +1,8 @@
-//! Bardwidth 0.14.1 | Consented desktop capture with focused matchmaking previews.
+//! Bardwidth 0.15.0 | Explicit shared sources with typed capture diagnostics.
 
-use super::{ScreenShareStatus, TextRegion, has_visible_pixels, text_sample_geometry};
+use super::{
+    CaptureIssue, ScreenShareStatus, TextRegion, has_visible_pixels, text_sample_geometry,
+};
 use ashpd::desktop::{
     PersistMode, ResponseError,
     screencast::{CursorMode, Screencast, SelectSourcesOptions, SourceType},
@@ -25,6 +27,14 @@ const SERVICE_TIMEOUT: Duration = Duration::from_secs(15);
 const CHOOSER_TIMEOUT: Duration = Duration::from_secs(180);
 const MAX_DIMENSION: u32 = 16_384;
 const MAX_BUFFER_BYTES: usize = 512 * 1024 * 1024;
+const MAX_DRAIN_BUFFERS: usize = 32;
+type FrameImages = (RgbImage, [Option<Arc<RgbImage>>; 2]);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct FrameTicket {
+    source: u64,
+    session: u64,
+}
 
 #[derive(Clone)]
 pub(super) struct SharedFrame {
@@ -49,17 +59,45 @@ impl SharedFrame {
 #[derive(Default)]
 struct State {
     generation: u64,
+    session_generation: u64,
+    session_paused: bool,
     sequence: u64,
     status: ScreenShareStatus,
     frame: Option<SharedFrame>,
 }
 
 impl State {
+    fn set_session_active(&mut self, active: bool) {
+        let paused = !active;
+        if self.session_paused == paused {
+            return;
+        }
+        self.session_paused = paused;
+        self.session_generation = self.session_generation.wrapping_add(1);
+        self.frame = None;
+        if active && self.status.active {
+            self.status.issue = CaptureIssue::NoRecentFrame;
+            self.status.message =
+                "Screen sharing is connected. Waiting for a fresh frame after the session resumes."
+                    .into();
+        }
+    }
+
+    fn frame_ticket(&self, source: u64) -> Option<FrameTicket> {
+        (self.generation == source && self.status.active && !self.session_paused).then_some(
+            FrameTicket {
+                source,
+                session: self.session_generation,
+            },
+        )
+    }
+
     fn begin(&mut self) -> u64 {
         self.generation = self.generation.wrapping_add(1);
         self.frame = None;
         self.status.active = false;
         self.status.pending = true;
+        self.status.issue = CaptureIssue::PortalPending;
         self.status.message =
             "Choose a game window or screen in the desktop sharing dialog.".into();
         // Restore tokens are single use and must be replaced by the next response.
@@ -73,6 +111,12 @@ impl State {
         self.status.active = false;
         self.status.pending = false;
         self.status.message = message;
+        if matches!(
+            self.status.issue,
+            CaptureIssue::None | CaptureIssue::PortalPending | CaptureIssue::NoRecentFrame
+        ) {
+            self.status.issue = CaptureIssue::Unavailable;
+        }
         if revoke {
             self.status.restore_token = None;
             self.status.token_revision = self.status.token_revision.wrapping_add(1);
@@ -84,6 +128,51 @@ impl State {
 struct Shared(Arc<Mutex<State>>);
 
 impl Shared {
+    fn frame_ticket(&self, source: u64) -> Option<FrameTicket> {
+        self.0.lock().ok()?.frame_ticket(source)
+    }
+
+    fn copy_frame(
+        &self,
+        ticket: FrameTicket,
+        captured: Instant,
+        label: &'static str,
+        copy: impl FnOnce() -> Option<FrameImages>,
+    ) -> bool {
+        if self.frame_ticket(ticket.source) != Some(ticket) {
+            return false;
+        }
+        let images = copy();
+        let Ok(mut state) = self.0.lock() else {
+            return false;
+        };
+        if state.frame_ticket(ticket.source) != Some(ticket) {
+            return false;
+        }
+        if let Some((image, queue_images)) = images {
+            state.status.issue = CaptureIssue::None;
+            state.sequence = state.sequence.wrapping_add(1);
+            state.frame = Some(SharedFrame {
+                image: Arc::new(image),
+                queue_images,
+                sequence: state.sequence,
+                generation: ticket.source,
+                label,
+                captured,
+            });
+            state.status.message =
+                format!("{label} connected. Game sync follows this source until sharing stops.");
+            true
+        } else {
+            state.frame = None;
+            state.status.issue = CaptureIssue::NoUsablePixels;
+            state.status.message =
+                "The selected source supplied no usable pixels. Waiting for a readable frame."
+                    .into();
+            false
+        }
+    }
+
     fn change(&self, generation: u64, apply: impl FnOnce(&mut State)) {
         if let Ok(mut state) = self.0.lock()
             && state.generation == generation
@@ -98,7 +187,9 @@ impl Shared {
             .frame
             .as_ref()
             .filter(|frame| {
-                state.status.active && now.saturating_duration_since(frame.captured) < FRESH_FRAME
+                state.status.active
+                    && !state.session_paused
+                    && now.saturating_duration_since(frame.captured) < FRESH_FRAME
             })
             .cloned()
     }
@@ -123,6 +214,12 @@ pub(super) struct WaylandCapture {
 }
 
 impl WaylandCapture {
+    pub(super) fn set_session_active(&mut self, active: bool) {
+        if let Ok(mut state) = self.shared.0.lock() {
+            state.set_session_active(active);
+        }
+    }
+
     pub(super) fn start(&mut self, restore_token: Option<String>) {
         self.control.take();
         let generation = match self.shared.0.lock() {
@@ -164,6 +261,7 @@ impl WaylandCapture {
         self.control.take();
         if let Ok(mut state) = self.shared.0.lock() {
             state.generation = state.generation.wrapping_add(1);
+            state.status.issue = CaptureIssue::Disabled;
             state.finish("Screen sharing stopped.".into(), false);
         }
     }
@@ -176,7 +274,10 @@ impl WaylandCapture {
             };
         };
         let mut status = state.status.clone();
-        if status.message.is_empty() {
+        if state.session_paused && (status.active || status.pending) {
+            status.issue = CaptureIssue::SessionInactive;
+            status.message = "The shared source remains selected. Pixel capture is paused while the desktop session is inactive.".into();
+        } else if status.message.is_empty() {
             status.message =
                 "Choose a game window or screen to enable desktop portal capture.".into();
         } else if status.active
@@ -184,8 +285,10 @@ impl WaylandCapture {
                 Instant::now().saturating_duration_since(frame.captured) >= FRESH_FRAME
             })
         {
+            status.issue = CaptureIssue::NoRecentFrame;
             status.message =
-                "Sharing is paused. Waiting for a fresh frame from the selected source.".into();
+                "The selected source has not supplied a recent frame. Waiting for fresh pixels."
+                    .into();
         }
         status
     }
@@ -374,6 +477,9 @@ async fn portal_session_connected(
         shared.change(generation, |state| {
             state.status.active = true;
             state.status.pending = false;
+            if state.status.issue == CaptureIssue::PortalPending {
+                state.status.issue = CaptureIssue::NoRecentFrame;
+            }
             state.status.message = "Waiting for the first frame from the selected source.".into();
         });
         future::race(
@@ -388,6 +494,7 @@ async fn portal_session_connected(
                 async {
                     let _ = closed.next().await;
                     shared.change(generation, |state| {
+                        state.status.issue = CaptureIssue::SourceClosed;
                         state.finish("Screen sharing ended in the desktop portal. Choose a screen to reconnect.".into(), true)
                     });
                     Ok(())
@@ -521,20 +628,50 @@ struct PipewireData {
     generation: u64,
     label: &'static str,
     last_sample: Option<Instant>,
+    sample_session: Option<u64>,
     failure: Arc<Mutex<Option<String>>>,
     streamed: bool,
 }
 
+#[derive(Default)]
+struct FirstFrameWait {
+    began: Option<Instant>,
+    received: bool,
+}
+
+impl FirstFrameWait {
+    fn timed_out(&mut self, now: Instant, active: bool, received: bool) -> bool {
+        self.received |= received;
+        if self.received || !active {
+            self.began = None;
+            return false;
+        }
+        let began = *self.began.get_or_insert(now);
+        now.saturating_duration_since(began) >= SERVICE_TIMEOUT
+    }
+}
+
 impl PipewireData {
     fn fail(&self, message: String) {
+        self.shared.change(self.generation, |state| {
+            state.status.issue = CaptureIssue::Unavailable
+        });
         if let Ok(mut failure) = self.failure.lock() {
             *failure = Some(message);
         }
     }
 
+    fn unsupported(&self, message: String) {
+        self.fail(message);
+        self.shared.change(self.generation, |state| {
+            state.status.issue = CaptureIssue::Unsupported
+        });
+    }
+
     fn unavailable(&self, message: &str) {
         self.shared.change(self.generation, |state| {
             state.frame = None;
+            state.status.issue = CaptureIssue::NoRecentFrame;
             state.status.message = message.to_owned();
         });
     }
@@ -672,16 +809,24 @@ fn capture_pipewire(
         generation,
         label,
         last_sample: None,
+        sample_session: None,
         failure: failure.clone(),
         streamed: false,
     };
-    let _listener = stream.add_local_listener_with_user_data(data)
+    let _listener = stream
+        .add_local_listener_with_user_data(data)
         .state_changed(|_, data, _, state| match state {
-            pw::stream::StreamState::Error(message) => data.fail(format!("PipeWire screen capture failed: {message}")),
-            pw::stream::StreamState::Unconnected if data.streamed => data.fail("The selected PipeWire source disconnected. Choose a screen to reconnect.".into()),
-            pw::stream::StreamState::Paused => data.unavailable("Screen sharing is connected. Waiting for the selected source to produce a frame."),
+            pw::stream::StreamState::Error(message) => {
+                data.fail(format!("PipeWire screen capture failed: {message}"))
+            }
+            pw::stream::StreamState::Unconnected if data.streamed => data.fail(
+                "The selected PipeWire source disconnected. Choose a screen to reconnect.".into(),
+            ),
+            pw::stream::StreamState::Paused => data.unavailable(
+                "Screen sharing is connected. Waiting for the selected source to produce a frame.",
+            ),
             pw::stream::StreamState::Streaming => data.streamed = true,
-            _ => {},
+            _ => {}
         })
         .param_changed(|stream, data, id, param| {
             if id != spa::param::ParamType::Format.as_raw() {
@@ -693,29 +838,65 @@ fn capture_pipewire(
                 return;
             };
             if spa::param::format_utils::parse_format(param).ok()
-                != Some((spa::param::format::MediaType::Video, spa::param::format::MediaSubtype::Raw))
+                != Some((
+                    spa::param::format::MediaType::Video,
+                    spa::param::format::MediaSubtype::Raw,
+                ))
                 || data.info.parse(param).is_err()
             {
-                data.fail("The shared source returned an unsupported video format.".into());
+                data.unsupported("The shared source returned an unsupported video format.".into());
                 return;
             }
             data.format = PixelFormat::from_spa(data.info.format());
             if data.format.is_none() {
-                data.fail("The shared source does not provide a supported RGB video format.".into());
+                data.unsupported(
+                    "The shared source does not provide a supported RGB video format.".into(),
+                );
                 return;
             }
             match mapped_buffer_params().and_then(|bytes| {
-                let pod = spa::pod::Pod::from_bytes(&bytes).ok_or("Invalid PipeWire buffer description")?;
-                stream.update_params(&mut [pod]).map_err(|error| error.to_string())
+                let pod = spa::pod::Pod::from_bytes(&bytes)
+                    .ok_or("Invalid PipeWire buffer description")?;
+                stream
+                    .update_params(&mut [pod])
+                    .map_err(|error| error.to_string())
             }) {
-                Ok(()) => {},
-                Err(error) => data.fail(format!("PipeWire cannot provide readable screen buffers: {error}")),
+                Ok(()) => {}
+                Err(error) => data.fail(format!(
+                    "PipeWire cannot provide readable screen buffers: {error}"
+                )),
             }
         })
         .process(|stream, data| {
-            let Some(mut buffer) = stream.dequeue_buffer() else { return };
+            let Some(mut buffer) = stream.dequeue_buffer() else {
+                return;
+            };
+            let Some(ticket) = data.shared.frame_ticket(data.generation) else {
+                data.last_sample = None;
+                data.sample_session = None;
+                return;
+            };
+            if data.sample_session != Some(ticket.session) {
+                data.last_sample = None;
+                if ticket.session != 0 {
+                    // Return buffers queued before resume without reading their pixels.
+                    drop(buffer);
+                    for _ in 0..MAX_DRAIN_BUFFERS {
+                        let Some(queued) = stream.dequeue_buffer() else {
+                            data.sample_session = Some(ticket.session);
+                            break;
+                        };
+                        drop(queued);
+                    }
+                    return;
+                }
+                data.sample_session = Some(ticket.session);
+            }
             let now = Instant::now();
-            if data.last_sample.is_some_and(|last| now.saturating_duration_since(last) < SAMPLE_INTERVAL) {
+            if data
+                .last_sample
+                .is_some_and(|last| now.saturating_duration_since(last) < SAMPLE_INTERVAL)
+            {
                 return;
             }
             data.last_sample = Some(now);
@@ -723,40 +904,53 @@ fn capture_pipewire(
             let planes = buffer.datas_mut();
             if planes.len() != 1 {
                 data.unavailable("The shared source returned an unsupported multiplane buffer.");
+                data.shared.change(data.generation, |state| {
+                    state.status.issue = CaptureIssue::Unsupported
+                });
                 return;
             }
             let plane = &mut planes[0];
-            if !matches!(plane.type_(), spa::buffer::DataType::MemPtr | spa::buffer::DataType::MemFd)
-                || !plane.flags().contains(spa::buffer::DataFlags::READABLE)
+            if !matches!(
+                plane.type_(),
+                spa::buffer::DataType::MemPtr | spa::buffer::DataType::MemFd
+            ) || !plane.flags().contains(spa::buffer::DataFlags::READABLE)
                 || plane.as_raw().chunk.is_null()
                 || plane.as_raw().maxsize as usize > MAX_BUFFER_BYTES
-                || plane.chunk().flags().contains(spa::buffer::ChunkFlags::CORRUPTED)
+                || plane
+                    .chunk()
+                    .flags()
+                    .contains(spa::buffer::ChunkFlags::CORRUPTED)
             {
                 data.unavailable("Waiting for a readable frame from the shared source.");
                 return;
             }
-            let (offset, size, stride) = (plane.chunk().offset() as usize, plane.chunk().size() as usize, plane.chunk().stride());
-            let images = plane.data().and_then(|bytes| {
-                let dimensions = [data.info.size().width, data.info.size().height];
-                let full = preview_region(bytes, offset, size, stride, dimensions, format, TextRegion::Full)?;
-                let focused = [TextRegion::QueueBottom, TextRegion::QueueTop].map(|region| {
-                    preview_region(bytes, offset, size, stride, dimensions, format, region).map(Arc::new)
-                });
-                Some((full, focused))
-            });
-            data.shared.change(data.generation, |state| {
-                if let Some((image, queue_images)) = images {
-                    state.sequence = state.sequence.wrapping_add(1);
-                    state.frame = Some(SharedFrame { image: Arc::new(image), queue_images, sequence: state.sequence,
-                        generation: data.generation, label: data.label, captured: now });
-                    state.status.message = format!("{} connected. Game sync follows this source until sharing stops.", data.label);
-                } else {
-                    state.frame = None;
-                    state.status.message = "The shared source is blank, paused, or unreadable. Waiting for a fresh frame.".into();
-                }
+            let (offset, size, stride) = (
+                plane.chunk().offset() as usize,
+                plane.chunk().size() as usize,
+                plane.chunk().stride(),
+            );
+            data.shared.copy_frame(ticket, now, data.label, || {
+                plane.data().and_then(|bytes| {
+                    let dimensions = [data.info.size().width, data.info.size().height];
+                    let full = preview_region(
+                        bytes,
+                        offset,
+                        size,
+                        stride,
+                        dimensions,
+                        format,
+                        TextRegion::Full,
+                    )?;
+                    let focused = [TextRegion::QueueBottom, TextRegion::QueueTop].map(|region| {
+                        preview_region(bytes, offset, size, stride, dimensions, format, region)
+                            .map(Arc::new)
+                    });
+                    Some((full, focused))
+                })
             });
         })
-        .register().map_err(|error| error.to_string())?;
+        .register()
+        .map_err(|error| error.to_string())?;
     let values = video_params()?;
     let format = spa::pod::Pod::from_bytes(&values).ok_or("Invalid PipeWire video description")?;
     stream
@@ -767,8 +961,7 @@ fn capture_pipewire(
             &mut [format],
         )
         .map_err(|error| format!("Could not connect to the selected PipeWire source: {error}"))?;
-    let started = Instant::now();
-    let mut received_frame = false;
+    let mut first_frame = FirstFrameWait::default();
     while !stop.load(Ordering::Acquire) {
         if mainloop
             .loop_()
@@ -782,8 +975,12 @@ fn capture_pipewire(
         {
             return Err(message);
         }
-        received_frame |= shared.frame(Instant::now()).is_some();
-        if !received_frame && started.elapsed() >= SERVICE_TIMEOUT {
+        let now = Instant::now();
+        if first_frame.timed_out(
+            now,
+            shared.frame_ticket(generation).is_some(),
+            shared.frame(now).is_some(),
+        ) {
             return Err("The selected source did not provide a readable screen frame. Check the desktop portal and PipeWire, then choose a screen again.".into());
         }
     }
@@ -794,6 +991,170 @@ fn capture_pipewire(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn frame_images() -> Option<FrameImages> {
+        Some((
+            RgbImage::from_pixel(384, 216, Rgb([70, 120, 90])),
+            [None, None],
+        ))
+    }
+
+    #[test]
+    fn inactive_portal_session_skips_pixel_copy_and_keeps_source_authorization() {
+        let mut capture = WaylandCapture::default();
+        let generation = {
+            let mut state = capture.shared.0.lock().unwrap();
+            let generation = state.begin();
+            state.status.pending = false;
+            state.status.active = true;
+            state.status.restore_token = Some("retained portal authorization".into());
+            generation
+        };
+        let now = Instant::now();
+        let old = capture.shared.frame_ticket(generation).unwrap();
+        assert!(
+            capture
+                .shared
+                .copy_frame(old, now, "Shared game window", frame_images)
+        );
+        let original = capture.frame().unwrap();
+        let retained = Arc::downgrade(&original.image);
+        drop(original);
+        capture.set_session_active(false);
+        assert!(capture.selected());
+        assert!(capture.status().active);
+        assert_eq!(capture.status().issue, CaptureIssue::SessionInactive);
+        assert_eq!(
+            capture.status().restore_token.as_deref(),
+            Some("retained portal authorization")
+        );
+        assert_eq!(capture.shared.0.lock().unwrap().generation, generation);
+        assert!(retained.upgrade().is_none());
+        assert!(capture.frame().is_none());
+        assert!(capture.shared.frame_ticket(generation).is_none());
+        assert!(
+            !capture
+                .shared
+                .copy_frame(old, now, "Shared game window", || {
+                    panic!("paused capture must not read or copy pixels")
+                })
+        );
+        capture.set_session_active(true);
+        assert!(capture.selected());
+        assert!(capture.frame().is_none());
+        assert_eq!(capture.status().issue, CaptureIssue::NoRecentFrame);
+        let fresh = capture.shared.frame_ticket(generation).unwrap();
+        assert_ne!(old, fresh);
+        assert!(capture.shared.copy_frame(
+            fresh,
+            Instant::now(),
+            "Shared game window",
+            frame_images
+        ));
+        assert!(capture.frame().is_some());
+    }
+
+    #[test]
+    fn in_flight_portal_copy_cannot_cross_a_pause_resume_generation() {
+        let shared = Shared::default();
+        let generation = {
+            let mut state = shared.0.lock().unwrap();
+            let generation = state.begin();
+            state.status.active = true;
+            state.status.pending = false;
+            generation
+        };
+        let old = shared.frame_ticket(generation).unwrap();
+        assert!(
+            !shared.copy_frame(old, Instant::now(), "Shared game window", || {
+                let images = frame_images();
+                let mut state = shared.0.lock().unwrap();
+                state.set_session_active(false);
+                state.set_session_active(true);
+                images
+            })
+        );
+        assert!(shared.frame(Instant::now()).is_none());
+        let fresh = shared.frame_ticket(generation).unwrap();
+        assert!(shared.copy_frame(fresh, Instant::now(), "Shared game window", frame_images));
+        let sequence = shared.frame(Instant::now()).unwrap().sequence;
+        assert!(
+            !shared.copy_frame(old, Instant::now(), "Shared game window", || {
+                panic!("an old epoch cannot copy over the resumed frame")
+            })
+        );
+        assert_eq!(shared.frame(Instant::now()).unwrap().sequence, sequence);
+    }
+
+    #[test]
+    fn first_frame_timeout_does_not_expire_while_the_session_is_paused() {
+        let now = Instant::now();
+        let mut wait = FirstFrameWait::default();
+        assert!(!wait.timed_out(now, true, false));
+        assert!(!wait.timed_out(now + SERVICE_TIMEOUT / 2, false, false));
+        let resumed = now + Duration::from_secs(3_600);
+        assert!(!wait.timed_out(resumed, false, false));
+        assert!(!wait.timed_out(resumed, true, false));
+        assert!(!wait.timed_out(resumed + SERVICE_TIMEOUT / 2, true, false));
+        assert!(wait.timed_out(resumed + SERVICE_TIMEOUT, true, false));
+        assert!(!wait.timed_out(resumed + SERVICE_TIMEOUT, true, true));
+        assert!(!wait.timed_out(resumed + Duration::from_secs(3_600), true, false));
+    }
+
+    #[test]
+    fn sensor_session_gate_keeps_portal_selection_but_requires_a_new_frame() {
+        use super::super::{GameSensor, TargetMode};
+        let mut sensor = GameSensor::default();
+        let generation = {
+            let mut state = sensor.wayland.shared.0.lock().unwrap();
+            let generation = state.begin();
+            state.status.pending = false;
+            state.status.active = true;
+            generation
+        };
+        let ticket = sensor.wayland.shared.frame_ticket(generation).unwrap();
+        assert!(sensor.wayland.shared.copy_frame(
+            ticket,
+            Instant::now(),
+            "Shared game window",
+            frame_images
+        ));
+        assert!(
+            sensor
+                .poll(true, TargetMode::Automatic, &[], false)
+                .is_some()
+        );
+        sensor.set_session_active(false);
+        assert!(sensor.screen_share_status().active);
+        assert!(sensor.wayland.frame().is_none());
+        assert!(sensor.sampled_window().is_none());
+        assert!(
+            sensor
+                .poll(true, TargetMode::Automatic, &[], false)
+                .is_none()
+        );
+        sensor.set_session_active(true);
+        assert!(
+            sensor
+                .poll(true, TargetMode::Automatic, &[], false)
+                .is_none()
+        );
+        assert_eq!(sensor.capture_state(), crate::scenes::CaptureState::Missing);
+        let fresh = sensor.wayland.shared.frame_ticket(generation).unwrap();
+        assert!(sensor.wayland.shared.copy_frame(
+            fresh,
+            Instant::now(),
+            "Shared game window",
+            frame_images
+        ));
+        sensor.last_poll = None;
+        assert!(
+            sensor
+                .poll(true, TargetMode::Automatic, &[], false)
+                .is_some()
+        );
+        assert_eq!(sensor.capture_state(), crate::scenes::CaptureState::Fresh);
+    }
 
     #[test]
     fn strided_bgr_buffer_preserves_channels_and_skips_padding() {
@@ -987,6 +1348,13 @@ mod tests {
                 .is_some()
         );
         assert!(sensor.on_target());
+        assert_eq!(
+            sensor.capture_status().mode,
+            super::super::CaptureMode::ExplicitShared
+        );
+        assert!(!sensor.capture_status().foreground_known);
+        assert_eq!(sensor.capture_status().issue, CaptureIssue::None);
+        assert_eq!(sensor.context_process_id(), None);
         assert_eq!(sensor.sampled_window(), Some(SHARED_WINDOW));
         assert_eq!(sensor.executable(), Some("desktop-portal"));
         assert_eq!(sensor.display_name(), Some("Shared game window"));
@@ -1020,6 +1388,55 @@ mod tests {
         sensor.stop_screen_share();
         assert!(!sensor.screen_share_status().active);
         assert!(sensor.sampled_window().is_none());
+    }
+
+    #[test]
+    fn fresh_unchanged_shared_pixels_are_not_a_frozen_or_idle_signal() {
+        use super::super::{CaptureMode, GameSensor, TargetMode};
+        let mut sensor = GameSensor::default();
+        let pixels = Arc::new(RgbImage::from_pixel(384, 216, Rgb([70, 120, 90])));
+        for sequence in 1..=3 {
+            {
+                let mut state = sensor.wayland.shared.0.lock().unwrap();
+                state.status.active = true;
+                state.frame = Some(SharedFrame {
+                    image: pixels.clone(),
+                    queue_images: [None, None],
+                    sequence,
+                    generation: 1,
+                    label: "Shared game window",
+                    captured: Instant::now(),
+                });
+            }
+            sensor.last_poll = None;
+            assert!(
+                sensor
+                    .poll(true, TargetMode::Automatic, &[], false)
+                    .is_some()
+            );
+            assert_eq!(sensor.capture_state(), crate::scenes::CaptureState::Fresh);
+            assert_eq!(sensor.capture_status().mode, CaptureMode::ExplicitShared);
+            assert_eq!(sensor.capture_status().issue, CaptureIssue::None);
+            assert!(!sensor.capture_status().foreground_known);
+        }
+        {
+            let mut state = sensor.wayland.shared.0.lock().unwrap();
+            state.frame.as_mut().unwrap().captured = Instant::now() - FRESH_FRAME;
+        }
+        sensor.last_poll = None;
+        assert!(
+            sensor
+                .poll(true, TargetMode::Automatic, &[], false)
+                .is_none()
+        );
+        assert_eq!(sensor.capture_state(), crate::scenes::CaptureState::Missing);
+        assert_eq!(sensor.capture_status().issue, CaptureIssue::NoRecentFrame);
+        assert!(
+            sensor
+                .capture_status()
+                .detail()
+                .contains("does not establish")
+        );
     }
 
     #[test]

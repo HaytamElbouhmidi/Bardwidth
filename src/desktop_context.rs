@@ -1,4 +1,4 @@
-//! Bardwidth 0.14.1 | Local desktop context and conservative mood estimates.
+//! Bardwidth 0.15.0 | Typed local activity hints without inferred audio activity.
 
 use crate::profile::Mood;
 
@@ -10,10 +10,45 @@ pub(crate) enum ContextKind {
     Unknown,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum ActivityKind {
+    #[default]
+    Unknown,
+    Game,
+    TextEditing,
+    CodeEditing,
+    Document,
+    Spreadsheet,
+    Presentation,
+    Reading,
+    Browsing,
+    FileBrowsing,
+    Media,
+    Communication,
+    Desktop,
+    #[cfg(any(target_os = "linux", test))]
+    Shared,
+}
+
+/// Source identity is a candidate hint. Only system observations establish audible activity.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum SourceHint {
+    #[default]
+    None,
+    MediaPage,
+    MediaPlayer,
+    CommunicationApp,
+    RemoteSession,
+    #[cfg(any(target_os = "linux", test))]
+    SharedSource,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct DesktopContext {
     pub kind: ContextKind,
     pub generic_browser: bool,
+    pub activity_kind: ActivityKind,
+    pub source_hint: SourceHint,
     pub activity: &'static str,
     pub mood: Mood,
     pub energy: u8,
@@ -32,6 +67,8 @@ impl DesktopContext {
         Self {
             kind: ContextKind::Unknown,
             generic_browser: false,
+            activity_kind: ActivityKind::Unknown,
+            source_hint: SourceHint::None,
             activity,
             mood: Mood::Ambient,
             energy: 0,
@@ -45,7 +82,10 @@ impl DesktopContext {
     }
 
     pub(crate) fn idle() -> Self {
-        Self::estimate("Desktop idle", "Selected display foreground estimate")
+        Self {
+            activity_kind: ActivityKind::Desktop,
+            ..Self::estimate("Desktop idle", "Selected display foreground estimate")
+        }
     }
 
     pub(crate) fn excluded() -> Self {
@@ -57,14 +97,17 @@ impl DesktopContext {
 
     #[cfg(any(target_os = "linux", test))]
     pub(crate) fn shared(pixels: Option<&[u8]>) -> Self {
-        if pixels.is_some_and(minimal_detail) {
+        let mut context = if pixels.is_some_and(minimal_detail) {
             Self::estimate(
                 "Blank or minimal screen",
                 "Little detail in the current screen sample",
             )
         } else {
             Self::estimate("Shared screen", "Shared source context estimate")
-        }
+        };
+        context.activity_kind = ActivityKind::Shared;
+        context.source_hint = SourceHint::SharedSource;
+        context
     }
 }
 
@@ -112,6 +155,48 @@ pub(crate) fn classify(
         browser_content_title(title)
     } else {
         title
+    };
+    let communication = matches!(
+        name,
+        "discord"
+            | "discordcanary"
+            | "discordptb"
+            | "discord-canary"
+            | "teams"
+            | "ms-teams"
+            | "msteams"
+            | "skype"
+            | "zoom"
+            | "webex"
+            | "webexmta"
+    ) || (browser
+        && [
+            "google meet",
+            "microsoft teams",
+            "teams",
+            "zoom",
+            "discord",
+            "webex",
+        ]
+        .iter()
+        .any(|service| app_caption(title, service)));
+    let player = matches!(name, "vlc" | "mpv" | "wmplayer" | "video.ui" | "totem");
+    let media_page = browser
+        && ["youtube", "twitch", "netflix", "vimeo", "kick"]
+            .iter()
+            .any(|service| app_caption(title, service));
+    let remote = crate::game_media::classify(name, title)
+        .is_some_and(|context| context.source == crate::game_media::MediaSource::RemotePlay);
+    let source_hint = if communication {
+        SourceHint::CommunicationApp
+    } else if player {
+        SourceHint::MediaPlayer
+    } else if media_page {
+        SourceHint::MediaPage
+    } else if remote {
+        SourceHint::RemoteSession
+    } else {
+        SourceHint::None
     };
     let mut kind = ContextKind::Desktop;
     let mut generic_browser = false;
@@ -184,6 +269,11 @@ pub(crate) fn classify(
         } else {
             ("Gameplay · reading cues", "Game identity · calm estimate")
         }
+    } else if communication {
+        (
+            "Communication app",
+            "App identity only · call activity not established",
+        )
     } else if browser {
         generic_browser = true;
         if ["youtube", "twitch", "netflix", "vimeo"]
@@ -203,7 +293,7 @@ pub(crate) fn classify(
         "explorer" | "nautilus" | "dolphin" | "thunar" | "nemo" | "caja"
     ) {
         ("Browsing files", "File manager identity · calm estimate")
-    } else if matches!(name, "vlc" | "mpv" | "wmplayer" | "video.ui" | "totem") {
+    } else if player {
         ("Watching media", "Media player identity · calm estimate")
     } else if matches!(
         name,
@@ -217,6 +307,22 @@ pub(crate) fn classify(
     let mut context = DesktopContext {
         kind,
         generic_browser,
+        source_hint,
+        activity_kind: match activity {
+            "Text editing" => ActivityKind::TextEditing,
+            "Text and code editing" => ActivityKind::CodeEditing,
+            "Document work" => ActivityKind::Document,
+            "Spreadsheet work" => ActivityKind::Spreadsheet,
+            "Presentation work" => ActivityKind::Presentation,
+            "Reading a document" => ActivityKind::Reading,
+            "Browsing" | "Blank browser page" => ActivityKind::Browsing,
+            "Browsing files" => ActivityKind::FileBrowsing,
+            "Watching media" => ActivityKind::Media,
+            "Communication app" => ActivityKind::Communication,
+            "Desktop idle" => ActivityKind::Desktop,
+            _ if kind == ContextKind::Game => ActivityKind::Game,
+            _ => ActivityKind::Unknown,
+        },
         ..DesktopContext::estimate(activity, source)
     };
     if pixels.is_some_and(minimal_detail) {
@@ -343,6 +449,59 @@ mod tests {
             assert!(context.provisional);
             assert!(!context.source.is_empty());
         }
+    }
+
+    #[test]
+    fn typed_media_and_call_hints_remain_identity_estimates() {
+        for (app, title, kind, hint) in [
+            (
+                "notepad.exe",
+                "Notes.txt - Notepad",
+                ActivityKind::TextEditing,
+                SourceHint::None,
+            ),
+            (
+                "winword.exe",
+                "Notes.docx - Word",
+                ActivityKind::Document,
+                SourceHint::None,
+            ),
+            (
+                "vlc.exe",
+                "Example video - VLC",
+                ActivityKind::Media,
+                SourceHint::MediaPlayer,
+            ),
+            (
+                "chrome.exe",
+                "Example video - YouTube - Google Chrome",
+                ActivityKind::Media,
+                SourceHint::MediaPage,
+            ),
+            (
+                "discord.exe",
+                "General - Discord",
+                ActivityKind::Communication,
+                SourceHint::CommunicationApp,
+            ),
+            (
+                "chrome.exe",
+                "Team - Google Meet - Google Chrome",
+                ActivityKind::Communication,
+                SourceHint::CommunicationApp,
+            ),
+        ] {
+            let context = classify(Some(app), Some(title), false, None);
+            assert_eq!(context.activity_kind, kind, "{app}: {title}");
+            assert_eq!(context.source_hint, hint, "{app}: {title}");
+            assert!(context.provisional);
+            assert_eq!(context.energy, 0);
+            assert!(!context.source.contains("Call detected"));
+            assert!(!context.source.contains("Audio active"));
+        }
+        let shared = DesktopContext::shared(None);
+        assert_eq!(shared.activity_kind, ActivityKind::Shared);
+        assert_eq!(shared.source_hint, SourceHint::SharedSource);
     }
 
     #[test]

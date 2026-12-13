@@ -1,4 +1,4 @@
-//! Bardwidth v0.14.1 | Music categories and local metadata matching.
+//! Bardwidth v0.15.0 | Compatible lifecycle themes and local metadata matching.
 
 use crate::import::Track;
 use crate::profile::{GameGenre, Mood, Situation, SituationRule};
@@ -131,6 +131,57 @@ const GENRE_CUES: &[(MusicCategory, &[&str])] = &[
 
 const THEME_CUES: &[(Situation, &[&str])] = &[
     (
+        Situation::Waiting,
+        &["matchmaking", "lobby", "waiting room"],
+    ),
+    (
+        Situation::ReadyCheck,
+        &["ready check", "match found", "anticipation"],
+    ),
+    (
+        Situation::Selection,
+        &["character select", "champion select", "drafting", "loadout"],
+    ),
+    (
+        Situation::Preparation,
+        &["preparation", "warmup", "buy phase", "prelude"],
+    ),
+    (
+        Situation::Loading,
+        &["loading screen", "loading theme", "waiting"],
+    ),
+    (
+        Situation::Menu,
+        &["main menu", "title screen", "menu theme"],
+    ),
+    (
+        Situation::Dialogue,
+        &["dialogue", "conversation", "storytelling"],
+    ),
+    (
+        Situation::Cinematic,
+        &["cinematic", "cutscene", "interlude"],
+    ),
+    (Situation::Downed, &["downed", "last stand", "revive"]),
+    (Situation::Death, &["death", "fallen", "mourning"]),
+    (Situation::Respawning, &["respawn", "respawning", "rebirth"]),
+    (
+        Situation::Spectating,
+        &["spectator", "spectating", "observer"],
+    ),
+    (Situation::Defeat, &["defeat", "game over", "loss"]),
+    (Situation::Results, &["results", "post match", "scoreboard"]),
+    (
+        Situation::Reconnecting,
+        &["reconnecting", "connection lost", "intermission"],
+    ),
+    (
+        Situation::Planning,
+        &["planning", "strategy", "tactics", "thinking"],
+    ),
+    (Situation::Crafting, &["crafting", "workshop", "inventory"]),
+    (Situation::Idle, &["idle", "afk", "resting"]),
+    (
         Situation::Exploration,
         &[
             "exploration",
@@ -261,7 +312,7 @@ const THEME_CUES: &[(Situation, &[&str])] = &[
 ];
 
 // These bits are stored with metadata and remain stable if the Situation enum changes.
-fn theme_bit(situation: Situation) -> u16 {
+fn theme_bit(situation: Situation) -> u32 {
     match situation {
         Situation::Waiting => 1 << 10,
         Situation::Exploration => 1,
@@ -274,6 +325,23 @@ fn theme_bit(situation: Situation) -> u16 {
         Situation::RacePressure => 1 << 7,
         Situation::Victory => 1 << 8,
         Situation::Recovery => 1 << 9,
+        Situation::ReadyCheck => 1 << 11,
+        Situation::Selection => 1 << 12,
+        Situation::Preparation => 1 << 13,
+        Situation::Loading => 1 << 14,
+        Situation::Menu => 1 << 15,
+        Situation::Dialogue => 1 << 16,
+        Situation::Cinematic => 1 << 17,
+        Situation::Downed => 1 << 18,
+        Situation::Death => 1 << 19,
+        Situation::Respawning => 1 << 20,
+        Situation::Spectating => 1 << 21,
+        Situation::Defeat => 1 << 22,
+        Situation::Results => 1 << 23,
+        Situation::Reconnecting => 1 << 24,
+        Situation::Planning => 1 << 25,
+        Situation::Crafting => 1 << 26,
+        Situation::Idle => 1 << 27,
     }
 }
 
@@ -301,7 +369,7 @@ fn mentions_any(text: &str, phrases: &[&str]) -> bool {
     phrases.iter().any(|phrase| mentions(text, phrase))
 }
 
-fn themes(text: &str, minimum: usize) -> u16 {
+fn themes(text: &str, minimum: usize) -> u32 {
     THEME_CUES.iter().fold(0, |mask, (situation, cues)| {
         if cues
             .iter()
@@ -317,14 +385,14 @@ fn themes(text: &str, minimum: usize) -> u16 {
     })
 }
 
-pub(crate) fn lyric_themes(text: &str) -> u16 {
+pub(crate) fn lyric_themes(text: &str) -> u32 {
     themes(&words(text), 2)
 }
 
 #[derive(Clone, Copy, Default)]
 pub(crate) struct MusicMatch {
     categories: u16,
-    themes: u16,
+    themes: u32,
     mood: Mood,
 }
 
@@ -444,7 +512,7 @@ impl MusicMatch {
     }
 }
 
-fn theme_distance(tags: u16, target: u16) -> u16 {
+fn theme_distance(tags: u32, target: u32) -> u16 {
     if tags & target != 0 {
         0
     } else if tags == 0 {
@@ -470,4 +538,56 @@ fn tempo_distance(bpm: Option<f32>, rule: SituationRule) -> u16 {
         .min((bpm * 0.5 - target).abs() + 6.0)
         .min((bpm * 2.0 - target).abs() + 6.0);
     (distance / 3.0).min(26.0).round() as u16
+}
+
+#[cfg(test)]
+mod lifecycle_theme_tests {
+    use super::*;
+
+    #[test]
+    fn stored_theme_bits_are_stable_and_new_phases_do_not_overlap() {
+        for (scene, bit) in [
+            (Situation::Exploration, 0),
+            (Situation::Traversal, 1),
+            (Situation::Stealth, 2),
+            (Situation::Combat, 3),
+            (Situation::Boss, 4),
+            (Situation::LowHealth, 5),
+            (Situation::ObjectiveDefense, 6),
+            (Situation::RacePressure, 7),
+            (Situation::Victory, 8),
+            (Situation::Recovery, 9),
+            (Situation::Waiting, 10),
+        ] {
+            assert_eq!(theme_bit(scene), 1_u32 << bit);
+        }
+        let mask = Situation::ALL.into_iter().fold(0, |mask, scene| {
+            assert_eq!(mask & theme_bit(scene), 0);
+            mask | theme_bit(scene)
+        });
+        assert_eq!(mask.count_ones(), 28);
+        let old = Track {
+            lyric_themes: 1 << 9,
+            ..Track::default()
+        };
+        let encoded = serde_json::to_string(&old).unwrap();
+        assert!(encoded.contains("\"lyric_themes\":512"));
+        assert_eq!(
+            serde_json::from_str::<Track>(&encoded)
+                .unwrap()
+                .lyric_themes,
+            512
+        );
+        let new = Track {
+            lyric_themes: theme_bit(Situation::Planning),
+            ..Track::default()
+        };
+        let encoded = serde_json::to_string(&new).unwrap();
+        assert_eq!(
+            serde_json::from_str::<Track>(&encoded)
+                .unwrap()
+                .lyric_themes,
+            1 << 25
+        );
+    }
 }

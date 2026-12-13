@@ -1,4 +1,4 @@
-//! Bardwidth 0.14.1 | Game profiles and music preferences by situation.
+//! Bardwidth 0.15.0 | Explicit lifecycle phases and compatible soundtrack rules.
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -362,21 +362,55 @@ pub enum Situation {
     RacePressure,
     Victory,
     Recovery,
+    ReadyCheck,
+    Selection,
+    Preparation,
+    Loading,
+    Menu,
+    Dialogue,
+    Cinematic,
+    Downed,
+    Death,
+    Respawning,
+    Spectating,
+    Defeat,
+    Results,
+    Reconnecting,
+    Planning,
+    Crafting,
+    Idle,
 }
 
 impl Situation {
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 28] = [
         Self::Waiting,
+        Self::ReadyCheck,
+        Self::Selection,
+        Self::Preparation,
+        Self::Loading,
+        Self::Menu,
         Self::Exploration,
         Self::Traversal,
         Self::Stealth,
+        Self::Planning,
+        Self::Crafting,
+        Self::Dialogue,
+        Self::Cinematic,
         Self::Combat,
         Self::Boss,
         Self::LowHealth,
         Self::ObjectiveDefense,
         Self::RacePressure,
         Self::Victory,
+        Self::Defeat,
+        Self::Results,
+        Self::Downed,
+        Self::Death,
+        Self::Respawning,
+        Self::Spectating,
         Self::Recovery,
+        Self::Reconnecting,
+        Self::Idle,
     ];
 
     pub fn label(self) -> &'static str {
@@ -392,13 +426,99 @@ impl Situation {
             Self::RacePressure => "Race pressure",
             Self::Victory => "Victory",
             Self::Recovery => "Recovery",
+            Self::ReadyCheck => "Match ready check",
+            Self::Selection => "Character or loadout selection",
+            Self::Preparation => "Preparing for the match",
+            Self::Loading => "Loading",
+            Self::Menu => "Game menu",
+            Self::Dialogue => "Dialogue",
+            Self::Cinematic => "Cinematic",
+            Self::Downed => "Downed and awaiting revival",
+            Self::Death => "Player eliminated",
+            Self::Respawning => "Waiting to respawn",
+            Self::Spectating => "Spectating",
+            Self::Defeat => "Defeat",
+            Self::Results => "Post-match results",
+            Self::Reconnecting => "Connecting or reconnecting",
+            Self::Planning => "Planning a turn",
+            Self::Crafting => "Crafting or inventory work",
+            Self::Idle => "Idle in game",
         }
+    }
+
+    pub fn is_queue_phase(self) -> bool {
+        matches!(self, Self::Waiting | Self::ReadyCheck | Self::Selection)
+    }
+
+    pub fn is_preparation(self) -> bool {
+        matches!(
+            self,
+            Self::ReadyCheck
+                | Self::Selection
+                | Self::Preparation
+                | Self::Planning
+                | Self::Crafting
+        )
+    }
+
+    pub fn is_narrative(self) -> bool {
+        matches!(self, Self::Dialogue | Self::Cinematic)
+    }
+
+    pub fn is_outcome(self) -> bool {
+        matches!(self, Self::Victory | Self::Defeat | Self::Results)
+    }
+
+    /// A visible phase that interrupts ordinary player combat, rather than a motion estimate.
+    pub fn is_interruption(self) -> bool {
+        matches!(
+            self,
+            Self::Waiting
+                | Self::ReadyCheck
+                | Self::Selection
+                | Self::Preparation
+                | Self::Loading
+                | Self::Menu
+                | Self::Dialogue
+                | Self::Cinematic
+                | Self::Death
+                | Self::Respawning
+                | Self::Spectating
+                | Self::Reconnecting
+                | Self::Planning
+                | Self::Crafting
+                | Self::Idle
+        )
+    }
+
+    /// These corroborated phases replace previous combat, health and motion observations.
+    pub fn is_lifecycle(self) -> bool {
+        self.is_interruption() || self.is_outcome() || self == Self::Downed
     }
 
     pub fn default_rule(self, genre: GameGenre) -> SituationRule {
         use Mood::*;
         let (energy, mood) = match (self, genre) {
-            (Self::Waiting, _) => (0, Ambient),
+            (
+                Self::Waiting
+                | Self::ReadyCheck
+                | Self::Selection
+                | Self::Preparation
+                | Self::Loading
+                | Self::Menu
+                | Self::Dialogue
+                | Self::Cinematic
+                | Self::Respawning
+                | Self::Results
+                | Self::Reconnecting
+                | Self::Planning
+                | Self::Crafting
+                | Self::Idle,
+                _,
+            ) => (0, Ambient),
+            (Self::Downed, _) => (2, Tense),
+            (Self::Death | Self::Defeat, _) => (0, Somber),
+            (Self::Spectating, _) => (1, Any),
             (
                 Self::Exploration,
                 GameGenre::Racing | GameGenre::Platformer | GameGenre::Sports | GameGenre::Fighting,
@@ -545,6 +665,41 @@ impl GameProfile {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lifecycle_rules_preserve_existing_saved_names_and_never_infer_afk_from_stillness() {
+        for (saved, scene) in [
+            ("Waiting", Situation::Waiting),
+            ("Recovery", Situation::Recovery),
+            ("Victory", Situation::Victory),
+            ("Boss", Situation::Boss),
+        ] {
+            assert_eq!(
+                serde_json::from_str::<Situation>(&format!("\"{saved}\"")).unwrap(),
+                scene
+            );
+            assert_eq!(
+                serde_json::to_string(&scene).unwrap(),
+                format!("\"{saved}\"")
+            );
+        }
+        let all: std::collections::BTreeSet<_> = Situation::ALL.into_iter().collect();
+        assert_eq!(all.len(), 28);
+        for genre in GameGenre::ALL {
+            assert!(!matches!(
+                genre.fallback(0),
+                Situation::Idle | Situation::Death | Situation::Dialogue | Situation::Cinematic
+            ));
+        }
+        assert_eq!(
+            Situation::Defeat.default_rule(GameGenre::Moba).mood,
+            Mood::Somber
+        );
+        assert_eq!(Situation::Downed.default_rule(GameGenre::Shooter).energy, 2);
+        assert!(Situation::Dialogue.is_narrative());
+        assert!(Situation::Victory.is_outcome());
+        assert!(Situation::Preparation.is_preparation());
+    }
 
     #[test]
     fn title_inference_recognizes_games_in_emulators() {

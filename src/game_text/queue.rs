@@ -1,42 +1,54 @@
-//! Bardwidth 0.14.1 | Corroborated matchmaking and pre-match text cues.
+//! Bardwidth 0.15.0 | Corroborated matchmaking, ready checks and selection phases.
 
-use super::{GameGenre, HudLine};
+use super::{GameGenre, HudLine, Situation};
 
 /// A queue status needs its own layout evidence before it can replace gameplay music.
-pub(super) fn waiting(genre: GameGenre, lines: &[HudLine]) -> bool {
-    lines.iter().any(|status| {
-        if waiting_status(genre, status, lines) {
-            return true;
-        }
-        if !matches!(
-            status.text.as_str(),
-            "finding"
-                | "finding a"
-                | "searching"
-                | "searching for"
-                | "looking for"
-                | "waiting"
-                | "waiting for"
-                | "waiting for other"
-                | "in"
-                | "match"
-                | "game"
-                | "matchmaking"
-                | "confirming"
-        ) {
-            return false;
-        }
-        lines.iter().any(|other| {
-            status
-                .joined(other)
-                .is_some_and(|joined| waiting_status(genre, &joined, lines))
+pub(super) fn phase(genre: GameGenre, lines: &[HudLine]) -> Option<Situation> {
+    lines
+        .iter()
+        .filter_map(|status| {
+            if let Some(phase) = waiting_status(genre, status, lines) {
+                return Some(phase);
+            }
+            if !matches!(
+                status.text.as_str(),
+                "finding"
+                    | "finding a"
+                    | "searching"
+                    | "searching for"
+                    | "looking for"
+                    | "waiting"
+                    | "waiting for"
+                    | "waiting for other"
+                    | "in"
+                    | "match"
+                    | "game"
+                    | "matchmaking"
+                    | "confirming"
+                    | "ready"
+                    | "choose your"
+                    | "select your"
+                    | "declare your"
+                    | "pick your"
+            ) {
+                return None;
+            }
+            lines.iter().find_map(|other| {
+                status
+                    .joined(other)
+                    .and_then(|joined| waiting_status(genre, &joined, lines))
+            })
         })
-    })
+        .max_by_key(|phase| match phase {
+            Situation::Selection => 3,
+            Situation::ReadyCheck => 2,
+            _ => 1,
+        })
 }
 
-fn waiting_status(genre: GameGenre, status: &HudLine, lines: &[HudLine]) -> bool {
+fn waiting_status(genre: GameGenre, status: &HudLine, lines: &[HudLine]) -> Option<Situation> {
     if !status_position(status) {
-        return false;
+        return None;
     }
     // Some HUDs place their close control on the same OCR line as the label.
     let label = status.text.strip_suffix(" x").unwrap_or(&status.text);
@@ -85,37 +97,47 @@ fn waiting_status(genre: GameGenre, status: &HudLine, lines: &[HudLine]) -> bool
         // A large explicit waiting banner already supplies a full sentence and
         // a distinct status layout. Compact queue labels require another signal.
         if inline_clock || strong && status.banner() && status.line_height >= 40 {
-            return true;
+            return Some(Situation::Waiting);
         }
-        return lines.iter().any(|other| {
-            !std::ptr::eq(status, other)
-                && support_position(other)
-                && status.near(other, 330, 220)
-                && (queue_control(&other.text)
-                    || queue_timer(other)
-                    || queue_summary(genre, status, other, lines))
-        });
+        return lines
+            .iter()
+            .any(|other| {
+                !std::ptr::eq(status, other)
+                    && support_position(other)
+                    && status.near(other, 330, 220)
+                    && (queue_control(&other.text)
+                        || queue_timer(other)
+                        || queue_summary(genre, status, other, lines))
+            })
+            .then_some(Situation::Waiting);
     }
-    if phrase == "match found" || phrase == "game found" {
+    if matches!(phrase, "match found" | "game found" | "ready check") {
         let accepted = lines.iter().any(|other| {
             support_position(other)
                 && status.near(other, 280, 380)
                 && matches!(
                     other.text.as_str(),
-                    "accept" | "accept match" | "accept game"
+                    "accept" | "accept match" | "accept game" | "ready" | "i am ready"
                 )
         });
         let second = inline_clock
             || lines.iter().any(|other| {
                 support_position(other)
                     && status.near(other, 280, 380)
-                    && (matches!(other.text.as_str(), "decline" | "decline match")
-                        || queue_timer(other))
+                    && (matches!(
+                        other.text.as_str(),
+                        "decline" | "decline match" | "not ready"
+                    ) || queue_timer(other)
+                        || status.near(other, 160, 280)
+                            && other.text.len() <= 2
+                            && other.text.parse::<u8>().is_ok_and(|seconds| seconds <= 99))
             });
-        return status.banner() && accepted && second;
+        return (status.banner() && accepted && second).then_some(Situation::ReadyCheck);
     }
-    if genre == GameGenre::Moba
-        && status.banner()
+    if matches!(
+        genre,
+        GameGenre::Moba | GameGenre::Shooter | GameGenre::Fighting | GameGenre::ActionRpg
+    ) && status.banner()
         && matches!(
             phrase,
             "choose your champion"
@@ -123,6 +145,13 @@ fn waiting_status(genre: GameGenre, status: &HudLine, lines: &[HudLine]) -> bool
                 | "pick your champion"
                 | "ban a champion"
                 | "choose your hero"
+                | "select your hero"
+                | "choose your agent"
+                | "select your agent"
+                | "choose your character"
+                | "select your character"
+                | "select your loadout"
+                | "choose your loadout"
         )
     {
         let countdown = lines.iter().any(|other| {
@@ -137,11 +166,45 @@ fn waiting_status(genre: GameGenre, status: &HudLine, lines: &[HudLine]) -> bool
         let control = lines.iter().any(|other| {
             support_position(other)
                 && status.near(other, 280, 650)
-                && matches!(other.text.as_str(), "lock in" | "ban" | "confirm")
+                && matches!(
+                    other.text.as_str(),
+                    "lock in" | "ban" | "confirm" | "confirm selection" | "confirm loadout"
+                )
         });
-        return countdown && control;
+        return (countdown && control).then_some(Situation::Selection);
     }
-    false
+    None
+}
+
+pub(super) fn canonical_label(phrase: &str) -> &str {
+    match phrase {
+        "buscando partida"
+        | "buscando una partida"
+        | "recherche de partie"
+        | "recherche d une partie"
+        | "suche nach spiel"
+        | "procurando partida"
+        | "ricerca partita" => "finding match",
+        "en cola" | "dans la file" | "in warteschlange" | "na fila" | "in coda" => "in queue",
+        "esperando jugadores"
+        | "en attente de joueurs"
+        | "warte auf spieler"
+        | "aguardando jogadores"
+        | "in attesa di giocatori" => "waiting for players",
+        "partida encontrada" | "partie trouvee" | "spiel gefunden" | "partita trovata" => {
+            "match found"
+        }
+        "cancelar" | "annuler" | "abbrechen" | "annulla" => "cancel",
+        "aceptar" | "aceitar" | "accepter" | "annehmen" | "accetta" => "accept",
+        "rechazar" | "recusar" | "refuser" | "ablehnen" | "rifiuta" => "decline",
+        "elige tu campeon"
+        | "choisissez votre champion"
+        | "wahle deinen champion"
+        | "escolha seu campeao"
+        | "scegli il tuo campione" => "choose your champion",
+        "confirmar" | "confirmer" | "bestatigen" | "conferma" => "confirm",
+        _ => phrase,
+    }
 }
 
 fn status_position(line: &HudLine) -> bool {
@@ -277,7 +340,7 @@ mod tests {
     use super::{GameGenre, HudLine};
 
     fn waiting(lines: &[HudLine]) -> bool {
-        super::waiting(GameGenre::Moba, lines)
+        super::phase(GameGenre::Moba, lines).is_some()
     }
 
     fn line(text: &str, bounds: [i32; 4]) -> HudLine {
@@ -318,6 +381,17 @@ mod tests {
             line("ACCEPT", [330, 550, 470, 595]),
             line("DECLINE", [530, 550, 670, 595]),
         ]));
+        assert_eq!(
+            super::phase(
+                GameGenre::Moba,
+                &[
+                    make(),
+                    line("ACCEPT", [330, 550, 470, 595]),
+                    line("12", [470, 360, 530, 405]),
+                ]
+            ),
+            Some(super::Situation::ReadyCheck)
+        );
     }
 
     #[test]
@@ -368,6 +442,10 @@ mod tests {
         let mut labels = make().into_iter().collect::<Vec<_>>();
         labels.push(line("CANCEL", [760, 200, 910, 236]));
         assert!(waiting(&labels));
+        assert_eq!(
+            super::phase(GameGenre::Moba, &labels),
+            Some(super::Situation::Waiting)
+        );
         assert!(!waiting(&[
             line("FINDING", [200, 100, 320, 136]),
             line("MATCH", [715, 100, 835, 136]),
@@ -387,7 +465,7 @@ mod tests {
             ]
         };
         assert!(waiting(&labels()));
-        assert!(!super::waiting(GameGenre::Shooter, &labels()));
+        assert!(super::phase(GameGenre::Shooter, &labels()).is_none());
         assert!(!waiting(&[
             line("FINDING A MATCH", [110, 120, 310, 150]),
             line(
@@ -426,7 +504,11 @@ mod tests {
             line("LOCK IN", [400, 680, 600, 730]),
         ];
         assert!(waiting(&labels));
-        assert!(!super::waiting(GameGenre::Auto, &labels));
+        assert!(super::phase(GameGenre::Auto, &labels).is_none());
+        assert_eq!(
+            super::phase(GameGenre::Moba, &labels),
+            Some(super::Situation::Selection)
+        );
     }
 
     #[test]
@@ -446,7 +528,57 @@ mod tests {
         );
         assert_eq!(
             classify(GameGenre::Moba, [line("PAUSED", [300, 400, 700, 470]),]),
-            HudText::Inactive
+            HudText::Scene(Situation::Menu)
+        );
+    }
+
+    #[test]
+    fn localized_queue_labels_keep_the_same_clock_and_control_requirements() {
+        for label in [
+            "Buscando partida",
+            "Recherche de partie",
+            "Suche nach Spiel",
+            "Procurando partida",
+            "Ricerca partita",
+        ] {
+            let status = || line(label, [720, 120, 950, 156]);
+            assert!(super::phase(GameGenre::Moba, &[status()]).is_none());
+            assert_eq!(
+                super::phase(
+                    GameGenre::Moba,
+                    &[status(), line("0:49", [795, 180, 885, 212])]
+                ),
+                Some(super::Situation::Waiting)
+            );
+        }
+        for (title, accept, decline) in [
+            ("Partida encontrada", "Aceptar", "Rechazar"),
+            ("Partie trouvée", "Accepter", "Refuser"),
+            ("Spiel gefunden", "Annehmen", "Ablehnen"),
+            ("Partida encontrada", "Aceitar", "Recusar"),
+            ("Partita trovata", "Accetta", "Rifiuta"),
+        ] {
+            assert_eq!(
+                super::phase(
+                    GameGenre::Moba,
+                    &[
+                        line(title, [330, 240, 670, 300]),
+                        line(accept, [330, 550, 470, 595]),
+                        line(decline, [530, 550, 670, 595]),
+                    ]
+                ),
+                Some(super::Situation::ReadyCheck)
+            );
+        }
+        assert!(
+            super::phase(
+                GameGenre::Moba,
+                &[
+                    line("Buscando partida", [10, 710, 200, 750]),
+                    line("Cancelar", [10, 760, 200, 800]),
+                ]
+            )
+            .is_none()
         );
     }
 

@@ -1,4 +1,4 @@
-//! Bardwidth 0.14.1 | Foreground sensing and focused matchmaking text capture.
+//! Bardwidth 0.15.0 | Visible source continuity and bounded capture diagnostics.
 
 use crate::{
     desktop_context::{self, ContextKind, DesktopContext},
@@ -27,7 +27,248 @@ const WIDTH: usize = 64;
 const HEIGHT: usize = 36;
 const MAX_START_WINDOWS: usize = 64;
 const MONITOR_REFRESH: Duration = Duration::from_secs(2);
+const CONTEXT_GRACE: Duration = Duration::from_secs(5);
 type Frame = [u8; WIDTH * HEIGHT];
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum CaptureMode {
+    #[default]
+    Unavailable,
+    Foreground,
+    VisibleGameGrace,
+    ExplicitShared,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum CaptureIssue {
+    #[default]
+    None,
+    Disabled,
+    SessionInactive,
+    NotSelected,
+    Excluded,
+    OutsideSelectedMonitor,
+    Occluded,
+    #[cfg(windows)]
+    Minimized,
+    SourceClosed,
+    SourceHidden,
+    #[cfg(target_os = "linux")]
+    NoRecentFrame,
+    NoUsablePixels,
+    #[cfg(windows)]
+    AccessRestricted,
+    #[cfg(not(windows))]
+    Unsupported,
+    #[cfg(windows)]
+    Unresponsive,
+    #[cfg(target_os = "linux")]
+    ExplicitSourceRequired,
+    #[cfg(target_os = "linux")]
+    PortalPending,
+    Unavailable,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct CaptureStatus {
+    pub(crate) mode: CaptureMode,
+    pub(crate) issue: CaptureIssue,
+    pub(crate) grace_remaining_ms: u16,
+    pub(crate) foreground_known: bool,
+}
+
+impl CaptureStatus {
+    pub(crate) fn label(self) -> &'static str {
+        match self.issue {
+            CaptureIssue::Disabled => "Screen capture disabled",
+            CaptureIssue::SessionInactive => "Capture paused by the session",
+            CaptureIssue::NotSelected => "No selected game in focus",
+            CaptureIssue::Excluded => "Game excluded from sync",
+            CaptureIssue::OutsideSelectedMonitor => "Outside the selected display",
+            CaptureIssue::Occluded => "Game partially covered",
+            #[cfg(windows)]
+            CaptureIssue::Minimized => "Source minimized",
+            CaptureIssue::SourceClosed => "Source closed",
+            CaptureIssue::SourceHidden => "Source hidden",
+            #[cfg(target_os = "linux")]
+            CaptureIssue::NoRecentFrame => "Waiting for a fresh frame",
+            CaptureIssue::NoUsablePixels => "No usable screen pixels",
+            #[cfg(windows)]
+            CaptureIssue::AccessRestricted => "Capture restricted by the source",
+            #[cfg(not(windows))]
+            CaptureIssue::Unsupported => "Capture format unsupported",
+            #[cfg(windows)]
+            CaptureIssue::Unresponsive => "Source is not responding",
+            #[cfg(target_os = "linux")]
+            CaptureIssue::ExplicitSourceRequired => "Choose an explicit shared source",
+            #[cfg(target_os = "linux")]
+            CaptureIssue::PortalPending => "Waiting for screen selection",
+            CaptureIssue::Unavailable => "Screen capture unavailable",
+            CaptureIssue::None => match self.mode {
+                CaptureMode::Foreground => "Reading the foreground",
+                CaptureMode::VisibleGameGrace => "Keeping the visible game",
+                CaptureMode::ExplicitShared => "Reading the shared source",
+                CaptureMode::Unavailable => "Screen capture unavailable",
+            },
+        }
+    }
+
+    pub(crate) fn detail(self) -> &'static str {
+        match self.issue {
+            CaptureIssue::Disabled => "Screen-based readings are paused.",
+            CaptureIssue::SessionInactive => {
+                "The operating system reports a locked or sleeping session."
+            }
+            CaptureIssue::NotSelected => "Desktop identity can still supply an activity estimate.",
+            CaptureIssue::Excluded => "This game's pixels are not used for music selection.",
+            CaptureIssue::OutsideSelectedMonitor => {
+                "Return to the chosen display or change Capture monitor."
+            }
+            CaptureIssue::Occluded => {
+                "Game identity can remain during grace. New gameplay readings wait until the full client area is visible."
+            }
+            #[cfg(windows)]
+            CaptureIssue::Minimized => "Restore the source window to resume pixel readings.",
+            CaptureIssue::SourceHidden => "Restore the source window to resume pixel readings.",
+            CaptureIssue::SourceClosed => "The previous window identity is no longer valid.",
+            #[cfg(target_os = "linux")]
+            CaptureIssue::NoRecentFrame => {
+                "The capture source has not supplied a recent frame. This does not establish that the app is frozen."
+            }
+            CaptureIssue::NoUsablePixels => {
+                "Capture returned no usable pixels. Dark pixels do not establish protection or an unresponsive app."
+            }
+            #[cfg(windows)]
+            CaptureIssue::AccessRestricted => {
+                "Windows reports a display-affinity restriction for this window."
+            }
+            #[cfg(not(windows))]
+            CaptureIssue::Unsupported => {
+                "The capture API did not provide a supported readable pixel format."
+            }
+            #[cfg(windows)]
+            CaptureIssue::Unresponsive => "Windows reports that this window is not responding.",
+            #[cfg(target_os = "linux")]
+            CaptureIssue::ExplicitSourceRequired => {
+                "Wayland does not expose all foreground windows or overlays. Choose a window or screen to supply pixels."
+            }
+            #[cfg(target_os = "linux")]
+            CaptureIssue::PortalPending => "Choose a window or screen in the desktop portal.",
+            CaptureIssue::Unavailable => "The capture API could not supply a valid current sample.",
+            CaptureIssue::None if self.mode == CaptureMode::VisibleGameGrace => {
+                "A recognized game remains visible during the brief focus-change grace period."
+            }
+            CaptureIssue::None if self.mode == CaptureMode::ExplicitShared => {
+                "The chosen source stays explicit. Global foreground identity is unavailable."
+            }
+            CaptureIssue::None => {
+                "The window identity, display and sampled viewport are checked before and after capture."
+            }
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+struct CaptureAccess {
+    background: bool,
+    monitor: Option<[i32; 4]>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct CaptureView {
+    bounds: [i32; 4],
+    occluders: Vec<[i32; 4]>,
+    foreground: bool,
+}
+
+#[derive(Default)]
+struct ContextContinuity {
+    enabled: bool,
+    started: Option<Instant>,
+}
+
+impl ContextContinuity {
+    fn retain(&mut self, now: Instant, eligible: bool, visible: bool, foreground: bool) -> bool {
+        if !self.enabled || !eligible || !visible || foreground {
+            self.started = None;
+            return false;
+        }
+        let started = *self.started.get_or_insert(now);
+        now.saturating_duration_since(started) < CONTEXT_GRACE
+    }
+
+    fn remaining_ms(&self, now: Instant) -> u16 {
+        self.started.map_or(0, |started| {
+            CONTEXT_GRACE
+                .saturating_sub(now.saturating_duration_since(started))
+                .as_millis() as u16
+        })
+    }
+}
+
+impl CaptureView {
+    fn permits(&self, area: [u32; 4], access: CaptureAccess) -> bool {
+        if !access.background && !self.foreground {
+            return false;
+        }
+        let [x, y, width, height] = area.map(i64::from);
+        let [left, top, right, bottom] = self.bounds.map(i64::from);
+        if width == 0 || height == 0 || x + width > right - left || y + height > bottom - top {
+            return false;
+        }
+        let screen = [left + x, top + y, left + x + width, top + y + height];
+        if access.monitor.is_some_and(|monitor| {
+            let monitor = monitor.map(i64::from);
+            screen[0] < monitor[0]
+                || screen[1] < monitor[1]
+                || screen[2] > monitor[2]
+                || screen[3] > monitor[3]
+        }) {
+            return false;
+        }
+        !self.occluders.iter().any(|bounds| {
+            let bounds = bounds.map(i64::from);
+            screen[0] < bounds[2]
+                && screen[2] > bounds[0]
+                && screen[1] < bounds[3]
+                && screen[3] > bounds[1]
+        })
+    }
+
+    fn full_area(&self) -> Option<[u32; 4]> {
+        let width = i64::from(self.bounds[2]) - i64::from(self.bounds[0]);
+        let height = i64::from(self.bounds[3]) - i64::from(self.bounds[1]);
+        if width < 320 || height < 180 {
+            return None;
+        }
+        Some([
+            0,
+            0,
+            u32::try_from(width).ok()?,
+            u32::try_from(height).ok()?,
+        ])
+    }
+
+    fn permits_full(&self, access: CaptureAccess) -> bool {
+        self.full_area()
+            .is_some_and(|area| self.permits(area, access))
+    }
+
+    fn visible(&self, monitor: [i32; 4]) -> bool {
+        let Some(full) = self.full_area() else {
+            return false;
+        };
+        let clipped = [
+            self.bounds[0].max(monitor[0]),
+            self.bounds[1].max(monitor[1]),
+            self.bounds[2].min(monitor[2]),
+            self.bounds[3].min(monitor[3]),
+        ];
+        uncovered_area(clipped, &self.occluders).is_some_and(|visible| {
+            i128::from(visible) * 10 >= i128::from(full[2]) * i128::from(full[3])
+        })
+    }
+}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum TextRegion {
@@ -76,10 +317,13 @@ pub struct Monitor {
 }
 
 fn selected_monitor<'a>(monitors: &'a [Monitor], preferred: Option<&str>) -> Option<&'a Monitor> {
-    preferred
-        .and_then(|id| monitors.iter().find(|monitor| monitor.id == id))
-        .or_else(|| monitors.iter().find(|monitor| monitor.primary))
-        .or_else(|| monitors.first())
+    match preferred {
+        Some(id) => monitors.iter().find(|monitor| monitor.id == id),
+        None => monitors
+            .iter()
+            .find(|monitor| monitor.primary)
+            .or_else(|| monitors.first()),
+    }
 }
 
 fn on_selected_monitor(bounds: [i32; 4], monitors: &[Monitor], preferred: Option<&str>) -> bool {
@@ -108,6 +352,7 @@ pub(crate) struct ScreenShareStatus {
     pub(crate) message: String,
     pub(crate) restore_token: Option<String>,
     pub(crate) token_revision: u64,
+    pub(crate) issue: CaptureIssue,
 }
 
 #[cfg(target_os = "linux")]
@@ -135,11 +380,18 @@ struct StartCandidate {
 
 /// A window covered by other apps is not visible context for a new playback request.
 fn exposed_start_area(bounds: [i32; 4], occluders: &[[i32; 4]]) -> bool {
-    let [left, top, right, bottom] = bounds;
+    let [left, top, right, bottom] = bounds.map(i64::from);
     if right - left < 320 || bottom - top < 180 {
         return false;
     }
-    let original = i64::from(right - left) * i64::from(bottom - top);
+    let original = i128::from(right - left) * i128::from(bottom - top);
+    uncovered_area(bounds, occluders).is_some_and(|visible| i128::from(visible) * 10 >= original)
+}
+
+fn uncovered_area(bounds: [i32; 4], occluders: &[[i32; 4]]) -> Option<i64> {
+    if bounds[2] <= bounds[0] || bounds[3] <= bounds[1] || occluders.len() > MAX_START_WINDOWS {
+        return None;
+    }
     let mut pieces = vec![bounds];
     for &[left, top, right, bottom] in occluders.iter().take(MAX_START_WINDOWS) {
         let mut remaining = Vec::new();
@@ -161,18 +413,18 @@ fn exposed_start_area(bounds: [i32; 4], occluders: &[[i32; 4]]) -> bool {
             }
         }
         if remaining.len() > 512 {
-            return false;
+            return None;
         }
         pieces = remaining;
         if pieces.is_empty() {
-            return false;
+            return Some(0);
         }
     }
-    let visible: i64 = pieces
-        .iter()
-        .map(|r| i64::from(r[2] - r[0]) * i64::from(r[3] - r[1]))
-        .sum();
-    visible * 10 >= original
+    pieces.iter().try_fold(0_i64, |total, r| {
+        let width = i64::from(r[2]) - i64::from(r[0]);
+        let height = i64::from(r[3]) - i64::from(r[1]);
+        total.checked_add(width.checked_mul(height)?)
+    })
 }
 
 fn start_helper(name: &str) -> bool {
@@ -528,9 +780,103 @@ pub struct GameSensor {
     visual_sampling: bool,
     visual_sample: Option<RgbImage>,
     capture_state: CaptureState,
+    capture_status: CaptureStatus,
+    continuity: ContextContinuity,
+    session_paused: bool,
 }
 
 impl GameSensor {
+    pub(crate) fn set_session_active(&mut self, active: bool) {
+        let paused = !active;
+        if self.session_paused == paused {
+            return;
+        }
+        self.session_paused = paused;
+        #[cfg(target_os = "linux")]
+        {
+            self.wayland.set_session_active(active);
+            self.shared_sequence = None;
+        }
+        self.focus(None, |_| None);
+        self.on_target = false;
+        self.sampling_allowed = false;
+        self.capture = platform::Capture::default();
+        self.motion = Motion::default();
+        self.visual_sample = None;
+        self.last_poll = None;
+        self.last_text_capture = None;
+        self.continuity.started = None;
+        self.content_changed();
+        self.capture_state = CaptureState::Missing;
+        self.capture_status = CaptureStatus {
+            issue: if active {
+                CaptureIssue::None
+            } else {
+                CaptureIssue::SessionInactive
+            },
+            ..CaptureStatus::default()
+        };
+    }
+
+    pub(crate) fn set_context_continuity(&mut self, enabled: bool) {
+        if self.continuity.enabled != enabled {
+            self.continuity = ContextContinuity {
+                enabled,
+                started: None,
+            };
+            if self.capture_status.mode == CaptureMode::VisibleGameGrace {
+                self.focus(None, |_| None);
+                self.on_target = false;
+                self.sampling_allowed = false;
+                self.visual_sample = None;
+                self.capture_state = CaptureState::Missing;
+                self.capture_status = CaptureStatus::default();
+                self.last_poll = None;
+            }
+        }
+    }
+
+    pub(crate) fn capture_status(&self) -> CaptureStatus {
+        let mut status = self.capture_status;
+        if status.mode == CaptureMode::VisibleGameGrace {
+            status.grace_remaining_ms = self.continuity.remaining_ms(Instant::now());
+        }
+        status
+    }
+
+    pub(crate) fn context_process_id(&self) -> Option<u32> {
+        let window = self.window?;
+        if !self.on_target
+            || self.session_paused
+            || self
+                .last_poll
+                .is_none_or(|last| last.elapsed() > Duration::from_secs(2))
+            || window.pid == 0
+            || self.excluded()
+            || !self.capture_status.foreground_known
+            || !matches!(
+                self.capture_status.mode,
+                CaptureMode::Foreground | CaptureMode::VisibleGameGrace
+            )
+        {
+            return None;
+        }
+        let name = self.name_key.as_deref()?;
+        if game_media::shares_audio_with_media_or_calls(name) {
+            return None;
+        }
+        let recognized = self.steam_id.is_some()
+            || self.installed_game.is_some()
+            || self.executable_genre != GameGenre::Auto
+            || self.active_title.as_ref().is_some_and(|context| {
+                context.source == "League client"
+                    || context.source == "Minecraft"
+                    || context.source == "Emulator"
+                    || context.source == "PlayStation Remote Play"
+            });
+        recognized.then_some(window.pid)
+    }
+
     pub fn set_monitor(&mut self, id: Option<String>) {
         if self.monitor != id {
             self.monitor = id;
@@ -542,6 +888,9 @@ impl GameSensor {
             self.desktop_title = None;
             self.last_desktop_title_poll = None;
             self.content_changed();
+            self.continuity.started = None;
+            self.capture_state = CaptureState::Missing;
+            self.capture_status = CaptureStatus::default();
         }
     }
 
@@ -575,6 +924,7 @@ impl GameSensor {
             self.sampling_allowed = false;
             self.visual_sample = None;
             self.last_poll = None;
+            self.continuity.started = None;
         }
         #[cfg(not(target_os = "linux"))]
         let _ = restore_token;
@@ -591,6 +941,7 @@ impl GameSensor {
             self.sampling_allowed = false;
             self.visual_sample = None;
             self.last_poll = None;
+            self.continuity.started = None;
         }
     }
 
@@ -628,6 +979,9 @@ impl GameSensor {
             self.motion = Motion::default();
             self.desktop_title = None;
             self.last_desktop_title_poll = None;
+            self.continuity.started = None;
+            self.capture_state = CaptureState::Missing;
+            self.capture_status.issue = CaptureIssue::Excluded;
         }
     }
 
@@ -706,6 +1060,9 @@ impl GameSensor {
         mode: TargetMode,
         targets: &[String],
     ) -> Option<StartContext> {
+        if self.session_paused {
+            return None;
+        }
         #[cfg(target_os = "linux")]
         if self.wayland.selected() {
             let frame = self.wayland.frame()?;
@@ -955,7 +1312,11 @@ impl GameSensor {
         if self.window == Some(SHARED_WINDOW) {
             return self.title.clone();
         }
-        platform::title(self.window?)
+        if self.capture_status.mode == CaptureMode::VisibleGameGrace {
+            platform::visible_title(self.window?)
+        } else {
+            platform::title(self.window?)
+        }
     }
 
     pub fn title_genre(&self) -> GameGenre {
@@ -1024,7 +1385,7 @@ impl GameSensor {
 
     /// Capture a larger client-area sample for text recognition after an eligible poll.
     pub(crate) fn capture_text_region(&mut self, region: TextRegion) -> TextCapture {
-        if !self.sampling_allowed {
+        if self.session_paused || !self.sampling_allowed {
             return TextCapture::Unavailable;
         }
         let Some(window) = self.window else {
@@ -1078,6 +1439,7 @@ impl GameSensor {
         if window == self.window {
             return;
         }
+        self.continuity.started = None;
         let pid = window.map(|w| w.pid);
         if pid != self.window.map(|w| w.pid) || (cfg!(target_os = "linux") && pid == Some(0)) {
             let image = pid.and_then(lookup).map(|mut image| {
@@ -1387,6 +1749,125 @@ impl GameSensor {
         self.sampling_allowed
     }
 
+    fn recognized_for_continuity(&self, targets: &[String]) -> bool {
+        self.steam_id.is_some()
+            || self.installed_game.is_some()
+            || self.executable_genre != GameGenre::Auto
+            || self
+                .active_title
+                .as_ref()
+                .is_some_and(|context| context.genre != GameGenre::Auto || !context.name.is_empty())
+            || self.name_key.as_ref().is_some_and(|name| {
+                targets
+                    .iter()
+                    .any(|target| name.eq_ignore_ascii_case(target))
+            })
+    }
+
+    fn foreground_has_priority(&self, window: Window, targets: &[String]) -> bool {
+        let Some(image) = platform::executable(window.pid) else {
+            return false;
+        };
+        if GameGenre::infer(&image.name) != GameGenre::Auto
+            || targets
+                .iter()
+                .any(|target| image.name.eq_ignore_ascii_case(target))
+            || self
+                .steam
+                .app_id(
+                    image.path.as_deref(),
+                    image.launch_directory.as_deref(),
+                    platform::steam_app_id(window),
+                    None,
+                )
+                .is_some()
+        {
+            return true;
+        }
+        let path_matches = self.detected_games.iter().any(|game| {
+            image
+                .path
+                .iter()
+                .chain(image.launch_directory.iter())
+                .any(|path| {
+                    game.install_paths.iter().any(|root| {
+                        if !root.is_absolute() {
+                            return false;
+                        }
+                        #[cfg(windows)]
+                        let (path, root) =
+                            (normalized_install_path(path), normalized_install_path(root));
+                        path.starts_with(root)
+                    })
+                })
+        });
+        if path_matches {
+            return true;
+        }
+        let name = image.name.to_lowercase();
+        if !league_matchmaking_client(&name)
+            && !game_media::title_candidate(&name)
+            && !game_emulators::is_emulator(&name)
+            && !crate::installed_games::is_shared_runtime(&name)
+        {
+            return false;
+        }
+        let Some(title) = platform::title(window) else {
+            return false;
+        };
+        (league_matchmaking_client(&name) && title.trim().eq_ignore_ascii_case("League of Legends"))
+            || (crate::installed_games::is_shared_runtime(&name) && minecraft_title(&title))
+            || game_emulators::game_window(&name, &title).is_some()
+            || game_media::classify(&name, &title)
+                .is_some_and(|context| context.game_title.is_some())
+    }
+
+    fn retain_visible_game(
+        &mut self,
+        now: Instant,
+        foreground: Option<Window>,
+        targets: &[String],
+        mode: TargetMode,
+    ) -> bool {
+        let Some(window) = self.window else {
+            return false;
+        };
+        if foreground == Some(window) {
+            self.continuity.started = None;
+            return false;
+        }
+        if !self.continuity.enabled
+            || !self.capture_status.foreground_known
+            || !self.recognized_for_continuity(targets)
+            || foreground
+                .filter(|&window| self.window_on_monitor(window))
+                .is_some_and(|window| self.foreground_has_priority(window, targets))
+        {
+            self.continuity.started = None;
+            return false;
+        }
+        let fullscreen = self.window.is_some_and(platform::fullscreen);
+        let eligible = self.select(mode, targets, fullscreen, false);
+        let Some(monitor) = selected_monitor(&self.monitors, self.monitor.as_deref()) else {
+            self.capture_status.issue = CaptureIssue::OutsideSelectedMonitor;
+            self.continuity.started = None;
+            return false;
+        };
+        if !self.window_on_monitor(window) {
+            self.capture_status.issue = CaptureIssue::OutsideSelectedMonitor;
+            self.continuity.started = None;
+            return false;
+        }
+        let visible = match platform::window_view(window) {
+            Ok(view) => view.visible(monitor.bounds),
+            Err(issue) => {
+                self.capture_status.issue = issue;
+                false
+            }
+        };
+        self.continuity.retain(now, eligible, visible, false)
+    }
+
     /// The playback worker enables follow after a target has been seen.
     pub fn poll(
         &mut self,
@@ -1397,6 +1878,10 @@ impl GameSensor {
     ) -> Option<Intensity> {
         self.visual_sample = None;
         self.capture_state = CaptureState::Missing;
+        if self.session_paused {
+            self.capture_status.issue = CaptureIssue::SessionInactive;
+            return None;
+        }
         if !enabled {
             if self.last_poll.is_some() {
                 *self = Self {
@@ -1411,15 +1896,33 @@ impl GameSensor {
                     steam: std::mem::take(&mut self.steam),
                     stores: std::mem::take(&mut self.stores),
                     content_epoch: self.content_epoch.wrapping_add(1),
+                    continuity: ContextContinuity {
+                        enabled: self.continuity.enabled,
+                        started: None,
+                    },
                     ..Self::default()
                 };
             }
+            self.capture_status = CaptureStatus {
+                issue: CaptureIssue::Disabled,
+                ..CaptureStatus::default()
+            };
             return None;
         }
         let now = Instant::now();
         if let Some(last) = self.last_poll {
             let gap = now.duration_since(last);
             if gap < INTERVAL {
+                if self.capture_status.mode == CaptureMode::VisibleGameGrace
+                    && self.continuity.remaining_ms(now) == 0
+                {
+                    self.focus(None, |_| None);
+                    self.on_target = false;
+                    self.sampling_allowed = false;
+                    self.capture_status.mode = CaptureMode::Unavailable;
+                    self.capture_status.issue = CaptureIssue::NotSelected;
+                    return None;
+                }
                 self.capture_state = CaptureState::Throttled;
                 return self.motion.previous.as_ref().map(|_| self.motion.level);
             }
@@ -1437,11 +1940,19 @@ impl GameSensor {
                     steam: std::mem::take(&mut self.steam),
                     stores: std::mem::take(&mut self.stores),
                     content_epoch: self.content_epoch.wrapping_add(1),
+                    continuity: ContextContinuity {
+                        enabled: self.continuity.enabled,
+                        started: None,
+                    },
                     ..Self::default()
                 };
             }
         }
         self.last_poll = Some(now);
+        self.capture_status = CaptureStatus {
+            foreground_known: platform::foreground_known(),
+            ..CaptureStatus::default()
+        };
 
         #[cfg(target_os = "linux")]
         if self.wayland.selected() {
@@ -1449,9 +1960,32 @@ impl GameSensor {
         }
 
         self.monitors(false);
-        let foreground = platform::foreground().filter(|window| self.window_on_monitor(*window));
+        let raw_foreground = platform::foreground();
+        let retaining = self.retain_visible_game(now, raw_foreground, targets, mode);
+        let foreground = if retaining {
+            self.window
+        } else {
+            raw_foreground.filter(|window| self.window_on_monitor(*window))
+        };
+        if foreground.is_none() && self.capture_status.issue == CaptureIssue::None {
+            self.capture_status.issue = if raw_foreground.is_some()
+                || selected_monitor(&self.monitors, self.monitor.as_deref()).is_none()
+            {
+                CaptureIssue::OutsideSelectedMonitor
+            } else {
+                CaptureIssue::Unavailable
+            };
+        }
         let changed = foreground != self.window;
         self.focus(foreground, platform::executable);
+        if foreground.is_some() {
+            self.capture_status.mode = if retaining {
+                CaptureMode::VisibleGameGrace
+            } else {
+                CaptureMode::Foreground
+            };
+            self.capture_status.grace_remaining_ms = self.continuity.remaining_ms(now);
+        }
         if self.is_title_host() && self.executable_genre == GameGenre::Auto {
             self.refresh_title_genre(now);
         }
@@ -1460,29 +1994,61 @@ impl GameSensor {
             && self.window.is_some_and(platform::fullscreen);
         self.refresh_steam(changed, fullscreen, now);
         self.refresh_store();
-        self.refresh_desktop_title(now, platform::title);
+        self.refresh_desktop_title(
+            now,
+            if retaining {
+                platform::visible_title
+            } else {
+                platform::title
+            },
+        );
         if !self.select(mode, targets, fullscreen, follow) {
+            if self.excluded() {
+                self.capture_status.issue = CaptureIssue::Excluded;
+            } else if self.window.is_some() {
+                self.capture_status.issue = CaptureIssue::NotSelected;
+            }
             return None;
         }
         if (self.on_target || self.name.is_none()) && self.executable_genre == GameGenre::Auto {
             self.refresh_title_genre(now);
         }
+        self.capture.set_access(CaptureAccess {
+            background: retaining,
+            monitor: selected_monitor(&self.monitors, self.monitor.as_deref())
+                .map(|monitor| monitor.bounds),
+        });
         let (frame, visual) = self.capture.sample(self.window?, self.visual_sampling);
+        self.capture_status.issue = self.capture.issue();
         if frame.is_some() || visual.is_some() {
             self.capture_state = CaptureState::Fresh;
         }
         self.visual_sample = visual;
+        if self.capture_status.issue == CaptureIssue::Occluded {
+            self.motion = Motion::default();
+            return None;
+        }
         self.motion.sample(now, frame)
     }
 
     #[cfg(target_os = "linux")]
     fn poll_shared(&mut self, now: Instant) -> Option<Intensity> {
+        let share = self.wayland.status();
+        self.capture_status = CaptureStatus {
+            mode: CaptureMode::ExplicitShared,
+            issue: share.issue,
+            foreground_known: false,
+            grace_remaining_ms: 0,
+        };
         self.focus(Some(SHARED_WINDOW), |_| None);
         self.name = Some("desktop-portal".into());
         self.name_key = None;
-        self.on_target = self.wayland.status().active;
+        self.on_target = share.active;
         let Some(frame) = self.wayland.frame() else {
             self.sampling_allowed = false;
+            if self.capture_status.issue == CaptureIssue::None {
+                self.capture_status.issue = CaptureIssue::NoRecentFrame;
+            }
             return self.motion.sample(now, None);
         };
         self.title = Some(frame.label.into());
@@ -1493,6 +2059,7 @@ impl GameSensor {
             return self.motion.previous.as_ref().map(|_| self.motion.level);
         }
         self.capture_state = CaptureState::Fresh;
+        self.capture_status.issue = CaptureIssue::None;
         self.shared_sequence = Some(sequence);
         let small = image::imageops::resize(
             &*frame.image,
@@ -1521,9 +2088,9 @@ impl GameSensor {
 #[cfg(windows)]
 mod platform {
     use super::{
-        Executable, Frame, HEIGHT, MAX_START_WINDOWS, Monitor, PathBuf, RgbImage, StartCandidate,
-        TextRegion, WIDTH, Window, covers_monitor, exposed_start_area, has_visible_pixels,
-        text_sample_geometry,
+        CaptureAccess, CaptureIssue, CaptureView, Executable, Frame, HEIGHT, MAX_START_WINDOWS,
+        Monitor, PathBuf, RgbImage, StartCandidate, TextRegion, WIDTH, Window, covers_monitor,
+        exposed_start_area, has_visible_pixels, text_sample_geometry,
     };
     use crate::cue::{FRAME_HEIGHT, FRAME_WIDTH};
     use std::{mem, ptr, ptr::NonNull};
@@ -1541,14 +2108,15 @@ mod platform {
             OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
         },
         UI::HiDpi::{
-            DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForWindow,
+            DPI_AWARENESS_CONTEXT, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForWindow,
             SetThreadDpiAwarenessContext,
         },
         UI::WindowsAndMessaging::{
             GW_HWNDNEXT, GW_HWNDPREV, GWL_EXSTYLE, GetClientRect, GetDesktopWindow,
-            GetForegroundWindow, GetShellWindow, GetWindow, GetWindowLongPtrW, GetWindowRect,
-            GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible,
-            MONITORINFOF_PRIMARY, WS_EX_TOOLWINDOW,
+            GetForegroundWindow, GetShellWindow, GetWindow, GetWindowDisplayAffinity,
+            GetWindowLongPtrW, GetWindowRect, GetWindowTextW, GetWindowThreadProcessId,
+            IsHungAppWindow, IsIconic, IsWindowVisible, MONITORINFOF_PRIMARY,
+            WDA_EXCLUDEFROMCAPTURE, WDA_MONITOR, WS_EX_TOOLWINDOW,
         },
     };
 
@@ -1574,6 +2142,134 @@ mod platform {
                 pid,
             })
         }
+    }
+
+    pub(super) fn foreground_known() -> bool {
+        !unsafe { GetForegroundWindow() }.is_null()
+    }
+
+    struct DpiScope(DPI_AWARENESS_CONTEXT);
+
+    impl DpiScope {
+        fn enter() -> Option<Self> {
+            let previous =
+                unsafe { SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
+            (!previous.is_null()).then_some(Self(previous))
+        }
+    }
+
+    impl Drop for DpiScope {
+        fn drop(&mut self) {
+            unsafe { SetThreadDpiAwarenessContext(self.0) };
+        }
+    }
+
+    pub(super) fn window_view(window: Window) -> Result<CaptureView, CaptureIssue> {
+        let _dpi = DpiScope::enter().ok_or(CaptureIssue::Unavailable)?;
+        window_view_at_dpi(window)
+    }
+
+    fn window_view_at_dpi(window: Window) -> Result<CaptureView, CaptureIssue> {
+        let hwnd = window.handle as HWND;
+        let mut pid = 0;
+        let mut client: RECT = unsafe { mem::zeroed() };
+        let mut affinity = 0;
+        let mut cloaked = 0_u32;
+        unsafe {
+            if GetWindowThreadProcessId(hwnd, &mut pid) == 0 || pid != window.pid {
+                return Err(CaptureIssue::SourceClosed);
+            }
+            if IsIconic(hwnd) != 0 {
+                return Err(CaptureIssue::Minimized);
+            }
+            if IsWindowVisible(hwnd) == 0 {
+                return Err(CaptureIssue::SourceHidden);
+            }
+            if GetWindowDisplayAffinity(hwnd, &mut affinity) != 0
+                && matches!(affinity, WDA_MONITOR | WDA_EXCLUDEFROMCAPTURE)
+            {
+                return Err(CaptureIssue::AccessRestricted);
+            }
+            if IsHungAppWindow(hwnd) != 0 {
+                return Err(CaptureIssue::Unresponsive);
+            }
+            if DwmGetWindowAttribute(
+                hwnd,
+                DWMWA_CLOAKED as u32,
+                (&mut cloaked as *mut u32).cast(),
+                mem::size_of::<u32>() as u32,
+            ) < 0
+            {
+                return Err(CaptureIssue::Unavailable);
+            }
+            if cloaked != 0 {
+                return Err(CaptureIssue::SourceHidden);
+            }
+            if GetClientRect(hwnd, &mut client) == 0 || client.right < 320 || client.bottom < 180 {
+                return Err(CaptureIssue::Unavailable);
+            }
+            let mut start = POINT { x: 0, y: 0 };
+            let mut end = POINT {
+                x: client.right,
+                y: client.bottom,
+            };
+            if ClientToScreen(hwnd, &mut start) == 0 || ClientToScreen(hwnd, &mut end) == 0 {
+                return Err(CaptureIssue::Unavailable);
+            }
+            let foreground = GetForegroundWindow();
+            let mut above = GetWindow(hwnd, GW_HWNDPREV);
+            let mut occluders = Vec::new();
+            for _ in 0..MAX_START_WINDOWS {
+                if above.is_null() {
+                    break;
+                }
+                if IsWindowVisible(above) != 0 && IsIconic(above) == 0 {
+                    let mut hidden = 0_u32;
+                    let mut bounds: RECT = mem::zeroed();
+                    if DwmGetWindowAttribute(
+                        above,
+                        DWMWA_CLOAKED as u32,
+                        (&mut hidden as *mut u32).cast(),
+                        mem::size_of::<u32>() as u32,
+                    ) < 0
+                    {
+                        return Err(CaptureIssue::Unavailable);
+                    }
+                    if hidden == 0 {
+                        if GetWindowRect(above, &mut bounds) == 0 {
+                            return Err(CaptureIssue::Unavailable);
+                        }
+                        occluders.push([bounds.left, bounds.top, bounds.right, bounds.bottom]);
+                    }
+                }
+                above = GetWindow(above, GW_HWNDPREV);
+            }
+            if !above.is_null() || GetForegroundWindow() != foreground {
+                return Err(CaptureIssue::Unavailable);
+            }
+            if GetWindowThreadProcessId(hwnd, &mut pid) == 0 || pid != window.pid {
+                return Err(CaptureIssue::SourceClosed);
+            }
+            Ok(CaptureView {
+                bounds: [start.x, start.y, end.x, end.y],
+                occluders,
+                foreground: foreground == hwnd,
+            })
+        }
+    }
+
+    pub(super) fn visible_title(window: Window) -> Option<String> {
+        window_view(window).ok()?;
+        let mut title = [0_u16; 513];
+        let length = unsafe {
+            GetWindowTextW(
+                window.handle as HWND,
+                title.as_mut_ptr(),
+                title.len() as i32,
+            )
+        };
+        window_view(window).ok()?;
+        (length > 0).then(|| String::from_utf16_lossy(&title[..length as usize]))
     }
 
     pub(super) fn monitors() -> Vec<Monitor> {
@@ -2008,12 +2704,22 @@ mod platform {
     #[derive(Default)]
     pub(super) struct Capture {
         window: Option<Window>,
+        access: CaptureAccess,
+        issue: CaptureIssue,
         motion: Option<Surface>,
         visual: Option<Surface>,
         text: Option<Surface>,
     }
 
     impl Capture {
+        pub(super) fn set_access(&mut self, access: CaptureAccess) {
+            self.access = access;
+        }
+
+        pub(super) fn issue(&self) -> CaptureIssue {
+            self.issue
+        }
+
         pub(super) fn clear_visual(&mut self) {
             self.visual = None;
         }
@@ -2023,11 +2729,23 @@ mod platform {
             window: Window,
             visual_sampling: bool,
         ) -> (Option<Frame>, Option<RgbImage>) {
-            let hwnd = window.handle as HWND;
-            self.focus(window);
-            let Some([client_width, client_height]) = Self::client_size(window) else {
+            let Some(_dpi) = DpiScope::enter() else {
+                self.issue = CaptureIssue::Unavailable;
                 return (None, None);
             };
+            let hwnd = window.handle as HWND;
+            self.focus(window);
+            let Some(view) = self.view(window) else {
+                return (None, None);
+            };
+            let Some([_, _, client_width, client_height]) = view.full_area() else {
+                return (None, None);
+            };
+            if !view.permits([0, 0, client_width, client_height], self.access) {
+                self.issue = CaptureIssue::Occluded;
+                return (None, None);
+            }
+            let [client_width, client_height] = [client_width as i32, client_height as i32];
             let Some(src) = ClientDc::open(hwnd) else {
                 return (None, None);
             };
@@ -2039,22 +2757,31 @@ mod platform {
                 width,
                 height,
             ];
-            let motion = Self::pixels(
-                &mut self.motion,
-                src.handle,
-                WIDTH as u32,
-                HEIGHT as u32,
-                false,
-                center,
-            )
-            .filter(|pixels| Self::has_content(pixels))
-            .map(|pixels| {
-                std::array::from_fn(|i| {
-                    let [b, g, r, _] = pixels[i].to_le_bytes();
-                    ((29 * b as u32 + 150 * g as u32 + 77 * r as u32) >> 8) as u8
+            let motion = view
+                .permits(center.map(|value| value as u32), self.access)
+                .then(|| {
+                    Self::pixels(
+                        &mut self.motion,
+                        src.handle,
+                        WIDTH as u32,
+                        HEIGHT as u32,
+                        false,
+                        center,
+                    )
                 })
-            });
-            let visual = if visual_sampling {
+                .flatten()
+                .filter(|pixels| Self::has_content(pixels))
+                .map(|pixels| {
+                    std::array::from_fn(|i| {
+                        let [b, g, r, _] = pixels[i].to_le_bytes();
+                        ((29 * b as u32 + 150 * g as u32 + 77 * r as u32) >> 8) as u8
+                    })
+                });
+            let visual = if visual_sampling
+                && view.permits(
+                    [0, 0, client_width as u32, client_height as u32],
+                    self.access,
+                ) {
                 Self::rgb(
                     &mut self.visual,
                     src.handle,
@@ -2065,9 +2792,28 @@ mod platform {
             } else {
                 None
             };
-            // Discard both samples if focus or dimensions changed during the copy.
-            if Self::client_size(window) != Some([client_width, client_height]) {
+            // A new overlay, moved window or changed focus invalidates the copy.
+            let Some(after) = self.view(window) else {
                 return (None, None);
+            };
+            if view.bounds != after.bounds {
+                self.issue = CaptureIssue::Unavailable;
+                return (None, None);
+            }
+            if !after.permits_full(self.access) {
+                self.issue = CaptureIssue::Occluded;
+                return (None, None);
+            }
+            let motion =
+                motion.filter(|_| after.permits(center.map(|value| value as u32), self.access));
+            let visual = visual.filter(|_| {
+                after.permits(
+                    [0, 0, client_width as u32, client_height as u32],
+                    self.access,
+                )
+            });
+            if motion.is_none() && visual.is_none() && self.issue == CaptureIssue::None {
+                self.issue = CaptureIssue::NoUsablePixels;
             }
             (motion, visual)
         }
@@ -2077,11 +2823,23 @@ mod platform {
             window: Window,
             region: TextRegion,
         ) -> Option<RgbImage> {
+            let Some(_dpi) = DpiScope::enter() else {
+                self.issue = CaptureIssue::Unavailable;
+                return None;
+            };
             let hwnd = window.handle as HWND;
             self.focus(window);
-            let bounds = Self::client_size(window)?;
-            let (area, [width, height]) =
-                text_sample_geometry(bounds[0] as u32, bounds[1] as u32, region);
+            let before = self.view(window)?;
+            let [_, _, width, height] = before.full_area()?;
+            if !before.permits([0, 0, width, height], self.access) {
+                self.issue = CaptureIssue::Occluded;
+                return None;
+            }
+            let (area, [width, height]) = text_sample_geometry(width, height, region);
+            if !before.permits(area, self.access) {
+                self.issue = CaptureIssue::Occluded;
+                return None;
+            }
             let src = ClientDc::open(hwnd)?;
             let image = Self::rgb(
                 &mut self.text,
@@ -2090,7 +2848,11 @@ mod platform {
                 height.into(),
                 area.map(|value| value as i32),
             )?;
-            (Self::client_size(window) == Some(bounds)).then_some(image)
+            let after = self.view(window)?;
+            (before.bounds == after.bounds
+                && after.permits_full(self.access)
+                && after.permits(area, self.access))
+            .then_some(image)
         }
 
         fn focus(&mut self, window: Window) {
@@ -2098,26 +2860,31 @@ mod platform {
             if self.window != Some(window) {
                 *self = Self {
                     window: Some(window),
+                    access: self.access,
                     ..Self::default()
                 };
             }
         }
 
-        fn client_size(window: Window) -> Option<[i32; 2]> {
-            let hwnd = window.handle as HWND;
-            let mut rect: RECT = unsafe { mem::zeroed() };
-            let mut pid = 0;
-            // Check the process as well as the handle, which Windows can reuse.
-            let visible = unsafe {
-                GetForegroundWindow() == hwnd
-                    && IsWindowVisible(hwnd) != 0
-                    && IsIconic(hwnd) == 0
-                    && GetWindowThreadProcessId(hwnd, &mut pid) != 0
-                    && pid == window.pid
-                    && GetClientRect(hwnd, &mut rect) != 0
-            };
-            (visible && rect.right >= 320 && rect.bottom >= 180)
-                .then_some([rect.right, rect.bottom])
+        fn view(&mut self, window: Window) -> Option<CaptureView> {
+            match window_view(window) {
+                Ok(view) if self.access.background || view.foreground => {
+                    self.issue = if view.permits_full(self.access) {
+                        CaptureIssue::None
+                    } else {
+                        CaptureIssue::Occluded
+                    };
+                    Some(view)
+                }
+                Ok(_) => {
+                    self.issue = CaptureIssue::Unavailable;
+                    None
+                }
+                Err(issue) => {
+                    self.issue = issue;
+                    None
+                }
+            }
         }
 
         fn rgb(
@@ -2172,12 +2939,24 @@ mod platform;
 
 #[cfg(not(any(windows, target_os = "linux")))]
 mod platform {
-    use super::{Executable, Frame, Monitor, RgbImage, StartCandidate, TextRegion, Window};
+    use super::{
+        CaptureAccess, CaptureIssue, CaptureView, Executable, Frame, Monitor, RgbImage,
+        StartCandidate, TextRegion, Window,
+    };
 
     #[derive(Default)]
     pub(super) struct Capture {}
 
     pub(super) fn foreground() -> Option<Window> {
+        None
+    }
+    pub(super) fn foreground_known() -> bool {
+        false
+    }
+    pub(super) fn window_view(_: Window) -> Result<CaptureView, CaptureIssue> {
+        Err(CaptureIssue::Unsupported)
+    }
+    pub(super) fn visible_title(_: Window) -> Option<String> {
         None
     }
     pub(super) fn monitors() -> Vec<Monitor> {
@@ -2202,6 +2981,10 @@ mod platform {
         false
     }
     impl Capture {
+        pub(super) fn set_access(&mut self, _: CaptureAccess) {}
+        pub(super) fn issue(&self) -> CaptureIssue {
+            CaptureIssue::Unsupported
+        }
         pub(super) fn clear_visual(&mut self) {}
 
         pub(super) fn sample(&mut self, _: Window, _: bool) -> (Option<Frame>, Option<RgbImage>) {
@@ -2219,7 +3002,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn capture_defaults_to_primary_and_disconnected_choices_fall_back_to_primary() {
+    fn capture_defaults_to_primary_but_never_substitutes_a_disconnected_choice() {
         let displays = [
             Monitor {
                 id: "left".into(),
@@ -2244,7 +3027,7 @@ mod tests {
         );
         assert_eq!(
             selected_monitor(&displays, Some("disconnected")).map(|display| display.id.as_str()),
-            Some("main")
+            None
         );
         assert!(on_selected_monitor([100, 20, 1500, 900], &displays, None));
         assert!(!on_selected_monitor(
@@ -2259,12 +3042,208 @@ mod tests {
         ));
         assert!(!on_selected_monitor([5000, 0, 6000, 800], &displays, None));
         assert!(!on_selected_monitor([0, 0, 1920, 1080], &[], None));
+        assert!(!on_selected_monitor(
+            [0, 0, 1920, 1080],
+            &displays,
+            Some("disconnected")
+        ));
         assert!(on_selected_monitor([-100, 10, 1600, 1000], &displays, None));
         assert!(!on_selected_monitor(
             [-100, 10, 1600, 1000],
             &displays,
             Some("left")
         ));
+    }
+
+    #[test]
+    fn visible_game_grace_expires_without_renewing_on_background_samples() {
+        let now = Instant::now();
+        let mut continuity = ContextContinuity {
+            enabled: true,
+            started: None,
+        };
+        for tick in 0..20 {
+            let instant = now + Duration::from_millis(tick * 250);
+            assert!(continuity.retain(instant, true, true, false));
+            assert_eq!(continuity.started, Some(now));
+            assert_eq!(
+                u64::from(continuity.remaining_ms(instant)),
+                5_000 - tick * 250
+            );
+        }
+        assert!(!continuity.retain(now + CONTEXT_GRACE, true, true, false));
+        assert!(!continuity.retain(now + CONTEXT_GRACE * 2, true, true, false));
+        assert_eq!(continuity.remaining_ms(now + CONTEXT_GRACE), 0);
+        assert!(!continuity.retain(now + CONTEXT_GRACE * 2, true, true, true));
+        let returned = now + CONTEXT_GRACE * 2 + INTERVAL;
+        assert!(continuity.retain(returned, true, true, false));
+        assert_eq!(continuity.started, Some(returned));
+        assert!(!continuity.retain(returned, false, true, false));
+        assert!(!continuity.retain(returned, true, false, false));
+        continuity.enabled = false;
+        assert!(!continuity.retain(returned, true, true, false));
+        assert_eq!(continuity.started, None);
+    }
+
+    #[test]
+    fn covered_games_keep_only_identity_and_never_a_partial_gameplay_view() {
+        let display = [0, 0, 1920, 1080];
+        let access = CaptureAccess {
+            background: true,
+            monitor: Some(display),
+        };
+        let mut view = CaptureView {
+            bounds: display,
+            occluders: vec![],
+            foreground: false,
+        };
+        assert!(view.visible(display));
+        assert!(view.permits_full(access));
+        assert!(!view.permits_full(CaptureAccess {
+            background: false,
+            ..access
+        }));
+        view.occluders.push([20, 20, 340, 220]);
+        assert!(view.visible(display));
+        assert!(view.permits([960, 842, 960, 238], access));
+        assert!(!view.permits_full(access));
+        view.occluders = vec![[0, 0, 960, 1080], [900, 0, 1920, 1080]];
+        assert!(!view.visible(display));
+        assert!(!view.permits_full(access));
+        assert_eq!(uncovered_area(display, &view.occluders), Some(0));
+    }
+
+    #[test]
+    fn viewport_proof_respects_split_windows_monitor_offsets_and_overflow() {
+        let display = [-3440, -360, 0, 1080];
+        let access = CaptureAccess {
+            background: true,
+            monitor: Some(display),
+        };
+        let mut view = CaptureView {
+            bounds: [-3000, -100, -1080, 980],
+            occluders: vec![],
+            foreground: false,
+        };
+        assert!(view.permits_full(access));
+        assert!(view.visible(display));
+        view.bounds = [-1800, -100, 120, 980];
+        assert!(view.visible(display));
+        assert!(!view.permits_full(access));
+        assert!(!view.permits([0, 0, u32::MAX, 1080], access));
+        assert!(!view.permits([u32::MAX, 0, 1, 1080], access));
+        assert!(!view.permits([0, 0, 0, 1080], access));
+        assert!(!view.visible([100, 2000, 2000, 3080]));
+        let extreme = [i32::MIN, i32::MIN, i32::MAX, i32::MAX];
+        assert_eq!(uncovered_area(extreme, &[]), None);
+        assert!(!exposed_start_area(extreme, &[]));
+    }
+
+    #[test]
+    fn native_game_audio_identity_survives_grace_but_never_uses_a_media_host_pid() {
+        let window = Window { handle: 1, pid: 42 };
+        let mut sensor = GameSensor::default();
+        sensor.focus(Some(window), |_| Some("League of Legends.exe".into()));
+        assert!(sensor.select(TargetMode::Automatic, &[], false, false));
+        sensor.capture_status = CaptureStatus {
+            mode: CaptureMode::Foreground,
+            foreground_known: true,
+            ..CaptureStatus::default()
+        };
+        sensor.last_poll = Some(Instant::now());
+        assert_eq!(sensor.context_process_id(), Some(42));
+        sensor.sampling_allowed = false;
+        sensor.capture_state = CaptureState::Missing;
+        sensor.capture_status.issue = CaptureIssue::NoUsablePixels;
+        assert_eq!(sensor.context_process_id(), Some(42));
+        sensor.last_poll = Some(Instant::now() - Duration::from_secs(3));
+        assert_eq!(sensor.context_process_id(), None);
+        sensor.last_poll = Some(Instant::now());
+        sensor.capture_status.mode = CaptureMode::VisibleGameGrace;
+        sensor.capture_status.issue = CaptureIssue::Occluded;
+        assert_eq!(sensor.context_process_id(), Some(42));
+        sensor.capture_status.foreground_known = false;
+        assert_eq!(sensor.context_process_id(), None);
+        sensor.capture_status.foreground_known = true;
+        sensor.set_excluded_targets(vec!["league of legends.exe".into()]);
+        assert_eq!(sensor.context_process_id(), None);
+        for executable in ["chrome.exe", "discord.exe", "teams.exe"] {
+            let mut hosted = GameSensor::default();
+            hosted.focus(Some(window), |_| Some(executable.into()));
+            hosted.active_title = Some(GameContext::new(
+                "League of Legends",
+                "Gameplay video",
+                GameGenre::Moba,
+                Some("League of Legends"),
+            ));
+            assert!(hosted.select(TargetMode::Automatic, &[], false, false));
+            hosted.capture_status = CaptureStatus {
+                mode: CaptureMode::Foreground,
+                foreground_known: true,
+                ..CaptureStatus::default()
+            };
+            hosted.last_poll = Some(Instant::now());
+            assert_eq!(hosted.context_process_id(), None, "{executable}");
+        }
+    }
+
+    #[test]
+    fn inactive_session_clears_native_frames_and_blocks_startup_and_text_capture() {
+        let mut sensor = GameSensor::default();
+        sensor.focus(Some(Window { handle: 1, pid: 42 }), |_| {
+            Some("Dota2.exe".into())
+        });
+        sensor.select(TargetMode::Automatic, &[], false, false);
+        sensor.motion.previous = Some([100; WIDTH * HEIGHT]);
+        sensor.visual_sample = Some(RgbImage::from_pixel(32, 18, image::Rgb([30, 50, 70])));
+        sensor.capture_state = CaptureState::Fresh;
+        let previous_epoch = sensor.content_epoch();
+        sensor.set_session_active(false);
+        assert!(sensor.motion.previous.is_none());
+        assert!(sensor.take_visual_sample().is_none());
+        assert!(sensor.sampled_window().is_none());
+        assert!(
+            sensor
+                .poll(true, TargetMode::Automatic, &[], false)
+                .is_none()
+        );
+        assert!(sensor.start_context(TargetMode::Automatic, &[]).is_none());
+        assert!(matches!(
+            sensor.capture_text_region(TextRegion::Full),
+            TextCapture::Unavailable
+        ));
+        assert_eq!(sensor.capture_status().issue, CaptureIssue::SessionInactive);
+        assert_eq!(sensor.capture_state(), CaptureState::Missing);
+        assert_ne!(sensor.content_epoch(), previous_epoch);
+        let paused_epoch = sensor.content_epoch();
+        sensor.set_session_active(false);
+        assert_eq!(sensor.content_epoch(), paused_epoch);
+        sensor.set_session_active(true);
+        assert!(sensor.sampled_window().is_none());
+        assert!(sensor.motion.previous.is_none());
+        assert_eq!(sensor.capture_state(), CaptureState::Missing);
+        assert_ne!(sensor.content_epoch(), paused_epoch);
+    }
+
+    #[test]
+    fn disabling_continuity_clears_retained_context_and_freshness() {
+        let mut sensor = GameSensor::default();
+        sensor.set_context_continuity(true);
+        sensor.focus(Some(Window { handle: 1, pid: 42 }), |_| {
+            Some("Dota2.exe".into())
+        });
+        assert!(sensor.select(TargetMode::Automatic, &[], false, false));
+        sensor.continuity.started = Some(Instant::now());
+        sensor.capture_status.mode = CaptureMode::VisibleGameGrace;
+        sensor.capture_state = CaptureState::Fresh;
+        sensor.visual_sample = Some(RgbImage::new(32, 18));
+        sensor.set_context_continuity(false);
+        assert!(!sensor.on_target());
+        assert!(sensor.sampled_window().is_none());
+        assert!(sensor.take_visual_sample().is_none());
+        assert_eq!(sensor.capture_state(), CaptureState::Missing);
+        assert_eq!(sensor.capture_status().mode, CaptureMode::Unavailable);
+        assert_eq!(sensor.continuity.started, None);
     }
 
     #[test]
@@ -2830,7 +3809,18 @@ mod tests {
             text_sample_geometry(1440, 900, TextRegion::QueueBottom),
             ([720, 702, 720, 198], [640, 176]),
         );
-        for (width, height) in [(640, 360), (1920, 1080), (3840, 2160), (1080, 1920)] {
+        for (width, height) in [
+            (320, 180),
+            (640, 360),
+            (1280, 720),
+            (1920, 1080),
+            (2560, 1440),
+            (3440, 1440),
+            (3840, 2160),
+            (5120, 1440),
+            (7680, 2160),
+            (1080, 1920),
+        ] {
             for region in [TextRegion::QueueBottom, TextRegion::QueueTop] {
                 let ([left, top, w, h], [sample_w, sample_h]) =
                     text_sample_geometry(width, height, region);
@@ -2891,6 +3881,12 @@ mod tests {
         assert!(!covers_monitor([-2560, -330, 0, 1080], left, 144));
         assert!(!covers_monitor([-2560, -360, 0, 1032], left, 144));
         assert!(!covers_monitor([0, 0, 1920, 1080], left, 144));
+        for dpi in [96, 120, 144, 192, 288] {
+            let display = [1920, -360, 5360, 1080];
+            assert!(covers_monitor(display, display, dpi));
+            assert!(!covers_monitor([1920, -330, 5360, 1080], display, dpi));
+            assert!(!covers_monitor([1920, -360, 3640, 1080], display, dpi));
+        }
     }
 
     #[test]

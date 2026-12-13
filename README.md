@@ -1,6 +1,6 @@
 # Bardwidth
 
-**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip)** · **[Linux setup](#linux-setup)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.14.1
+**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip)** · **[Linux setup](#linux-setup)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.15.0
 
 Bardwidth is a Rust music player that follows the pace of your game. A quiet stretch of exploration can bring in a slower song. When the action picks up, Bardwidth can crossfade to something faster.
 
@@ -33,15 +33,17 @@ Existing v0.13 installations receive a compatible update ZIP through the same co
 
 On a 64-bit Intel or AMD PC, extract the [portable Linux x64 archive](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Linux-x64.tar.gz) and run **Bardwidth** in that folder, or run `./Bardwidth` from a terminal opened there. Keep the files together. Update the portable copy by extracting a newer release. Your music folders, queue and profiles are stored separately.
 
-The portable build requires glibc 2.35 or newer, OpenSSL 3, desktop graphics libraries, PipeWire and ALSA output support. It includes the recognition models. Linux obtains and verifies its music helpers on first YouTube use.
+The portable build requires glibc 2.35 or newer, OpenSSL 3, desktop graphics libraries, PipeWire, the PulseAudio client library and ALSA output support. PipeWire's PulseAudio compatibility service can provide audio activity information. The archive includes the recognition models. Linux obtains and verifies its music helpers on first YouTube use.
 
-**System update feeds are currently blocked.** The original Linux package-signing key is unavailable. Updates require either recovery of that key or a reviewed replacement identity with a one-time trust migration for existing installations. The replacement path is documented but has not been executed. Existing feed configuration does not guarantee that v0.14 is available through your package manager. Use the portable archive for this release. Maintainer recovery steps are in [release maintenance](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/release-maintenance.md).
+**System update feeds are currently blocked.** The original Linux package-signing key is unavailable. Updates require either recovery of that key or a reviewed replacement identity with a one-time trust migration for existing installations. The replacement path is documented but has not been executed. Existing feed configuration does not deliver v0.15.0 through your package manager. Use the portable archive for this release. Maintainer recovery steps are in [release maintenance](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/release-maintenance.md).
 
 ### Screen recognition on Linux
 
 **X11** can follow active game windows directly. **Native Wayland** uses your desktop's screen-sharing picker. Open **Games → Share a game window or screen → Choose window or screen**, then select the game or display in your desktop dialog. The selected source stays active until you choose **Stop sharing**, including while you switch apps.
 
 **Reconnect previous source** requests the last saved source. Enable **Reconnect my previous source when I press Play** if you want Bardwidth to request it when playback starts. Your desktop controls permission and may ask you to choose again. A compatible desktop portal and PipeWire service must be available. The selected source is analyzed locally. Native Wayland sharing does not provide the same foreground-window identity and Alt+Tab behavior as X11.
+
+Games running through Xwayland also use this explicit sharing path on a Wayland desktop. Xwayland cannot reliably establish whether a native Wayland window covers the game. Its known window identity can still provide a provisional activity estimate. Bardwidth does not treat that estimate as a fresh captured frame.
 
 Playback, playlists and the player window work in both desktop sessions. If capture is unavailable, choose a fixed music intensity while continuing to use the player.
 
@@ -59,7 +61,34 @@ Automatic game recognition is also on by default. To build a saved list without 
 
 Open **Settings → Playback device** to choose an available audio output. Bardwidth remembers your choice. **System default** uses the output configured in your operating system. Use **Refresh devices** after connecting a headset, speakers, or DAC. On Linux, some devices managed by PipeWire or PulseAudio appear only in the desktop sound settings. Choose **System default** to use that route.
 
+If that output disappears, playback waits with its position preserved. Switching to another system output is off by default. Enable **Allow switching to System default if the output changes or disconnects** if you want that behavior. A manually selected new output takes effect immediately. Output failures keep a prepared song available instead of marking the song as broken.
+
 ![The playback device selector in Bardwidth settings on Linux](docs/settings-v0.9.0.png)
+
+### Music during other activity
+
+Open **Settings → Playback during other activity** to choose **Keep playing**, **Lower music** or **Pause music** for dialogue, cinematics and calls, and separately for other applications playing audio. Lowering defaults to 25 percent of your normal music volume. Your volume slider stays where you set it, and the music returns smoothly when the interruption ends.
+
+| Situation | Default response |
+| --- | --- |
+| Recognized dialogue or cinematic | Lower the current music without forcing a different song |
+| A reported communication session | Lower the music |
+| Audible playback from another app | Lower the music, excluding the identified game's own audio |
+| Computer locks or sleeps | Pause and wait for Play after unlocking or waking |
+| Selected audio output disappears | Preserve position and wait for that output |
+| Keyboard and pointer inactivity | No automatic pause unless you enable an idle timeout |
+
+A manual pause remains paused when a call ends, an output reconnects or the game regains focus. Play can resume an automatic call or idle hold for that episode without changing your saved preference. Stop cancels prepared starts. A song that finishes buffering while the session is locked remains ready until playback is allowed again.
+
+When the system reports a lock or suspend, Bardwidth clears retained screen samples and pauses pixel copying. A selected Wayland sharing session stays open, with fresh frames required after the session resumes. Screen reading can resume after unlocking while music continues to wait for Play according to your preference.
+
+If a confirmed call or other-audio pause loses its activity signal, Bardwidth keeps that pause and explains that activity is unavailable. It waits for an observed end or an explicit Play click instead of treating a missing signal as silence.
+
+Audio activity comes from operating-system session signals and transient output levels. Bardwidth does not record microphone audio or save other applications' audio. An open browser or Discord window alone does not prove that anything is audible. If a game source cannot be attributed to a process, other-audio ducking stays unavailable for that context instead of treating the game's own sound as an interruption. Settings shows signal availability.
+
+Other-app audio handling requires **Auto** game sync. A manual energy setting stops screen-context tracking, so Bardwidth leaves other-audio attribution unavailable in that mode. Calls, session locking and device recovery continue to use their separate system signals.
+
+The optional idle timeout uses reported keyboard and pointer inactivity. Leave it off for controller play or watching a match. A motionless image alone never means the user is away.
 
 ## Choose your music
 
@@ -134,6 +163,8 @@ Use the thumbs beside the volume slider to rate the current song. To rate a song
 
 When YouTube is enabled, starting playback and the automatic queue can search YouTube for music candidates. Follow screen uses situation terms such as *tense stealth music*. Related to current song uses the available song details to find similar music. Selected categories, dislikes and blocked genres apply to both modes. Local lyrics from audio tags or a same-name `.lrc` file can help match a song’s theme. Bardwidth keeps the lyric text on your PC and uses the available song details when tags are sparse.
 
+Every category search retains the current mood and energy, including calm tension, quiet planning and custom scene rules. A steady reading does not automatically become an upbeat search. Related searches retain the anchor song and artist when video game or anime filters are selected.
+
 You can select **Video game music** and **Anime music** together. A song may match either selected category. When a search lacks usable metadata, startup can try another selected category and reviewed starter songs while keeping your source, likes-only and exclusion settings. Online discovery retains duration, channel details and a short description so category matching has more evidence than a song title alone. Bardwidth applies your filters while selecting results, preserving eligible songs farther down the results. Reviewed starter choices remain available after an unhelpful search.
 
 **Why this song** shows the selection reason beside the playing song and upcoming entries. The reason can identify your own request, a saved session, a relationship to the current track, or the recognized game situation. **Current mood** always shows a mood, energy, situation and signal source. It can describe document work, text editing, browsing, an idle or minimal screen, or a game situation. The selection reason stays beside the playing song while current readings change.
@@ -172,11 +203,15 @@ Bardwidth uses the game genre, HUD shapes and on-screen text to choose music. De
 | MOBA | Visible objective warnings, low-health cues or the match result |
 | Other genres | Recognized boss, combat, victory and recovery cues |
 
-A visible boss health bar can keep the music intense through slow phases. Ordinary movement in a race or platformer stays steady. When Bardwidth recognizes a pause menu or loading screen, it holds the current mix. If a track finishes loading after the moment that triggered it has passed, the player rechecks the situation before switching. The **Game sync** panel shows the situation and its source.
+A visible boss health bar can keep the music intense through slow phases. Ordinary movement in a race or platformer stays steady. Supported preparation, menu, loading and reconnecting screens have their own calm readings. If a track finishes loading after the moment that triggered it has passed, the player rechecks the situation before switching. The **Game sync** panel shows the situation and its source.
 
-Matchmaking has its own **Waiting for match** state. Recognized searching, queue timers, match-found prompts and waiting-for-players messages select calm music. The League client can be followed before the separate match window opens, including in windowed mode. Selecting a scanned or manually added League game also includes its recognized matchmaking client. A generic Play button or a message in chat does not establish an active queue. When a full-screen reading is unclear, focused reads inspect small queue labels at the top and bottom right of the original game window.
+Matchmaking distinguishes **Waiting for match**, **Ready check**, **Character or loadout selection** and **Preparing for the match**. Recognized searching, queue timers, match-found prompts and waiting-for-players messages guide calm music. The League client can be followed before the separate match window opens, including in windowed mode. Selecting a scanned or manually added League game also includes its recognized matchmaking client. A generic Play button or a message in chat does not establish an active queue. When a full-screen reading is unclear, focused reads inspect small queue labels at the top and bottom right of the original game window.
 
-The text reader prepares its models while automatic game detection is enabled and processes one snapshot at a time. It requests new readings at intervals between 0.75 and 2 seconds, adjusted to the time the last read took. A useful first cue can update Current mood before a song changes. Actual recognition time depends on the CPU, visible text and capture availability. Matching a song and preparing online audio can take longer. Confirmed waiting can begin a calm transition after the current song has played for 5 seconds, with a short confirmation delay and a fade of up to 2 seconds. Your own song requests still take priority.
+Other supported phases include dialogue, cinematics, being downed, death, respawning, spectating, defeat, results, reconnecting, planning, crafting and explicit idle screens. These use specific supported text, layout or health evidence. Winning while dead remains a victory, and a finished match's zero-health feed cannot restore a death cue after the result. Old combat, health and motion observations are cleared when a corroborated lifecycle panel replaces them.
+
+With **Keep a visible game in context for brief app or monitor switches** enabled, a fully visible native game can remain the source for up to 5 seconds. It must stay on the selected monitor. A partial overlay can preserve identity for that bounded interval, but covered pixels do not count as a fresh scene. The configured Alt+Tab policy applies after the interval. If a specifically selected monitor disappears, choose another monitor explicitly. Bardwidth does not silently analyze a different screen.
+
+The text reader prepares its models while automatic game detection is enabled and processes one snapshot at a time. It requests new readings at intervals between 0.75 and 2 seconds, adjusted to the time the last read took. A useful first cue can update Current mood before a song changes. Actual recognition time depends on the CPU, visible text and capture availability. Matching a song and preparing online audio can take longer. Confirmed queue and preparation phases can begin a calm transition after the current song has played for 5 seconds, with a short confirmation delay and a fade of up to 2 seconds. Dialogue uses the interruption preference instead of an early song change. Your own song requests still take priority.
 
 Games with a hidden HUD, blocked capture, or some localized and custom layouts can still have cues that go unrecognized. You can start without collecting examples or teaching the app a cue. Optional profiles help when the built-in signals are insufficient. For a specific game, open **Profiles** and select its executable. Leave **Intensity** on **Automatic** or override it with **Calm**, **Steady** or **Intense**. Other games retain their own settings.
 
@@ -194,7 +229,7 @@ For a game outside the supported launcher libraries, use **Selected games** to a
 
 ### Choose a monitor
 
-In **Games → Monitor to follow**, choose the display whose windows should guide the music. **Main display (automatic)** follows the main display configured in your operating system. Use **Refresh monitors** after connecting or disconnecting a display. A saved display that is unavailable falls back to the main display.
+In **Games → Monitor to follow**, choose the display whose windows should guide the music. **Main display (automatic)** follows the main display configured in your operating system. Use **Refresh monitors** after connecting or disconnecting a display. If a saved display is unavailable, choose another monitor explicitly. Changing this setting clears the previous game context immediately.
 
 For native Wayland, use the desktop sharing picker to choose the window or display. An active shared source takes precedence over the ordinary monitor selector until you stop sharing.
 
@@ -231,6 +266,8 @@ The **Coming up automatically** list shows the generated selections. Use **Play 
 Automatic choices skip the current recording, queued copies and up to **128 recordings played or skipped within the last four hours**. That recent history survives a restart and expires so a small library can become available again. Playback matching ignores common upload labels such as Official Audio when the artist and song can be identified. It keeps distinct performances, remixes and unrelated generic soundtrack titles separate. This uses available metadata, so an upload with misleading or incomplete details can still escape matching.
 
 Music discovery excludes recently played and already queued recordings before selecting its search results. When it needs fresh songs, it tries varied searches within a bounded retry budget. Your categories, likes and permission filters still apply. You can explicitly play or queue a recent song again, and returning to your saved song remains available. If a finite library has no fresh choices, Bardwidth identifies that reason instead of claiming your filters are invalid.
+
+**Vary artists and soundtracks when the mood fits** is enabled by default. It prefers different known artists and albums among fitting songs. This is a ranking preference, so it does not exclude the last usable song or override an explicit request. When the matching pool has been played recently, **Replay least recent song** offers a deliberate repeat while preserving likes, dislikes, sources and streaming permissions. It does not erase the repeat history.
 
 Both modes respect the selected source, music categories, **Liked only**, dislikes and blocked genres. Personal mode uses your local library. YouTube and Both can discover more songs online. Turning Auto queue off clears its generated selections and keeps your manual queue.
 
@@ -277,13 +314,17 @@ The default local crossfade is 4 seconds, adjustable from 0.5 to 12 seconds. A s
 
 Windows stores settings, queue and library entries in `%LOCALAPPDATA%\Bardwidth\library.json`. On Linux, they are in `$XDG_STATE_HOME/Bardwidth/library.json` or `~/.local/state/Bardwidth/library.json`. A second instance has read-only access to saved settings.
 
+Windows communication signals report observed call events. A call already in progress when Bardwidth opens may initially appear only as another app's audible audio. Linux activity reporting requires a reachable PulseAudio-compatible server, and session lock reporting requires the desktop's session service. Unsupported or unavailable signals remain explicitly unavailable. Native Wayland does not offer the same general input-idle and foreground-window information as X11.
+
+Windows outputs with unique device names use their stable endpoint identity, with migration from older saved names. Devices with indistinguishable names still require careful explicit selection. On Linux, a desktop audio server may move a virtual default stream before a polling observer can detect the route change. Select an explicit hardware output when preventing any automatic speaker routing is essential.
+
 ## What has been verified
 
-The automated checks cover playback state, saved sessions, queue cancellation, scan exclusions, package validation and update rollback. They do not establish reliable gameplay recognition for every game or scene.
+The automated checks cover playback state, saved sessions, queue cancellation, scan exclusions, package validation and update rollback. The v0.15.0 regression set also covers lifecycle precedence, lock and call policies, pending device recovery, persistent variety, source-specific audio attribution, capture geometry and bounded context continuity. The [scenario verification matrix](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/scenarios-v0.15.0.md) records the specific paths and remaining live-hardware checks. These checks do not establish reliable gameplay recognition for every game or scene.
 
-The current production-size OCR fixture set contains **54 frames**. Only **2 of 19 positive gameplay cases** were recognized, with **0 triggers across 35 controls**. The v0.14.1 regression preserves those predictions. That result is a limitation of the current cue coverage. Installed-game identification and genre metadata cover a different problem and do not prove that a boss, victory or low-health moment will be recognized. The [fixture report](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/gameplay/results-full-app-0.14.1.json) records those results.
+The current production-size OCR fixture set contains **54 original frames**. In v0.15.0, **2 of 19 labeled situation cases** were recognized, with **0 triggers across 35 controls**. The two recognized cases are menus. The existing combat, boss and other small-text misses remain. That result is a substantial limitation of the current cue coverage. Installed-game identification and genre metadata cover a different problem and do not prove that a boss, victory or low-health moment will be recognized. The [fixture report](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/gameplay/results-full-app-0.15.0.json) retains those results and the transparent migration from older generic labels.
 
-The separate matchmaking set contains four original Dota 2 queue screenshots and five ordinary gameplay controls. Focused capture recognizes **4 of 4 queue examples**, with **0 false waiting readings across the 5 controls**. An actual OCR worker replay reached Waiting in **3.263 seconds** from its first full-frame capture, including the subsequent focused read. These are a small development set and measurements on the evaluation host. Native live capture and current League-client screenshots have not been validated by that replay. The [queue report](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/gameplay/QUEUE-0.14.1.md) records the sources, timing and limits.
+The separate matchmaking set contains four original Dota 2 queue screenshots and five ordinary gameplay controls. Bottom-region capture recognizes **4 of 4 queue examples**, with **0 false queue phases across the 5 controls**. An actual OCR worker replay reached Waiting in **3.009 seconds** from its first full-frame capture, including the subsequent focused read. An already-focused read took **1.384 seconds**. Full-frame and top-region passes each missed all four positive queue examples. These are a small development set and measurements on the evaluation host. Native live capture and current League-client screenshots have not been validated by that replay. The [queue report](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/gameplay/REPORT-0.15.0.md) records the sources, timing and limits.
 
 The metadata coverage audit is also incomplete. Verified Steam Store metadata and partial public SteamDB observations are recorded separately in the [coverage audit](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/data/coverage/AUDIT.md). This release does not claim complete current rankings or complete gameplay recognition across Steam tags.
 
@@ -293,7 +334,7 @@ Windows signing and Store distribution still require the maintainer account setu
 
 Bardwidth includes playback code from [ytm-rs](https://github.com/grapedjuice/ytm-rs) and is distributed under [GPLv3](LICENSE). Each GitHub release includes the exact version's source archive. See [third-party notices](THIRD-PARTY-NOTICES.md) for the upstream code and playback components.
 
-Use stable Rust. On Windows x64, install the Visual Studio C++ build tools and Windows SDK. On Linux x64, install your distribution's ALSA, OpenSSL, Wayland, OpenGL and XKB development packages. For example, on Ubuntu these are `libasound2-dev`, `libssl-dev`, `libwayland-dev`, `libgl1-mesa-dev`, `libxkbcommon-dev`, `libpipewire-0.3-dev`, `libspa-0.2-dev` and `libclang-dev`. The desktop build workflow verifies and packages the OCR models. A source build without the models can still read HUD cues and motion.
+Use stable Rust. On Windows x64, install the Visual Studio C++ build tools and Windows SDK. On Linux x64, install your distribution's ALSA, OpenSSL, Wayland, OpenGL and XKB development packages. For example, on Ubuntu these are `libasound2-dev`, `libssl-dev`, `libwayland-dev`, `libgl1-mesa-dev`, `libxkbcommon-dev`, `libpipewire-0.3-dev`, `libspa-0.2-dev`, `libpulse-dev` and `libclang-dev`. The desktop build workflow verifies and packages the OCR models. A source build without the models can still read HUD cues and motion.
 
 ```sh
 cargo test --locked

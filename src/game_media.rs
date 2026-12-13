@@ -1,4 +1,4 @@
-//! Bardwidth 0.14.0 | Conservative media source hints by Haytam Elbouhmidi.
+//! Bardwidth 0.15.0 | Conservative media source hints by Haytam Elbouhmidi.
 
 use crate::{game_titles, profile::GameGenre};
 
@@ -160,6 +160,10 @@ fn app(executable: &str) -> Option<App> {
 
 pub(crate) fn title_candidate(executable: &str) -> bool {
     app(executable).is_some()
+}
+
+pub(crate) fn shares_audio_with_media_or_calls(executable: &str) -> bool {
+    matches!(app(executable), Some(App::Browser | App::Call(_)))
 }
 
 /// Identify a possible media source without turning a channel or person into a game.
@@ -616,6 +620,21 @@ fn remote_context(title: &str) -> Option<MediaContext<'_>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn media_host_pids_do_not_establish_native_game_audio_ownership() {
+        for app in ["chrome.exe", "Firefox", "discord.exe", "teams-for-linux"] {
+            assert!(shares_audio_with_media_or_calls(app), "{app}");
+        }
+        for app in [
+            "League of Legends.exe",
+            "dota2",
+            "rpcs3.exe",
+            "RemotePlay.exe",
+        ] {
+            assert!(!shares_audio_with_media_or_calls(app), "{app}");
+        }
+    }
 
     #[test]
     fn browser_game_requires_the_play_page_title() {

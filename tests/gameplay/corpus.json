@@ -1,5 +1,5 @@
 {
-  "version": "0.14.0",
+  "version": "0.15.0",
   "author": "Haytam Elbouhmidi",
   "method": "Single frame HUD and OCR detector evaluation. Temporal scene tracking and playback are outside this fixture set.",
   "samples": [
@@ -296,12 +296,15 @@
       "sha256": "9e9a9f34e8214b0ee2526c2fba0c865e1aff4de7b04aefaf41ff01325d5262e6",
       "id": "227300-4",
       "genre": "Simulation",
-      "label": "Inactive",
+      "label": "Menu",
       "label_reason": "Truck customization menu is visible.",
       "source_page": "https://store.steampowered.com/app/227300/",
       "provenance": "publisher Steam screenshot",
       "redistribution": "not included",
-      "split": "evaluation"
+      "split": "evaluation",
+      "previous_label": "Inactive",
+      "label_version": "0.15.0",
+      "label_migration_reason": "The original label reason identifies an open setup, map, customization, help, settings or online menu. Menu is now a separate situation instead of the legacy inactive category."
     },
     {
       "file": "367520-0.jpg",
@@ -371,12 +374,15 @@
       "sha256": "36630f6d4c495bb69ffd6febdff211704f4c7d2604123c335a50a32e6a1d335e",
       "id": "367520-4",
       "genre": "Platformer",
-      "label": "Inactive",
+      "label": "Menu",
       "label_reason": "The Hollow Knight map screen is open.",
       "source_page": "https://store.steampowered.com/app/367520/",
       "provenance": "publisher Steam screenshot",
       "redistribution": "not included",
-      "split": "evaluation"
+      "split": "evaluation",
+      "previous_label": "Inactive",
+      "label_version": "0.15.0",
+      "label_migration_reason": "The original label reason identifies an open setup, map, customization, help, settings or online menu. Menu is now a separate situation instead of the legacy inactive category."
     },
     {
       "file": "413150-0.jpg",
@@ -611,11 +617,14 @@
       "sha256": "841aef294f8ecc88a91ad0eed06ce36291b225d795e814725dc87fe261dcb48c",
       "id": "stk-gui-0",
       "genre": "Racing",
-      "label": "Inactive",
+      "label": "Menu",
       "label_reason": "Developer screenshot of a game setup, help, settings or online menu.",
       "provenance": "SuperTuxKart developer blog screenshot",
       "redistribution": "not included",
-      "split": "evaluation"
+      "split": "evaluation",
+      "previous_label": "Inactive",
+      "label_version": "0.15.0",
+      "label_migration_reason": "The original label reason identifies an open setup, map, customization, help, settings or online menu. Menu is now a separate situation instead of the legacy inactive category."
     },
     {
       "file": "stk-gui-1.png",
@@ -625,11 +634,14 @@
       "sha256": "0598001d2e701304a661af60b9d163fc0f7f04e05d5fb3471aae4a400ca5d933",
       "id": "stk-gui-1",
       "genre": "Racing",
-      "label": "Inactive",
+      "label": "Menu",
       "label_reason": "Developer screenshot of a game setup, help, settings or online menu.",
       "provenance": "SuperTuxKart developer blog screenshot",
       "redistribution": "not included",
-      "split": "evaluation"
+      "split": "evaluation",
+      "previous_label": "Inactive",
+      "label_version": "0.15.0",
+      "label_migration_reason": "The original label reason identifies an open setup, map, customization, help, settings or online menu. Menu is now a separate situation instead of the legacy inactive category."
     },
     {
       "file": "stk-gui-2.png",
@@ -639,11 +651,14 @@
       "sha256": "5ceffaec0501a94d03a45a5845b91a7c1561b5f4db6c46e6185d41f4c1c0f2f4",
       "id": "stk-gui-2",
       "genre": "Racing",
-      "label": "Inactive",
+      "label": "Menu",
       "label_reason": "Developer screenshot of a game setup, help, settings or online menu.",
       "provenance": "SuperTuxKart developer blog screenshot",
       "redistribution": "not included",
-      "split": "evaluation"
+      "split": "evaluation",
+      "previous_label": "Inactive",
+      "label_version": "0.15.0",
+      "label_migration_reason": "The original label reason identifies an open setup, map, customization, help, settings or online menu. Menu is now a separate situation instead of the legacy inactive category."
     },
     {
       "file": "stk-gui-3.png",
@@ -653,11 +668,14 @@
       "sha256": "2c4862de088558dcbd987f1bdaf1111bdc9c801704cd19acc079ca50bd7323f6",
       "id": "stk-gui-3",
       "genre": "Racing",
-      "label": "Inactive",
+      "label": "Menu",
       "label_reason": "Developer screenshot of a game setup, help, settings or online menu.",
       "provenance": "SuperTuxKart developer blog screenshot",
       "redistribution": "not included",
-      "split": "calibration"
+      "split": "calibration",
+      "previous_label": "Inactive",
+      "label_version": "0.15.0",
+      "label_migration_reason": "The original label reason identifies an open setup, map, customization, help, settings or online menu. Menu is now a separate situation instead of the legacy inactive category."
     },
     {
       "file": "stk-gui-4.png",
@@ -667,11 +685,14 @@
       "sha256": "b7faa05e22f13804ba7087d06ee6cda330f3566a5d05af781b1c58d54927145a",
       "id": "stk-gui-4",
       "genre": "Racing",
-      "label": "Inactive",
+      "label": "Menu",
       "label_reason": "Developer screenshot of a game setup, help, settings or online menu.",
       "provenance": "SuperTuxKart developer blog screenshot",
       "redistribution": "not included",
-      "split": "evaluation"
+      "split": "evaluation",
+      "previous_label": "Inactive",
+      "label_version": "0.15.0",
+      "label_migration_reason": "The original label reason identifies an open setup, map, customization, help, settings or online menu. Menu is now a separate situation instead of the legacy inactive category."
     },
     {
       "file": "stk-gui-5.png",
@@ -681,11 +702,14 @@
       "sha256": "536dc402f5513e5b0571ab786e0f90948f96388770bece089e3a9968bc79f976",
       "id": "stk-gui-5",
       "genre": "Racing",
-      "label": "Inactive",
+      "label": "Menu",
       "label_reason": "Developer screenshot of a game setup, help, settings or online menu.",
       "provenance": "SuperTuxKart developer blog screenshot",
       "redistribution": "not included",
-      "split": "evaluation"
+      "split": "evaluation",
+      "previous_label": "Inactive",
+      "label_version": "0.15.0",
+      "label_migration_reason": "The original label reason identifies an open setup, map, customization, help, settings or online menu. Menu is now a separate situation instead of the legacy inactive category."
     },
     {
       "id": "valorant-interface-0",
@@ -695,11 +719,14 @@
       "game": "VALORANT",
       "source_page": "https://playvalorant.com/en-gb/news/game-updates/preview-the-future-of-valorant-s-interface/",
       "genre": "Shooter",
-      "label": "Inactive",
+      "label": "Menu",
       "label_reason": "Agent selection and details menu",
       "provenance": "Riot Games developer interface preview, October 10, 2022. Published UI examples, not a captured live match.",
       "redistribution": "not included",
-      "split": "evaluation"
+      "split": "evaluation",
+      "previous_label": "Inactive",
+      "label_version": "0.15.0",
+      "label_migration_reason": "The original image is the agent collection and details menu, with Activate and View Contract controls. It is not an active timed pre-match selection prompt."
     },
     {
       "id": "valorant-interface-1",
@@ -723,11 +750,14 @@
       "game": "VALORANT",
       "source_page": "https://playvalorant.com/en-gb/news/game-updates/preview-the-future-of-valorant-s-interface/",
       "genre": "Shooter",
-      "label": "Recovery",
+      "label": "Defeat",
       "label_reason": "Large Defeat heading on the result screen",
       "provenance": "Riot Games developer interface preview, October 10, 2022. Published UI examples, not a captured live match.",
       "redistribution": "not included",
-      "split": "evaluation"
+      "split": "evaluation",
+      "previous_label": "Recovery",
+      "label_version": "0.15.0",
+      "label_migration_reason": "The original label reason identifies the large Defeat heading. Defeat is now a separate outcome and no longer shares the general Recovery category."
     },
     {
       "id": "valorant-interface-3",
@@ -737,11 +767,14 @@
       "game": "VALORANT",
       "source_page": "https://playvalorant.com/en-gb/news/game-updates/preview-the-future-of-valorant-s-interface/",
       "genre": "Shooter",
-      "label": "Inactive",
+      "label": "Waiting",
       "label_reason": "Pre-match lobby",
       "provenance": "Riot Games developer interface preview, October 10, 2022. Published UI examples, not a captured live match.",
       "redistribution": "not included",
-      "split": "evaluation"
+      "split": "evaluation",
+      "previous_label": "Inactive",
+      "label_version": "0.15.0",
+      "label_migration_reason": "The original publisher preview visibly shows SEARCHING with a 05:25 timer and CURRENTLY IN QUEUE. The old pre-match lobby description was broad. The explicit active queue is now a separate situation."
     },
     {
       "id": "valorant-interface-4",
@@ -751,11 +784,14 @@
       "game": "VALORANT",
       "source_page": "https://playvalorant.com/en-gb/news/game-updates/preview-the-future-of-valorant-s-interface/",
       "genre": "Shooter",
-      "label": "Inactive",
+      "label": "Loading",
       "label_reason": "Pre-match loading screen",
       "provenance": "Riot Games developer interface preview, October 10, 2022. Published UI examples, not a captured live match.",
       "redistribution": "not included",
-      "split": "evaluation"
+      "split": "evaluation",
+      "previous_label": "Inactive",
+      "label_version": "0.15.0",
+      "label_migration_reason": "The original description identifies a pre-match loading screen. The image shows the two team rosters and map before the match. Loading is now separate from a menu."
     },
     {
       "file": "1145360-0.jpg",
@@ -802,5 +838,10 @@
       "provenance": "publisher Steam gameplay screenshot",
       "redistribution": "not included"
     }
-  ]
+  ],
+  "label_migration": {
+    "from_version": "0.14.0",
+    "to_version": "0.15.0",
+    "method": "Expected lifecycle labels were revised before the v0.15.0 detector run using the original label reasons and inspection of the existing VALORANT interface previews. Sources, image hashes, splits and all other expectations are unchanged. Previous labels and per-frame reasons are retained. No label was changed to match a prediction."
+  }
 }

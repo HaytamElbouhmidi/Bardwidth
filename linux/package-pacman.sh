@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Bardwidth v0.14.0 | Build a signed Arch Linux and CachyOS x86-64 package feed.
+# Bardwidth v0.15.0 | Build a signed Arch Linux and CachyOS x86-64 package feed.
 set -euo pipefail
 export LC_ALL=C
 
@@ -179,6 +179,7 @@ depend = libssl.so=3-64
 depend = libcrypto.so=3-64
 depend = wayland
 depend = libpipewire
+depend = libpulse
 depend = libx11
 depend = libxcb
 depend = zlib

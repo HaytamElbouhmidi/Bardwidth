@@ -1,5 +1,5 @@
 {
-  "version": "0.14.1",
+  "version": "0.15.0",
   "author": "Haytam Elbouhmidi",
   "method": "Queue OCR development screenshots. Images are not redistributed. This small set does not establish coverage across games or current League of Legends clients.",
   "samples": [
@@ -67,12 +67,15 @@
       "sha256": "5477fb3a2264c3b99375e1708934793357d4faf803ce80e94d5cc8208039c52f",
       "id": "no-queue-570-0",
       "genre": "Moba",
-      "label": "NotWaiting",
+      "label": "NotQueuePhase",
       "label_reason": "Active Dota2 gameplay with no visible matchmaking status. This checks that the focused queue pass does not claim Waiting.",
       "source_page": "https://store.steampowered.com/app/570/",
       "provenance": "publisher Steam screenshot",
       "redistribution": "not included",
-      "split": "regression"
+      "split": "regression",
+      "previous_label": "NotWaiting",
+      "label_version": "0.15.0",
+      "label_migration_reason": "Reject every explicit queue phase, including the newly separate ReadyCheck and Selection variants, while preserving the original no-matchmaking expectation."
     },
     {
       "file": "570-1.jpg",
@@ -82,12 +85,15 @@
       "sha256": "1a11eebe0a99fa68fc2e55eb643a6dfcefa90cdcd7181a7534f5fbed6c7246ad",
       "id": "no-queue-570-1",
       "genre": "Moba",
-      "label": "NotWaiting",
+      "label": "NotQueuePhase",
       "label_reason": "Active Dota2 gameplay with no visible matchmaking status. This checks that the focused queue pass does not claim Waiting.",
       "source_page": "https://store.steampowered.com/app/570/",
       "provenance": "publisher Steam screenshot",
       "redistribution": "not included",
-      "split": "regression"
+      "split": "regression",
+      "previous_label": "NotWaiting",
+      "label_version": "0.15.0",
+      "label_migration_reason": "Reject every explicit queue phase, including the newly separate ReadyCheck and Selection variants, while preserving the original no-matchmaking expectation."
     },
     {
       "file": "570-2.jpg",
@@ -97,12 +103,15 @@
       "sha256": "23d0a51557cd8b8381cd9e76d79cca666d5bbae4550d9fb0fbbbfd096931d0a1",
       "id": "no-queue-570-2",
       "genre": "Moba",
-      "label": "NotWaiting",
+      "label": "NotQueuePhase",
       "label_reason": "Active Dota2 gameplay with no visible matchmaking status. This checks that the focused queue pass does not claim Waiting.",
       "source_page": "https://store.steampowered.com/app/570/",
       "provenance": "publisher Steam screenshot",
       "redistribution": "not included",
-      "split": "regression"
+      "split": "regression",
+      "previous_label": "NotWaiting",
+      "label_version": "0.15.0",
+      "label_migration_reason": "Reject every explicit queue phase, including the newly separate ReadyCheck and Selection variants, while preserving the original no-matchmaking expectation."
     },
     {
       "file": "570-3.jpg",
@@ -112,12 +121,15 @@
       "sha256": "f0a0ea7ec90273abda471dff28c0403194dc1e0c4fda71bb50c6da812da1b80a",
       "id": "no-queue-570-3",
       "genre": "Moba",
-      "label": "NotWaiting",
+      "label": "NotQueuePhase",
       "label_reason": "Active Dota2 gameplay with no visible matchmaking status. This checks that the focused queue pass does not claim Waiting.",
       "source_page": "https://store.steampowered.com/app/570/",
       "provenance": "publisher Steam screenshot",
       "redistribution": "not included",
-      "split": "regression"
+      "split": "regression",
+      "previous_label": "NotWaiting",
+      "label_version": "0.15.0",
+      "label_migration_reason": "Reject every explicit queue phase, including the newly separate ReadyCheck and Selection variants, while preserving the original no-matchmaking expectation."
     },
     {
       "file": "570-4.jpg",
@@ -127,12 +139,16 @@
       "sha256": "ab92ba82579934bda5424cc9c236d3fe7866d1192eb6a2a6651955c4f958d52f",
       "id": "no-queue-570-4",
       "genre": "Moba",
-      "label": "NotWaiting",
+      "label": "NotQueuePhase",
       "label_reason": "Active Dota2 gameplay with no visible matchmaking status. This checks that the focused queue pass does not claim Waiting.",
       "source_page": "https://store.steampowered.com/app/570/",
       "provenance": "publisher Steam screenshot",
       "redistribution": "not included",
-      "split": "regression"
+      "split": "regression",
+      "previous_label": "NotWaiting",
+      "label_version": "0.15.0",
+      "label_migration_reason": "Reject every explicit queue phase, including the newly separate ReadyCheck and Selection variants, while preserving the original no-matchmaking expectation."
     }
-  ]
+  ],
+  "control_contract": "Controls must not return Waiting, ReadyCheck or Selection. The v0.14.1 NotWaiting expectation only rejected Waiting. Source images, hashes and the four queue-positive expectations are unchanged."
 }

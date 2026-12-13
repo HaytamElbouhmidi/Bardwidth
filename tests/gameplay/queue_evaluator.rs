@@ -1,4 +1,4 @@
-//! Bardwidth 0.14.1 | Original public queue screenshot evaluation.
+//! Bardwidth 0.15.0 | Original public queue screenshot evaluation.
 
 use super::*;
 use serde::Deserialize;
@@ -7,6 +7,7 @@ use std::{env, time::Instant};
 
 #[derive(Deserialize)]
 struct QueueCorpus {
+    version: String,
     samples: Vec<QueueSample>,
 }
 
@@ -17,6 +18,8 @@ struct QueueSample {
     sha256: String,
     genre: GameGenre,
     label: String,
+    previous_label: Option<String>,
+    label_migration_reason: Option<String>,
 }
 
 #[test]
@@ -75,8 +78,9 @@ fn public_queue_screenshots() {
             HudText::Inactive => "Inactive".to_owned(),
             HudText::Unknown => "Abstain".to_owned(),
         };
-        let matched = if sample.label == "NotWaiting" {
-            predicted != "Waiting"
+        let queue_phase = matches!(text, HudText::Scene(scene) if scene.is_queue_phase());
+        let matched = if sample.label == "NotQueuePhase" {
+            !queue_phase
         } else {
             predicted == sample.label
         };
@@ -87,7 +91,10 @@ fn public_queue_screenshots() {
         rows.push(serde_json::json!({
             "id": sample.id,
             "expected": sample.label,
+            "previous_label": sample.previous_label,
+            "label_migration_reason": sample.label_migration_reason,
             "predicted": predicted,
+            "queue_phase": queue_phase,
             "matched": matched,
             "original_size": original_size,
             "region": region,
@@ -98,21 +105,33 @@ fn public_queue_screenshots() {
     }
     let false_waiting = rows
         .iter()
-        .filter(|row| row["expected"] == "NotWaiting" && row["predicted"] == "Waiting")
+        .filter(|row| row["expected"] == "NotQueuePhase" && row["predicted"] == "Waiting")
+        .count();
+    let false_queue_phases = rows
+        .iter()
+        .filter(|row| row["expected"] == "NotQueuePhase" && row["queue_phase"] == true)
         .count();
     let report = serde_json::json!({
         "version": env!("CARGO_PKG_VERSION"),
         "method": "Single-frame OCR over original public screenshots using production capture geometry and original coordinate restoration. Live window capture, scheduling and playback are outside this evaluation.",
         "capture_region": region_name,
+        "manifest_version": corpus.version,
         "build_profile": env::var("BARDWIDTH_QUEUE_PROFILE").unwrap_or_else(|_| "unspecified".to_owned()),
         "rten_threads": env::var("RTEN_NUM_THREADS").unwrap_or_else(|_| "default".to_owned()),
         "manifest_sha256": format!("{:x}", Sha256::digest(include_bytes!("queue-corpus.json"))),
         "classifier_sha256": format!("{:x}", Sha256::digest(include_bytes!("../../src/game_text/queue.rs"))),
         "reader_mapping_sha256": format!("{:x}", Sha256::digest(include_bytes!("../../src/game_text.rs"))),
+        "lifecycle_classifier_sha256": format!("{:x}", Sha256::digest(include_bytes!("../../src/game_text/lifecycle.rs"))),
+        "profile_sha256": format!("{:x}", Sha256::digest(include_bytes!("../../src/profile.rs"))),
+        "capture_geometry_source_sha256": format!("{:x}", Sha256::digest(include_bytes!("../../src/game.rs"))),
+        "evaluator_sha256": format!("{:x}", Sha256::digest(include_bytes!("queue_evaluator.rs"))),
         "frames": rows.len(),
         "matches": rows.iter().filter(|row| row["matched"] == true).count(),
         "positive_matches": rows.iter().filter(|row| row["expected"] == "Waiting" && row["matched"] == true).count(),
         "false_waiting": false_waiting,
+        "false_queue_phases": false_queue_phases,
+        "positive_cases": rows.iter().filter(|row| row["expected"] == "Waiting").count(),
+        "control_cases": rows.iter().filter(|row| row["expected"] == "NotQueuePhase").count(),
         "rows": rows,
     });
     let report = serde_json::to_string_pretty(&report).unwrap();
@@ -121,7 +140,7 @@ fn public_queue_screenshots() {
     }
     println!("{report}");
     assert_eq!(
-        false_waiting, 0,
-        "gameplay controls must not claim matchmaking"
+        false_queue_phases, 0,
+        "gameplay controls must not claim matchmaking, ready checks or selection"
     );
 }

@@ -1,4 +1,4 @@
-# Bardwidth v0.14.1
+# Bardwidth v0.15.0
 name: Desktop builds
 on:
   push:
@@ -125,7 +125,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libasound2-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev libssl-dev libpipewire-0.3-dev libspa-0.2-dev libclang-dev pkg-config xvfb xauth
+          sudo apt-get install -y libasound2-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev libssl-dev libpipewire-0.3-dev libspa-0.2-dev libpulse-dev pulseaudio pulseaudio-utils libclang-dev pkg-config xvfb xauth
       - name: Check formatting
         run: cargo fmt --check
       - name: Check Linux code
@@ -136,6 +136,8 @@ jobs:
         run: cargo test --locked -p libspa --lib bardwidth_native
       - name: Verify foreground capture on X11
         run: xvfb-run -a -s '-screen 0 960x540x24' cargo test --locked linux_can_capture_an_active_x11_window -- --ignored
+      - name: Verify external audio activity and game exclusions
+        run: bash linux/test-pulse-context.sh
       - name: Verify automatic YouTube setup on Linux
         continue-on-error: true
         run: cargo test --locked linux_can_prepare_youtube_runtime -- --ignored

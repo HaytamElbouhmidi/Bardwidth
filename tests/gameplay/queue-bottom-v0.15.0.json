@@ -1,0 +1,990 @@
+{
+  "build_profile": "test profile with OCR dependencies optimized at level 2",
+  "capture_geometry_source_sha256": "8f18c3f400c1df22500e1ed7d80edfd62a4ac9be754c5bd0b9ea59856f856341",
+  "capture_region": "bottom",
+  "classifier_sha256": "72189f51be774bcd9bcf4d039f125a4c6164c198ef6701331939ba51aedd1d79",
+  "control_cases": 5,
+  "evaluator_sha256": "79768ec7bbaf73d650d670f8431e7a20436ae81137e1bb6998922d031e27bee0",
+  "false_queue_phases": 0,
+  "false_waiting": 0,
+  "frames": 9,
+  "lifecycle_classifier_sha256": "c3c97861ad0e8a915d51acec38ffe5bf3952756f9de59c3e12daf141f3ce6397",
+  "manifest_sha256": "b3d3ddb5f9d8bcb130f656d02e4ed8c9b324ad77fcd5ef949b68f079338cf78f",
+  "manifest_version": "0.15.0",
+  "matches": 9,
+  "method": "Single-frame OCR over original public screenshots using production capture geometry and original coordinate restoration. Live window capture, scheduling and playback are outside this evaluation.",
+  "positive_cases": 4,
+  "positive_matches": 4,
+  "profile_sha256": "5afa88c135a37a5ec0f52a003079e9d558771934a2857e74dcac74fe186145b3",
+  "reader_mapping_sha256": "55623a29f3125e11d81fc6db90a8c7e64cfa0f96bbcee25fda51cbdcfb12d7db",
+  "rows": [
+    {
+      "expected": "Waiting",
+      "id": "dota2-queue-2023",
+      "inference_ms": 1366,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr_size": [
+        640,
+        176
+      ],
+      "original_size": [
+        1440,
+        900
+      ],
+      "predicted": "Waiting",
+      "previous_label": null,
+      "queue_phase": true,
+      "recognized": [
+        {
+          "bounds": [
+            692,
+            788,
+            742,
+            806
+          ],
+          "height": 18,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "medusa"
+        },
+        {
+          "bounds": [
+            760,
+            817,
+            800,
+            837
+          ],
+          "height": 20,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "p"
+        },
+        {
+          "bounds": [
+            696,
+            912,
+            963,
+            931
+          ],
+          "height": 19,
+          "queue_clock": true,
+          "race_clock": false,
+          "text": "normal match / all pickeuroevest europe fast 73 29"
+        },
+        {
+          "bounds": [
+            792,
+            941,
+            961,
+            966
+          ],
+          "height": 25,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "finding match x"
+        },
+        {
+          "bounds": [
+            507,
+            958,
+            550,
+            968
+          ],
+          "height": 10,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "commands"
+        },
+        {
+          "bounds": [
+            698,
+            952,
+            742,
+            974
+          ],
+          "height": 22,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "0t"
+        }
+      ],
+      "region": [
+        500,
+        780,
+        1000,
+        1000
+      ]
+    },
+    {
+      "expected": "Waiting",
+      "id": "dota2-queue-2023-second",
+      "inference_ms": 1216,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr_size": [
+        640,
+        176
+      ],
+      "original_size": [
+        1440,
+        900
+      ],
+      "predicted": "Waiting",
+      "previous_label": null,
+      "queue_phase": true,
+      "recognized": [
+        {
+          "bounds": [
+            696,
+            914,
+            964,
+            929
+          ],
+          "height": 15,
+          "queue_clock": true,
+          "race_clock": false,
+          "text": "normal match all pick / europe west europe east 91 02"
+        },
+        {
+          "bounds": [
+            791,
+            939,
+            963,
+            967
+          ],
+          "height": 28,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "finding match x"
+        },
+        {
+          "bounds": [
+            507,
+            958,
+            550,
+            968
+          ],
+          "height": 10,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "commands"
+        },
+        {
+          "bounds": [
+            699,
+            953,
+            744,
+            973
+          ],
+          "height": 20,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "00"
+        }
+      ],
+      "region": [
+        500,
+        780,
+        1000,
+        1000
+      ]
+    },
+    {
+      "expected": "Waiting",
+      "id": "dota2-confirming-2026",
+      "inference_ms": 1195,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr_size": [
+        640,
+        159
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Waiting",
+      "previous_label": null,
+      "queue_phase": true,
+      "recognized": [
+        {
+          "bounds": [
+            572,
+            780,
+            691,
+            793
+          ],
+          "height": 13,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "that vou il earn along the wav"
+        },
+        {
+          "bounds": [
+            503,
+            782,
+            525,
+            793
+          ],
+          "height": 11,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "and h"
+        },
+        {
+          "bounds": [
+            509,
+            840,
+            539,
+            854
+          ],
+          "height": 14,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "asure"
+        },
+        {
+          "bounds": [
+            748,
+            912,
+            969,
+            929
+          ],
+          "height": 17,
+          "queue_clock": true,
+          "race_clock": false,
+          "text": "ranked match / all pick /us east europe west 8 22"
+        },
+        {
+          "bounds": [
+            778,
+            941,
+            941,
+            968
+          ],
+          "height": 27,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "confirming match"
+        }
+      ],
+      "region": [
+        500,
+        780,
+        1000,
+        1000
+      ]
+    },
+    {
+      "expected": "Waiting",
+      "id": "dota2-invite-2025",
+      "inference_ms": 1003,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr_size": [
+        640,
+        194
+      ],
+      "original_size": [
+        2439,
+        1681
+      ],
+      "predicted": "Waiting",
+      "previous_label": null,
+      "queue_phase": true,
+      "recognized": [
+        {
+          "bounds": [
+            959,
+            904,
+            986,
+            918
+          ],
+          "height": 14,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "0 02"
+        },
+        {
+          "bounds": [
+            721,
+            904,
+            926,
+            923
+          ],
+          "height": 19,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "bot match /all pick / regions"
+        },
+        {
+          "bounds": [
+            738,
+            942,
+            936,
+            971
+          ],
+          "height": 29,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "finding match"
+        }
+      ],
+      "region": [
+        500,
+        780,
+        1000,
+        1000
+      ]
+    },
+    {
+      "expected": "NotQueuePhase",
+      "id": "no-queue-570-0",
+      "inference_ms": 1084,
+      "label_migration_reason": "Reject every explicit queue phase, including the newly separate ReadyCheck and Selection variants, while preserving the original no-matchmaking expectation.",
+      "matched": true,
+      "ocr_size": [
+        640,
+        159
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": "NotWaiting",
+      "queue_phase": false,
+      "recognized": [
+        {
+          "bounds": [
+            514,
+            887,
+            567,
+            910
+          ],
+          "height": 23,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "o 140"
+        },
+        {
+          "bounds": [
+            620,
+            890,
+            639,
+            911
+          ],
+          "height": 21,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "w"
+        },
+        {
+          "bounds": [
+            889,
+            908,
+            950,
+            927
+          ],
+          "height": 19,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "drag items to add to"
+        },
+        {
+          "bounds": [
+            904,
+            926,
+            935,
+            939
+          ],
+          "height": 13,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "quick buy"
+        },
+        {
+          "bounds": [
+            892,
+            954,
+            992,
+            987
+          ],
+          "height": 33,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "168 00"
+        },
+        {
+          "bounds": [
+            644,
+            912,
+            660,
+            925
+          ],
+          "height": 13,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "space"
+        },
+        {
+          "bounds": [
+            656,
+            925,
+            668,
+            945
+          ],
+          "height": 20,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "a"
+        },
+        {
+          "bounds": [
+            587,
+            944,
+            607,
+            957
+          ],
+          "height": 13,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "m"
+        },
+        {
+          "bounds": [
+            500,
+            943,
+            567,
+            959
+          ],
+          "height": 16,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "30 29"
+        },
+        {
+          "bounds": [
+            503,
+            972,
+            508,
+            988
+          ],
+          "height": 16,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "2"
+        }
+      ],
+      "region": [
+        500,
+        780,
+        1000,
+        1000
+      ]
+    },
+    {
+      "expected": "NotQueuePhase",
+      "id": "no-queue-570-1",
+      "inference_ms": 1268,
+      "label_migration_reason": "Reject every explicit queue phase, including the newly separate ReadyCheck and Selection variants, while preserving the original no-matchmaking expectation.",
+      "matched": true,
+      "ocr_size": [
+        640,
+        159
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": "NotWaiting",
+      "queue_phase": false,
+      "recognized": [
+        {
+          "bounds": [
+            844,
+            811,
+            860,
+            828
+          ],
+          "height": 17,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "w"
+        },
+        {
+          "bounds": [
+            553,
+            907,
+            910,
+            937
+          ],
+          "height": 30,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "00 sm"
+        },
+        {
+          "bounds": [
+            653,
+            929,
+            667,
+            947
+          ],
+          "height": 18,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "c"
+        },
+        {
+          "bounds": [
+            500,
+            943,
+            994,
+            988
+          ],
+          "height": 45,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "160 1815000"
+        },
+        {
+          "bounds": [
+            891,
+            961,
+            928,
+            980
+          ],
+          "height": 19,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "815"
+        },
+        {
+          "bounds": [
+            550,
+            864,
+            571,
+            894
+          ],
+          "height": 30,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "aa"
+        },
+        {
+          "bounds": [
+            553,
+            972,
+            568,
+            984
+          ],
+          "height": 12,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "2 3"
+        },
+        {
+          "bounds": [
+            619,
+            937,
+            632,
+            958
+          ],
+          "height": 21,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "m"
+        },
+        {
+          "bounds": [
+            500,
+            969,
+            509,
+            990
+          ],
+          "height": 21,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "83"
+        }
+      ],
+      "region": [
+        500,
+        780,
+        1000,
+        1000
+      ]
+    },
+    {
+      "expected": "NotQueuePhase",
+      "id": "no-queue-570-2",
+      "inference_ms": 957,
+      "label_migration_reason": "Reject every explicit queue phase, including the newly separate ReadyCheck and Selection variants, while preserving the original no-matchmaking expectation.",
+      "matched": true,
+      "ocr_size": [
+        640,
+        159
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": "NotWaiting",
+      "queue_phase": false,
+      "recognized": [
+        {
+          "bounds": [
+            929,
+            910,
+            950,
+            923
+          ],
+          "height": 13,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "add to"
+        },
+        {
+          "bounds": [
+            904,
+            925,
+            934,
+            940
+          ],
+          "height": 15,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "quick buy"
+        },
+        {
+          "bounds": [
+            891,
+            962,
+            910,
+            979
+          ],
+          "height": 17,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "687"
+        },
+        {
+          "bounds": [
+            890,
+            910,
+            922,
+            929
+          ],
+          "height": 19,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "drag items"
+        },
+        {
+          "bounds": [
+            553,
+            947,
+            567,
+            959
+          ],
+          "height": 12,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "60 9"
+        },
+        {
+          "bounds": [
+            553,
+            969,
+            569,
+            986
+          ],
+          "height": 17,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "0 9"
+        },
+        {
+          "bounds": [
+            500,
+            947,
+            508,
+            962
+          ],
+          "height": 15,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "00"
+        },
+        {
+          "bounds": [
+            940,
+            957,
+            992,
+            988
+          ],
+          "height": 31,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "01400"
+        }
+      ],
+      "region": [
+        500,
+        780,
+        1000,
+        1000
+      ]
+    },
+    {
+      "expected": "NotQueuePhase",
+      "id": "no-queue-570-3",
+      "inference_ms": 1178,
+      "label_migration_reason": "Reject every explicit queue phase, including the newly separate ReadyCheck and Selection variants, while preserving the original no-matchmaking expectation.",
+      "matched": true,
+      "ocr_size": [
+        640,
+        159
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": "NotWaiting",
+      "queue_phase": false,
+      "recognized": [
+        {
+          "bounds": [
+            889,
+            910,
+            950,
+            929
+          ],
+          "height": 19,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "drag items to add to"
+        },
+        {
+          "bounds": [
+            904,
+            925,
+            935,
+            941
+          ],
+          "height": 16,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "quick buy"
+        },
+        {
+          "bounds": [
+            890,
+            950,
+            994,
+            990
+          ],
+          "height": 40,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "625 000"
+        },
+        {
+          "bounds": [
+            549,
+            947,
+            568,
+            959
+          ],
+          "height": 12,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "25 7"
+        },
+        {
+          "bounds": [
+            550,
+            973,
+            569,
+            984
+          ],
+          "height": 11,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "23 7"
+        },
+        {
+          "bounds": [
+            500,
+            947,
+            508,
+            962
+          ],
+          "height": 15,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "00"
+        },
+        {
+          "bounds": [
+            500,
+            972,
+            509,
+            987
+          ],
+          "height": 15,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "29"
+        }
+      ],
+      "region": [
+        500,
+        780,
+        1000,
+        1000
+      ]
+    },
+    {
+      "expected": "NotQueuePhase",
+      "id": "no-queue-570-4",
+      "inference_ms": 1191,
+      "label_migration_reason": "Reject every explicit queue phase, including the newly separate ReadyCheck and Selection variants, while preserving the original no-matchmaking expectation.",
+      "matched": true,
+      "ocr_size": [
+        640,
+        159
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": "NotWaiting",
+      "queue_phase": false,
+      "recognized": [
+        {
+          "bounds": [
+            519,
+            873,
+            535,
+            893
+          ],
+          "height": 20,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "w"
+        },
+        {
+          "bounds": [
+            509,
+            905,
+            532,
+            919
+          ],
+          "height": 14,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "rim"
+        },
+        {
+          "bounds": [
+            500,
+            943,
+            509,
+            962
+          ],
+          "height": 19,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "20"
+        },
+        {
+          "bounds": [
+            500,
+            969,
+            568,
+            987
+          ],
+          "height": 18,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "15 0 8"
+        },
+        {
+          "bounds": [
+            930,
+            911,
+            950,
+            922
+          ],
+          "height": 11,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "add to"
+        },
+        {
+          "bounds": [
+            905,
+            925,
+            935,
+            940
+          ],
+          "height": 15,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "quick buy"
+        },
+        {
+          "bounds": [
+            892,
+            952,
+            993,
+            988
+          ],
+          "height": 36,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "302 0fo"
+        },
+        {
+          "bounds": [
+            904,
+            912,
+            922,
+            923
+          ],
+          "height": 11,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "litems"
+        },
+        {
+          "bounds": [
+            889,
+            911,
+            906,
+            926
+          ],
+          "height": 15,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "drag"
+        }
+      ],
+      "region": [
+        500,
+        780,
+        1000,
+        1000
+      ]
+    }
+  ],
+  "rten_threads": "1",
+  "version": "0.15.0"
+}

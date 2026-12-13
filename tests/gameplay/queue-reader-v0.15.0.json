@@ -1,0 +1,168 @@
+{
+  "version": "0.15.0",
+  "author": "Haytam Elbouhmidi",
+  "session_date": "2026-12-13",
+  "method": "Actual Reader worker with cached OCR models, one inference thread and optimized OCR dependencies. Input pixels come from a verified original Dota 2 screenshot. Live window capture and playback are outside the timed test.",
+  "fixture": "dota2-queue-2023",
+  "fixture_sha256": "d75c0eeaad08642f3656dfc14681a47e9c7863567a1d79ad86afbe41c053d97f",
+  "source_sha256": {
+    "src/game_text.rs": "55623a29f3125e11d81fc6db90a8c7e64cfa0f96bbcee25fda51cbdcfb12d7db",
+    "src/game_text/queue.rs": "72189f51be774bcd9bcf4d039f125a4c6164c198ef6701331939ba51aedd1d79",
+    "src/game_text/lifecycle.rs": "c3c97861ad0e8a915d51acec38ffe5bf3952756f9de59c3e12daf141f3ce6397",
+    "src/game_text/reader.rs": "e928c20ee5906285f81863d918734c25b116db607701c9644151dee5161f760c",
+    "src/game.rs": "8f18c3f400c1df22500e1ed7d80edfd62a4ac9be754c5bd0b9ea59856f856341",
+    "src/profile.rs": "5afa88c135a37a5ec0f52a003079e9d558771934a2857e74dcac74fe186145b3"
+  },
+  "model_sha256": {
+    "text-detection.onnx": "a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe",
+    "text-recognition.onnx": "86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5"
+  },
+  "build_profile": "test profile with OCR dependencies optimized at level 2",
+  "rten_threads": "1",
+  "runs": [
+    {
+      "source_log": "reader-discovery-final-session-gate-0.15.0.log",
+      "source_log_sha256": "d1c85a83ff4305f6bad0f0a96c9328b1ea52722f452042b237beac92041e1d62",
+      "command": [
+        "/workspace/scratch/feeb8fb2124e/run-bardwidth-check.sh",
+        "test",
+        "--locked",
+        "--config",
+        "profile.dev.package.rten.opt-level=2",
+        "--config",
+        "profile.dev.package.rten-tensor.opt-level=2",
+        "--config",
+        "profile.dev.package.rten-gemm.opt-level=2",
+        "--config",
+        "profile.dev.package.rten-simd.opt-level=2",
+        "--config",
+        "profile.dev.package.rten-vecmath.opt-level=2",
+        "--config",
+        "profile.dev.package.rten-imageproc.opt-level=2",
+        "--config",
+        "profile.dev.package.ocrs.opt-level=2",
+        "warmed_reader_discovers_recorded_queue_after_full_scan",
+        "--",
+        "--ignored",
+        "--nocapture"
+      ],
+      "measurement": {
+        "capture_ms": [
+          0.8240419999999999,
+          1630.688535
+        ],
+        "first_reading_ms": 1129.245965,
+        "first_waiting_ms": 3009.015154,
+        "fixture": "original dota2-queue-2023 production Full to QueueBottom discovery",
+        "model_load_ms": 201.98586,
+        "observation_ms": [
+          1130.070007,
+          3009.8391960000004
+        ],
+        "one_in_flight": true,
+        "second_reading_ms": 3009.015154,
+        "steps": [
+          {
+            "expected": "Unknown",
+            "ocr_size": [
+              384,
+              216
+            ],
+            "viewport": [
+              0,
+              0,
+              1000,
+              1000
+            ]
+          },
+          {
+            "expected": "Scene(Waiting)",
+            "ocr_size": [
+              640,
+              176
+            ],
+            "viewport": [
+              500,
+              780,
+              1000,
+              1000
+            ]
+          }
+        ],
+        "version": "0.15.0"
+      }
+    },
+    {
+      "source_log": "reader-focused-final-session-gate-0.15.0.log",
+      "source_log_sha256": "a2413f3feb2142748f2d1daf770a17db6bf78e0aaf8c858d7b2b0c1d0f3d9e17",
+      "command": [
+        "/workspace/scratch/feeb8fb2124e/run-bardwidth-check.sh",
+        "test",
+        "--locked",
+        "--config",
+        "profile.dev.package.rten.opt-level=2",
+        "--config",
+        "profile.dev.package.rten-tensor.opt-level=2",
+        "--config",
+        "profile.dev.package.rten-gemm.opt-level=2",
+        "--config",
+        "profile.dev.package.rten-simd.opt-level=2",
+        "--config",
+        "profile.dev.package.rten-vecmath.opt-level=2",
+        "--config",
+        "profile.dev.package.rten-imageproc.opt-level=2",
+        "--config",
+        "profile.dev.package.ocrs.opt-level=2",
+        "warmed_reader_confirms_recorded_queue_with_original_viewport",
+        "--",
+        "--ignored",
+        "--nocapture"
+      ],
+      "measurement": {
+        "capture_ms": [
+          0.016057,
+          2009.9985239999999
+        ],
+        "first_reading_ms": 1384.386197,
+        "first_waiting_ms": 1384.386197,
+        "fixture": "original dota2-queue-2023 bottom-right region with production geometry",
+        "model_load_ms": 201.30013699999998,
+        "observation_ms": [
+          1384.402254,
+          3546.009765
+        ],
+        "one_in_flight": true,
+        "second_reading_ms": 3545.993708,
+        "steps": [
+          {
+            "expected": "Scene(Waiting)",
+            "ocr_size": [
+              640,
+              176
+            ],
+            "viewport": [
+              500,
+              780,
+              1000,
+              1000
+            ]
+          },
+          {
+            "expected": "Scene(Waiting)",
+            "ocr_size": [
+              640,
+              176
+            ],
+            "viewport": [
+              500,
+              780,
+              1000,
+              1000
+            ]
+          }
+        ],
+        "version": "0.15.0"
+      }
+    }
+  ]
+}

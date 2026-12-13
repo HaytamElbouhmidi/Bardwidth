@@ -1,4 +1,4 @@
-//! Bardwidth v0.14.1 | Library, playback history and automatic queue preferences.
+//! Bardwidth v0.15.0 | Library, playback history and automatic queue preferences.
 mod recording;
 pub use crate::music_match::MusicCategory;
 use crate::{
@@ -30,6 +30,10 @@ struct RecentRecording {
     key: String,
     #[serde(default)]
     played_at: u64,
+    #[serde(default)]
+    artist: String,
+    #[serde(default)]
+    album: String,
 }
 
 impl RecentRecording {
@@ -45,6 +49,25 @@ fn playback_time() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |time| time.as_secs())
+}
+
+fn variety_key(value: &str) -> String {
+    let key = value
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase();
+    if matches!(
+        key.as_str(),
+        "unknown" | "unknown artist" | "various artists" | "soundtrack" | ""
+    ) {
+        String::new()
+    } else {
+        key.chars()
+            .filter(|character| !character.is_control())
+            .take(160)
+            .collect()
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -111,6 +134,8 @@ pub struct Catalog {
     pub requests: VecDeque<Request>,
     pub auto_queue: bool,
     pub auto_queue_mode: AutoQueueMode,
+    pub playback: crate::playback_policy::Preferences,
+    pub variety: bool,
     pub stream_safe: bool,
     pub youtube_game_music_only: bool,
     pub resume: Option<ResumePlayback>,
@@ -166,6 +191,8 @@ impl Default for Catalog {
             requests: VecDeque::new(),
             auto_queue: true,
             auto_queue_mode: AutoQueueMode::default(),
+            playback: crate::playback_policy::Preferences::default(),
+            variety: true,
             stream_safe: false,
             youtube_game_music_only: false,
             resume: None,
@@ -397,6 +424,30 @@ impl Catalog {
 
     pub fn recently_played(&self, song: &Track) -> bool {
         self.recently_played_at(song, playback_time())
+    }
+
+    pub fn replay_candidate(
+        &self,
+        unavailable: &BTreeSet<String>,
+        current: Option<&str>,
+    ) -> Option<&Track> {
+        let now = playback_time();
+        let current_key = current.and_then(|id| self.recording_key(id));
+        self.recent
+            .iter()
+            .rev()
+            .filter(|entry| entry.fresh(now))
+            .find_map(|entry| {
+                self.visible
+                    .iter()
+                    .map(|&index| &self.songs[index])
+                    .find(|song| {
+                        !unavailable.contains(&song.id)
+                            && self.automatic_eligible(song)
+                            && self.recording_key(&song.id) == Some(entry.key.as_str())
+                            && self.recording_key(&song.id) != current_key
+                    })
+            })
     }
 
     fn recently_played_at(&self, song: &Track, now: u64) -> bool {
@@ -840,6 +891,9 @@ impl Catalog {
 
     pub fn played(&mut self, id: &str) {
         let key = self.recording_key(id).map(str::to_owned);
+        let (artist, album) = self.find(id).map_or_else(Default::default, |song| {
+            (variety_key(&song.artist), variety_key(&song.album))
+        });
         if let Some(key) = &key {
             let recent = Arc::make_mut(&mut self.recent);
             recent.retain(|entry| entry.id != id && entry.key != *key);
@@ -847,6 +901,8 @@ impl Catalog {
                 id: id.into(),
                 key: key.clone(),
                 played_at: playback_time(),
+                artist,
+                album,
             });
             recent.truncate(RECENT_RECORDINGS);
             self.refresh_recent();
@@ -1006,6 +1062,35 @@ impl Catalog {
             .filter_map(|id| self.recording_key(id))
             .chain(recent.iter().map(|entry| entry.key.as_str()))
             .collect();
+        let variety_history: Vec<_> = history
+            .iter()
+            .take(3)
+            .filter_map(|id| self.find(id))
+            .map(|song| (variety_key(&song.artist), variety_key(&song.album)))
+            .chain(
+                recent
+                    .iter()
+                    .take(3)
+                    .map(|entry| (entry.artist.clone(), entry.album.clone())),
+            )
+            .collect();
+        let variety = |song: &Track| -> u8 {
+            if !self.variety {
+                return 0;
+            }
+            let artist = variety_key(&song.artist);
+            let album = variety_key(&song.album);
+            variety_history
+                .iter()
+                .enumerate()
+                .map(|(index, (previous_artist, previous_album))| {
+                    let weight = if index == 0 { 3 } else { 1 };
+                    weight
+                        * (u8::from(!artist.is_empty() && artist == *previous_artist)
+                            + u8::from(!album.is_empty() && album == *previous_album))
+                })
+                .sum()
+        };
         let start = history
             .front()
             .and_then(|id| self.by_id.get(id))
@@ -1023,8 +1108,9 @@ impl Catalog {
             }
             let rank = (
                 repeated(song),
-                affinity(song),
                 self.match_score(song, rule, situation),
+                variety(song),
+                affinity(song),
                 alternate_sources && song.id.starts_with("yt:") != prefer_link,
                 history
                     .iter()
@@ -1034,7 +1120,7 @@ impl Catalog {
             if score.is_none_or(|old| rank < old) {
                 score = Some(rank);
                 best = Some(song);
-                if rank == (false, 0, (0, 0, 0), false, 0) {
+                if rank == (false, (0, 0, 0), 0, 0, false, 0) {
                     break;
                 }
             }
@@ -1060,6 +1146,95 @@ impl Catalog {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn variety_prefers_another_artist_only_after_the_music_fits() {
+        let mut db = Catalog {
+            mode: SourceMode::Personal,
+            ..Catalog::default()
+        };
+        let track = |id: &str, artist: &str, mood, energy| Track {
+            id: id.into(),
+            title: id.into(),
+            artist: artist.into(),
+            album: format!("{artist} album"),
+            mood_override: Some(mood),
+            energy,
+            ..Track::default()
+        };
+        db.merge(vec![
+            track("anchor", "First artist", Mood::Ambient, 0),
+            track("same-artist", "First artist", Mood::Ambient, 0),
+            track("wrong-fit", "Third artist", Mood::Epic, 2),
+            track("varied", "Second artist", Mood::Ambient, 0),
+        ]);
+        db.played("anchor");
+        let history = VecDeque::from(["anchor".into()]);
+        let rule = SituationRule {
+            mood: Mood::Ambient,
+            energy: 0,
+        };
+        assert_eq!(
+            db.pick_matching(rule, &history, &BTreeSet::new())
+                .unwrap()
+                .id,
+            "varied"
+        );
+        db.variety = false;
+        assert_eq!(
+            db.pick_matching(rule, &history, &BTreeSet::new())
+                .unwrap()
+                .id,
+            "same-artist"
+        );
+        db.variety = true;
+        db.set_disliked("varied", true);
+        assert_eq!(
+            db.pick_matching(rule, &history, &BTreeSet::new())
+                .unwrap()
+                .id,
+            "same-artist"
+        );
+    }
+
+    #[test]
+    fn explicit_least_recent_replay_preserves_source_likes_dislikes_and_history() {
+        let mut db = Catalog {
+            mode: SourceMode::Personal,
+            ..Catalog::default()
+        };
+        db.merge(vec![
+            local("first", "/first.flac"),
+            local("second", "/second.flac"),
+        ]);
+        db.played("first");
+        db.played("second");
+        db.played("first");
+        assert!(db.pick(0, &VecDeque::new(), &BTreeSet::new()).is_none());
+        assert_eq!(
+            db.replay_candidate(&BTreeSet::new(), None).unwrap().id,
+            "second"
+        );
+        db.liked_only = true;
+        db.set_liked("first", true);
+        assert_eq!(
+            db.replay_candidate(&BTreeSet::new(), None).unwrap().id,
+            "first"
+        );
+        assert!(
+            db.replay_candidate(&BTreeSet::from(["first".into()]), None)
+                .is_none()
+        );
+        assert!(
+            db.replay_candidate(&BTreeSet::new(), Some("first"))
+                .is_none()
+        );
+        db.set_disliked("first", true);
+        assert!(db.replay_candidate(&BTreeSet::new(), None).is_none());
+        assert_eq!(db.recent.len(), 2);
+        assert!(db.recently_played(db.find("second").unwrap()));
+    }
+
     fn link() -> Track {
         Track::from_link("https://youtu.be/01234567890", "Link", "Singer", "Dance", 0).unwrap()
     }

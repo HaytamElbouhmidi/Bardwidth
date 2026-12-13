@@ -1,4 +1,4 @@
-//! Bardwidth v0.12.0 | Built-in recognition for visible game cues.
+//! Bardwidth v0.15.0 | Conservative visible HUD cues without motion-based phase claims.
 
 use crate::{
     cue::{FRAME_HEIGHT, FRAME_WIDTH},
