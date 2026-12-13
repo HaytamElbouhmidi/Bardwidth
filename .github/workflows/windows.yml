@@ -184,6 +184,7 @@ jobs:
     if: needs.linux.result == 'success' && needs.package-signing.result == 'success'
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         include:
           - feed: apt
@@ -211,7 +212,7 @@ jobs:
               dnf install -y git tar gzip rpm-build rpm-sign gnupg2 createrepo_c
               ;;
             pacman)
-              pacman -Syu --noconfirm --needed git python gzip
+              pacman -Syu --noconfirm --needed git python gzip diffutils
               ;;
           esac
       - uses: actions/checkout@v4
