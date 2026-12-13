@@ -839,10 +839,17 @@ mod tests {
             |audio, call| audio == Some(false) && call == Some(true),
         );
         drop(call);
-        wait_for(&mut observer, "call ended", |audio, call| {
-            audio == Some(false) && call == Some(false)
-        });
+        wait_for(
+            &mut observer,
+            "call ended with stale game ownership",
+            |audio, call| audio.is_none() && call == Some(false),
+        );
         observer.set_game_process(None);
+        wait_for(
+            &mut observer,
+            "ended game ownership cleared",
+            |audio, call| audio == Some(false) && call == Some(false),
+        );
         let capture_call = FixturePlayer(
             Command::new("parec")
                 .args([
@@ -872,10 +879,15 @@ mod tests {
         drop(capture_call);
         wait_for(
             &mut observer,
-            "communication capture ended",
-            |audio, call| audio == Some(false) && call == Some(false),
+            "communication capture ended with stale game ownership",
+            |audio, call| audio.is_none() && call == Some(false),
         );
         observer.set_game_process(None);
+        wait_for(
+            &mut observer,
+            "ended capture ownership cleared",
+            |audio, call| audio == Some(false) && call == Some(false),
+        );
 
         let module = Command::new("pactl")
             .args([

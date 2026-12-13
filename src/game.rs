@@ -1481,6 +1481,9 @@ impl GameSensor {
     }
 
     fn desktop_context_at(&self, now: Instant) -> DesktopContext {
+        if self.pin_lost.is_some() {
+            return DesktopContext::unavailable();
+        }
         if self
             .last_poll
             .is_none_or(|last| now.saturating_duration_since(last) > Duration::from_secs(2))
@@ -3451,6 +3454,13 @@ mod tests {
             assert!(sensor.sampled_window().is_none());
             assert_eq!(sensor.capture_status().issue, CaptureIssue::SourceClosed);
         }
+        sensor.monitors = vec![Monitor {
+            id: "main".into(),
+            label: "Main".into(),
+            primary: true,
+            bounds: [0, 0, 1920, 1080],
+        }];
+        assert_eq!(sensor.desktop_context(), DesktopContext::unavailable());
         sensor.clear_pinned_source();
         assert!(!sensor.has_pinned_source());
         assert_eq!(sensor.capture_status(), CaptureStatus::default());

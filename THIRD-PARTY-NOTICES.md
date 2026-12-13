@@ -22,6 +22,28 @@ The Windows and Linux packages include unmodified OCR model weights from [ocrs b
 
 Bardwidth v0.16.0 uses [rusty-chromaprint 0.3.0](https://github.com/darksv/rusty-chromaprint), a pure Rust port of the [Chromaprint algorithm](https://acoustid.org/chromaprint). The published Rust crate declares the MIT license. Its pinned dependency and checksum are in Cargo.lock. The fingerprint is calculated locally for recording comparison, without an AcoustID service request. The decoder is the existing Rodio/Symphonia path. A single bounded analysis pass also measures static track levels.
 
+The Rust crate does not include a separate copyright notice. Its declared MIT permission terms follow. The original C++ Chromaprint implementation has its own [LGPL 2.1 license](https://acoustid.org/license) and is not linked by this build.
+
+```text
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## Steam metadata
 
 The fallback game index is derived from the [Steam Games Dataset](https://huggingface.co/datasets/FronkonGames/steam-games-dataset/tree/3466fde01ee75553ad9cfa3f67a84f3969ae7694) by FronkonGames, which is distributed under the MIT License. The app uses game names, App IDs and tags from the [Steam Store](https://store.steampowered.com/). Some games use Bardwidth’s own music defaults.
