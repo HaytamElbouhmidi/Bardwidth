@@ -21,6 +21,15 @@ The [Linux setup guide](https://github.com/HaytamElbouhmidi/Bardwidth#linux-setu
 - A failed direct song selection keeps the file's playback error visible.
 - Switching to a local song cancels an earlier online start that is still being prepared.
 
+## Screen text and queue reading
+
+- Ordinary landscape text captures now retain more detail. The on-device detector uses an input shape matched to the capture budget, with prepacked weights.
+- Shooter games have a focused top-center scan for a searching status and its elapsed clock.
+- Corroborated queue statuses remain readable when a nearby close-button icon is included in the OCR text. Explicit wording, timer evidence and screen placement are still required.
+- Release checks now include the original Dota 2, legacy League and VALORANT queue fixtures through the asynchronous Reader, with capture timestamps and the existing freshness limits.
+
+The [recognition report](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/gameplay/REPORT-0.18.0.md) records original-image results, timing variation and remaining misses. These focused regressions do not establish complete scene recognition across the game catalog.
+
 ## Install or update
 
 On Windows, open **Settings → App updates → Check for updates → Update and restart**. New installations should extract **Bardwidth-Windows-x64-full.zip** and open **Bardwidth.exe**. Keep the extracted files together.
@@ -29,7 +38,7 @@ On Linux, follow the [portable installer instructions](https://github.com/Haytam
 
 For a manual Linux update, close the old copy, extract the current archive into a new empty folder, and open **Bardwidth** from the new folder. Your saved library and preferences are reused. Update any desktop launcher that still points to the old folder.
 
-The reviewed appearance screenshots remain labeled v0.17.0. Light, Dark, Follow system, preset themes and custom accents remain available under **Settings → Appearance**.
+The release includes native v0.18.0 appearance screenshots with labeled sample data. Light, Dark, Follow system, preset themes and custom accents remain available under **Settings → Appearance**.
 
 ## Publishing requirements
 

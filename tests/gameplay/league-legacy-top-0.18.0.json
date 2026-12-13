@@ -2,7 +2,7 @@
   "build_profile": "test profile with OCR dependencies optimized at level 2",
   "capture_geometry_source_sha256": "856da496d5c49107263bcc9c65240131c19489046600b33474066cb62a9f2f55",
   "capture_region": "top",
-  "classifier_sha256": "3b196108c79467b527b8bba71541e0e1776e21eb76d469c850d14732d4767470",
+  "classifier_sha256": "08047ef1178cab81b94b114c35db33f94ca288985fb1ce88c1379dba0d7ccc15",
   "control_cases": 0,
   "evaluator_sha256": "c278f113f44d3d01a56f3ea77794db2805ec2b2c674f939046714eb46ac6c490",
   "false_queue_phases": 0,
@@ -21,7 +21,7 @@
     {
       "expected": "Waiting",
       "id": "league-legacy-draft4",
-      "inference_ms": 1257,
+      "inference_ms": 1194,
       "label_migration_reason": null,
       "matched": true,
       "ocr_size": [

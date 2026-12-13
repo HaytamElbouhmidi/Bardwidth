@@ -177,6 +177,25 @@ impl Reader {
             }
             Ok(WorkerEvent::Finished(result)) => {
                 self.pending = false;
+                #[cfg(test)]
+                if env::var("BARDWIDTH_READER_TRACE").as_deref() == Ok("1") {
+                    let max_age = match result.text {
+                        HudText::Inactive => MAX_INTERRUPTION_AGE,
+                        HudText::Scene(scene) if scene.is_lifecycle() => MAX_INTERRUPTION_AGE,
+                        _ => MAX_RESULT_AGE,
+                    };
+                    let capture_age = now.saturating_duration_since(result.captured);
+                    eprintln!(
+                        "reader_finished hud={:?} inference_ms={} capture_age_ms={} max_age_ms={} accepted={} epoch={} current_epoch={}",
+                        result.text,
+                        result.elapsed.as_millis(),
+                        capture_age.as_millis(),
+                        max_age.as_millis(),
+                        result.epoch == self.epoch && capture_age <= max_age,
+                        result.epoch,
+                        self.epoch,
+                    );
+                }
                 if result.epoch != self.epoch {
                     // Old work must not delay the first frame from the new game.
                     return None;

@@ -2,7 +2,7 @@
   "build_profile": "test profile with OCR dependencies optimized at level 2",
   "capture_geometry_source_sha256": "856da496d5c49107263bcc9c65240131c19489046600b33474066cb62a9f2f55",
   "capture_region": "center",
-  "classifier_sha256": "3b196108c79467b527b8bba71541e0e1776e21eb76d469c850d14732d4767470",
+  "classifier_sha256": "08047ef1178cab81b94b114c35db33f94ca288985fb1ce88c1379dba0d7ccc15",
   "control_cases": 4,
   "evaluator_sha256": "c278f113f44d3d01a56f3ea77794db2805ec2b2c674f939046714eb46ac6c490",
   "false_queue_phases": 0,
@@ -11,17 +11,17 @@
   "lifecycle_classifier_sha256": "c3c97861ad0e8a915d51acec38ffe5bf3952756f9de59c3e12daf141f3ce6397",
   "manifest_sha256": "cce057e9a92fba73558e6cc50c784175a79f71a94c4695c8afbf6ae82d8fabf7",
   "manifest_version": "0.18.0",
-  "matches": 4,
+  "matches": 5,
   "method": "Single-frame OCR over original public screenshots using production capture geometry and original coordinate restoration. Live window capture, scheduling and playback are outside this evaluation.",
   "positive_cases": 1,
-  "positive_matches": 0,
+  "positive_matches": 1,
   "profile_sha256": "5afa88c135a37a5ec0f52a003079e9d558771934a2857e74dcac74fe186145b3",
   "reader_mapping_sha256": "a7c8735ec82f80fe91e98c97e8a965bfbbb753a40e4ee079e6603bfe5a4acb0d",
   "rows": [
     {
       "expected": "NotQueuePhase",
       "id": "valorant-interface-0",
-      "inference_ms": 1320,
+      "inference_ms": 1049,
       "label_migration_reason": "The original image is the agent collection and details menu, with Activate and View Contract controls. It is not an active timed pre-match selection prompt.",
       "matched": true,
       "ocr_size": [
@@ -83,7 +83,7 @@
     {
       "expected": "NotQueuePhase",
       "id": "valorant-interface-1",
-      "inference_ms": 669,
+      "inference_ms": 744,
       "label_migration_reason": null,
       "matched": true,
       "ocr_size": [
@@ -133,7 +133,7 @@
     {
       "expected": "NotQueuePhase",
       "id": "valorant-interface-2",
-      "inference_ms": 501,
+      "inference_ms": 737,
       "label_migration_reason": "The original label reason identifies the large Defeat heading. Defeat is now a separate outcome and no longer shares the general Recovery category.",
       "matched": true,
       "ocr_size": [
@@ -183,9 +183,9 @@
     {
       "expected": "Waiting",
       "id": "valorant-interface-3",
-      "inference_ms": 640,
+      "inference_ms": 818,
       "label_migration_reason": "The original publisher preview visibly shows SEARCHING with a 05:25 timer and CURRENTLY IN QUEUE. The old pre-match lobby description was broad. The explicit active queue is now a separate situation.",
-      "matched": false,
+      "matched": true,
       "ocr_size": [
         640,
         158
@@ -194,9 +194,9 @@
         1920,
         1080
       ],
-      "predicted": "Abstain",
+      "predicted": "Waiting",
       "previous_label": "Inactive",
-      "queue_phase": false,
+      "queue_phase": true,
       "recognized": [
         {
           "bounds": [
@@ -293,7 +293,7 @@
     {
       "expected": "NotQueuePhase",
       "id": "valorant-interface-4",
-      "inference_ms": 810,
+      "inference_ms": 588,
       "label_migration_reason": "The original description identifies a pre-match loading screen. The image shows the two team rosters and map before the match. Loading is now separate from a menu.",
       "matched": true,
       "ocr_size": [

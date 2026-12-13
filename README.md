@@ -4,9 +4,9 @@
 
 Bardwidth is a Rust music player that follows the pace of your game. A quiet stretch of exploration can bring in a slower song. When the action picks up, Bardwidth can crossfade to something faster.
 
-![Bardwidth in dark mode with a queue, song selection reasons and current mood](docs/queue-dark-v0.17.0.png)
+![Bardwidth in dark mode with a queue, song selection reasons and current mood](docs/queue-dark-v0.18.0.png)
 
-*The reviewed v0.17.0 appearance screenshots show the production interface with explicitly labeled sample data. Version 0.17.1 also synchronizes the native window frame with the selected mode. Earlier feature illustrations retain their version labels.*
+*The native v0.18.0 screenshots show the production interface with explicitly labeled sample data. Earlier feature illustrations retain their version labels.*
 
 ## Windows setup
 
@@ -89,11 +89,11 @@ The native window frame follows the selected mode on desktops that support appli
 
 Choose **Green**, **Navy**, **Teal**, **Slate** or **Amber** as a preset theme. Each preset works with either light or dark mode. Green keeps Bardwidth's original accent. Selecting a preset turns off the custom accent override.
 
-![Bardwidth appearance controls in dark mode](docs/appearance-dark-v0.17.0.png)
+![Bardwidth appearance controls in dark mode](docs/appearance-dark-v0.18.0.png)
 
 Enable **Custom accent color** to choose a different color with the color picker. To enter an exact color, type a hex value such as `#167C80`, then select **Apply color** or press **Enter**. The accent is used for primary controls, selected items and highlights. Text and hover colors adjust to remain readable with very light or very dark accents. Warning and error indicators keep their status colors.
 
-![Bardwidth with a custom accent color](docs/appearance-custom-v0.17.0.png)
+![Bardwidth with a custom accent color](docs/appearance-custom-v0.18.0.png)
 
 Use **Reset appearance** to restore the original light mode and green accent. Appearance changes do not interrupt playback or change your music preferences.
 
@@ -115,7 +115,7 @@ Open **Settings → Playback device** to choose an available audio output. Bardw
 
 If that output disappears, playback waits with its position preserved. Switching to another system output is off by default. Enable **Allow switching to System default if the output changes or disconnects** if you want that behavior. A manually selected new output takes effect immediately. Output failures keep a prepared song available instead of marking the song as broken.
 
-![The playback device selector in Bardwidth settings on Linux](docs/playback-settings-v0.17.0.png)
+![The playback device selector in Bardwidth settings on Linux](docs/playback-settings-v0.18.0.png)
 
 ### Music during other activity
 
@@ -229,7 +229,7 @@ A first useful game reading appears promptly with **Estimate · checking fresh c
 
 Document and text apps keep their activity labels in fullscreen. Their calm estimate guides a new Play request and **Follow screen** selections. **Keep playing** and **Pause** still control what happens to the music when you leave a game.
 
-![Music categories and liked-only filters in Bardwidth](docs/music-filters-v0.17.0.png)
+![Music categories and liked-only filters in Bardwidth](docs/music-filters-v0.18.0.png)
 
 ### Streaming and game-music filters
 
@@ -254,7 +254,7 @@ On Windows and X11, select **Find open windows**, then choose the specific windo
 
 **Scan installed games** shows per-launcher results and reports unreadable records, limits and unavailable install locations. Saved games on a disconnected drive remain listed, and removed games stay excluded from later scans.
 
-![Launcher scan details and saved game status](docs/game-scan-v0.17.0.png)
+![Launcher scan details and saved game status](docs/game-scan-v0.18.0.png)
 
 ## Automatic game music
 
@@ -343,7 +343,7 @@ Both modes respect the selected source, music categories, **Liked only**, dislik
 
 ### Add your own requests
 
-![Queue with cover thumbnails, artist, energy, BPM, genre and request priority](docs/queue-and-mood-v0.17.0.png)
+![Queue with cover thumbnails, artist, energy, BPM, genre and request priority](docs/queue-and-mood-v0.18.0.png)
 
 - **Play next** reserves the next slot, even when a song has a different energy. Your newest Play next request goes first.
 - **When it fits** looks for matching energy and mood. After three other selections, the request takes priority over automatic picks. Play next still comes first.
@@ -396,11 +396,13 @@ Open **Settings → Library backup and recovery** to export, import or restore a
 
 The automated checks cover playback state, saved sessions, queue cancellation, scan exclusions, package validation and update rollback. The v0.16.0 regressions add independent call and media handling, output scope, pinned source identity, controller activity, recording fingerprints, connection retries, library recovery and startup-confirmed update transactions. The [scenario verification matrix](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/scenarios-v0.16.0.md) records the specific paths and remaining live-hardware checks. These checks do not establish reliable gameplay recognition for every game or scene.
 
-The published v0.16 OCR evaluation contains **54 original images across 11 titles**. On identical inputs, the v0.15 baseline and v0.16 candidate each recognized **2 of 19 labeled situation cases**, with **0 false event triggers across 35 controls**. Both recognized cases are menus. The 17 positive misses remain a substantial limitation of that evaluation. A larger menu-reading experiment improved six development examples but took too long on the evaluation host, so that larger capture pass was not enabled. The [v0.16 recognition report](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/gameplay/REPORT-0.16.0.md) preserves the actual candidate source hashes, original-image provenance, removed experiment and remaining misses. Installed-game identification and genre metadata do not prove that a boss, victory or low-health moment will be recognized.
+The v0.18 OCR evaluation contains **54 original images across 11 titles**. A paired comparison using the same current classifiers recognizes **2 of 19 labeled situations** with the former detector and capture configuration, and **6 of 19** with the current configuration. Both produce **0 false event triggers across 35 controls**. All six recognized cases are menus, and the remaining 13 positive misses are a substantial coverage limitation. These images were inspected during development. They establish regression results rather than independent live-game reliability. The [v0.18 recognition report](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/gameplay/REPORT-0.18.0.md) retains exact source hashes, timing variation and every missed case. Installed-game identification and genre metadata do not prove that a boss, victory or low-health moment will be recognized.
 
-The v0.16 matchmaking set contains four original Dota 2 queue screenshots and five gameplay controls. Bottom-region OCR recognized **4 of 4 queue examples**, with **0 false queue phases across the 5 controls**. Single-frame recognition is separate from whether the live worker can deliver a fresh result on time. The v0.16 report records asynchronous worker measurements and failures without treating an expired observation as a current mood. A separate low-resolution League clip missed its queue frame in every tested region. Neither this small set nor the older League interface supplement validates the user's current client or every matchmaking layout.
+Focused queue scans recognize **4 of 4 Dota 2 queue examples**, with **0 false queue phases across 5 controls**, and the **1 VALORANT queue example**, with **0 false queue phases across 4 controls**. The separate legacy League preview is also recognized. Native Windows and Linux release-profile checks require five asynchronous Reader sequences to pass with original capture timestamps and freshness limits. The report preserves an initial failed local League timing attempt as well as the later accepted sequences. A separate low-resolution League clip still misses its queue frame in every tested region. These small, inspected sets do not establish coverage of every current client or matchmaking layout.
 
-The [controlled resource workload](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/resources/README.md) measures repeated selection from 5,000 song records, a bounded five-song queue, recent history and local audio analysis. It does not measure gameplay frame rates or complete application memory. The reviewed v0.17.0 interface images are actual native renders with sample data and [recorded capture provenance](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/ui_screenshots/manifest-0.17.0.json).
+The v0.18 portable Linux archive is checked by the native updater validator and installed into a disposable user folder by the real installer. Those checks verify the application layout, version marker, launcher and preservation of saved library data. Update recovery tests cover interrupted replacement, failed startup and rollback. The Windows package checks also retain compatibility with the v0.13 updater.
+
+The [controlled resource workload](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/resources/README.md) measures repeated selection from 5,000 song records, a bounded five-song queue, recent history and local audio analysis. It does not measure gameplay frame rates or complete application memory. The native v0.18.0 interface images use sample data and [recorded capture provenance](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/ui_screenshots/manifest-0.18.0.json).
 
 The metadata coverage audit is also incomplete. Verified Steam Store metadata and partial public SteamDB observations are recorded separately in the [coverage audit](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/data/coverage/AUDIT.md). This release does not claim complete current rankings or complete gameplay recognition across Steam tags.
 

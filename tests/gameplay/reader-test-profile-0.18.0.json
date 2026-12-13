@@ -1,0 +1,828 @@
+{
+  "version": "0.18.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "date": "2026-12-13",
+  "method": "Actual asynchronous Reader delivery, one in-flight frame, original source-capture timestamps and unchanged source-age acceptance with supplied verified pixels. Native screen capture, UI, game selection and audio playback are outside this test.",
+  "build_profile": "Test profile with OCR dependencies optimized at level 2",
+  "rten_threads": 1,
+  "timing_conditions": {
+    "no_concurrent_local_builds_or_inference_during_measurement": true,
+    "other_local_work_excluded": false,
+    "remote_ci_ran_separately": true,
+    "host_note": "The shared host is not a dedicated performance system. Repeated observations show host timing variability and do not establish release-build or user-machine latency.",
+    "warmup_note": "The Reader accepts frames only after model loading reports Ready. Model loading delays initial readiness and is excluded from the age of a subsequently captured frame."
+  },
+  "freshness_ms": {
+    "lifecycle_and_inactive": 2500,
+    "other": 4000
+  },
+  "poll_interval_ms": 125,
+  "measurement_units": "milliseconds",
+  "timing_reference": "capture_ms and observation_ms use model readiness as time zero. first_reading_ms uses the first capture. second_reading_ms uses the first capture, not the second. Derived per-capture delivery ages subtract each corresponding capture timestamp.",
+  "verified_original_inputs": [
+    {
+      "file": "dota2-queue-2023.jpg",
+      "sha256": "d75c0eeaad08642f3656dfc14681a47e9c7863567a1d79ad86afbe41c053d97f",
+      "bytes": 323455,
+      "kind": "Original player queue screenshot"
+    },
+    {
+      "file": "valorant-interface-3.jpg",
+      "sha256": "4d4b7558c4363faa622d80ec6e6db08e5cfcbe57563cbaeb27178e265d43d4c8",
+      "bytes": 175544,
+      "kind": "Original publisher interface preview used during development"
+    },
+    {
+      "file": "league-designer-draft4.png",
+      "sha256": "88d0c5b914da61db42c064023cfbbcbccffa4fb089c97e69eae83e49adfa22ce",
+      "bytes": 831723,
+      "kind": "Original legacy League V7.20 designer preview"
+    }
+  ],
+  "rendered_control": {
+    "fixture": "Final Lap",
+    "ocr_size": [
+      640,
+      360
+    ],
+    "kind": "Rendered text fixture, not real-game coverage"
+  },
+  "models": {
+    "text-detection.onnx": "a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe",
+    "text-recognition.onnx": "86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5"
+  },
+  "source_snapshot_after_trace_added": {
+    "Cargo.toml": "5cd7a8eca72bd6484c7e94fb20b703100012328e2b72c57d99794e29bc57aa9f",
+    "Cargo.lock": "009b9bb4e9ca5f1d2373a8337d83306ea40df9d3b7cdded1ca1dae06ba64d82d",
+    "src/game.rs": "856da496d5c49107263bcc9c65240131c19489046600b33474066cb62a9f2f55",
+    "src/game_text.rs": "a7c8735ec82f80fe91e98c97e8a965bfbbb753a40e4ee079e6603bfe5a4acb0d",
+    "src/game_text/detector_model.rs": "44a25d14d5b5c5576cdbfd2c51d0b18db82f98b1937add727953bb40b75f75a6",
+    "src/game_text/reader.rs": "25e80e14d3997c2d53767ab12d71d10805a059e29b344e861d3132f17cb16501",
+    "src/game_text/queue.rs": "08047ef1178cab81b94b114c35db33f94ca288985fb1ce88c1379dba0d7ccc15",
+    "src/game_text/lifecycle.rs": "c3c97861ad0e8a915d51acec38ffe5bf3952756f9de59c3e12daf141f3ce6397",
+    "src/profile.rs": "5afa88c135a37a5ec0f52a003079e9d558771934a2857e74dcac74fe186145b3"
+  },
+  "instrumented_test_binary": {
+    "path_from_repository_root": "target/debug/build/bardwidth/ff162266285b4d40/out/bardwidth-ff162266285b4d40",
+    "sha256": "5e119403e0905ec3c6a614b347d99d7e3ee76a5b55e2af4a3d78fca33df658d3",
+    "scope": "Isolated legacy repeat and final all-five replay. A separate digest was not recorded for the initial binary before it was rebuilt with test-only completion tracing."
+  },
+  "test_only_change": "Completion tracing reports inference time, capture age, applicable limit, epoch and acceptance under the test-only path. Production behavior and age limits were unchanged between the initial attempt and subsequent repeats.",
+  "attempts": [
+    {
+      "id": "initial_full_sequence",
+      "scope": "First final-parser test-profile run before test-only completion tracing",
+      "log_file": "final-reader.txt",
+      "log_sha256": "ed1f9c06cf8a341a151ac7b8c329a23bacb9a27736847cf3898c120f42151c64",
+      "raw_log": "    Finished `test` profile [unoptimized] target(s) in 1.02s\n     Running unittests src/main.rs (target/debug/build/bardwidth/ff162266285b4d40/out/bardwidth-ff162266285b4d40)\n\nrunning 5 tests\ntest game_text::reader::tests::warmed_reader_confirms_legacy_league_queue_with_original_viewport ... \nthread 'game_text::reader::tests::warmed_reader_confirms_legacy_league_queue_with_original_viewport' (948) panicked at src/game_text/reader.rs:732:13:\nassertion failed: warmed.elapsed() < Duration::from_secs(20)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nFAILED\ntest game_text::reader::tests::warmed_reader_confirms_recorded_queue_with_original_viewport ... {\"capture_ms\":[0.015964000000000002,2010.8371300000001],\"first_reading_ms\":1760.0149969999998,\"first_waiting_ms\":1760.0149969999998,\"fixture\":\"original dota2-queue-2023 bottom-right region with production geometry\",\"model_load_ms\":278.70709999999997,\"observation_ms\":[1760.030961,3266.382395],\"one_in_flight\":true,\"second_reading_ms\":3266.366431,\"steps\":[{\"expected\":\"Scene(Waiting)\",\"ocr_size\":[640,176],\"viewport\":[500,780,1000,1000]},{\"expected\":\"Scene(Waiting)\",\"ocr_size\":[640,176],\"viewport\":[500,780,1000,1000]}],\"version\":\"0.18.0\"}\nok\ntest game_text::reader::tests::warmed_reader_confirms_recorded_shooter_queue_with_original_viewport ... {\"capture_ms\":[0.014749,1130.825832],\"first_reading_ms\":753.114341,\"first_waiting_ms\":753.114341,\"fixture\":\"original VALORANT interface preview at production top-center geometry\",\"model_load_ms\":379.150694,\"observation_ms\":[753.1290899999999,1884.163473],\"one_in_flight\":true,\"second_reading_ms\":1884.1487240000001,\"steps\":[{\"expected\":\"Scene(Waiting)\",\"ocr_size\":[640,158],\"viewport\":[250,0,750,220]},{\"expected\":\"Scene(Waiting)\",\"ocr_size\":[640,158],\"viewport\":[250,0,750,220]}],\"version\":\"0.18.0\"}\nok\ntest game_text::reader::tests::warmed_reader_discovers_recorded_queue_after_full_scan ... {\"capture_ms\":[0.015466,2008.4179940000001],\"first_reading_ms\":1757.874246,\"first_waiting_ms\":4082.2500780000005,\"fixture\":\"original dota2-queue-2023 production Full to QueueBottom discovery\",\"model_load_ms\":228.425467,\"observation_ms\":[1757.889712,4082.2655440000003],\"one_in_flight\":true,\"second_reading_ms\":4082.2500780000005,\"steps\":[{\"expected\":\"Unknown\",\"ocr_size\":[640,360],\"viewport\":[0,0,1000,1000]},{\"expected\":\"Scene(Waiting)\",\"ocr_size\":[640,176],\"viewport\":[500,780,1000,1000]}],\"version\":\"0.18.0\"}\nok\ntest game_text::reader::tests::warmed_reader_emits_two_real_readings_with_capture_timestamps ... {\"capture_ms\":[0.016898,876.6405560000001],\"first_reading_ms\":626.233464,\"first_waiting_ms\":null,\"fixture\":\"rendered Final Lap at production 640x360\",\"model_load_ms\":308.65307800000005,\"observation_ms\":[626.250362,1502.678315],\"one_in_flight\":true,\"second_reading_ms\":1502.661417,\"steps\":[{\"expected\":\"Scene(RacePressure)\",\"ocr_size\":[640,360],\"viewport\":[0,0,1000,1000]},{\"expected\":\"Scene(RacePressure)\",\"ocr_size\":[640,360],\"viewport\":[0,0,1000,1000]}],\"version\":\"0.18.0\"}\nok\n\nfailures:\n\nfailures:\n    game_text::reader::tests::warmed_reader_confirms_legacy_league_queue_with_original_viewport\n\ntest result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 570 filtered out; finished in 36.02s\n\nerror: test failed, to rerun pass `--bin bardwidth`\n",
+      "result": {
+        "status": "FAILED",
+        "passed": 4,
+        "failed": 1,
+        "ignored": 0,
+        "measured": 0,
+        "filtered_out": 570,
+        "recorded_duration_s": 36.02
+      },
+      "tests": [
+        {
+          "test": "game_text::reader::tests::warmed_reader_confirms_legacy_league_queue_with_original_viewport",
+          "outcome": "failed",
+          "measurement": null,
+          "trace": [],
+          "failure_excerpt": "assertion failed: warmed.elapsed() < Duration::from_secs(20)",
+          "interpretation": "The required accepted observation sequence was not completed before the test deadline. This is not a measured 20 second inference. The initial log does not identify any partial or age-rejected observations."
+        },
+        {
+          "test": "game_text::reader::tests::warmed_reader_confirms_recorded_queue_with_original_viewport",
+          "outcome": "passed",
+          "measurement": {
+            "capture_ms": [
+              0.015964000000000002,
+              2010.8371300000001
+            ],
+            "first_reading_ms": 1760.0149969999998,
+            "first_waiting_ms": 1760.0149969999998,
+            "fixture": "original dota2-queue-2023 bottom-right region with production geometry",
+            "model_load_ms": 278.70709999999997,
+            "observation_ms": [
+              1760.030961,
+              3266.382395
+            ],
+            "one_in_flight": true,
+            "second_reading_ms": 3266.366431,
+            "steps": [
+              {
+                "expected": "Scene(Waiting)",
+                "ocr_size": [
+                  640,
+                  176
+                ],
+                "viewport": [
+                  500,
+                  780,
+                  1000,
+                  1000
+                ]
+              },
+              {
+                "expected": "Scene(Waiting)",
+                "ocr_size": [
+                  640,
+                  176
+                ],
+                "viewport": [
+                  500,
+                  780,
+                  1000,
+                  1000
+                ]
+              }
+            ],
+            "version": "0.18.0"
+          },
+          "trace": [],
+          "derived_capture_to_delivery_ms": [
+            1760.014997,
+            1255.545265
+          ],
+          "derived_second_capture_after_first_ms": 2010.8211660000002
+        },
+        {
+          "test": "game_text::reader::tests::warmed_reader_confirms_recorded_shooter_queue_with_original_viewport",
+          "outcome": "passed",
+          "measurement": {
+            "capture_ms": [
+              0.014749,
+              1130.825832
+            ],
+            "first_reading_ms": 753.114341,
+            "first_waiting_ms": 753.114341,
+            "fixture": "original VALORANT interface preview at production top-center geometry",
+            "model_load_ms": 379.150694,
+            "observation_ms": [
+              753.1290899999999,
+              1884.163473
+            ],
+            "one_in_flight": true,
+            "second_reading_ms": 1884.1487240000001,
+            "steps": [
+              {
+                "expected": "Scene(Waiting)",
+                "ocr_size": [
+                  640,
+                  158
+                ],
+                "viewport": [
+                  250,
+                  0,
+                  750,
+                  220
+                ]
+              },
+              {
+                "expected": "Scene(Waiting)",
+                "ocr_size": [
+                  640,
+                  158
+                ],
+                "viewport": [
+                  250,
+                  0,
+                  750,
+                  220
+                ]
+              }
+            ],
+            "version": "0.18.0"
+          },
+          "trace": [],
+          "derived_capture_to_delivery_ms": [
+            753.1143409999999,
+            753.3376410000001
+          ],
+          "derived_second_capture_after_first_ms": 1130.811083
+        },
+        {
+          "test": "game_text::reader::tests::warmed_reader_discovers_recorded_queue_after_full_scan",
+          "outcome": "passed",
+          "measurement": {
+            "capture_ms": [
+              0.015466,
+              2008.4179940000001
+            ],
+            "first_reading_ms": 1757.874246,
+            "first_waiting_ms": 4082.2500780000005,
+            "fixture": "original dota2-queue-2023 production Full to QueueBottom discovery",
+            "model_load_ms": 228.425467,
+            "observation_ms": [
+              1757.889712,
+              4082.2655440000003
+            ],
+            "one_in_flight": true,
+            "second_reading_ms": 4082.2500780000005,
+            "steps": [
+              {
+                "expected": "Unknown",
+                "ocr_size": [
+                  640,
+                  360
+                ],
+                "viewport": [
+                  0,
+                  0,
+                  1000,
+                  1000
+                ]
+              },
+              {
+                "expected": "Scene(Waiting)",
+                "ocr_size": [
+                  640,
+                  176
+                ],
+                "viewport": [
+                  500,
+                  780,
+                  1000,
+                  1000
+                ]
+              }
+            ],
+            "version": "0.18.0"
+          },
+          "trace": [],
+          "derived_capture_to_delivery_ms": [
+            1757.8742459999999,
+            2073.8475500000004
+          ],
+          "derived_second_capture_after_first_ms": 2008.402528
+        },
+        {
+          "test": "game_text::reader::tests::warmed_reader_emits_two_real_readings_with_capture_timestamps",
+          "outcome": "passed",
+          "measurement": {
+            "capture_ms": [
+              0.016898,
+              876.6405560000001
+            ],
+            "first_reading_ms": 626.233464,
+            "first_waiting_ms": null,
+            "fixture": "rendered Final Lap at production 640x360",
+            "model_load_ms": 308.65307800000005,
+            "observation_ms": [
+              626.250362,
+              1502.678315
+            ],
+            "one_in_flight": true,
+            "second_reading_ms": 1502.661417,
+            "steps": [
+              {
+                "expected": "Scene(RacePressure)",
+                "ocr_size": [
+                  640,
+                  360
+                ],
+                "viewport": [
+                  0,
+                  0,
+                  1000,
+                  1000
+                ]
+              },
+              {
+                "expected": "Scene(RacePressure)",
+                "ocr_size": [
+                  640,
+                  360
+                ],
+                "viewport": [
+                  0,
+                  0,
+                  1000,
+                  1000
+                ]
+              }
+            ],
+            "version": "0.18.0"
+          },
+          "trace": [],
+          "derived_capture_to_delivery_ms": [
+            626.233464,
+            626.037759
+          ],
+          "derived_second_capture_after_first_ms": 876.6236580000001
+        }
+      ]
+    },
+    {
+      "id": "isolated_legacy_repeat",
+      "scope": "Isolated repeat with test-only tracing and unchanged production behavior",
+      "log_file": "legacy-reader-trace.txt",
+      "log_sha256": "e527b5d820d699ed786dad8afa689e5dfeb7bfd17758e03238db49850125cb4f",
+      "raw_log": "   Compiling bardwidth v0.18.0 (/workspace/scratch/4afd4ce4a810/Bardwidth)\n    Finished `test` profile [unoptimized] target(s) in 13.88s\n     Running unittests src/main.rs (target/debug/build/bardwidth/ff162266285b4d40/out/bardwidth-ff162266285b4d40)\n\nrunning 1 test\ntest game_text::reader::tests::warmed_reader_confirms_legacy_league_queue_with_original_viewport ... reader_finished hud=Scene(Waiting) inference_ms=1435 capture_age_ms=1504 max_age_ms=2500 accepted=true epoch=0 current_epoch=0\nreader_finished hud=Scene(Waiting) inference_ms=1475 capture_age_ms=1506 max_age_ms=2500 accepted=true epoch=0 current_epoch=0\n{\"capture_ms\":[0.034126,2005.215663],\"first_reading_ms\":1504.4325039999999,\"first_waiting_ms\":1504.4325039999999,\"fixture\":\"original legacy League V7.20 designer preview at production top-right geometry\",\"model_load_ms\":356.203241,\"observation_ms\":[1504.4666300000001,3513.286901],\"one_in_flight\":true,\"second_reading_ms\":3513.252775,\"steps\":[{\"expected\":\"Scene(Waiting)\",\"ocr_size\":[640,158],\"viewport\":[500,0,1000,220]},{\"expected\":\"Scene(Waiting)\",\"ocr_size\":[640,158],\"viewport\":[500,0,1000,220]}],\"version\":\"0.18.0\"}\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 574 filtered out; finished in 4.09s\n\n",
+      "result": {
+        "status": "ok",
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered_out": 574,
+        "recorded_duration_s": 4.09
+      },
+      "tests": [
+        {
+          "test": "game_text::reader::tests::warmed_reader_confirms_legacy_league_queue_with_original_viewport",
+          "outcome": "passed",
+          "measurement": {
+            "capture_ms": [
+              0.034126,
+              2005.215663
+            ],
+            "first_reading_ms": 1504.4325039999999,
+            "first_waiting_ms": 1504.4325039999999,
+            "fixture": "original legacy League V7.20 designer preview at production top-right geometry",
+            "model_load_ms": 356.203241,
+            "observation_ms": [
+              1504.4666300000001,
+              3513.286901
+            ],
+            "one_in_flight": true,
+            "second_reading_ms": 3513.252775,
+            "steps": [
+              {
+                "expected": "Scene(Waiting)",
+                "ocr_size": [
+                  640,
+                  158
+                ],
+                "viewport": [
+                  500,
+                  0,
+                  1000,
+                  220
+                ]
+              },
+              {
+                "expected": "Scene(Waiting)",
+                "ocr_size": [
+                  640,
+                  158
+                ],
+                "viewport": [
+                  500,
+                  0,
+                  1000,
+                  220
+                ]
+              }
+            ],
+            "version": "0.18.0"
+          },
+          "trace": [
+            {
+              "hud": "Scene(Waiting)",
+              "inference_ms": 1435,
+              "capture_age_ms": 1504,
+              "max_age_ms": 2500,
+              "accepted": true,
+              "epoch": 0,
+              "current_epoch": 0
+            },
+            {
+              "hud": "Scene(Waiting)",
+              "inference_ms": 1475,
+              "capture_age_ms": 1506,
+              "max_age_ms": 2500,
+              "accepted": true,
+              "epoch": 0,
+              "current_epoch": 0
+            }
+          ],
+          "derived_capture_to_delivery_ms": [
+            1504.432504,
+            1508.071238
+          ],
+          "derived_second_capture_after_first_ms": 2005.181537
+        }
+      ]
+    },
+    {
+      "id": "final_full_replay",
+      "scope": "All five cases run serially after the isolated repeat, with test-only tracing",
+      "log_file": "final-reader-replay.txt",
+      "log_sha256": "5284707bd8698feb3c1b3be51476a126b5bf418f0acf1a33e28dfaaded78e7cf",
+      "raw_log": "\nrunning 5 tests\ntest game_text::reader::tests::warmed_reader_confirms_legacy_league_queue_with_original_viewport ... reader_finished hud=Scene(Waiting) inference_ms=2130 capture_age_ms=2132 max_age_ms=2500 accepted=true epoch=0 current_epoch=0\nreader_finished hud=Scene(Waiting) inference_ms=1727 capture_age_ms=1757 max_age_ms=2500 accepted=true epoch=0 current_epoch=0\n{\"capture_ms\":[0.036371,2257.492],\"first_reading_ms\":2132.251087,\"first_waiting_ms\":2132.251087,\"fixture\":\"original legacy League V7.20 designer preview at production top-right geometry\",\"model_load_ms\":406.980656,\"observation_ms\":[2132.287458,4015.3967350000003],\"one_in_flight\":true,\"second_reading_ms\":4015.360364,\"steps\":[{\"expected\":\"Scene(Waiting)\",\"ocr_size\":[640,158],\"viewport\":[500,0,1000,220]},{\"expected\":\"Scene(Waiting)\",\"ocr_size\":[640,158],\"viewport\":[500,0,1000,220]}],\"version\":\"0.18.0\"}\nok\ntest game_text::reader::tests::warmed_reader_confirms_recorded_queue_with_original_viewport ... reader_finished hud=Scene(Waiting) inference_ms=1111 capture_age_ms=1126 max_age_ms=2500 accepted=true epoch=0 current_epoch=0\nreader_finished hud=Scene(Waiting) inference_ms=1309 capture_age_ms=1379 max_age_ms=2500 accepted=true epoch=0 current_epoch=0\n{\"capture_ms\":[0.017123,1754.134084],\"first_reading_ms\":1126.9003639999999,\"first_waiting_ms\":1126.9003639999999,\"fixture\":\"original dota2-queue-2023 bottom-right region with production geometry\",\"model_load_ms\":462.094397,\"observation_ms\":[1126.9174870000002,3133.47852],\"one_in_flight\":true,\"second_reading_ms\":3133.461397,\"steps\":[{\"expected\":\"Scene(Waiting)\",\"ocr_size\":[640,176],\"viewport\":[500,780,1000,1000]},{\"expected\":\"Scene(Waiting)\",\"ocr_size\":[640,176],\"viewport\":[500,780,1000,1000]}],\"version\":\"0.18.0\"}\nok\ntest game_text::reader::tests::warmed_reader_confirms_recorded_shooter_queue_with_original_viewport ... reader_finished hud=Scene(Waiting) inference_ms=845 capture_age_ms=876 max_age_ms=2500 accepted=true epoch=0 current_epoch=0\nreader_finished hud=Scene(Waiting) inference_ms=746 capture_age_ms=751 max_age_ms=2500 accepted=true epoch=0 current_epoch=0\n{\"capture_ms\":[0.060254999999999996,1377.423545],\"first_reading_ms\":876.6455629999999,\"first_waiting_ms\":876.6455629999999,\"fixture\":\"original VALORANT interface preview at production top-center geometry\",\"model_load_ms\":251.67731999999998,\"observation_ms\":[876.705818,2129.19984],\"one_in_flight\":true,\"second_reading_ms\":2129.139585,\"steps\":[{\"expected\":\"Scene(Waiting)\",\"ocr_size\":[640,158],\"viewport\":[250,0,750,220]},{\"expected\":\"Scene(Waiting)\",\"ocr_size\":[640,158],\"viewport\":[250,0,750,220]}],\"version\":\"0.18.0\"}\nok\ntest game_text::reader::tests::warmed_reader_discovers_recorded_queue_after_full_scan ... reader_finished hud=Unknown inference_ms=1573 capture_age_ms=1631 max_age_ms=4000 accepted=true epoch=0 current_epoch=0\nreader_finished hud=Scene(Waiting) inference_ms=1140 capture_age_ms=1259 max_age_ms=2500 accepted=true epoch=0 current_epoch=0\n{\"capture_ms\":[0.174093,2007.6260010000003],\"first_reading_ms\":1631.9336099999998,\"first_waiting_ms\":3267.501135,\"fixture\":\"original dota2-queue-2023 production Full to QueueBottom discovery\",\"model_load_ms\":288.487519,\"observation_ms\":[1632.107703,3267.675228],\"one_in_flight\":true,\"second_reading_ms\":3267.501135,\"steps\":[{\"expected\":\"Unknown\",\"ocr_size\":[640,360],\"viewport\":[0,0,1000,1000]},{\"expected\":\"Scene(Waiting)\",\"ocr_size\":[640,176],\"viewport\":[500,780,1000,1000]}],\"version\":\"0.18.0\"}\nok\ntest game_text::reader::tests::warmed_reader_emits_two_real_readings_with_capture_timestamps ... reader_finished hud=Scene(RacePressure) inference_ms=565 capture_age_ms=628 max_age_ms=4000 accepted=true epoch=0 current_epoch=0\nreader_finished hud=Scene(RacePressure) inference_ms=610 capture_age_ms=627 max_age_ms=4000 accepted=true epoch=0 current_epoch=0\n{\"capture_ms\":[0.014686,879.526331],\"first_reading_ms\":628.124346,\"first_waiting_ms\":null,\"fixture\":\"rendered Final Lap at production 640x360\",\"model_load_ms\":302.705307,\"observation_ms\":[628.139032,1507.359807],\"one_in_flight\":true,\"second_reading_ms\":1507.345121,\"steps\":[{\"expected\":\"Scene(RacePressure)\",\"ocr_size\":[640,360],\"viewport\":[0,0,1000,1000]},{\"expected\":\"Scene(RacePressure)\",\"ocr_size\":[640,360],\"viewport\":[0,0,1000,1000]}],\"version\":\"0.18.0\"}\nok\n\ntest result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 570 filtered out; finished in 18.74s\n\n",
+      "result": {
+        "status": "ok",
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered_out": 570,
+        "recorded_duration_s": 18.74
+      },
+      "tests": [
+        {
+          "test": "game_text::reader::tests::warmed_reader_confirms_legacy_league_queue_with_original_viewport",
+          "outcome": "passed",
+          "measurement": {
+            "capture_ms": [
+              0.036371,
+              2257.492
+            ],
+            "first_reading_ms": 2132.251087,
+            "first_waiting_ms": 2132.251087,
+            "fixture": "original legacy League V7.20 designer preview at production top-right geometry",
+            "model_load_ms": 406.980656,
+            "observation_ms": [
+              2132.287458,
+              4015.3967350000003
+            ],
+            "one_in_flight": true,
+            "second_reading_ms": 4015.360364,
+            "steps": [
+              {
+                "expected": "Scene(Waiting)",
+                "ocr_size": [
+                  640,
+                  158
+                ],
+                "viewport": [
+                  500,
+                  0,
+                  1000,
+                  220
+                ]
+              },
+              {
+                "expected": "Scene(Waiting)",
+                "ocr_size": [
+                  640,
+                  158
+                ],
+                "viewport": [
+                  500,
+                  0,
+                  1000,
+                  220
+                ]
+              }
+            ],
+            "version": "0.18.0"
+          },
+          "trace": [
+            {
+              "hud": "Scene(Waiting)",
+              "inference_ms": 2130,
+              "capture_age_ms": 2132,
+              "max_age_ms": 2500,
+              "accepted": true,
+              "epoch": 0,
+              "current_epoch": 0
+            },
+            {
+              "hud": "Scene(Waiting)",
+              "inference_ms": 1727,
+              "capture_age_ms": 1757,
+              "max_age_ms": 2500,
+              "accepted": true,
+              "epoch": 0,
+              "current_epoch": 0
+            }
+          ],
+          "derived_capture_to_delivery_ms": [
+            2132.2510869999996,
+            1757.904735
+          ],
+          "derived_second_capture_after_first_ms": 2257.455629
+        },
+        {
+          "test": "game_text::reader::tests::warmed_reader_confirms_recorded_queue_with_original_viewport",
+          "outcome": "passed",
+          "measurement": {
+            "capture_ms": [
+              0.017123,
+              1754.134084
+            ],
+            "first_reading_ms": 1126.9003639999999,
+            "first_waiting_ms": 1126.9003639999999,
+            "fixture": "original dota2-queue-2023 bottom-right region with production geometry",
+            "model_load_ms": 462.094397,
+            "observation_ms": [
+              1126.9174870000002,
+              3133.47852
+            ],
+            "one_in_flight": true,
+            "second_reading_ms": 3133.461397,
+            "steps": [
+              {
+                "expected": "Scene(Waiting)",
+                "ocr_size": [
+                  640,
+                  176
+                ],
+                "viewport": [
+                  500,
+                  780,
+                  1000,
+                  1000
+                ]
+              },
+              {
+                "expected": "Scene(Waiting)",
+                "ocr_size": [
+                  640,
+                  176
+                ],
+                "viewport": [
+                  500,
+                  780,
+                  1000,
+                  1000
+                ]
+              }
+            ],
+            "version": "0.18.0"
+          },
+          "trace": [
+            {
+              "hud": "Scene(Waiting)",
+              "inference_ms": 1111,
+              "capture_age_ms": 1126,
+              "max_age_ms": 2500,
+              "accepted": true,
+              "epoch": 0,
+              "current_epoch": 0
+            },
+            {
+              "hud": "Scene(Waiting)",
+              "inference_ms": 1309,
+              "capture_age_ms": 1379,
+              "max_age_ms": 2500,
+              "accepted": true,
+              "epoch": 0,
+              "current_epoch": 0
+            }
+          ],
+          "derived_capture_to_delivery_ms": [
+            1126.900364,
+            1379.344436
+          ],
+          "derived_second_capture_after_first_ms": 1754.116961
+        },
+        {
+          "test": "game_text::reader::tests::warmed_reader_confirms_recorded_shooter_queue_with_original_viewport",
+          "outcome": "passed",
+          "measurement": {
+            "capture_ms": [
+              0.060254999999999996,
+              1377.423545
+            ],
+            "first_reading_ms": 876.6455629999999,
+            "first_waiting_ms": 876.6455629999999,
+            "fixture": "original VALORANT interface preview at production top-center geometry",
+            "model_load_ms": 251.67731999999998,
+            "observation_ms": [
+              876.705818,
+              2129.19984
+            ],
+            "one_in_flight": true,
+            "second_reading_ms": 2129.139585,
+            "steps": [
+              {
+                "expected": "Scene(Waiting)",
+                "ocr_size": [
+                  640,
+                  158
+                ],
+                "viewport": [
+                  250,
+                  0,
+                  750,
+                  220
+                ]
+              },
+              {
+                "expected": "Scene(Waiting)",
+                "ocr_size": [
+                  640,
+                  158
+                ],
+                "viewport": [
+                  250,
+                  0,
+                  750,
+                  220
+                ]
+              }
+            ],
+            "version": "0.18.0"
+          },
+          "trace": [
+            {
+              "hud": "Scene(Waiting)",
+              "inference_ms": 845,
+              "capture_age_ms": 876,
+              "max_age_ms": 2500,
+              "accepted": true,
+              "epoch": 0,
+              "current_epoch": 0
+            },
+            {
+              "hud": "Scene(Waiting)",
+              "inference_ms": 746,
+              "capture_age_ms": 751,
+              "max_age_ms": 2500,
+              "accepted": true,
+              "epoch": 0,
+              "current_epoch": 0
+            }
+          ],
+          "derived_capture_to_delivery_ms": [
+            876.645563,
+            751.7762950000001
+          ],
+          "derived_second_capture_after_first_ms": 1377.36329
+        },
+        {
+          "test": "game_text::reader::tests::warmed_reader_discovers_recorded_queue_after_full_scan",
+          "outcome": "passed",
+          "measurement": {
+            "capture_ms": [
+              0.174093,
+              2007.6260010000003
+            ],
+            "first_reading_ms": 1631.9336099999998,
+            "first_waiting_ms": 3267.501135,
+            "fixture": "original dota2-queue-2023 production Full to QueueBottom discovery",
+            "model_load_ms": 288.487519,
+            "observation_ms": [
+              1632.107703,
+              3267.675228
+            ],
+            "one_in_flight": true,
+            "second_reading_ms": 3267.501135,
+            "steps": [
+              {
+                "expected": "Unknown",
+                "ocr_size": [
+                  640,
+                  360
+                ],
+                "viewport": [
+                  0,
+                  0,
+                  1000,
+                  1000
+                ]
+              },
+              {
+                "expected": "Scene(Waiting)",
+                "ocr_size": [
+                  640,
+                  176
+                ],
+                "viewport": [
+                  500,
+                  780,
+                  1000,
+                  1000
+                ]
+              }
+            ],
+            "version": "0.18.0"
+          },
+          "trace": [
+            {
+              "hud": "Unknown",
+              "inference_ms": 1573,
+              "capture_age_ms": 1631,
+              "max_age_ms": 4000,
+              "accepted": true,
+              "epoch": 0,
+              "current_epoch": 0
+            },
+            {
+              "hud": "Scene(Waiting)",
+              "inference_ms": 1140,
+              "capture_age_ms": 1259,
+              "max_age_ms": 2500,
+              "accepted": true,
+              "epoch": 0,
+              "current_epoch": 0
+            }
+          ],
+          "derived_capture_to_delivery_ms": [
+            1631.9336099999998,
+            1260.0492269999997
+          ],
+          "derived_second_capture_after_first_ms": 2007.4519080000002
+        },
+        {
+          "test": "game_text::reader::tests::warmed_reader_emits_two_real_readings_with_capture_timestamps",
+          "outcome": "passed",
+          "measurement": {
+            "capture_ms": [
+              0.014686,
+              879.526331
+            ],
+            "first_reading_ms": 628.124346,
+            "first_waiting_ms": null,
+            "fixture": "rendered Final Lap at production 640x360",
+            "model_load_ms": 302.705307,
+            "observation_ms": [
+              628.139032,
+              1507.359807
+            ],
+            "one_in_flight": true,
+            "second_reading_ms": 1507.345121,
+            "steps": [
+              {
+                "expected": "Scene(RacePressure)",
+                "ocr_size": [
+                  640,
+                  360
+                ],
+                "viewport": [
+                  0,
+                  0,
+                  1000,
+                  1000
+                ]
+              },
+              {
+                "expected": "Scene(RacePressure)",
+                "ocr_size": [
+                  640,
+                  360
+                ],
+                "viewport": [
+                  0,
+                  0,
+                  1000,
+                  1000
+                ]
+              }
+            ],
+            "version": "0.18.0"
+          },
+          "trace": [
+            {
+              "hud": "Scene(RacePressure)",
+              "inference_ms": 565,
+              "capture_age_ms": 628,
+              "max_age_ms": 4000,
+              "accepted": true,
+              "epoch": 0,
+              "current_epoch": 0
+            },
+            {
+              "hud": "Scene(RacePressure)",
+              "inference_ms": 610,
+              "capture_age_ms": 627,
+              "max_age_ms": 4000,
+              "accepted": true,
+              "epoch": 0,
+              "current_epoch": 0
+            }
+          ],
+          "derived_capture_to_delivery_ms": [
+            628.1243460000001,
+            627.833476
+          ],
+          "derived_second_capture_after_first_ms": 879.511645
+        }
+      ]
+    }
+  ],
+  "final_replay_summary": {
+    "passed_tests": 5,
+    "failed_tests": 0,
+    "traced_observations": 10,
+    "accepted_traced_observations": 10,
+    "final_legacy_capture_age_ms": [
+      2132,
+      1757
+    ]
+  },
+  "interpretation": "The initial legacy timeout remains a failed attempt. The isolated repeat and later full replay passed without changing production behavior. The final full replay confirms all ten expected observations were accepted within their respective age limits on this host. It does not erase the earlier timeout or prove universal latency, native capture behavior, current-client compatibility or broad game coverage.",
+  "final_replay_invocation": {
+    "executable": "/workspace/scratch/4afd4ce4a810/Bardwidth/target/debug/build/bardwidth/ff162266285b4d40/out/bardwidth-ff162266285b4d40",
+    "argv": [
+      "warmed_reader_",
+      "--ignored",
+      "--nocapture",
+      "--test-threads=1"
+    ],
+    "environment_setup_script": "/workspace/scratch/4afd4ce4a810/bardwidth-build-env.sh",
+    "environment": {
+      "RTEN_NUM_THREADS": "1",
+      "BARDWIDTH_TEST_VISION_DIR": "/workspace/scratch/feeb8fb2124e/gameplay-cache/vision",
+      "BARDWIDTH_READER_TRACE": "1",
+      "BARDWIDTH_QUEUE_DIR": "/workspace/scratch/4afd4ce4a810/v018-validation/reader-frames",
+      "BARDWIDTH_LEAGUE_LEGACY_DIR": "/workspace/scratch/4afd4ce4a810/v018-validation/reader-frames"
+    },
+    "recording_basis": "Exact direct-binary invocation recorded by the coordinating run. The raw log is preserved in the final_full_replay attempt."
+  }
+}

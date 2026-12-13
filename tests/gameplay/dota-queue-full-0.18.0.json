@@ -2,7 +2,7 @@
   "build_profile": "test profile with OCR dependencies optimized at level 2",
   "capture_geometry_source_sha256": "856da496d5c49107263bcc9c65240131c19489046600b33474066cb62a9f2f55",
   "capture_region": "full",
-  "classifier_sha256": "3b196108c79467b527b8bba71541e0e1776e21eb76d469c850d14732d4767470",
+  "classifier_sha256": "08047ef1178cab81b94b114c35db33f94ca288985fb1ce88c1379dba0d7ccc15",
   "control_cases": 5,
   "evaluator_sha256": "c278f113f44d3d01a56f3ea77794db2805ec2b2c674f939046714eb46ac6c490",
   "false_queue_phases": 0,
@@ -21,7 +21,7 @@
     {
       "expected": "Waiting",
       "id": "dota2-queue-2023",
-      "inference_ms": 1748,
+      "inference_ms": 1791,
       "label_migration_reason": null,
       "matched": false,
       "ocr_size": [
@@ -371,7 +371,7 @@
     {
       "expected": "Waiting",
       "id": "dota2-queue-2023-second",
-      "inference_ms": 2569,
+      "inference_ms": 2018,
       "label_migration_reason": null,
       "matched": false,
       "ocr_size": [
@@ -661,7 +661,7 @@
     {
       "expected": "Waiting",
       "id": "dota2-confirming-2026",
-      "inference_ms": 1517,
+      "inference_ms": 1571,
       "label_migration_reason": null,
       "matched": false,
       "ocr_size": [
@@ -939,7 +939,7 @@
     {
       "expected": "Waiting",
       "id": "dota2-invite-2025",
-      "inference_ms": 1280,
+      "inference_ms": 882,
       "label_migration_reason": null,
       "matched": false,
       "ocr_size": [
@@ -1037,7 +1037,7 @@
     {
       "expected": "NotQueuePhase",
       "id": "no-queue-570-0",
-      "inference_ms": 977,
+      "inference_ms": 987,
       "label_migration_reason": "Reject every explicit queue phase, including the newly separate ReadyCheck and Selection variants, while preserving the original no-matchmaking expectation.",
       "matched": true,
       "ocr_size": [
@@ -1171,7 +1171,7 @@
     {
       "expected": "NotQueuePhase",
       "id": "no-queue-570-1",
-      "inference_ms": 1229,
+      "inference_ms": 1019,
       "label_migration_reason": "Reject every explicit queue phase, including the newly separate ReadyCheck and Selection variants, while preserving the original no-matchmaking expectation.",
       "matched": true,
       "ocr_size": [
@@ -1353,7 +1353,7 @@
     {
       "expected": "NotQueuePhase",
       "id": "no-queue-570-2",
-      "inference_ms": 1026,
+      "inference_ms": 1389,
       "label_migration_reason": "Reject every explicit queue phase, including the newly separate ReadyCheck and Selection variants, while preserving the original no-matchmaking expectation.",
       "matched": true,
       "ocr_size": [
@@ -1487,7 +1487,7 @@
     {
       "expected": "NotQueuePhase",
       "id": "no-queue-570-3",
-      "inference_ms": 1164,
+      "inference_ms": 1958,
       "label_migration_reason": "Reject every explicit queue phase, including the newly separate ReadyCheck and Selection variants, while preserving the original no-matchmaking expectation.",
       "matched": true,
       "ocr_size": [
@@ -1633,7 +1633,7 @@
     {
       "expected": "NotQueuePhase",
       "id": "no-queue-570-4",
-      "inference_ms": 860,
+      "inference_ms": 1475,
       "label_migration_reason": "Reject every explicit queue phase, including the newly separate ReadyCheck and Selection variants, while preserving the original no-matchmaking expectation.",
       "matched": true,
       "ocr_size": [
