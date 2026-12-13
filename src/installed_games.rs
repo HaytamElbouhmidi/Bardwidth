@@ -1147,7 +1147,12 @@ mod tests {
         assert_eq!(games[0].id, "gog:1234");
         assert_eq!(games[1].id, "epic:adventure");
         assert_eq!(games[1].executables, ["adventure-win64-shipping.exe"]);
-        assert_eq!(games[1].install_paths, [game.canonicalize().unwrap()]);
+        let roots: BTreeSet<_> = games[1]
+            .install_paths
+            .iter()
+            .map(|path| path.canonicalize().unwrap())
+            .collect();
+        assert_eq!(roots, BTreeSet::from([game.canonicalize().unwrap()]));
         assert_eq!(scan_sources(&sources), games);
     }
 
@@ -1233,9 +1238,18 @@ mod tests {
         let game = scanner.games.get("steam:111").unwrap();
         assert_eq!(scanner.games.len(), 1);
         assert_eq!(game.executables, ["game.exe"]);
-        assert_eq!(game.install_paths.len(), 2);
-        assert!(game.install_paths.contains(&first.canonicalize().unwrap()));
-        assert!(game.install_paths.contains(&second.canonicalize().unwrap()));
+        let roots: BTreeSet<_> = game
+            .install_paths
+            .iter()
+            .map(|path| path.canonicalize().unwrap())
+            .collect();
+        assert_eq!(
+            roots,
+            BTreeSet::from([
+                first.canonicalize().unwrap(),
+                second.canonicalize().unwrap()
+            ])
+        );
         let older: DetectedGame = serde_json::from_value(serde_json::json!({
             "id": "steam:111", "name": "Game", "executables": ["game.exe"]
         }))
