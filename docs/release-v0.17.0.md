@@ -25,6 +25,13 @@ The Linux portable archive is also available. Production Linux package feeds sti
 
 ## Verification scope
 
+The [validated appearance build](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/49130014937) passed formatting, Clippy with warnings treated as errors, and both desktop builds.
+
+- Windows unit suite: 495 passed, 0 failed.
+- Linux unit suite: 528 passed, 0 failed.
+- Native interface capture: 11 screens rendered and reviewed, including Light, Dark, custom accents, presets, profiles and a dialog.
+- Additional native capture, audio activity, package and recognition-model checks passed in the workflow.
+
 The appearance checks cover saved preferences, older-library compatibility, valid and invalid hex input, and foreground contrast across presets and custom accent extremes. The [native screenshot fixture](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/ui_screenshots/README.md) renders the actual interface with sample data. These screenshots do not establish live game-recognition or audio-hardware results.
 
 **Follow system** uses the desktop preference exposed to the native window. Availability depends on the desktop session, with Light used when no preference is reported. Explicit Light and Dark modes are available on both platforms.

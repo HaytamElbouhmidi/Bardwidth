@@ -85,7 +85,7 @@ Open **Settings → Playback device** to choose an available audio output. Bardw
 
 If that output disappears, playback waits with its position preserved. Switching to another system output is off by default. Enable **Allow switching to System default if the output changes or disconnects** if you want that behavior. A manually selected new output takes effect immediately. Output failures keep a prepared song available instead of marking the song as broken.
 
-![The playback device selector in Bardwidth settings on Linux](docs/playback-settings-v0.16.0.png)
+![The playback device selector in Bardwidth settings on Linux](docs/playback-settings-v0.17.0.png)
 
 ### Music during other activity
 
@@ -199,7 +199,7 @@ A first useful game reading appears promptly with **Estimate · checking fresh c
 
 Document and text apps keep their activity labels in fullscreen. Their calm estimate guides a new Play request and **Follow screen** selections. **Keep playing** and **Pause** still control what happens to the music when you leave a game.
 
-![Music categories and liked-only filters in Bardwidth](docs/music-filters-v0.16.0.png)
+![Music categories and liked-only filters in Bardwidth](docs/music-filters-v0.17.0.png)
 
 ### Streaming and game-music filters
 
@@ -224,7 +224,7 @@ On Windows and X11, select **Find open windows**, then choose the specific windo
 
 **Scan installed games** shows per-launcher results and reports unreadable records, limits and unavailable install locations. Saved games on a disconnected drive remain listed, and removed games stay excluded from later scans.
 
-![Launcher scan details and saved game status](docs/game-scan-v0.16.0.png)
+![Launcher scan details and saved game status](docs/game-scan-v0.17.0.png)
 
 ## Automatic game music
 
@@ -313,7 +313,7 @@ Both modes respect the selected source, music categories, **Liked only**, dislik
 
 ### Add your own requests
 
-![Queue with cover thumbnails, artist, energy, BPM, genre and request priority](docs/queue-and-mood-v0.16.0.png)
+![Queue with cover thumbnails, artist, energy, BPM, genre and request priority](docs/queue-and-mood-v0.17.0.png)
 
 - **Play next** reserves the next slot, even when a song has a different energy. Your newest Play next request goes first.
 - **When it fits** looks for matching energy and mood. After three other selections, the request takes priority over automatic picks. Play next still comes first.

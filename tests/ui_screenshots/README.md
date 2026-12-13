@@ -22,4 +22,4 @@ xvfb-run -a -s "-screen 0 1280x800x24" env \
 
 The output directory contains PNG images and a JSON manifest with the version, renderer, viewport size, sample descriptions and validation limits. The test fails if the renderer returns the wrong image dimensions, an expandable control is unavailable, a screenshot cannot be saved, or rendering exceeds its time limit.
 
-The **Bardwidth-UI-0.17.0** artifact from the **Desktop builds** workflow contains the generated images. Reviewed captures are copied into `docs` with their version in the filename. The historical [v0.16.0 manifest](manifest-0.16.0.json) retains the hashes and workflow provenance of the earlier screenshots.
+The **Bardwidth-UI-0.17.0** artifact from the **Desktop builds** workflow contains the generated images. Reviewed captures are copied into `docs` with their version in the filename. The [v0.17.0 manifest](manifest-0.17.0.json) records the reviewed appearance captures, hashes and workflow provenance. The historical [v0.16.0 manifest](manifest-0.16.0.json) retains the hashes and workflow provenance of the earlier screenshots.
