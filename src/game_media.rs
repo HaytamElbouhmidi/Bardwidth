@@ -1,4 +1,4 @@
-//! Bardwidth 0.15.0 | Conservative media source hints by Haytam Elbouhmidi.
+//! Bardwidth 0.20.0 | Shared browser identities and conservative media hints.
 
 use crate::{game_titles, profile::GameGenre};
 
@@ -162,6 +162,14 @@ pub(crate) fn title_candidate(executable: &str) -> bool {
     app(executable).is_some()
 }
 
+pub(crate) fn is_browser(executable: &str) -> bool {
+    matches!(app(executable), Some(App::Browser))
+}
+
+pub(crate) fn browser_content_title(title: &str) -> &str {
+    drop_suffix(title, BROWSER_NAMES)
+}
+
 pub(crate) fn shares_audio_with_media_or_calls(executable: &str) -> bool {
     matches!(app(executable), Some(App::Browser | App::Call(_)))
 }
@@ -215,7 +223,7 @@ fn call_names(source: MediaSource) -> &'static [&'static str] {
 }
 
 fn browser_context(title: &str) -> Option<MediaContext<'_>> {
-    let title = drop_suffix(title, BROWSER_NAMES);
+    let title = browser_content_title(title);
     // The playable client has a different title from the project's home page.
     if includes(&["play club penguin", "play new club penguin"], title) {
         return Some(MediaContext {

@@ -1,4 +1,4 @@
-//! Bardwidth 0.19.0 | Menu evidence from headings and independent controls.
+//! Bardwidth 0.20.0 | Menu evidence from headings and independent controls.
 
 use super::{GameGenre, HudLine};
 
@@ -11,7 +11,7 @@ pub(super) fn visible_controls(genre: GameGenre, lines: &[HudLine]) -> bool {
     help_browser(lines)
         || collection_browser(genre, lines)
         || configurator(genre, lines)
-        || (opposed_choice_menu(lines)
+        || ((opposed_choice_menu(lines) || collection_records(lines))
             && !matches!(
                 super::lifecycle::phase(genre, lines),
                 Some(super::Situation::Dialogue | super::Situation::Cinematic)
@@ -391,6 +391,203 @@ fn inventory_browser(lines: &[HudLine]) -> bool {
                     && same_row(second, third)
                 {
                     return true;
+                }
+            }
+        }
+    }
+    false
+}
+
+fn reward_prompts(lines: &[HudLine]) -> Vec<HudLine> {
+    let mut prompts = Vec::new();
+    for first in lines.iter().filter(|line| {
+        matches!(
+            line.text.split_whitespace().next(),
+            Some("choose" | "select")
+        )
+    }) {
+        let mut prompt = first.clone();
+        // OCR can split a short heading into several neighbors. Include every
+        // adjacent fragment so instructional prose cannot become a shorter label.
+        for _ in 0..4 {
+            let next = lines
+                .iter()
+                .filter(|line| {
+                    let small = prompt.line_height.min(line.line_height);
+                    let large = prompt.line_height.max(line.line_height);
+                    (0..=36).contains(&(line.left - prompt.right))
+                        && (prompt.center_y() - line.center_y()).abs() <= small / 3
+                        && small * 3 >= large * 2
+                })
+                .min_by_key(|line| line.left);
+            let Some(next) = next else { break };
+            let Some(joined) = prompt.joined(next) else {
+                break;
+            };
+            prompt = joined;
+        }
+        prompts.push(prompt);
+    }
+    prompts
+}
+
+pub(super) fn reward_choice_menu(lines: &[HudLine]) -> bool {
+    for prompt in reward_prompts(lines).iter().filter(|line| {
+        matches!(
+            line.text.as_str(),
+            "choose a card"
+                | "choose card"
+                | "select a card"
+                | "select card"
+                | "choose a reward"
+                | "choose reward"
+                | "select a reward"
+                | "select reward"
+                | "choose an item"
+                | "choose item"
+                | "select an item"
+                | "select item"
+        ) && (22..=80).contains(&line.line_height)
+            && (250..=750).contains(&line.center_x())
+            && (120..=420).contains(&line.center_y())
+            && (70..=420).contains(&(line.right - line.left))
+    }) {
+        let skip = lines.iter().find(|line| {
+            let explicit_skip = line.text == "skip"
+                || line.text.strip_prefix("skip ").is_some_and(|amount| {
+                    (1..=6).contains(&amount.len())
+                        && amount.bytes().all(|byte| byte.is_ascii_digit())
+                });
+            explicit_skip
+                && (16..=70).contains(&line.line_height)
+                && line.top >= 750
+                && (line.center_x() - prompt.center_x()).abs() <= 150
+                && (20..=180).contains(&(line.right - line.left))
+        });
+        let Some(skip) = skip else { continue };
+        let title = |line: &HudLine| {
+            control(line)
+                && (20..=65).contains(&line.line_height)
+                && (40..=260).contains(&(line.right - line.left))
+                && (200..=800).contains(&line.center_x())
+                && line.top >= prompt.bottom + 100
+                && line.bottom <= skip.top - 120
+                && line.text.len() <= 60
+                && line.text.split_whitespace().count() <= 6
+                && line.text.chars().filter(|c| c.is_alphabetic()).count() >= 4
+        };
+        for left in lines.iter().filter(|line| title(line)) {
+            if left.center_x() >= prompt.center_x() - 40 {
+                continue;
+            }
+            if lines.iter().any(|right| {
+                title(right)
+                    && right.text != left.text
+                    && right.center_x() >= prompt.center_x() + 40
+                    && right.left - left.right >= 40
+                    && (left.center_y() - right.center_y()).abs()
+                        <= left.line_height.min(right.line_height) / 2
+                    && left.line_height.min(right.line_height) * 3
+                        >= left.line_height.max(right.line_height) * 2
+                    && ((left.center_x() + right.center_x()) / 2 - prompt.center_x()).abs() <= 100
+            }) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+fn collection_records(lines: &[HudLine]) -> bool {
+    let header = |line: &HudLine| {
+        (20..=80).contains(&line.line_height)
+            && (40..=180).contains(&line.center_y())
+            && (50..=900).contains(&line.center_x())
+            && (40..=450).contains(&(line.right - line.left))
+    };
+    for collection in lines.iter().filter(|line| {
+        header(line)
+            && matches!(
+                line.text.as_str(),
+                "collection"
+                    | "card collection"
+                    | "unit collection"
+                    | "item collection"
+                    | "card library"
+                    | "item library"
+            )
+    }) {
+        for records in lines.iter().filter(|line| {
+            header(line)
+                && matches!(
+                    line.text.as_str(),
+                    "best win streaks"
+                        | "win streaks"
+                        | "clan progress"
+                        | "collection progress"
+                        | "career statistics"
+                        | "records"
+                        | "statistics"
+                        | "progress"
+                )
+                && (line.right + 30 <= collection.left || collection.right + 30 <= line.left)
+                && (line.center_y() - collection.center_y()).abs()
+                    <= line.line_height.max(collection.line_height) / 2
+        }) {
+            let rows: Vec<_> = lines
+                .iter()
+                .filter(|line| {
+                    (20..=70).contains(&line.line_height)
+                        && (145..=840).contains(&line.center_y())
+                        && line.top >= collection.bottom.max(records.bottom) + 25
+                        && line.left >= 150
+                        && line.right <= 850
+                        && (40..=350).contains(&(line.right - line.left))
+                        && line.text.len() <= 60
+                        && line.text.split_whitespace().count() <= 7
+                        && line.text.chars().filter(|c| c.is_alphabetic()).count() >= 4
+                })
+                .collect();
+            for first in &rows {
+                for second in &rows {
+                    let first_step = second.center_y() - first.center_y();
+                    if !(65..=230).contains(&first_step)
+                        || second.top < first.bottom + 30
+                        || first.text == second.text
+                    {
+                        continue;
+                    }
+                    if rows.iter().any(|third| {
+                        let second_step = third.center_y() - second.center_y();
+                        let left_span = first.left.max(second.left).max(third.left)
+                            - first.left.min(second.left).min(third.left);
+                        let center_span = first
+                            .center_x()
+                            .max(second.center_x())
+                            .max(third.center_x())
+                            - first
+                                .center_x()
+                                .min(second.center_x())
+                                .min(third.center_x());
+                        let small_height = first
+                            .line_height
+                            .min(second.line_height)
+                            .min(third.line_height);
+                        let large_height = first
+                            .line_height
+                            .max(second.line_height)
+                            .max(third.line_height);
+                        (65..=230).contains(&second_step)
+                            && third.top >= second.bottom + 30
+                            && third.bottom - first.top >= 220
+                            && first_step.max(second_step) <= first_step.min(second_step) * 2 + 10
+                            && (left_span <= 45 || center_span <= 45)
+                            && small_height * 2 >= large_height
+                            && third.text != first.text
+                            && third.text != second.text
+                    }) {
+                        return true;
+                    }
                 }
             }
         }
@@ -969,5 +1166,226 @@ mod tests {
             ),
             HudText::Scene(Situation::Combat),
         );
+    }
+
+    fn recorded_reward_choice() -> Vec<HudLine> {
+        vec![
+            line("choose a card", [446, 250, 548, 286]),
+            line("animus ofspeed", [354, 625, 460, 663]),
+            line("vinemother", [551, 630, 632, 663]),
+            line("skip", [460, 958, 489, 1000]),
+        ]
+    }
+
+    #[test]
+    fn card_choice_needs_an_exact_prompt_two_alternatives_and_a_separate_skip() {
+        assert_eq!(
+            classify(GameGenre::TurnBased, recorded_reward_choice()),
+            HudText::Scene(Situation::Menu),
+        );
+        for missing in 0..4 {
+            let mut incomplete = recorded_reward_choice();
+            incomplete.remove(missing);
+            assert_eq!(
+                classify(GameGenre::TurnBased, incomplete),
+                HudText::Unknown,
+                "missing {missing}",
+            );
+        }
+        let mut items = recorded_reward_choice();
+        items[0] = line("Select an item", [400, 230, 600, 270]);
+        items[1] = line("Iron Shield", [330, 600, 450, 640]);
+        items[2] = line("Healing Potion", [550, 600, 720, 640]);
+        items[3] = line("Skip (+25)", [450, 880, 550, 920]);
+        assert_eq!(
+            classify(GameGenre::Auto, items),
+            HudText::Scene(Situation::Menu),
+        );
+    }
+
+    #[test]
+    fn fragmented_reward_headings_keep_the_entire_neighboring_phrase() {
+        let mut split = recorded_reward_choice();
+        split[0] = line("choose", [450, 255, 501, 283]);
+        split.push(line("card", [514, 258, 548, 280]));
+        assert_eq!(
+            classify(GameGenre::TurnBased, split.clone()),
+            HudText::Scene(Situation::Menu),
+        );
+        split.push(line("to discard", [558, 258, 658, 280]));
+        assert_eq!(classify(GameGenre::TurnBased, split), HudText::Unknown);
+        let mut distant = recorded_reward_choice();
+        distant[0] = line("choose", [300, 255, 351, 283]);
+        distant.push(line("card", [514, 258, 548, 280]));
+        assert_eq!(classify(GameGenre::TurnBased, distant), HudText::Unknown);
+        let mut other_row = recorded_reward_choice();
+        other_row[0] = line("choose", [450, 255, 501, 283]);
+        other_row.push(line("card", [514, 310, 548, 332]));
+        assert_eq!(classify(GameGenre::TurnBased, other_row), HudText::Unknown);
+    }
+
+    #[test]
+    fn reward_options_need_two_columns_at_the_same_scale_below_the_prompt() {
+        for bounds in [
+            [551, 730, 632, 763],
+            [410, 630, 491, 663],
+            [551, 630, 632, 645],
+            [551, 630, 632, 700],
+            [551, 340, 632, 373],
+            [551, 890, 632, 923],
+        ] {
+            let mut misplaced = recorded_reward_choice();
+            misplaced[2] = line("vinemother", bounds);
+            assert_eq!(
+                classify(GameGenre::TurnBased, misplaced),
+                HudText::Unknown,
+                "{bounds:?}",
+            );
+        }
+        for bounds in [[60, 958, 100, 1000], [460, 650, 500, 690]] {
+            let mut misplaced = recorded_reward_choice();
+            misplaced[3] = line("skip", bounds);
+            assert_eq!(classify(GameGenre::TurnBased, misplaced), HudText::Unknown);
+        }
+        let mut duplicate = recorded_reward_choice();
+        duplicate[2] = line("animus ofspeed", [551, 630, 682, 663]);
+        assert_eq!(classify(GameGenre::TurnBased, duplicate), HudText::Unknown);
+    }
+
+    #[test]
+    fn card_description_text_and_explicit_dialogue_do_not_become_reward_menus() {
+        for text in [
+            "Choose a card to discard",
+            "You may choose a card",
+            "Choose one",
+            "Choosc a card",
+            "Draw a card",
+        ] {
+            let mut description = recorded_reward_choice();
+            description[0] = line(text, [350, 250, 650, 286]);
+            assert_eq!(
+                classify(GameGenre::TurnBased, description),
+                HudText::Unknown,
+                "{text}",
+            );
+        }
+        for (text, expected) in [
+            ("Skip dialogue", Situation::Dialogue),
+            ("Skip cinematic", Situation::Cinematic),
+        ] {
+            let mut dialogue = recorded_reward_choice();
+            dialogue.push(line(text, [350, 850, 650, 890]));
+            assert_eq!(
+                classify(GameGenre::TurnBased, dialogue),
+                HudText::Scene(expected),
+            );
+        }
+    }
+
+    #[test]
+    fn an_explicit_outcome_keeps_priority_over_a_following_reward_choice() {
+        for (label, expected) in [
+            ("Victory", Situation::Victory),
+            ("Defeat", Situation::Defeat),
+        ] {
+            let mut reward = recorded_reward_choice();
+            reward.push(line(label, [350, 350, 650, 430]));
+            assert_eq!(
+                classify(GameGenre::TurnBased, reward),
+                HudText::Scene(expected),
+            );
+        }
+    }
+
+    fn recorded_collection_headers_and_rows() -> Vec<HudLine> {
+        vec![
+            line("best win streaks", [71, 77, 167, 105]),
+            line("card collection", [578, 72, 660, 104]),
+            line("u hellhorned", [296, 136, 395, 177]),
+            line("2 awoken", [295, 261, 375, 302]),
+            line("8 stygian guard", [298, 394, 412, 427]),
+        ]
+    }
+
+    #[test]
+    fn collection_records_need_exact_independent_headers_and_repeated_rows() {
+        assert_eq!(
+            classify(GameGenre::TurnBased, recorded_collection_headers_and_rows()),
+            HudText::Scene(Situation::Menu),
+        );
+        for missing in 0..5 {
+            let mut incomplete = recorded_collection_headers_and_rows();
+            incomplete.remove(missing);
+            assert_eq!(
+                classify(GameGenre::TurnBased, incomplete),
+                HudText::Unknown,
+                "missing {missing}",
+            );
+        }
+        let mut garbled = recorded_collection_headers_and_rows();
+        garbled[1] = line("cand collection", [579, 66, 660, 105]);
+        assert_eq!(classify(GameGenre::TurnBased, garbled), HudText::Unknown);
+        let mut garbled = recorded_collection_headers_and_rows();
+        garbled[0] = line("clan progres", [242, 72, 317, 122]);
+        assert_eq!(classify(GameGenre::TurnBased, garbled), HudText::Unknown);
+        assert_eq!(
+            classify(
+                GameGenre::Auto,
+                [
+                    line("Statistics", [180, 60, 320, 100]),
+                    line("Unit Collection", [500, 60, 700, 100]),
+                    line("Sword unit", [300, 180, 450, 215]),
+                    line("Shield unit", [300, 300, 460, 335]),
+                    line("Bow unit", [300, 420, 430, 455]),
+                ],
+            ),
+            HudText::Scene(Situation::Menu),
+        );
+    }
+
+    #[test]
+    fn collection_columns_cannot_be_replaced_by_scattered_or_duplicate_prose() {
+        for bounds in [
+            [650, 261, 730, 302],
+            [295, 181, 375, 222],
+            [295, 520, 375, 561],
+            [295, 261, 375, 276],
+        ] {
+            let mut scattered = recorded_collection_headers_and_rows();
+            scattered[3] = line("2 awoken", bounds);
+            assert_eq!(
+                classify(GameGenre::TurnBased, scattered),
+                HudText::Unknown,
+                "{bounds:?}",
+            );
+        }
+        let mut duplicate = recorded_collection_headers_and_rows();
+        duplicate[4] = line("2 awoken", [298, 394, 412, 427]);
+        assert_eq!(classify(GameGenre::TurnBased, duplicate), HudText::Unknown);
+        let mut stacked_headers = recorded_collection_headers_and_rows();
+        stacked_headers[1] = line("card collection", [71, 140, 190, 172]);
+        assert_eq!(
+            classify(GameGenre::TurnBased, stacked_headers),
+            HudText::Unknown
+        );
+        let mut dialogue = recorded_collection_headers_and_rows();
+        dialogue.push(line("Skip dialogue", [350, 850, 650, 890]));
+        assert_eq!(
+            classify(GameGenre::TurnBased, dialogue),
+            HudText::Scene(Situation::Dialogue),
+        );
+    }
+
+    #[test]
+    fn location_names_and_narration_do_not_establish_a_menu() {
+        for (text, bounds) in [
+            ("t he wildwood", [93, 713, 189, 758]),
+            ("you had reached the wetlands", [307, 30, 681, 83]),
+        ] {
+            assert_eq!(
+                classify(GameGenre::TurnBased, [line(text, bounds)]),
+                HudText::Unknown,
+            );
+        }
     }
 }

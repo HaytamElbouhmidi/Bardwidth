@@ -1,4 +1,4 @@
-//! Bardwidth 0.19.0 | Reproducible publisher-frame evaluation by Haytam Elbouhmidi.
+//! Bardwidth 0.20.0 | Reproducible context evaluation by Haytam Elbouhmidi.
 
 use super::*;
 use crate::game::TextRegion;
@@ -165,6 +165,7 @@ fn publisher_gameplay_corpus() {
         let mut discovery_stop_reason = None;
         let mut visual_sampling_ms = None;
         let mut visual_inference_ms = None;
+        let mut context_passes = Vec::new();
         let mut visual_size = [original.width(), original.height()];
         let (frame, text, recognized, visual, started, measured_inference) = if discovery {
             let sequence_started = Instant::now();
@@ -176,13 +177,28 @@ fn publisher_gameplay_corpus() {
                 let sampling_ms = sampling_started.elapsed().as_secs_f64() * 1000.0;
                 let fallback_was_initialized = engine.english_fallback.get().is_some();
                 let started = Instant::now();
-                let lines =
-                    recognize_hud_lines_region(&engine, sample.genre, &frame, region.viewport());
-                let recognition_succeeded = lines.is_some();
-                let recognized = reported_lines(&lines);
-                let text = lines.map_or(HudText::Unknown, |lines| {
-                    classify_region(sample.genre, lines, region.viewport())
-                });
+                let (recognition_succeeded, recognized, text) = if region == TextRegion::Full {
+                    match context::read(&engine, sample.genre, &frame, None) {
+                        Some(reading) => {
+                            context_passes = reading.passes;
+                            (true, reported_lines(&Some(reading.lines)), reading.text)
+                        }
+                        None => (false, Vec::new(), HudText::Unknown),
+                    }
+                } else {
+                    let lines = recognize_hud_lines_region(
+                        &engine,
+                        sample.genre,
+                        &frame,
+                        region.viewport(),
+                    );
+                    let succeeded = lines.is_some();
+                    let recognized = reported_lines(&lines);
+                    let text = lines.map_or(HudText::Unknown, |lines| {
+                        classify_region(sample.genre, lines, region.viewport())
+                    });
+                    (succeeded, recognized, text)
+                };
                 let elapsed = started.elapsed();
                 inference += elapsed;
                 regions.push(serde_json::json!({
@@ -235,8 +251,13 @@ fn publisher_gameplay_corpus() {
                 Some(inference),
             )
         } else {
-            let [width, height] = diagnostic_size
-                .unwrap_or_else(|| capture_size(original.width(), original.height(), baseline));
+            let [width, height] = diagnostic_size.unwrap_or_else(|| {
+                if baseline {
+                    capture_size(original.width(), original.height(), true)
+                } else {
+                    crate::game::context_sample_size(original.width(), original.height())
+                }
+            });
             let frame = image::imageops::resize(
                 &original,
                 u32::from(width) * scale,
@@ -244,9 +265,20 @@ fn publisher_gameplay_corpus() {
                 image::imageops::FilterType::Triangle,
             );
             let started = Instant::now();
-            let lines = recognize_hud_lines(&engine, sample.genre, &frame);
-            let recognized = reported_lines(&lines);
-            let text = lines.map_or(HudText::Unknown, |lines| classify(sample.genre, lines));
+            let (recognized, text) = if baseline {
+                let lines = recognize_hud_lines(&engine, sample.genre, &frame);
+                let recognized = reported_lines(&lines);
+                let text = lines.map_or(HudText::Unknown, |lines| classify(sample.genre, lines));
+                (recognized, text)
+            } else {
+                match context::read(&engine, sample.genre, &frame, None) {
+                    Some(reading) => {
+                        context_passes = reading.passes;
+                        (reported_lines(&Some(reading.lines)), reading.text)
+                    }
+                    None => (Vec::new(), HudText::Unknown),
+                }
+            };
             let visual = auto_cues::detect(sample.genre, &original);
             (frame, text, recognized, visual, started, None)
         };
@@ -293,6 +325,7 @@ fn publisher_gameplay_corpus() {
             "ocr_size": [frame.width(), frame.height()],
             "visual_size": visual_size,
             "regions": regions,
+            "context_passes": context_passes,
             "discovery_stop_reason": discovery_stop_reason,
             "discovery_elapsed_ms": discovery_elapsed_ms,
             "visual_sampling_ms": visual_sampling_ms,
@@ -318,7 +351,9 @@ fn publisher_gameplay_corpus() {
         "baseline_mode": baseline,
         "detector_input_nchw": if baseline { [1, 1, 800, 600] } else { [1, 1, detector_model::SIZE[0], detector_model::SIZE[1]] },
         "prepacked_weights": !baseline,
-        "ordinary_landscape_capture_width_height": if baseline { [384, 216] } else { [640, 360] },
+        "ordinary_landscape_capture_width_height": if baseline { [384, 216] } else { [1280, 720] },
+        "primary_ocr_width_height": if baseline { [384, 216] } else { [640, 360] },
+        "context_refinement": "At most two bounded detail OCR passes from one captured Full frame. The selected interface band is based on readable small text. Compact turn fragments are read first and a confirmed scene stops additional work. Refined regions replace fully contained primary lines while retaining boundary-crossing context.",
         "capture_override": diagnostic_size.is_some() || scale != 1,
         "model_load_ms": model_load_ms,
         "model_load_scope": "Initial detector and primary recognizer construction",
@@ -340,6 +375,8 @@ fn publisher_gameplay_corpus() {
         "recognizer_fallback_model_sha256": format!("{:x}", Sha256::digest(include_bytes!("../../assets/models/en-ppocrv5-rec.onnx"))),
         "recognizer_fallback_dictionary_sha256": format!("{:x}", Sha256::digest(include_bytes!("../../src/game_text/en_ppocrv5_dictionary.txt"))),
         "layout_source_sha256": format!("{:x}", Sha256::digest(include_bytes!("../../src/game_text/layout.rs"))),
+        "context_source_sha256": format!("{:x}", Sha256::digest(include_bytes!("../../src/game_text/context.rs"))),
+        "planning_classifier_sha256": format!("{:x}", Sha256::digest(include_bytes!("../../src/game_text/planning.rs"))),
         "sidebar_adapter_sha256": format!("{:x}", Sha256::digest(include_bytes!("../../src/game_text/sidebar.rs"))),
         "game_text_sha256": format!("{:x}", Sha256::digest(include_bytes!("../../src/game_text.rs"))),
         "detector_adapter_sha256": format!("{:x}", Sha256::digest(include_bytes!("../../src/game_text/detector_model.rs"))),

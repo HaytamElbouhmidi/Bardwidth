@@ -1,4 +1,4 @@
-//! Bardwidth 0.19.0 | Corroborated lifecycle, menu and gameplay text recognition.
+//! Bardwidth 0.20.0 | Corroborated text and interface context recognition.
 
 use crate::{
     auto_cues,
@@ -26,6 +26,7 @@ pub(crate) enum HudText {
     Unknown,
 }
 
+mod context;
 mod detector_model;
 mod layout;
 #[cfg(test)]
@@ -112,6 +113,10 @@ fn read_situation_region(
     viewport: [u16; 4],
     deadline: Option<Instant>,
 ) -> HudText {
+    if viewport == [0, 0, 1000, 1000] {
+        return context::read(engine, genre, frame, deadline)
+            .map_or(HudText::Unknown, |reading| reading.text);
+    }
     recognize_hud_lines_until(engine, genre, frame, viewport, deadline)
         .map_or(HudText::Unknown, |lines| {
             classify_region(genre, lines, viewport)
@@ -464,6 +469,7 @@ fn queue_retry_indices(
 }
 
 /// OCR bounds in thousandths of the visible game viewport.
+#[derive(Clone, Debug)]
 struct HudLine {
     text: String,
     left: i32,
@@ -659,6 +665,7 @@ mod queue;
 
 mod lifecycle;
 mod menus;
+mod planning;
 
 #[cfg(test)]
 #[path = "../tests/gameplay/queue_evaluator.rs"]
@@ -705,6 +712,12 @@ fn classify(genre: GameGenre, lines: impl IntoIterator<Item = HudLine>) -> HudTe
         return HudText::Scene(Situation::Results);
     }
     if let Some(phase) = phase {
+        return HudText::Scene(phase);
+    }
+    if menus::reward_choice_menu(&lines) {
+        return HudText::Scene(Situation::Menu);
+    }
+    if let Some(phase) = planning::phase(genre, &lines) {
         return HudText::Scene(phase);
     }
 

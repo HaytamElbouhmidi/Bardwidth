@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bardwidth v0.19.0 | Portable archive and explicit package migration safety."""
+"""Bardwidth v0.20.0 | Portable archive and explicit package migration safety."""
 
 import copy
 import gzip
@@ -51,6 +51,7 @@ class PortableInstallTests(unittest.TestCase):
         self.recognizers = {
             (0, 18): self.files["vision/text-recognition.onnx"],
             (0, 19): b"fixture newer recognition",
+            (0, 20): b"fixture newer recognition",
         }
         model_pins = {
             version: {
@@ -148,9 +149,9 @@ class PortableInstallTests(unittest.TestCase):
         self.assertEqual(self.desktop.read_bytes(), b"existing desktop entry")
         self.assertFalse(self.destination.exists())
 
-    def test_v018_and_v019_install_and_migrate_with_their_own_model_pins(self):
+    def test_reviewed_release_families_install_and_migrate_with_their_own_model_pins(self):
         system = self.package()
-        for version, family in (("0.18.0", (0, 18)), ("0.19.0", (0, 19))):
+        for version, family in (("0.18.0", (0, 18)), ("0.19.0", (0, 19)), ("0.20.0", (0, 20))):
             with self.subTest(version=version):
                 destination = self.home / version / "app"
                 desktop = self.home / version / "applications" / "bardwidth-portable.desktop"
@@ -166,7 +167,12 @@ class PortableInstallTests(unittest.TestCase):
                 self.assertEqual(target.read_text(), installer.desktop_entry(destination / "Bardwidth"))
 
     def test_rejects_cross_version_models_and_unknown_versions_before_publication(self):
-        for version, family in (("0.18.0", (0, 19)), ("0.19.0", (0, 18)), ("0.20.0", (0, 19))):
+        for version, family in (
+            ("0.18.0", (0, 19)),
+            ("0.19.0", (0, 18)),
+            ("0.20.0", (0, 18)),
+            ("0.21.0", (0, 19)),
+        ):
             with self.subTest(version=version, models=family):
                 archive = self.archive(self.versioned_files(version, family), name=f"mismatched-{version}.tar.gz")
                 with self.assertRaises(installer.InstallError):
@@ -305,12 +311,12 @@ class PortableInstallTests(unittest.TestCase):
                 "digest": "sha256:" + "a" * 64,
             }],
         }
-        for tag in ("v0.18.0", "v0.19.0", "v0.20.0"):
+        for tag in ("v0.18.0", "v0.19.0", "v0.20.0", "v0.21.0"):
             metadata = copy.deepcopy(good)
             metadata["tag_name"] = tag
             metadata["assets"][0]["browser_download_url"] = good["assets"][0]["browser_download_url"].replace("v0.18.0", tag)
             with self.subTest(tag=tag), patch.object(installer, "open_https", return_value=io.BytesIO(json.dumps(metadata).encode())):
-                if tag == "v0.20.0":
+                if tag == "v0.21.0":
                     with self.assertRaisesRegex(installer.InstallError, "no reviewed model pins"):
                         installer.latest_release()
                 else:
@@ -465,6 +471,7 @@ class ModelManifestTests(unittest.TestCase):
         self.assertEqual(installer.model_pins("0.18.0")["vision/text-recognition.onnx"], (
             9_713_177, "86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5",
         ))
+        self.assertEqual(installer.model_pins("0.20.0"), installer.model_pins("0.19.0"))
 
     def test_embedded_model_matches_the_pinned_source_asset(self):
         root = Path(__file__).resolve().parents[1]

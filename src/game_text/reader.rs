@@ -1,4 +1,4 @@
-//! Bardwidth v0.19.0 | Bounded, timestamped lifecycle and gameplay recognition.
+//! Bardwidth v0.20.0 | Bounded, timestamped context and gameplay recognition.
 
 use super::{HudText, load_engine, read_situation_region};
 use crate::profile::GameGenre;
@@ -19,6 +19,7 @@ const MIN_REST: Duration = Duration::from_millis(125);
 const MAX_RESULT_AGE: Duration = Duration::from_secs(4);
 const MAX_INTERRUPTION_AGE: Duration = Duration::from_millis(2500);
 const MAX_PIXELS: u64 = 640 * 360;
+const MAX_CONTEXT_PIXELS: u64 = MAX_PIXELS * 4;
 const FULL_VIEWPORT: [u16; 4] = [0, 0, 1000, 1000];
 
 struct Job {
@@ -138,7 +139,12 @@ impl Reader {
             .is_some_and(|age| age <= MAX_RESULT_AGE);
         if !self.wants_sample_at(submitted)
             || pixels == 0
-            || pixels > MAX_PIXELS
+            || pixels
+                > if viewport == FULL_VIEWPORT {
+                    MAX_CONTEXT_PIXELS
+                } else {
+                    MAX_PIXELS
+                }
             || !valid_bounds
             || !fresh_capture
         {
@@ -538,9 +544,16 @@ mod tests {
         ] {
             reader.queue_at(GameGenre::Moba, frame(), now, now, viewport);
         }
-        for frame in [RgbImage::new(0, 360), RgbImage::new(641, 360)] {
+        for frame in [RgbImage::new(0, 360), RgbImage::new(1281, 720)] {
             reader.queue_at(GameGenre::Moba, frame, now, now, FULL_VIEWPORT);
         }
+        reader.queue_at(
+            GameGenre::Moba,
+            RgbImage::new(641, 360),
+            now,
+            now,
+            [500, 780, 1000, 1000],
+        );
         assert!(matches!(requests.try_recv(), Err(TryRecvError::Empty)));
         assert!(reader.wants_sample_at(now));
         assert_eq!(reader.last_submit, None);
@@ -707,6 +720,108 @@ mod tests {
             HudText::Scene(Situation::Results),
             region.viewport(),
             "original VALORANT interface-2 result preview at production Full geometry, Results without inferring a winner",
+        );
+    }
+
+    #[test]
+    #[ignore = "requires the original card-game screenshots and release OCR models"]
+    fn warmed_reader_confirms_recorded_monster_train_planning_one() {
+        measure_recorded_card_game(
+            "1102190-0.jpg",
+            490_797,
+            "09df738a9ea850e3924dab420f0cdc12fe2c5dad1ccc5729b5b64cb6d3a0c6d7",
+            (1920, 1080),
+            (1280, 720),
+            HudText::Scene(Situation::Planning),
+        );
+    }
+
+    #[test]
+    #[ignore = "requires the original card-game screenshots and release OCR models"]
+    fn warmed_reader_confirms_recorded_monster_train_planning_two() {
+        measure_recorded_card_game(
+            "1102190-3.jpg",
+            519_725,
+            "96820c2de4c6c3ccacd7b7a413fa22f5d097b0737bb422532d4444f676c1c6ef",
+            (1920, 1080),
+            (1280, 720),
+            HudText::Scene(Situation::Planning),
+        );
+    }
+
+    #[test]
+    #[ignore = "requires the original card-game screenshots and release OCR models"]
+    fn warmed_reader_confirms_recorded_monster_train_planning_three() {
+        measure_recorded_card_game(
+            "1102190-5.jpg",
+            476_813,
+            "629fecf1fdeb32bf38eb82658bd550b90ccdfe881e51bc30d9ba3037a07663a1",
+            (1920, 1080),
+            (1280, 720),
+            HudText::Scene(Situation::Planning),
+        );
+    }
+
+    #[test]
+    #[ignore = "requires the original card-game screenshots and release OCR models"]
+    fn warmed_reader_confirms_recorded_monster_train_collection() {
+        measure_recorded_card_game(
+            "1102190-1.jpg",
+            463_071,
+            "ab4423f65920fe87e092c6300ef942199903a591b8e6b1f0901f22c40a0b75bc",
+            (1920, 1080),
+            (1280, 720),
+            HudText::Scene(Situation::Menu),
+        );
+    }
+
+    #[test]
+    #[ignore = "requires the original card-game screenshots and release OCR models"]
+    fn warmed_reader_confirms_recorded_monster_train_reward_choice() {
+        measure_recorded_card_game(
+            "1102190-4.jpg",
+            289_391,
+            "8d11e771ed8e7d306a720a49ed409918c949260a3aabfb51ee0ffaddd60d5ca5",
+            (1920, 1080),
+            (1280, 720),
+            HudText::Scene(Situation::Menu),
+        );
+    }
+
+    #[test]
+    #[ignore = "requires the original card-game screenshots and release OCR models"]
+    fn warmed_reader_rejects_recorded_card_table_without_turn_controls() {
+        measure_recorded_card_game(
+            "1092790-0.jpg",
+            637_184,
+            "b034e3f4702d5c7a5298e58fe5237b550150e93fbcc4c9e64f5212224fdfe615",
+            (1920, 1079),
+            (1280, 719),
+            HudText::Unknown,
+        );
+    }
+
+    fn measure_recorded_card_game(
+        name: &str,
+        expected_bytes: usize,
+        expected_sha256: &str,
+        dimensions: (u32, u32),
+        capture_size: (u32, u32),
+        expected: HudText,
+    ) {
+        let original = recorded_reader_image(name, expected_bytes, expected_sha256, dimensions);
+        let region = crate::game::TextRegion::Full;
+        let frame = sample_frame(&original, region);
+        assert_eq!(frame.dimensions(), capture_size);
+        measure_two_readings(
+            frame,
+            GameGenre::TurnBased,
+            expected,
+            region.viewport(),
+            &format!(
+                "original {name}, two Full observations at production {}x{} geometry",
+                capture_size.0, capture_size.1
+            ),
         );
     }
 

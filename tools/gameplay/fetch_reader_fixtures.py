@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bardwidth 0.19.0 | Fetch pinned Reader inputs by Haytam Elbouhmidi."""
+"""Bardwidth 0.20.0 | Fetch pinned Reader inputs by Haytam Elbouhmidi."""
 
 import argparse
 import concurrent.futures
@@ -12,7 +12,7 @@ import threading
 from fetch import ROOT, fetch_sample
 
 
-VERSION = "0.19.0"
+VERSION = "0.20.0"
 REQUIRED = (
     ("queue-corpus.json", "dota2-queue-2023", 323_455),
     ("league-legacy-corpus-0.16.0.json", "league-legacy-draft4", 831_723),
@@ -21,6 +21,12 @@ REQUIRED = (
     ("corpus-0.16.0.json", "valorant-interface-2", 216_732),
     ("league-queue-corpus-0.16.0.json", "league-player-2026-frame-0", 420_193),
     ("league-queue-corpus-0.16.0.json", "league-player-2026-frame-79", 420_193),
+    ("followup-corpus-0.19.0.json", "1102190-0", 490_797),
+    ("followup-corpus-0.19.0.json", "1102190-1", 463_071),
+    ("followup-corpus-0.19.0.json", "1102190-3", 519_725),
+    ("followup-corpus-0.19.0.json", "1102190-4", 289_391),
+    ("followup-corpus-0.19.0.json", "1102190-5", 476_813),
+    ("followup-corpus-0.19.0.json", "1092790-0", 637_184),
 )
 GIF_FRAMES = {
     "league-player-2026-frame-0": (
@@ -124,10 +130,10 @@ def main():
                 "bytes": (directory / sample["file"]).stat().st_size,
                 "sha256": hashlib.sha256((directory / sample["file"]).read_bytes()).hexdigest(),
                 "source_manifest_label": sample["label"],
-                "reader_expectation": "Results" if sample["id"] in ("valorant-interface-1", "valorant-interface-2") else "Unknown" if sample["id"] == "league-player-2026-frame-0" else sample["label"],
+                "reader_expectation": "Results" if sample["id"] in ("valorant-interface-1", "valorant-interface-2") else "Unknown" if sample["label"] in ("Abstain", "NotQueuePhase") else sample["label"],
                 "extraction": sample.get("extraction"),
                 "source_sha256": sample.get("source_sha256"),
-                "evidence": "Supplementary low-resolution frames from one session, not independent native-client coverage" if sample["id"] in GIF_FRAMES else "Unchanged original image",
+                "evidence": "Supplementary low-resolution frames from one session, not independent native-client coverage" if sample["id"] in GIF_FRAMES else "Previously evaluated development fixture with unchanged original bytes and frozen follow-up labels" if manifest == "followup-corpus-0.19.0.json" else "Unchanged original image",
             }
             for manifest, sample, _ in inputs
         ],

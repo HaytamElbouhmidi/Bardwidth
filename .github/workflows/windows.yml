@@ -1,4 +1,4 @@
-# Bardwidth v0.19.0
+# Bardwidth v0.20.0
 name: Desktop builds
 on:
   push:
@@ -117,7 +117,7 @@ jobs:
       - name: Install the pinned Reader image decoder
         run: |
           python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: -r tools/gameplay/requirements-reader-ci.txt
-      - name: Verify original-image queue readings
+      - name: Verify original-image Reader sequences
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force artifacts/reader | Out-Null
@@ -132,7 +132,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: Bardwidth-Reader-Windows-0.19.0
+          name: Bardwidth-Reader-Windows-0.20.0
           path: artifacts/reader/windows.txt
           if-no-files-found: warn
       - uses: actions/upload-artifact@v4
@@ -250,7 +250,7 @@ jobs:
       - name: Install the pinned Reader image decoder
         run: |
           python3 -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: -r tools/gameplay/requirements-reader-ci.txt
-      - name: Verify original-image queue readings
+      - name: Verify original-image Reader sequences
         run: |
           set -euo pipefail
           mkdir -p artifacts/reader
@@ -259,7 +259,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: Bardwidth-Reader-Linux-0.19.0
+          name: Bardwidth-Reader-Linux-0.20.0
           path: artifacts/reader/linux.txt
           if-no-files-found: warn
       - uses: actions/upload-artifact@v4

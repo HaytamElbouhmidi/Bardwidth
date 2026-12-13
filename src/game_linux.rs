@@ -1628,7 +1628,7 @@ mod tests {
         let (w, h) = text.dimensions();
         assert_eq!(
             [w as u16, h as u16],
-            crate::game::text_sample_size(
+            crate::game::context_sample_size(
                 info.width_in_pixels.into(),
                 info.height_in_pixels.into(),
             )

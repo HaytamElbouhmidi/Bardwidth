@@ -1,4 +1,4 @@
-//! Bardwidth 0.19.0 | Explicit native sources and bounded capture diagnostics.
+//! Bardwidth 0.20.0 | Explicit native sources and bounded context capture.
 
 use crate::{
     desktop_context::{self, ContextKind, DesktopContext},
@@ -597,6 +597,20 @@ pub(crate) fn text_sample_size(width: u32, height: u32) -> [u16; 2] {
     }
 }
 
+/// Preserve one level of native detail for bounded rereads of the same frame.
+/// The ordinary OCR pass still uses its original smaller pixel budget.
+#[cfg(any(windows, target_os = "linux", test))]
+pub(crate) fn context_sample_size(width: u32, height: u32) -> [u16; 2] {
+    let [base_width, base_height] = text_sample_size(width, height);
+    let scale = (f64::from(base_width) * 2.0 / f64::from(width.max(1)))
+        .min(f64::from(base_height) * 2.0 / f64::from(height.max(1)))
+        .min(1.0);
+    [
+        (f64::from(width) * scale).round().max(1.0) as u16,
+        (f64::from(height) * scale).round().max(1.0) as u16,
+    ]
+}
+
 /// Read small matchmaking labels from the original client pixels.
 /// Resizing a previously reduced full-screen sample cannot recover these glyphs.
 #[cfg(any(windows, target_os = "linux", test))]
@@ -606,7 +620,7 @@ pub(crate) fn text_sample_geometry(
     region: TextRegion,
 ) -> ([u32; 4], [u16; 2]) {
     if region == TextRegion::Full {
-        return ([0, 0, width, height], text_sample_size(width, height));
+        return ([0, 0, width, height], context_sample_size(width, height));
     }
     let viewport = region.viewport();
     let left = u64::from(width) * u64::from(viewport[0]) / 1_000;
@@ -4312,6 +4326,31 @@ mod tests {
         ] {
             assert_eq!(text_sample_size(width, height), expected);
         }
+    }
+
+    #[test]
+    fn context_capture_keeps_detail_without_upscaling_or_unbounded_surfaces() {
+        for (width, height) in [
+            (498, 281),
+            (640, 360),
+            (1920, 1080),
+            (3840, 2160),
+            (1440, 1080),
+            (3440, 1440),
+            (5120, 1440),
+            (1080, 1920),
+        ] {
+            let [sample_width, sample_height] = context_sample_size(width, height);
+            assert!(u32::from(sample_width) <= width);
+            assert!(u32::from(sample_height) <= height);
+            assert!(u32::from(sample_width) * u32::from(sample_height) <= 1280 * 720);
+            let aspect = width as f32 / height as f32;
+            let sampled = f32::from(sample_width) / f32::from(sample_height);
+            assert!((1.0 - sampled / aspect).abs() < 0.01);
+        }
+        assert_eq!(context_sample_size(1920, 1080), [1280, 720]);
+        assert_eq!(context_sample_size(498, 281), [498, 281]);
+        assert_eq!(text_sample_size(1920, 1080), [640, 360]);
     }
 
     #[test]

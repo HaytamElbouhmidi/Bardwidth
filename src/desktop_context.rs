@@ -1,4 +1,4 @@
-//! Bardwidth 0.15.0 | Typed local activity hints without inferred audio activity.
+//! Bardwidth 0.20.0 | Typed local activity hints with shared browser identities.
 
 use crate::profile::Mood;
 
@@ -136,23 +136,9 @@ pub(crate) fn classify(
         .collect::<String>()
         .to_lowercase();
     let title = title.trim();
-    let browser = matches!(
-        name,
-        "chrome"
-            | "chromium"
-            | "chromium-browser"
-            | "msedge"
-            | "firefox"
-            | "firefox-bin"
-            | "brave"
-            | "brave-browser"
-            | "vivaldi"
-            | "opera"
-            | "waterfox"
-            | "librewolf"
-    );
+    let browser = crate::game_media::is_browser(name);
     let title = if browser {
-        browser_content_title(title)
+        crate::game_media::browser_content_title(title)
     } else {
         title
     };
@@ -334,26 +320,6 @@ pub(crate) fn classify(
         context.source = "Little detail in the current screen sample";
     }
     context
-}
-
-fn browser_content_title(mut title: &str) -> &str {
-    for browser in [
-        "google chrome",
-        "chromium",
-        "mozilla firefox",
-        "firefox",
-        "microsoft edge",
-        "brave",
-        "vivaldi",
-        "opera",
-    ] {
-        for separator in [" - ", " \u{2013} ", " \u{2014} ", " | "] {
-            if let Some(content) = title.strip_suffix(&format!("{separator}{browser}")) {
-                title = content.trim();
-            }
-        }
-    }
-    title
 }
 
 fn app_caption(title: &str, app: &str) -> bool {
@@ -564,6 +530,40 @@ mod tests {
         assert!(
             !classify(Some("chrome"), Some("Known gameplay - YouTube"), true, None).generic_browser
         );
+    }
+
+    #[test]
+    fn browser_identity_and_title_suffixes_match_media_recognition() {
+        for (app, browser) in [
+            ("google-chrome-stable", "Google Chrome"),
+            ("zen-bin", "Zen Browser"),
+            ("floorp", "Floorp"),
+            ("microsoft-edge-stable", "Microsoft Edge"),
+            ("helium.exe", "Helium"),
+            ("vivaldi-bin", "Vivaldi"),
+        ] {
+            let page = format!("Ordinary web page - {browser}");
+            let context = classify(Some(app), Some(&page), false, None);
+            assert_eq!(context.kind, ContextKind::Desktop, "{app}");
+            assert!(context.generic_browser, "{app}");
+            let blank = format!("about:blank - {browser}");
+            let context = classify(Some(app), Some(&blank), false, None);
+            assert_eq!(context.activity, "Blank browser page", "{app}");
+            assert!(!context.generic_browser, "{app}");
+            let document = format!("Design - Google Docs - {browser}");
+            assert_eq!(
+                classify(Some(app), Some(&document), false, None).activity,
+                "Document work",
+                "{app}",
+            );
+            let stream = format!("Unfamiliar game - YouTube - {browser}");
+            assert!(crate::game_media::classify(app, &stream).is_some(), "{app}");
+            assert_eq!(
+                classify(Some(app), Some(&stream), true, None).kind,
+                ContextKind::Game,
+                "{app}",
+            );
+        }
     }
 
     #[test]
