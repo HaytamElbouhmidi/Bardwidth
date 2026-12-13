@@ -2,11 +2,14 @@
 
 This release expands local screen reading, adds confirmed health-meter changes as a combat cue, and gives existing Linux package users an explicit path to portable updates.
 
+**Recognition coverage remains partial.** A separate independent follow-up missed all seven positive scenes, despite the targeted improvements and successful native validation. The exact results and remaining misses are recorded below.
+
 ## Screen text and game context
 
 - The on-device text reader now uses the pinned official PP-OCRv6 tiny recognition model. A separate English PP-OCRv5 model is embedded in the application for bounded retries of eligible queue text and sparse racing banners.
 - Focused queue captures retain their original pixel geometry. Recognition keeps separate columns and controls apart, while joining overlapping fragments of the same line.
 - Simulation and racing contexts can scan the left control panel at a suitable portrait resolution. The reader keeps the original screen positions when classifying those controls.
+- Opposed choice controls and aligned inventory filters can establish a menu when their independent supporting rows are present. Explicit dialogue and cinematic controls keep their interruption response.
 - Corroborated scorecards can produce **Results** when the visible text establishes a completed match without establishing who won. Bardwidth does not invent a victory or defeat from an obscured heading.
 - Recognition remains bounded by capture age, image dimensions and the number of text regions. Expired or incomplete readings do not become fresh scene evidence.
 
@@ -50,6 +53,22 @@ On Linux, portable installations from v0.18 can use the same controls. For a new
 Automatic update checks remain optional and are off by default. Downloading and installing requires an explicit update action. The updater runs under the current account and verifies the selected release. Updates started from Windows v0.16 or later and Linux v0.18 or later keep recovery files until the replacement has rendered its window. An earlier updater cannot gain that recovery protection retroactively during its first update.
 
 Light, Dark, Follow system, preset themes and custom accents remain available under **Settings → Appearance**. Existing appearance, playback-device and music preferences are retained.
+
+## Recognition verification
+
+The final v0.19 release-profile replay retains the existing **54 images, 19 positive labels and 35 controls**. A single Full pass matches **11 of 19** positive labels exactly. Production-region discovery on the same still images matches **12 of 19**. Both produce **zero false scenes across the 35 controls**. The earlier pre-card snapshots are preserved separately under their original source hashes.
+
+Both modes report only **Results** for the VALORANT images labeled Victory and Defeat. Those two observations remain exact-label mismatches. Discovery still abstains on the Hollow Knight boss and menu and all three combat-labeled stills. The original labels have not been relaxed. The [recognition report](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/gameplay/REPORT-0.19.0.md) records the source hashes, individual readings and remaining misses.
+
+These retained images were inspected during development. Sequential discovery reads regions of unchanged still images and does not measure live capture latency, asynchronous Reader acceptance or temporal combat. The separate [visual evidence report](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/gameplay/VISUAL-REPORT-0.19.0.md) records static component checks and genuine successive-frame investigations.
+
+The first evaluation of a separately frozen 24-image unseen selection recognized **0 of 3 Menu examples** and produced **zero false scenes across 21 controls**. That first result is preserved. After inspection and targeted repair, the final development replay recognizes **2 of 3 menus**, still with no false control scenes. The shop remains missed. These later results are explicitly development-exposed. This selection contains no positive boss, low-health, combat or match-outcome labels.
+
+A new independent 12-image follow-up recognizes **0 of 7 positives**, comprising **0 of 4 Menu** and **0 of 3 Planning** examples. All seven abstain, with **zero false scenes across five controls**. The parser was not retuned after this result. Broad recognition remains an unresolved coverage limitation.
+
+Both native jobs passed in [run 49165187599](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/49165187599) at production source `44930e04329e558799cfe9e4f0df75f8f1654cbe`, with **585 Windows** and **628 Linux** unit tests passing and zero failures. Both platforms passed all **nine required Reader cases**, packaged-model checks and their applicable package and integration gates.
+
+Maximum capture-to-observation age in those supplied-pixel Reader cases was **628.094 ms on Windows** and **500.542 ms on Linux**, within the unchanged 2.5-second lifecycle freshness limit. Those ages do not measure physical screen capture. The supplementary League queue and lobby observations remain low-resolution frames from one clip and do not establish coverage of a current native League client. The [final Reader record](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/gameplay/reader-final-0.19.0.json) retains all observations and native source hashes.
 
 ## Publishing requirements
 

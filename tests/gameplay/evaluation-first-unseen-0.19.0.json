@@ -1,0 +1,4682 @@
+{
+  "abstention_cases": 21,
+  "auto_cues_sha256": "8a865356d9a07aaa1c874c210591b58f018d6980a305bef0faea6da99cff41e6",
+  "baseline_mode": false,
+  "build_profile": "release opt-level 2",
+  "capture_geometry_source_sha256": "2111f0169ef3142e8e524b9765f1121c29150dfa3889294176823989a1fbc367",
+  "capture_override": false,
+  "categories": [
+    {
+      "cases": 21,
+      "label": "Abstain",
+      "matches": 21,
+      "misses": 0
+    },
+    {
+      "cases": 3,
+      "label": "Menu",
+      "matches": 0,
+      "misses": 3
+    }
+  ],
+  "comparison": "Every region reads the same unchanged original image in production scan order. This is a sequential still-image diagnostic without native capture, asynchronous Reader scheduling, freshness or repeated-observation gates.",
+  "detector_adapter_sha256": "44a25d14d5b5c5576cdbfd2c51d0b18db82f98b1937add727953bb40b75f75a6",
+  "detector_input_nchw": [
+    1,
+    1,
+    384,
+    640
+  ],
+  "detector_source_model_sha256": "a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe",
+  "development_exposure": "The caller declares that these frozen inputs were unused during detector development before this evaluation. This records operator-declared exposure and does not independently verify it. Original manifest labels and splits remain unchanged.",
+  "diagnostic_size": null,
+  "discovery_mode": true,
+  "english_fallback_load_timing": "The embedded English model loads lazily. Its first initialization attempt is included in that region's inference_ms. Later regions and images reuse it within this process.",
+  "evaluator_sha256": "3879159aef66fa4956f2fd54837b9a8559ed6142d85a9a2fecf3edbf033927f8",
+  "false_triggers": 0,
+  "frames": 24,
+  "game_text_sha256": "cf4bb6b0a03c4df5916f9e5ae398046a8aabbad8f724c1fef86db21e913ab216",
+  "inference_timing": "Sum of each region's OCR, line reporting and classification time plus visual detection, excluding crop and resize. discovery_elapsed_ms includes sequential sampling and diagnostic reporting without live capture or scheduling.",
+  "layout_source_sha256": "a54a5c80a3ab23d6177fbd1bcec1bddb9f009dd26f0950cc6e23e903a505b5ad",
+  "lifecycle_classifier_sha256": "220a028fa02bf1e9633915d6434d5817ef41e493b078c05794a8198c9fcdf40e",
+  "live_reader_freshness_applied": false,
+  "manifest_sha256": "5ef12e9f80917418b3f41bb400b92a42ccad008a096848a6c2f3393137fd4435",
+  "manifest_version": "0.19.0",
+  "menu_classifier_sha256": "242299c14eb223d792c3f28d4f10bc1c65d8f247e0b2208bc76a0f5ccfe6710b",
+  "method": "sequential still-image discovery using production text regions and visual sampling",
+  "model_load_included_in_inference": false,
+  "model_load_ms": 56,
+  "model_load_scope": "Initial detector and primary recognizer construction",
+  "native_visual_sample_width_height": [
+    384,
+    216
+  ],
+  "ocr_scale": 1,
+  "ordinary_landscape_capture_width_height": [
+    640,
+    360
+  ],
+  "positive_cases": 3,
+  "positive_matches": 0,
+  "positive_misses": 3,
+  "prepacked_weights": true,
+  "profile_sha256": "5afa88c135a37a5ec0f52a003079e9d558771934a2857e74dcac74fe186145b3",
+  "queue_classifier_sha256": "4e87c4657fae1def2b20413af2ad3733f3bf5fcb801999128b5bb7b1a5e19088",
+  "recognizer_adapter_sha256": "4b9182226b42cf38233b9e0dcff0601848ddd054bff535119da0c1b1eede67ee",
+  "recognizer_fallback_dictionary_sha256": "e025a66d31f327ba0c232e03f407ae8d105e1e709e7ccb3f408aa778c24e70d6",
+  "recognizer_fallback_model_sha256": "b5f833dfc5d0eb71da397b4efa06ebeee9b431b690a47d6af40d77d8eabc557f",
+  "recognizer_primary_dictionary_sha256": "c5cbe34ef40c29c4df07ed012bf96569cb69a2d2a01a07027e9f13cb832bd9cd",
+  "recognizer_source_model_sha256": "9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6",
+  "rows": [
+    {
+      "discovery_elapsed_ms": 1792.038843,
+      "discovery_stop_reason": "cycle_complete",
+      "expected": "Abstain",
+      "game": "Dead Cells",
+      "id": "588650-0",
+      "inference_ms": 1671,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        640,
+        158
+      ],
+      "original_size": [
+        1916,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [],
+      "regions": [
+        {
+          "cumulative_elapsed_ms": 831.876234,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 772.039852,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            360
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "Full",
+          "sampling_ms": 59.788606,
+          "source_crop_xywh": [
+            0,
+            0,
+            1916,
+            1080
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1296.571027,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 453.385313,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            159
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueBottom",
+          "sampling_ms": 11.290878000000001,
+          "source_crop_xywh": [
+            958,
+            842,
+            958,
+            238
+          ],
+          "viewport": [
+            500,
+            780,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1749.7175820000002,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 444.877043,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueTop",
+          "sampling_ms": 8.251353,
+          "source_crop_xywh": [
+            958,
+            0,
+            958,
+            237
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        }
+      ],
+      "source_sha256": "d4ef9dd9c62f448dc9d18f2485f58584b15c29b542792b1733745e8819172cde",
+      "split": "fresh_validation",
+      "visual": null,
+      "visual_inference_ms": 1.4127720000000001,
+      "visual_sampling_ms": 40.903703,
+      "visual_size": [
+        384,
+        216
+      ]
+    },
+    {
+      "discovery_elapsed_ms": 1656.242883,
+      "discovery_stop_reason": "cycle_complete",
+      "expected": "Abstain",
+      "game": "Dead Cells",
+      "id": "588650-1",
+      "inference_ms": 1562,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        640,
+        158
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [],
+      "regions": [
+        {
+          "cumulative_elapsed_ms": 585.7855109999999,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 539.051429,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            360
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "Full",
+          "sampling_ms": 46.718075,
+          "source_crop_xywh": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1144.48237,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 551.7072320000001,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            159
+          ],
+          "recognition_succeeded": true,
+          "recognized": [
+            {
+              "bounds": [
+                778,
+                962,
+                798,
+                1000
+              ],
+              "text": "门"
+            }
+          ],
+          "region": "QueueBottom",
+          "sampling_ms": 6.973108000000001,
+          "source_crop_xywh": [
+            960,
+            842,
+            960,
+            238
+          ],
+          "viewport": [
+            500,
+            780,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1623.797054,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 471.652734,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueTop",
+          "sampling_ms": 7.641291,
+          "source_crop_xywh": [
+            960,
+            0,
+            960,
+            237
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        }
+      ],
+      "source_sha256": "5570ded11394e20d79d7ea315e743833a6ac1b220343dcf3be4659f1d1fc91a5",
+      "split": "fresh_validation",
+      "visual": null,
+      "visual_inference_ms": 0.207378,
+      "visual_sampling_ms": 32.235299000000005,
+      "visual_size": [
+        384,
+        216
+      ]
+    },
+    {
+      "discovery_elapsed_ms": 1441.713781,
+      "discovery_stop_reason": "cycle_complete",
+      "expected": "Abstain",
+      "game": "Dead Cells",
+      "id": "588650-2",
+      "inference_ms": 1352,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        640,
+        158
+      ],
+      "original_size": [
+        1916,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [],
+      "regions": [
+        {
+          "cumulative_elapsed_ms": 542.5728819999999,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 494.831605,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            360
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "Full",
+          "sampling_ms": 47.725673,
+          "source_crop_xywh": [
+            0,
+            0,
+            1916,
+            1080
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 959.548162,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 410.327728,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            159
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueBottom",
+          "sampling_ms": 6.627532,
+          "source_crop_xywh": [
+            958,
+            842,
+            958,
+            238
+          ],
+          "viewport": [
+            500,
+            780,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1413.5172380000001,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 446.817205,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueTop",
+          "sampling_ms": 7.134671,
+          "source_crop_xywh": [
+            958,
+            0,
+            958,
+            237
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        }
+      ],
+      "source_sha256": "192561581df7fb557365c85c016b27e653d9aa076400f06cdf0a88a1ed21d0eb",
+      "split": "fresh_validation",
+      "visual": null,
+      "visual_inference_ms": 0.265733,
+      "visual_sampling_ms": 27.927717,
+      "visual_size": [
+        384,
+        216
+      ]
+    },
+    {
+      "discovery_elapsed_ms": 1573.8805980000002,
+      "discovery_stop_reason": "cycle_complete",
+      "expected": "Abstain",
+      "game": "Dead Cells",
+      "id": "588650-3",
+      "inference_ms": 1481,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        640,
+        158
+      ],
+      "original_size": [
+        1916,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [],
+      "regions": [
+        {
+          "cumulative_elapsed_ms": 529.4208219999999,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 486.44311,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            360
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "Full",
+          "sampling_ms": 42.959636,
+          "source_crop_xywh": [
+            0,
+            0,
+            1916,
+            1080
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1145.8486830000002,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 606.7212629999999,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            159
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueBottom",
+          "sampling_ms": 9.685633000000001,
+          "source_crop_xywh": [
+            958,
+            842,
+            958,
+            238
+          ],
+          "viewport": [
+            500,
+            780,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1541.164831,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 387.451586,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueTop",
+          "sampling_ms": 7.829592999999999,
+          "source_crop_xywh": [
+            958,
+            0,
+            958,
+            237
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        }
+      ],
+      "source_sha256": "cd00d2bb6b953f6791aedcc1687e9804de7380911bfc1f67db712cc7a67d8e31",
+      "split": "fresh_validation",
+      "visual": null,
+      "visual_inference_ms": 0.824212,
+      "visual_sampling_ms": 31.888560000000002,
+      "visual_size": [
+        384,
+        216
+      ]
+    },
+    {
+      "discovery_elapsed_ms": 2571.2339699999998,
+      "discovery_stop_reason": "cycle_complete",
+      "expected": "Abstain",
+      "game": "Dead Cells",
+      "id": "588650-4",
+      "inference_ms": 2444,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        640,
+        158
+      ],
+      "original_size": [
+        1916,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [],
+      "regions": [
+        {
+          "cumulative_elapsed_ms": 1077.882694,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 1016.1579599999999,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            360
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "Full",
+          "sampling_ms": 61.709337000000005,
+          "source_crop_xywh": [
+            0,
+            0,
+            1916,
+            1080
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1733.744223,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 646.106605,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            159
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueBottom",
+          "sampling_ms": 9.736398,
+          "source_crop_xywh": [
+            958,
+            842,
+            958,
+            238
+          ],
+          "viewport": [
+            500,
+            780,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 2526.452678,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 782.295946,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueTop",
+          "sampling_ms": 10.394573000000001,
+          "source_crop_xywh": [
+            958,
+            0,
+            958,
+            237
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        }
+      ],
+      "source_sha256": "9c60bc114f46db926c1eed867bc67fbc7dc84e375706a221882df26a83f4432b",
+      "split": "fresh_validation",
+      "visual": null,
+      "visual_inference_ms": 0.205119,
+      "visual_sampling_ms": 44.573034,
+      "visual_size": [
+        384,
+        216
+      ]
+    },
+    {
+      "discovery_elapsed_ms": 1526.385121,
+      "discovery_stop_reason": "cycle_complete",
+      "expected": "Abstain",
+      "game": "Dead Cells",
+      "id": "588650-5",
+      "inference_ms": 1421,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        640,
+        158
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [],
+      "regions": [
+        {
+          "cumulative_elapsed_ms": 594.369711,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 540.854969,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            360
+          ],
+          "recognition_succeeded": true,
+          "recognized": [
+            {
+              "bounds": [
+                793,
+                266,
+                823,
+                311
+              ],
+              "text": "m"
+            }
+          ],
+          "region": "Full",
+          "sampling_ms": 53.496424,
+          "source_crop_xywh": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1064.886457,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 461.115728,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            159
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueBottom",
+          "sampling_ms": 9.37927,
+          "source_crop_xywh": [
+            960,
+            842,
+            960,
+            238
+          ],
+          "viewport": [
+            500,
+            780,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1494.499552,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 419.706731,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueTop",
+          "sampling_ms": 9.885454,
+          "source_crop_xywh": [
+            960,
+            0,
+            960,
+            237
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        }
+      ],
+      "source_sha256": "47facb9d6b4c4e3add108a3b9b8cfce8a77a48d63716928de2539667f3657be0",
+      "split": "fresh_validation",
+      "visual": null,
+      "visual_inference_ms": 0.20033700000000002,
+      "visual_sampling_ms": 31.681679,
+      "visual_size": [
+        384,
+        216
+      ]
+    },
+    {
+      "discovery_elapsed_ms": 2299.261924,
+      "discovery_stop_reason": "cycle_complete",
+      "expected": "Abstain",
+      "game": "Risk of Rain 2",
+      "id": "632360-0",
+      "inference_ms": 2184,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        640,
+        158
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [],
+      "regions": [
+        {
+          "cumulative_elapsed_ms": 678.4914749999999,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 628.7494409999999,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            360
+          ],
+          "recognition_succeeded": true,
+          "recognized": [
+            {
+              "bounds": [
+                542,
+                563,
+                568,
+                580
+              ],
+              "text": "ineer"
+            },
+            {
+              "bounds": [
+                956,
+                558,
+                992,
+                588
+              ],
+              "text": "99%"
+            },
+            {
+              "bounds": [
+                856,
+                791,
+                884,
+                825
+              ],
+              "text": "00"
+            }
+          ],
+          "region": "Full",
+          "sampling_ms": 49.724848,
+          "source_crop_xywh": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1347.8034930000001,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 659.275449,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueCenter",
+          "sampling_ms": 10.014244999999999,
+          "source_crop_xywh": [
+            480,
+            0,
+            960,
+            237
+          ],
+          "viewport": [
+            250,
+            0,
+            750,
+            220
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1792.3649070000001,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 434.835671,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            159
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueBottom",
+          "sampling_ms": 9.70796,
+          "source_crop_xywh": [
+            960,
+            842,
+            960,
+            238
+          ],
+          "viewport": [
+            500,
+            780,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 2263.0278289999997,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 461.40682599999997,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueTop",
+          "sampling_ms": 9.239037999999999,
+          "source_crop_xywh": [
+            960,
+            0,
+            960,
+            237
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        }
+      ],
+      "source_sha256": "d48c02f85b257453bcb0a437d1a178eb187f31d0eaac1fdcfa0529d277dff278",
+      "split": "fresh_validation",
+      "visual": null,
+      "visual_inference_ms": 0.115002,
+      "visual_sampling_ms": 36.116291000000004,
+      "visual_size": [
+        384,
+        216
+      ]
+    },
+    {
+      "discovery_elapsed_ms": 2042.437574,
+      "discovery_stop_reason": "cycle_complete",
+      "expected": "Abstain",
+      "game": "Risk of Rain 2",
+      "id": "632360-1",
+      "inference_ms": 1933,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        640,
+        159
+      ],
+      "original_size": [
+        1904,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [],
+      "regions": [
+        {
+          "cumulative_elapsed_ms": 685.493949,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 638.0177930000001,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            360
+          ],
+          "recognition_succeeded": true,
+          "recognized": [
+            {
+              "bounds": [
+                292,
+                572,
+                321,
+                608
+              ],
+              "text": "36%"
+            }
+          ],
+          "region": "Full",
+          "sampling_ms": 47.461621,
+          "source_crop_xywh": [
+            0,
+            0,
+            1904,
+            1080
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1128.267961,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 432.57001,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            159
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueCenter",
+          "sampling_ms": 9.02573,
+          "source_crop_xywh": [
+            476,
+            0,
+            952,
+            237
+          ],
+          "viewport": [
+            250,
+            0,
+            750,
+            220
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1578.121259,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 439.210014,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            160
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueBottom",
+          "sampling_ms": 10.622855000000001,
+          "source_crop_xywh": [
+            952,
+            842,
+            952,
+            238
+          ],
+          "viewport": [
+            500,
+            780,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 2011.462653,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 423.430941,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            159
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueTop",
+          "sampling_ms": 9.894324,
+          "source_crop_xywh": [
+            952,
+            0,
+            952,
+            237
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        }
+      ],
+      "source_sha256": "14c053baf44cdb7a14603fa924f1c48d9d5b8e83384d3192f9d39b3a75e6deee",
+      "split": "fresh_validation",
+      "visual": null,
+      "visual_inference_ms": 0.402609,
+      "visual_sampling_ms": 30.569691,
+      "visual_size": [
+        384,
+        216
+      ]
+    },
+    {
+      "discovery_elapsed_ms": 2003.8443049999998,
+      "discovery_stop_reason": "cycle_complete",
+      "expected": "Abstain",
+      "game": "Risk of Rain 2",
+      "id": "632360-2",
+      "inference_ms": 1899,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        640,
+        158
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [],
+      "regions": [
+        {
+          "cumulative_elapsed_ms": 575.5811600000001,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 528.4838570000001,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            360
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "Full",
+          "sampling_ms": 47.079361999999996,
+          "source_crop_xywh": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1109.821685,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 527.480969,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueCenter",
+          "sampling_ms": 6.736848999999999,
+          "source_crop_xywh": [
+            480,
+            0,
+            960,
+            237
+          ],
+          "viewport": [
+            250,
+            0,
+            750,
+            220
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1531.903891,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 413.1584,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            159
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueBottom",
+          "sampling_ms": 8.903837,
+          "source_crop_xywh": [
+            960,
+            842,
+            960,
+            238
+          ],
+          "viewport": [
+            500,
+            780,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1970.5243110000001,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 430.192227,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueTop",
+          "sampling_ms": 8.407302999999999,
+          "source_crop_xywh": [
+            960,
+            0,
+            960,
+            237
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        }
+      ],
+      "source_sha256": "02c0eee62ac020012ea31aa765f597f3b3442f37c0c8b4218e4184fad64eb0ba",
+      "split": "fresh_validation",
+      "visual": null,
+      "visual_inference_ms": 0.045426,
+      "visual_sampling_ms": 33.271276,
+      "visual_size": [
+        384,
+        216
+      ]
+    },
+    {
+      "discovery_elapsed_ms": 2218.927035,
+      "discovery_stop_reason": "cycle_complete",
+      "expected": "Abstain",
+      "game": "Risk of Rain 2",
+      "id": "632360-3",
+      "inference_ms": 2109,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        640,
+        158
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            703,
+            204,
+            717,
+            220
+          ],
+          "text": "1"
+        }
+      ],
+      "regions": [
+        {
+          "cumulative_elapsed_ms": 740.530035,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 689.3875320000001,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            360
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "Full",
+          "sampling_ms": 51.127364,
+          "source_crop_xywh": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1251.7548600000002,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 506.080553,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueCenter",
+          "sampling_ms": 5.125547999999999,
+          "source_crop_xywh": [
+            480,
+            0,
+            960,
+            237
+          ],
+          "viewport": [
+            250,
+            0,
+            750,
+            220
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1666.746496,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 406.607778,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            159
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueBottom",
+          "sampling_ms": 8.364510000000001,
+          "source_crop_xywh": [
+            960,
+            842,
+            960,
+            238
+          ],
+          "viewport": [
+            500,
+            780,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 2185.310736,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 507.646771,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "recognition_succeeded": true,
+          "recognized": [
+            {
+              "bounds": [
+                703,
+                204,
+                717,
+                220
+              ],
+              "text": "1"
+            }
+          ],
+          "region": "QueueTop",
+          "sampling_ms": 10.893377,
+          "source_crop_xywh": [
+            960,
+            0,
+            960,
+            237
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        }
+      ],
+      "source_sha256": "745568573e8d47255f638f86ed71907a9d896be6dede01eb3706ab1e807e8db2",
+      "split": "fresh_validation",
+      "visual": null,
+      "visual_inference_ms": 0.057210000000000004,
+      "visual_sampling_ms": 33.555461,
+      "visual_size": [
+        384,
+        216
+      ]
+    },
+    {
+      "discovery_elapsed_ms": 1910.1720960000002,
+      "discovery_stop_reason": "cycle_complete",
+      "expected": "Abstain",
+      "game": "Risk of Rain 2",
+      "id": "632360-4",
+      "inference_ms": 1784,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        640,
+        158
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [],
+      "regions": [
+        {
+          "cumulative_elapsed_ms": 615.0048780000001,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 552.194571,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            360
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "Full",
+          "sampling_ms": 62.79412800000001,
+          "source_crop_xywh": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1046.8273239999999,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 422.473681,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueCenter",
+          "sampling_ms": 9.329569,
+          "source_crop_xywh": [
+            480,
+            0,
+            960,
+            237
+          ],
+          "viewport": [
+            250,
+            0,
+            750,
+            220
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1450.582097,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 392.904426,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            159
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueBottom",
+          "sampling_ms": 10.829898,
+          "source_crop_xywh": [
+            960,
+            842,
+            960,
+            238
+          ],
+          "viewport": [
+            500,
+            780,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1875.8967630000002,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 416.709383,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueTop",
+          "sampling_ms": 8.585813,
+          "source_crop_xywh": [
+            960,
+            0,
+            960,
+            237
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        }
+      ],
+      "source_sha256": "6e8e43f7cc6493f7e50a884fcb2da72d07d921bf505343195a9aad8a0a5f936f",
+      "split": "fresh_validation",
+      "visual": null,
+      "visual_inference_ms": 0.049839,
+      "visual_sampling_ms": 34.221258999999996,
+      "visual_size": [
+        384,
+        216
+      ]
+    },
+    {
+      "discovery_elapsed_ms": 2334.4064759999997,
+      "discovery_stop_reason": "cycle_complete",
+      "expected": "Abstain",
+      "game": "Risk of Rain 2",
+      "id": "632360-5",
+      "inference_ms": 2233,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        640,
+        158
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            812,
+            128,
+            838,
+            169
+          ],
+          "text": "c"
+        }
+      ],
+      "regions": [
+        {
+          "cumulative_elapsed_ms": 719.436508,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 677.722668,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            360
+          ],
+          "recognition_succeeded": true,
+          "recognized": [
+            {
+              "bounds": [
+                285,
+                69,
+                318,
+                122
+              ],
+              "text": "c"
+            },
+            {
+              "bounds": [
+                420,
+                263,
+                443,
+                302
+              ],
+              "text": "6"
+            }
+          ],
+          "region": "Full",
+          "sampling_ms": 41.698253,
+          "source_crop_xywh": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1336.4705999999999,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 608.912141,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueCenter",
+          "sampling_ms": 8.101075,
+          "source_crop_xywh": [
+            480,
+            0,
+            960,
+            237
+          ],
+          "viewport": [
+            250,
+            0,
+            750,
+            220
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1764.306833,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 417.83354099999997,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            159
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueBottom",
+          "sampling_ms": 9.982850999999998,
+          "source_crop_xywh": [
+            960,
+            842,
+            960,
+            238
+          ],
+          "viewport": [
+            500,
+            780,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 2306.010165,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 529.253373,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "recognition_succeeded": true,
+          "recognized": [
+            {
+              "bounds": [
+                812,
+                128,
+                838,
+                169
+              ],
+              "text": "c"
+            }
+          ],
+          "region": "QueueTop",
+          "sampling_ms": 12.430019,
+          "source_crop_xywh": [
+            960,
+            0,
+            960,
+            237
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        }
+      ],
+      "source_sha256": "8e7b410d7692261fc8182913f5768d66d94f39131830767f005d4d7ff1eaaee0",
+      "split": "fresh_validation",
+      "visual": null,
+      "visual_inference_ms": 0.04475,
+      "visual_sampling_ms": 28.348689,
+      "visual_size": [
+        384,
+        216
+      ]
+    },
+    {
+      "discovery_elapsed_ms": 1448.398815,
+      "discovery_stop_reason": "cycle_complete",
+      "expected": "Abstain",
+      "game": "Hades II",
+      "id": "1145350-0",
+      "inference_ms": 1351,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        640,
+        158
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            707,
+            187,
+            729,
+            204
+          ],
+          "text": "2"
+        }
+      ],
+      "regions": [
+        {
+          "cumulative_elapsed_ms": 527.631444,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 479.365858,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            360
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "Full",
+          "sampling_ms": 48.249169,
+          "source_crop_xywh": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 938.136946,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 400.65267900000003,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            159
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueBottom",
+          "sampling_ms": 9.830691000000002,
+          "source_crop_xywh": [
+            960,
+            842,
+            960,
+            238
+          ],
+          "viewport": [
+            500,
+            780,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1414.914664,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 470.893619,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "recognition_succeeded": true,
+          "recognized": [
+            {
+              "bounds": [
+                707,
+                187,
+                729,
+                204
+              ],
+              "text": "2"
+            }
+          ],
+          "region": "QueueTop",
+          "sampling_ms": 5.8629880000000005,
+          "source_crop_xywh": [
+            960,
+            0,
+            960,
+            237
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        }
+      ],
+      "source_sha256": "32608044933fa2a4bf912586ef78aced58ccf2c02c754a209394d6fb659a5ac7",
+      "split": "fresh_validation",
+      "visual": null,
+      "visual_inference_ms": 0.267503,
+      "visual_sampling_ms": 33.212661999999995,
+      "visual_size": [
+        384,
+        216
+      ]
+    },
+    {
+      "discovery_elapsed_ms": 1820.488013,
+      "discovery_stop_reason": "cycle_complete",
+      "expected": "Abstain",
+      "game": "Hades II",
+      "id": "1145350-1",
+      "inference_ms": 1693,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        640,
+        158
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [],
+      "regions": [
+        {
+          "cumulative_elapsed_ms": 787.636893,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 716.415782,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            360
+          ],
+          "recognition_succeeded": true,
+          "recognized": [
+            {
+              "bounds": [
+                451,
+                572,
+                537,
+                619
+              ],
+              "text": "melino"
+            },
+            {
+              "bounds": [
+                390,
+                625,
+                453,
+                650
+              ],
+              "text": "princess"
+            },
+            {
+              "bounds": [
+                473,
+                619,
+                603,
+                652
+              ],
+              "text": "the underworld"
+            },
+            {
+              "bounds": [
+                396,
+                750,
+                440,
+                780
+              ],
+              "text": "there"
+            },
+            {
+              "bounds": [
+                396,
+                780,
+                589,
+                816
+              ],
+              "text": "how much time do i have"
+            },
+            {
+              "bounds": [
+                568,
+                747,
+                746,
+                783
+              ],
+              "text": "headmistress you must"
+            },
+            {
+              "bounds": [
+                543,
+                750,
+                570,
+                791
+              ],
+              "text": "do"
+            },
+            {
+              "bounds": [
+                748,
+                747,
+                828,
+                783
+              ],
+              "text": "know that"
+            },
+            {
+              "bounds": [
+                454,
+                747,
+                546,
+                791
+              ],
+              "text": "much left to"
+            }
+          ],
+          "region": "Full",
+          "sampling_ms": 70.650765,
+          "source_crop_xywh": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1333.953868,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 533.052467,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            159
+          ],
+          "recognition_succeeded": true,
+          "recognized": [
+            {
+              "bounds": [
+                500,
+                783,
+                587,
+                818
+              ],
+              "text": "e do i have"
+            }
+          ],
+          "region": "QueueBottom",
+          "sampling_ms": 13.238805,
+          "source_crop_xywh": [
+            960,
+            842,
+            960,
+            238
+          ],
+          "viewport": [
+            500,
+            780,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1788.037517,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 443.679177,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueTop",
+          "sampling_ms": 10.385326000000001,
+          "source_crop_xywh": [
+            960,
+            0,
+            960,
+            237
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        }
+      ],
+      "source_sha256": "566a78ffa9706838e77a75698ad480f811c1d2bfba31b999e8dc9834ee693fd0",
+      "split": "fresh_validation",
+      "visual": null,
+      "visual_inference_ms": 0.21657600000000002,
+      "visual_sampling_ms": 32.231295,
+      "visual_size": [
+        384,
+        216
+      ]
+    },
+    {
+      "discovery_elapsed_ms": 1688.829315,
+      "discovery_stop_reason": "cycle_complete",
+      "expected": "Abstain",
+      "game": "Hades II",
+      "id": "1145350-2",
+      "inference_ms": 1556,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        640,
+        158
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            664,
+            48,
+            675,
+            61
+          ],
+          "text": "a"
+        }
+      ],
+      "regions": [
+        {
+          "cumulative_elapsed_ms": 689.976336,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 636.711534,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            360
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "Full",
+          "sampling_ms": 53.046488000000004,
+          "source_crop_xywh": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1201.347939,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 487.860294,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            159
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueBottom",
+          "sampling_ms": 23.489501,
+          "source_crop_xywh": [
+            960,
+            842,
+            960,
+            238
+          ],
+          "viewport": [
+            500,
+            780,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1644.976374,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 431.751543,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "recognition_succeeded": true,
+          "recognized": [
+            {
+              "bounds": [
+                664,
+                48,
+                675,
+                61
+              ],
+              "text": "a"
+            }
+          ],
+          "region": "QueueTop",
+          "sampling_ms": 11.852925,
+          "source_crop_xywh": [
+            960,
+            0,
+            960,
+            237
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        }
+      ],
+      "source_sha256": "6c25b3cefcfa785b926f60952531cb704702e506cda89e9405780ad168cbdd9a",
+      "split": "fresh_validation",
+      "visual": null,
+      "visual_inference_ms": 0.418827,
+      "visual_sampling_ms": 43.430403999999996,
+      "visual_size": [
+        384,
+        216
+      ]
+    },
+    {
+      "discovery_elapsed_ms": 1496.603935,
+      "discovery_stop_reason": "cycle_complete",
+      "expected": "Abstain",
+      "game": "Hades II",
+      "id": "1145350-3",
+      "inference_ms": 1396,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        640,
+        158
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            500,
+            15,
+            507,
+            34
+          ],
+          "text": "0"
+        }
+      ],
+      "regions": [
+        {
+          "cumulative_elapsed_ms": 481.887955,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 431.81457,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            360
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "Full",
+          "sampling_ms": 50.056694,
+          "source_crop_xywh": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 878.113193,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 387.014733,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            159
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueBottom",
+          "sampling_ms": 9.189662,
+          "source_crop_xywh": [
+            960,
+            842,
+            960,
+            238
+          ],
+          "viewport": [
+            500,
+            780,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1463.105803,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 576.413449,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "recognition_succeeded": true,
+          "recognized": [
+            {
+              "bounds": [
+                500,
+                15,
+                507,
+                34
+              ],
+              "text": "0"
+            }
+          ],
+          "region": "QueueTop",
+          "sampling_ms": 8.558748999999999,
+          "source_crop_xywh": [
+            960,
+            0,
+            960,
+            237
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        }
+      ],
+      "source_sha256": "e2058a5516c9016f9c09b312b65a1d14962c2861a27068a75cca3dfad9fe3680",
+      "split": "fresh_validation",
+      "visual": null,
+      "visual_inference_ms": 0.793797,
+      "visual_sampling_ms": 32.701004999999995,
+      "visual_size": [
+        384,
+        216
+      ]
+    },
+    {
+      "discovery_elapsed_ms": 1383.1104619999999,
+      "discovery_stop_reason": "cycle_complete",
+      "expected": "Abstain",
+      "game": "Hades II",
+      "id": "1145350-4",
+      "inference_ms": 1288,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        640,
+        158
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [],
+      "regions": [
+        {
+          "cumulative_elapsed_ms": 504.324247,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 461.292105,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            360
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "Full",
+          "sampling_ms": 43.016662,
+          "source_crop_xywh": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 930.122362,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 417.212303,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            159
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueBottom",
+          "sampling_ms": 8.565115,
+          "source_crop_xywh": [
+            960,
+            842,
+            960,
+            238
+          ],
+          "viewport": [
+            500,
+            780,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1347.427245,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 408.86695499999996,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueTop",
+          "sampling_ms": 8.418988,
+          "source_crop_xywh": [
+            960,
+            0,
+            960,
+            237
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        }
+      ],
+      "source_sha256": "97ca83e1cd65da9fe9a5f849081523c61cc764e090246e12b274a39ad197b77d",
+      "split": "fresh_validation",
+      "visual": null,
+      "visual_inference_ms": 1.13108,
+      "visual_sampling_ms": 34.548928,
+      "visual_size": [
+        384,
+        216
+      ]
+    },
+    {
+      "discovery_elapsed_ms": 1652.941874,
+      "discovery_stop_reason": "cycle_complete",
+      "expected": "Abstain",
+      "game": "Hades II",
+      "id": "1145350-5",
+      "inference_ms": 1557,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        640,
+        158
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [],
+      "regions": [
+        {
+          "cumulative_elapsed_ms": 573.6420909999999,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 529.734467,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            360
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "Full",
+          "sampling_ms": 43.889697999999996,
+          "source_crop_xywh": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1074.01125,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 491.694363,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            159
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueBottom",
+          "sampling_ms": 8.652154000000001,
+          "source_crop_xywh": [
+            960,
+            842,
+            960,
+            238
+          ],
+          "viewport": [
+            500,
+            780,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1620.108154,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 535.887423,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueTop",
+          "sampling_ms": 10.19252,
+          "source_crop_xywh": [
+            960,
+            0,
+            960,
+            237
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        }
+      ],
+      "source_sha256": "f920391bdff344bdc9e63d06858704a054d11103c8f8b9e244bf9f6795b2c133",
+      "split": "fresh_validation",
+      "visual": null,
+      "visual_inference_ms": 0.298182,
+      "visual_sampling_ms": 32.532624000000006,
+      "visual_size": [
+        384,
+        216
+      ]
+    },
+    {
+      "discovery_elapsed_ms": 1866.220544,
+      "discovery_stop_reason": "cycle_complete",
+      "expected": "Abstain",
+      "game": "Slay the Spire",
+      "id": "646570-0",
+      "inference_ms": 1759,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        640,
+        158
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            500,
+            18,
+            542,
+            40
+          ],
+          "text": "9th floor"
+        },
+        {
+          "bounds": [
+            935,
+            29,
+            953,
+            54
+          ],
+          "text": "28"
+        },
+        {
+          "bounds": [
+            835,
+            115,
+            848,
+            137
+          ],
+          "text": "s"
+        }
+      ],
+      "regions": [
+        {
+          "cumulative_elapsed_ms": 784.390908,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 733.925355,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            360
+          ],
+          "recognition_succeeded": true,
+          "recognized": [
+            {
+              "bounds": [
+                176,
+                8,
+                264,
+                44
+              ],
+              "text": "45/82"
+            },
+            {
+              "bounds": [
+                104,
+                16,
+                135,
+                50
+              ],
+              "text": "sillent"
+            },
+            {
+              "bounds": [
+                489,
+                16,
+                542,
+                38
+              ],
+              "text": "29th flogr"
+            },
+            {
+              "bounds": [
+                10,
+                13,
+                107,
+                52
+              ],
+              "text": "megacrit the"
+            },
+            {
+              "bounds": [
+                290,
+                247,
+                359,
+                280
+              ],
+              "text": "电1111"
+            },
+            {
+              "bounds": [
+                814,
+                791,
+                892,
+                830
+              ],
+              "text": "enemy turn"
+            },
+            {
+              "bounds": [
+                235,
+                702,
+                271,
+                738
+              ],
+              "text": "45/82"
+            },
+            {
+              "bounds": [
+                81,
+                800,
+                121,
+                838
+              ],
+              "text": "3/3"
+            },
+            {
+              "bounds": [
+                48,
+                938,
+                70,
+                966
+              ],
+              "text": "19"
+            },
+            {
+              "bounds": [
+                925,
+                933,
+                946,
+                975
+              ],
+              "text": "9"
+            }
+          ],
+          "region": "Full",
+          "sampling_ms": 50.435903999999994,
+          "source_crop_xywh": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1364.8952199999999,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 565.578081,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            159
+          ],
+          "recognition_succeeded": true,
+          "recognized": [
+            {
+              "bounds": [
+                817,
+                796,
+                890,
+                825
+              ],
+              "text": "enemy turn"
+            },
+            {
+              "bounds": [
+                928,
+                939,
+                943,
+                969
+              ],
+              "text": "9"
+            }
+          ],
+          "region": "QueueBottom",
+          "sampling_ms": 14.086688,
+          "source_crop_xywh": [
+            960,
+            842,
+            960,
+            238
+          ],
+          "viewport": [
+            500,
+            780,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1831.308229,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 459.505016,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "recognition_succeeded": true,
+          "recognized": [
+            {
+              "bounds": [
+                500,
+                18,
+                542,
+                40
+              ],
+              "text": "9th floor"
+            },
+            {
+              "bounds": [
+                935,
+                29,
+                953,
+                54
+              ],
+              "text": "28"
+            },
+            {
+              "bounds": [
+                835,
+                115,
+                848,
+                137
+              ],
+              "text": "s"
+            }
+          ],
+          "region": "QueueTop",
+          "sampling_ms": 6.886833,
+          "source_crop_xywh": [
+            960,
+            0,
+            960,
+            237
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        }
+      ],
+      "source_sha256": "82c30d3444cd2a30d9c252005f39b81f3d99507efa6f75bcdd767d20dec37c90",
+      "split": "fresh_validation",
+      "visual": null,
+      "visual_inference_ms": 0.976616,
+      "visual_sampling_ms": 33.93328,
+      "visual_size": [
+        384,
+        216
+      ]
+    },
+    {
+      "discovery_elapsed_ms": 1755.807684,
+      "discovery_stop_reason": "cycle_complete",
+      "expected": "Abstain",
+      "game": "Slay the Spire",
+      "id": "646570-1",
+      "inference_ms": 1646,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        640,
+        158
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            500,
+            19,
+            542,
+            40
+          ],
+          "text": "lth eloor"
+        },
+        {
+          "bounds": [
+            935,
+            33,
+            952,
+            51
+          ],
+          "text": "14"
+        }
+      ],
+      "regions": [
+        {
+          "cumulative_elapsed_ms": 693.983649,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 640.948367,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            360
+          ],
+          "recognition_succeeded": true,
+          "recognized": [
+            {
+              "bounds": [
+                10,
+                2,
+                390,
+                52
+              ],
+              "text": "megacrit the defect 47/82 86"
+            },
+            {
+              "bounds": [
+                492,
+                16,
+                543,
+                41
+              ],
+              "text": "i1th floor"
+            },
+            {
+              "bounds": [
+                417,
+                297,
+                440,
+                338
+              ],
+              "text": "0"
+            },
+            {
+              "bounds": [
+                479,
+                322,
+                518,
+                358
+              ],
+              "text": "zap"
+            },
+            {
+              "bounds": [
+                443,
+                577,
+                550,
+                611
+              ],
+              "text": "chamnel 1 lightning"
+            },
+            {
+              "bounds": [
+                729,
+                683,
+                770,
+                719
+              ],
+              "text": "30/50"
+            },
+            {
+              "bounds": [
+                232,
+                691,
+                267,
+                713
+              ],
+              "text": "47/82"
+            },
+            {
+              "bounds": [
+                437,
+                783,
+                456,
+                813
+              ],
+              "text": "1"
+            },
+            {
+              "bounds": [
+                821,
+                788,
+                885,
+                827
+              ],
+              "text": "end turn"
+            },
+            {
+              "bounds": [
+                539,
+                788,
+                564,
+                830
+              ],
+              "text": "0"
+            },
+            {
+              "bounds": [
+                93,
+                802,
+                121,
+                838
+              ],
+              "text": "/3"
+            }
+          ],
+          "region": "Full",
+          "sampling_ms": 53.015482000000006,
+          "source_crop_xywh": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1261.416041,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 554.066479,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            159
+          ],
+          "recognition_succeeded": true,
+          "recognized": [
+            {
+              "bounds": [
+                500,
+                804,
+                515,
+                820
+              ],
+              "text": "ike"
+            },
+            {
+              "bounds": [
+                545,
+                797,
+                559,
+                824
+              ],
+              "text": "0"
+            },
+            {
+              "bounds": [
+                825,
+                795,
+                882,
+                821
+              ],
+              "text": "end turn"
+            },
+            {
+              "bounds": [
+                577,
+                818,
+                653,
+                850
+              ],
+              "text": "dualcast 1"
+            },
+            {
+              "bounds": [
+                675,
+                850,
+                719,
+                880
+              ],
+              "text": "defend"
+            },
+            {
+              "bounds": [
+                500,
+                933,
+                509,
+                957
+              ],
+              "text": "ack"
+            },
+            {
+              "bounds": [
+                929,
+                941,
+                941,
+                966
+              ],
+              "text": "7"
+            }
+          ],
+          "region": "QueueBottom",
+          "sampling_ms": 13.339979,
+          "source_crop_xywh": [
+            960,
+            842,
+            960,
+            238
+          ],
+          "viewport": [
+            500,
+            780,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1724.071467,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 450.448827,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "recognition_succeeded": true,
+          "recognized": [
+            {
+              "bounds": [
+                500,
+                19,
+                542,
+                40
+              ],
+              "text": "lth eloor"
+            },
+            {
+              "bounds": [
+                935,
+                33,
+                952,
+                51
+              ],
+              "text": "14"
+            }
+          ],
+          "region": "QueueTop",
+          "sampling_ms": 12.186201,
+          "source_crop_xywh": [
+            960,
+            0,
+            960,
+            237
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        }
+      ],
+      "source_sha256": "c17f51c280502584fd54e78a78c8b8c8e6567192a38b61e3a9227572c88a1b5a",
+      "split": "fresh_validation",
+      "visual": null,
+      "visual_inference_ms": 0.6329480000000001,
+      "visual_sampling_ms": 31.100826,
+      "visual_size": [
+        384,
+        216
+      ]
+    },
+    {
+      "discovery_elapsed_ms": 1651.1756100000002,
+      "discovery_stop_reason": "cycle_complete",
+      "expected": "Abstain",
+      "game": "Slay the Spire",
+      "id": "646570-2",
+      "inference_ms": 1533,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Unknown",
+      "ocr_size": [
+        640,
+        158
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            935,
+            31,
+            952,
+            52
+          ],
+          "text": "10"
+        }
+      ],
+      "regions": [
+        {
+          "cumulative_elapsed_ms": 629.85978,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 566.431075,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            360
+          ],
+          "recognition_succeeded": true,
+          "recognized": [
+            {
+              "bounds": [
+                320,
+                2,
+                400,
+                47
+              ],
+              "text": "000"
+            },
+            {
+              "bounds": [
+                885,
+                5,
+                953,
+                50
+              ],
+              "text": "n"
+            },
+            {
+              "bounds": [
+                12,
+                11,
+                298,
+                52
+              ],
+              "text": "megacrit the ironclad 80/80 99"
+            },
+            {
+              "bounds": [
+                446,
+                508,
+                520,
+                550
+              ],
+              "text": "greetings"
+            },
+            {
+              "bounds": [
+                114,
+                902,
+                153,
+                930
+              ],
+              "text": "talk"
+            }
+          ],
+          "region": "Full",
+          "sampling_ms": 63.408294000000005,
+          "source_crop_xywh": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1097.8063499999998,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 458.286459,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            159
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueBottom",
+          "sampling_ms": 9.63933,
+          "source_crop_xywh": [
+            960,
+            842,
+            960,
+            238
+          ],
+          "viewport": [
+            500,
+            780,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1616.6782349999999,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 508.407299,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "recognition_succeeded": true,
+          "recognized": [
+            {
+              "bounds": [
+                935,
+                31,
+                952,
+                52
+              ],
+              "text": "10"
+            }
+          ],
+          "region": "QueueTop",
+          "sampling_ms": 10.446290000000001,
+          "source_crop_xywh": [
+            960,
+            0,
+            960,
+            237
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        }
+      ],
+      "source_sha256": "24b5d1c0a95aa119265d0cab033db53ca985a7f07e12efd52519b66b516423d2",
+      "split": "fresh_validation",
+      "visual": null,
+      "visual_inference_ms": 0.31030100000000005,
+      "visual_sampling_ms": 34.184139,
+      "visual_size": [
+        384,
+        216
+      ]
+    },
+    {
+      "discovery_elapsed_ms": 2267.004694,
+      "discovery_stop_reason": "cycle_complete",
+      "expected": "Menu",
+      "game": "Slay the Spire",
+      "id": "646570-3",
+      "inference_ms": 2142,
+      "label_migration_reason": null,
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        640,
+        158
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            503,
+            18,
+            551,
+            40
+          ],
+          "text": "21st floor"
+        },
+        {
+          "bounds": [
+            939,
+            34,
+            952,
+            51
+          ],
+          "text": "21"
+        }
+      ],
+      "regions": [
+        {
+          "cumulative_elapsed_ms": 981.0960269999999,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 928.545822,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            360
+          ],
+          "recognition_succeeded": true,
+          "recognized": [
+            {
+              "bounds": [
+                189,
+                13,
+                232,
+                50
+              ],
+              "text": "52/80"
+            },
+            {
+              "bounds": [
+                500,
+                13,
+                551,
+                50
+              ],
+              "text": "2ist eloot"
+            },
+            {
+              "bounds": [
+                12,
+                13,
+                106,
+                52
+              ],
+              "text": "megacrit the"
+            },
+            {
+              "bounds": [
+                104,
+                19,
+                146,
+                41
+              ],
+              "text": "iropclad"
+            },
+            {
+              "bounds": [
+                226,
+                225,
+                367,
+                255
+              ],
+              "text": "council of ghosts"
+            },
+            {
+              "bounds": [
+                473,
+                330,
+                734,
+                366
+              ],
+              "text": "continue your ascent thick black smoke"
+            },
+            {
+              "bounds": [
+                443,
+                338,
+                473,
+                375
+              ],
+              "text": "you"
+            },
+            {
+              "bounds": [
+                532,
+                338,
+                567,
+                375
+              ],
+              "text": "your"
+            },
+            {
+              "bounds": [
+                737,
+                336,
+                781,
+                369
+              ],
+              "text": "begins"
+            },
+            {
+              "bounds": [
+                451,
+                366,
+                617,
+                400
+              ],
+              "text": "ground and walls around"
+            },
+            {
+              "bounds": [
+                425,
+                369,
+                451,
+                408
+              ],
+              "text": "the"
+            },
+            {
+              "bounds": [
+                614,
+                361,
+                879,
+                405
+              ],
+              "text": "you coalescing into three masked forms"
+            },
+            {
+              "bounds": [
+                425,
+                400,
+                551,
+                444
+              ],
+              "text": "that start to speak"
+            },
+            {
+              "bounds": [
+                429,
+                469,
+                648,
+                508
+              ],
+              "text": "another puppet of neow i think"
+            },
+            {
+              "bounds": [
+                428,
+                502,
+                792,
+                550
+              ],
+              "text": "agreedi she always makes the funnest toys"
+            },
+            {
+              "bounds": [
+                426,
+                575,
+                798,
+                616
+              ],
+              "text": "you notice an over sized grin as the third addresses you"
+            },
+            {
+              "bounds": [
+                426,
+                616,
+                704,
+                655
+              ],
+              "text": "ignore the others would you like a taste"
+            },
+            {
+              "bounds": [
+                748,
+                613,
+                806,
+                644
+              ],
+              "text": "power"
+            },
+            {
+              "bounds": [
+                801,
+                336,
+                865,
+                363
+              ],
+              "text": "billow out"
+            },
+            {
+              "bounds": [
+                446,
+                750,
+                762,
+                788
+              ],
+              "text": "accept receive 5 apparition lose 50% max hp"
+            },
+            {
+              "bounds": [
+                443,
+                827,
+                501,
+                861
+              ],
+              "text": "refuse"
+            }
+          ],
+          "region": "Full",
+          "sampling_ms": 52.530022,
+          "source_crop_xywh": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1702.8327889999998,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 715.087822,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            159
+          ],
+          "recognition_succeeded": true,
+          "recognized": [],
+          "region": "QueueBottom",
+          "sampling_ms": 6.624408,
+          "source_crop_xywh": [
+            960,
+            842,
+            960,
+            238
+          ],
+          "viewport": [
+            500,
+            780,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 2217.05613,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 498.231296,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "recognition_succeeded": true,
+          "recognized": [
+            {
+              "bounds": [
+                503,
+                18,
+                551,
+                40
+              ],
+              "text": "21st floor"
+            },
+            {
+              "bounds": [
+                939,
+                34,
+                952,
+                51
+              ],
+              "text": "21"
+            }
+          ],
+          "region": "QueueTop",
+          "sampling_ms": 15.97055,
+          "source_crop_xywh": [
+            960,
+            0,
+            960,
+            237
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        }
+      ],
+      "source_sha256": "b7cbb9f8f9c2de804fa8137f5f09635595786e000dfb22a14cda4c84a7fb151c",
+      "split": "fresh_validation",
+      "visual": null,
+      "visual_inference_ms": 0.17511600000000002,
+      "visual_sampling_ms": 49.771092,
+      "visual_size": [
+        384,
+        216
+      ]
+    },
+    {
+      "discovery_elapsed_ms": 2429.534584,
+      "discovery_stop_reason": "cycle_complete",
+      "expected": "Menu",
+      "game": "Slay the Spire",
+      "id": "646570-4",
+      "inference_ms": 2249,
+      "label_migration_reason": null,
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        640,
+        158
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            500,
+            121,
+            513,
+            136
+          ],
+          "text": "ue"
+        },
+        {
+          "bounds": [
+            597,
+            116,
+            656,
+            134
+          ],
+          "text": "colorless"
+        },
+        {
+          "bounds": [
+            733,
+            119,
+            775,
+            134
+          ],
+          "text": "curses"
+        },
+        {
+          "bounds": [
+            562,
+            158,
+            606,
+            183
+          ],
+          "text": "cost"
+        },
+        {
+          "bounds": [
+            700,
+            159,
+            805,
+            190
+          ],
+          "text": "view upgrade"
+        }
+      ],
+      "regions": [
+        {
+          "cumulative_elapsed_ms": 1072.498889,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 972.6325340000001,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            360
+          ],
+          "recognition_succeeded": true,
+          "recognized": [
+            {
+              "bounds": [
+                631,
+                913,
+                675,
+                988
+              ],
+              "text": "k"
+            },
+            {
+              "bounds": [
+                300,
+                236,
+                317,
+                263
+              ],
+              "text": "1"
+            },
+            {
+              "bounds": [
+                714,
+                236,
+                731,
+                263
+              ],
+              "text": "0"
+            },
+            {
+              "bounds": [
+                571,
+                558,
+                596,
+                602
+              ],
+              "text": "8"
+            },
+            {
+              "bounds": [
+                712,
+                561,
+                732,
+                597
+              ],
+              "text": "1"
+            },
+            {
+              "bounds": [
+                323,
+                158,
+                359,
+                194
+              ],
+              "text": "type"
+            },
+            {
+              "bounds": [
+                751,
+                158,
+                806,
+                183
+              ],
+              "text": "upgrade"
+            },
+            {
+              "bounds": [
+                435,
+                233,
+                457,
+                266
+              ],
+              "text": "3"
+            },
+            {
+              "bounds": [
+                32,
+                811,
+                90,
+                852
+              ],
+              "text": "return"
+            },
+            {
+              "bounds": [
+                296,
+                888,
+                318,
+                930
+              ],
+              "text": "1"
+            },
+            {
+              "bounds": [
+                51,
+                13,
+                115,
+                47
+              ],
+              "text": "megacrit"
+            },
+            {
+              "bounds": [
+                201,
+                150,
+                245,
+                188
+              ],
+              "text": "rarity"
+            },
+            {
+              "bounds": [
+                607,
+                575,
+                664,
+                605
+              ],
+              "text": "bludyson"
+            },
+            {
+              "bounds": [
+                204,
+                772,
+                264,
+                794
+              ],
+              "text": "at the staet of"
+            },
+            {
+              "bounds": [
+                328,
+                250,
+                375,
+                277
+              ],
+              "text": "armame"
+            },
+            {
+              "bounds": [
+                748,
+                577,
+                806,
+                605
+              ],
+              "text": "body slam"
+            },
+            {
+              "bounds": [
+                196,
+                905,
+                251,
+                933
+              ],
+              "text": "bretaiity"
+            },
+            {
+              "bounds": [
+                351,
+                113,
+                390,
+                138
+              ],
+              "text": "green"
+            },
+            {
+              "bounds": [
+                560,
+                158,
+                592,
+                186
+              ],
+              "text": "cost"
+            },
+            {
+              "bounds": [
+                482,
+                111,
+                514,
+                138
+              ],
+              "text": "blue"
+            }
+          ],
+          "region": "Full",
+          "sampling_ms": 99.842906,
+          "source_crop_xywh": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1818.554509,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 729.0879970000001,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            159
+          ],
+          "recognition_succeeded": true,
+          "recognized": [
+            {
+              "bounds": [
+                506,
+                783,
+                521,
+                803
+              ],
+              "text": "hp"
+            },
+            {
+              "bounds": [
+                609,
+                780,
+                671,
+                796
+              ],
+              "text": "deal 32 damage"
+            },
+            {
+              "bounds": [
+                759,
+                785,
+                814,
+                804
+              ],
+              "text": "current block"
+            },
+            {
+              "bounds": [
+                739,
+                785,
+                758,
+                806
+              ],
+              "text": "your"
+            },
+            {
+              "bounds": [
+                578,
+                896,
+                592,
+                923
+              ],
+              "text": "0"
+            },
+            {
+              "bounds": [
+                500,
+                915,
+                521,
+                932
+              ],
+              "text": "1age"
+            },
+            {
+              "bounds": [
+                624,
+                912,
+                652,
+                929
+              ],
+              "text": "clash"
+            },
+            {
+              "bounds": [
+                717,
+                896,
+                793,
+                930
+              ],
+              "text": "1cleave"
+            }
+          ],
+          "region": "QueueBottom",
+          "sampling_ms": 16.939689,
+          "source_crop_xywh": [
+            960,
+            842,
+            960,
+            238
+          ],
+          "viewport": [
+            500,
+            780,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 2376.2703730000003,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 545.49832,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "recognition_succeeded": true,
+          "recognized": [
+            {
+              "bounds": [
+                500,
+                121,
+                513,
+                136
+              ],
+              "text": "ue"
+            },
+            {
+              "bounds": [
+                597,
+                116,
+                656,
+                134
+              ],
+              "text": "colorless"
+            },
+            {
+              "bounds": [
+                733,
+                119,
+                775,
+                134
+              ],
+              "text": "curses"
+            },
+            {
+              "bounds": [
+                562,
+                158,
+                606,
+                183
+              ],
+              "text": "cost"
+            },
+            {
+              "bounds": [
+                700,
+                159,
+                805,
+                190
+              ],
+              "text": "view upgrade"
+            }
+          ],
+          "region": "QueueTop",
+          "sampling_ms": 12.190937,
+          "source_crop_xywh": [
+            960,
+            0,
+            960,
+            237
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        }
+      ],
+      "source_sha256": "797f0a9976b1dafc4cd6ef54586eb20480650914ffb25551f062f4a4e8e770c7",
+      "split": "fresh_validation",
+      "visual": null,
+      "visual_inference_ms": 1.8243999999999998,
+      "visual_sampling_ms": 51.437104,
+      "visual_size": [
+        384,
+        216
+      ]
+    },
+    {
+      "discovery_elapsed_ms": 2545.41747,
+      "discovery_stop_reason": "cycle_complete",
+      "expected": "Menu",
+      "game": "Slay the Spire",
+      "id": "646570-5",
+      "inference_ms": 2389,
+      "label_migration_reason": null,
+      "matched": false,
+      "ocr": "Unknown",
+      "ocr_size": [
+        640,
+        158
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            503,
+            19,
+            549,
+            40
+          ],
+          "text": "3rd floor"
+        },
+        {
+          "bounds": [
+            934,
+            27,
+            954,
+            54
+          ],
+          "text": "12"
+        },
+        {
+          "bounds": [
+            597,
+            178,
+            609,
+            203
+          ],
+          "text": "2"
+        },
+        {
+          "bounds": [
+            500,
+            196,
+            528,
+            211
+          ],
+          "text": "arcry"
+        },
+        {
+          "bounds": [
+            532,
+            185,
+            560,
+            220
+          ],
+          "text": "a"
+        },
+        {
+          "bounds": [
+            625,
+            193,
+            688,
+            208
+          ],
+          "text": "elame barrier"
+        },
+        {
+          "bounds": [
+            746,
+            179,
+            755,
+            200
+          ],
+          "text": "1"
+        },
+        {
+          "bounds": [
+            781,
+            190,
+            825,
+            215
+          ],
+          "text": "rupture"
+        }
+      ],
+      "regions": [
+        {
+          "cumulative_elapsed_ms": 1225.375477,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 1135.7140299999999,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            360
+          ],
+          "recognition_succeeded": true,
+          "recognized": [
+            {
+              "bounds": [
+                10,
+                13,
+                146,
+                52
+              ],
+              "text": "megacrit the ironclad"
+            },
+            {
+              "bounds": [
+                190,
+                8,
+                398,
+                44
+              ],
+              "text": "b0/80 129 000"
+            },
+            {
+              "bounds": [
+                501,
+                13,
+                550,
+                50
+              ],
+              "text": "3rd eloor"
+            },
+            {
+              "bounds": [
+                151,
+                172,
+                170,
+                202
+              ],
+              "text": "1"
+            },
+            {
+              "bounds": [
+                300,
+                172,
+                318,
+                202
+              ],
+              "text": "1"
+            },
+            {
+              "bounds": [
+                192,
+                188,
+                235,
+                216
+              ],
+              "text": "pumme"
+            },
+            {
+              "bounds": [
+                593,
+                172,
+                612,
+                202
+              ],
+              "text": "2"
+            },
+            {
+              "bounds": [
+                740,
+                166,
+                762,
+                208
+              ],
+              "text": "1"
+            },
+            {
+              "bounds": [
+                500,
+                188,
+                532,
+                213
+              ],
+              "text": "arcry"
+            },
+            {
+              "bounds": [
+                203,
+                363,
+                237,
+                388
+              ],
+              "text": "t damage"
+            },
+            {
+              "bounds": [
+                279,
+                516,
+                300,
+                558
+              ],
+              "text": "2"
+            },
+            {
+              "bounds": [
+                454,
+                530,
+                504,
+                558
+              ],
+              "text": "exhaust"
+            },
+            {
+              "bounds": [
+                326,
+                538,
+                392,
+                561
+              ],
+              "text": "chrvsnli"
+            },
+            {
+              "bounds": [
+                309,
+                747,
+                414,
+                772
+              ],
+              "text": "add 3 random skills"
+            },
+            {
+              "bounds": [
+                309,
+                769,
+                392,
+                797
+              ],
+              "text": "imto your draw"
+            },
+            {
+              "bounds": [
+                226,
+                783,
+                253,
+                822
+              ],
+              "text": "eihn"
+            },
+            {
+              "bounds": [
+                321,
+                794,
+                406,
+                816
+              ],
+              "text": "they cost o this"
+            },
+            {
+              "bounds": [
+                343,
+                816,
+                384,
+                841
+              ],
+              "text": "combat"
+            },
+            {
+              "bounds": [
+                339,
+                838,
+                385,
+                863
+              ],
+              "text": "exhaust"
+            },
+            {
+              "bounds": [
+                557,
+                561,
+                600,
+                588
+              ],
+              "text": "combat"
+            },
+            {
+              "bounds": [
+                454,
+                561,
+                503,
+                597
+              ],
+              "text": "removed"
+            },
+            {
+              "bounds": [
+                178,
+                577,
+                250,
+                605
+              ],
+              "text": "poreihought"
+            },
+            {
+              "bounds": [
+                765,
+                594,
+                851,
+                619
+              ],
+              "text": "cord removal"
+            },
+            {
+              "bounds": [
+                778,
+                616,
+                831,
+                652
+              ],
+              "text": "service"
+            },
+            {
+              "bounds": [
+                525,
+                675,
+                550,
+                705
+              ],
+              "text": "157"
+            },
+            {
+              "bounds": [
+                603,
+                680,
+                628,
+                702
+              ],
+              "text": "258"
+            },
+            {
+              "bounds": [
+                40,
+                813,
+                84,
+                841
+              ],
+              "text": "leave"
+            }
+          ],
+          "region": "Full",
+          "sampling_ms": 89.600504,
+          "source_crop_xywh": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 1823.512728,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 580.284978,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            159
+          ],
+          "recognition_succeeded": true,
+          "recognized": [
+            {
+              "bounds": [
+                500,
+                860,
+                541,
+                890
+              ],
+              "text": "652"
+            },
+            {
+              "bounds": [
+                575,
+                865,
+                619,
+                890
+              ],
+              "text": "652"
+            },
+            {
+              "bounds": [
+                684,
+                869,
+                696,
+                887
+              ],
+              "text": "77"
+            },
+            {
+              "bounds": [
+                792,
+                871,
+                829,
+                897
+              ],
+              "text": "2675"
+            }
+          ],
+          "region": "QueueBottom",
+          "sampling_ms": 17.812173,
+          "source_crop_xywh": [
+            960,
+            842,
+            960,
+            238
+          ],
+          "viewport": [
+            500,
+            780,
+            1000,
+            1000
+          ]
+        },
+        {
+          "cumulative_elapsed_ms": 2506.892879,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 672.969523,
+          "ocr": "Unknown",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "recognition_succeeded": true,
+          "recognized": [
+            {
+              "bounds": [
+                503,
+                19,
+                549,
+                40
+              ],
+              "text": "3rd floor"
+            },
+            {
+              "bounds": [
+                934,
+                27,
+                954,
+                54
+              ],
+              "text": "12"
+            },
+            {
+              "bounds": [
+                597,
+                178,
+                609,
+                203
+              ],
+              "text": "2"
+            },
+            {
+              "bounds": [
+                500,
+                196,
+                528,
+                211
+              ],
+              "text": "arcry"
+            },
+            {
+              "bounds": [
+                532,
+                185,
+                560,
+                220
+              ],
+              "text": "a"
+            },
+            {
+              "bounds": [
+                625,
+                193,
+                688,
+                208
+              ],
+              "text": "elame barrier"
+            },
+            {
+              "bounds": [
+                746,
+                179,
+                755,
+                200
+              ],
+              "text": "1"
+            },
+            {
+              "bounds": [
+                781,
+                190,
+                825,
+                215
+              ],
+              "text": "rupture"
+            }
+          ],
+          "region": "QueueTop",
+          "sampling_ms": 10.386614,
+          "source_crop_xywh": [
+            960,
+            0,
+            960,
+            237
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        }
+      ],
+      "source_sha256": "6f3b0e2b5ce66a660b4e990859f3601bd21b1376b82cda4e198ab7cd16c625f9",
+      "split": "fresh_validation",
+      "visual": null,
+      "visual_inference_ms": 0.260979,
+      "visual_sampling_ms": 38.26079,
+      "visual_size": [
+        384,
+        216
+      ]
+    }
+  ],
+  "rten_threads": "1",
+  "sidebar_adapter_sha256": "5eae8b5032ce3d37f92940c006d857d6787e8aa67fa186ec72174cf7e64bb1a8",
+  "unseen_declared": true,
+  "version": "0.19.0",
+  "visual_combat_detector_sha256": "eee2f901e6f70bfeb3e97c0d56b745d7639380e0339ad62103def9607b6e51f1",
+  "visual_health_detector_sha256": "2e4fdabc47c9c6e906f4bb2f89f8341cac4726d93128daf2fbf41169d04b23cd",
+  "visual_sampling": "Unchanged original resized to the native visual sample dimensions using a triangle filter",
+  "wrong_positive_scenes": 0
+}

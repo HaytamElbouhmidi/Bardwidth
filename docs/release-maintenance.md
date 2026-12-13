@@ -61,6 +61,8 @@ Portable update metadata and checksums are independent of the signed APT, RPM an
 
 ## Recognition model maintenance
 
+`.gitattributes` marks both OCR dictionaries and ONNX assets with `-text`. Their SHA-256 pins cover exact upstream bytes, so checkout newline conversion, including Windows `autocrlf`, must not rewrite them. Keep dictionary order, UTF-8 bytes and LF endings unchanged. Update assets and reviewed pins together only for an intentional model revision.
+
 The v0.19.0 packaging configuration uses the unchanged official PP-OCRv6 tiny ONNX model as `vision/text-recognition.onnx`, with the original Robert Knight detector at `vision/text-detection.onnx`. The unchanged English PP-OCRv5 mobile ONNX model is embedded from `assets/models/en-ppocrv5-rec.onnx` for bounded retries of queue text and sparse racing banners. The archives still contain exactly two external model filenames, preserving the existing Windows and Linux updater file contracts.
 
 `windows/store-assets.json` records the exact external and embedded model sizes, SHA-256 values, and pinned upstream recognition revisions. Both desktop packaging jobs and Store packaging use those external download pins. `tools/gameplay/fetch.py --models` fetches the same v0.19.0 pair for reproduction. The application verifies model bytes before loading. Attribution, upstream configurations, dictionaries and the complete PaddleOCR Apache 2.0 license are recorded in [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md). The detector retains its separate CC BY-SA 4.0 notice.

@@ -1,0 +1,923 @@
+{
+  "version": "0.19.0",
+  "source_commit": "44930e04329e558799cfe9e4f0df75f8f1654cbe",
+  "scope": "Final production code before release documentation. Native release-profile asynchronous Reader verification with pinned original images. Source changes after this commit are evidence and documentation only.",
+  "workflow_url": "https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/49165187599",
+  "source_hashes": {
+    "menus": "45390e9d897476c05bd87621848bb40ba91cdd9d076fcaf927c2ce5d97409842",
+    "game_text": "cf4bb6b0a03c4df5916f9e5ae398046a8aabbad8f724c1fef86db21e913ab216",
+    "combat": "eee2f901e6f70bfeb3e97c0d56b745d7639380e0339ad62103def9607b6e51f1"
+  },
+  "records": [
+    {
+      "platform": "Windows",
+      "job_id": 151242958028,
+      "source_commit": "44930e04329e558799cfe9e4f0df75f8f1654cbe",
+      "workflow_run_id": 49165187599,
+      "unit": {
+        "passed": 585,
+        "failed": 0,
+        "ignored": 25
+      },
+      "cases": [
+        {
+          "capture_ms": [
+            0.0022,
+            752.1549
+          ],
+          "first_reading_ms": 501.44520000000006,
+          "first_waiting_ms": 501.44520000000006,
+          "fixture": "original legacy League V7.20 designer preview at production top-right geometry",
+          "model_load_ms": 50.5494,
+          "observation_ms": [
+            501.4474,
+            1128.128
+          ],
+          "one_in_flight": true,
+          "second_reading_ms": 1128.1258,
+          "steps": [
+            {
+              "expected": "Scene(Waiting)",
+              "ocr_size": [
+                640,
+                158
+              ],
+              "viewport": [
+                500,
+                0,
+                1000,
+                220
+              ]
+            },
+            {
+              "expected": "Scene(Waiting)",
+              "ocr_size": [
+                640,
+                158
+              ],
+              "viewport": [
+                500,
+                0,
+                1000,
+                220
+              ]
+            }
+          ],
+          "version": "0.19.0",
+          "capture_to_observation_ms": [
+            501.4452,
+            375.97309999999993
+          ]
+        },
+        {
+          "capture_ms": [
+            0.0011,
+            752.1395
+          ],
+          "first_reading_ms": 376.0239,
+          "first_waiting_ms": 376.0239,
+          "fixture": "original dota2-queue-2023 bottom-right region with production geometry",
+          "model_load_ms": 50.6904,
+          "observation_ms": [
+            376.025,
+            1128.9125
+          ],
+          "one_in_flight": true,
+          "second_reading_ms": 1128.9114,
+          "steps": [
+            {
+              "expected": "Scene(Waiting)",
+              "ocr_size": [
+                640,
+                176
+              ],
+              "viewport": [
+                500,
+                780,
+                1000,
+                1000
+              ]
+            },
+            {
+              "expected": "Scene(Waiting)",
+              "ocr_size": [
+                640,
+                176
+              ],
+              "viewport": [
+                500,
+                780,
+                1000,
+                1000
+              ]
+            }
+          ],
+          "version": "0.19.0",
+          "capture_to_observation_ms": [
+            376.02389999999997,
+            376.7729999999999
+          ]
+        },
+        {
+          "capture_ms": [
+            0.0011,
+            752.1527
+          ],
+          "first_reading_ms": 376.4042,
+          "first_waiting_ms": 376.4042,
+          "fixture": "original VALORANT interface preview at production top-center geometry",
+          "model_load_ms": 51.0567,
+          "observation_ms": [
+            376.4053,
+            1128.4270999999999
+          ],
+          "one_in_flight": true,
+          "second_reading_ms": 1128.426,
+          "steps": [
+            {
+              "expected": "Scene(Waiting)",
+              "ocr_size": [
+                640,
+                158
+              ],
+              "viewport": [
+                250,
+                0,
+                750,
+                220
+              ]
+            },
+            {
+              "expected": "Scene(Waiting)",
+              "ocr_size": [
+                640,
+                158
+              ],
+              "viewport": [
+                250,
+                0,
+                750,
+                220
+              ]
+            }
+          ],
+          "version": "0.19.0",
+          "capture_to_observation_ms": [
+            376.4042,
+            376.2743999999999
+          ]
+        },
+        {
+          "capture_ms": [
+            0.0007999999999999999,
+            877.8774000000001
+          ],
+          "first_reading_ms": 627.2581,
+          "first_waiting_ms": null,
+          "fixture": "original VALORANT interface-1 result preview at production Full geometry, Results without inferring a winner",
+          "model_load_ms": 50.5746,
+          "observation_ms": [
+            627.2588999999999,
+            1504.5971
+          ],
+          "one_in_flight": true,
+          "second_reading_ms": 1504.5963,
+          "steps": [
+            {
+              "expected": "Scene(Results)",
+              "ocr_size": [
+                640,
+                360
+              ],
+              "viewport": [
+                0,
+                0,
+                1000,
+                1000
+              ]
+            },
+            {
+              "expected": "Scene(Results)",
+              "ocr_size": [
+                640,
+                360
+              ],
+              "viewport": [
+                0,
+                0,
+                1000,
+                1000
+              ]
+            }
+          ],
+          "version": "0.19.0",
+          "capture_to_observation_ms": [
+            627.2580999999999,
+            626.7196999999999
+          ]
+        },
+        {
+          "capture_ms": [
+            0.0007,
+            878.9780000000001
+          ],
+          "first_reading_ms": 628.0941,
+          "first_waiting_ms": null,
+          "fixture": "original VALORANT interface-2 result preview at production Full geometry, Results without inferring a winner",
+          "model_load_ms": 50.8419,
+          "observation_ms": [
+            628.0948,
+            1506.6211
+          ],
+          "one_in_flight": true,
+          "second_reading_ms": 1506.6204,
+          "steps": [
+            {
+              "expected": "Scene(Results)",
+              "ocr_size": [
+                640,
+                360
+              ],
+              "viewport": [
+                0,
+                0,
+                1000,
+                1000
+              ]
+            },
+            {
+              "expected": "Scene(Results)",
+              "ocr_size": [
+                640,
+                360
+              ],
+              "viewport": [
+                0,
+                0,
+                1000,
+                1000
+              ]
+            }
+          ],
+          "version": "0.19.0",
+          "capture_to_observation_ms": [
+            628.0940999999999,
+            627.6431
+          ]
+        },
+        {
+          "capture_ms": [
+            0.0021,
+            752.1215
+          ],
+          "first_reading_ms": 501.523,
+          "first_waiting_ms": 501.523,
+          "fixture": "supplementary low-resolution League frame 79, two top-region observations from one retained same-session clip frame",
+          "model_load_ms": 51.014700000000005,
+          "observation_ms": [
+            501.52509999999995,
+            1128.5679
+          ],
+          "one_in_flight": true,
+          "second_reading_ms": 1128.5658,
+          "steps": [
+            {
+              "expected": "Scene(Waiting)",
+              "ocr_size": [
+                249,
+                61
+              ],
+              "viewport": [
+                500,
+                0,
+                1000,
+                220
+              ]
+            },
+            {
+              "expected": "Scene(Waiting)",
+              "ocr_size": [
+                249,
+                61
+              ],
+              "viewport": [
+                500,
+                0,
+                1000,
+                220
+              ]
+            }
+          ],
+          "version": "0.19.0",
+          "capture_to_observation_ms": [
+            501.52299999999997,
+            376.44640000000004
+          ]
+        },
+        {
+          "capture_ms": [
+            0.0019,
+            877.3788000000001
+          ],
+          "first_reading_ms": 626.6536,
+          "first_waiting_ms": 1253.2475000000002,
+          "fixture": "original dota2-queue-2023 production Full to QueueBottom discovery",
+          "model_load_ms": 50.6141,
+          "observation_ms": [
+            626.6555000000001,
+            1253.2494000000002
+          ],
+          "one_in_flight": true,
+          "second_reading_ms": 1253.2475000000002,
+          "steps": [
+            {
+              "expected": "Unknown",
+              "ocr_size": [
+                640,
+                360
+              ],
+              "viewport": [
+                0,
+                0,
+                1000,
+                1000
+              ]
+            },
+            {
+              "expected": "Scene(Waiting)",
+              "ocr_size": [
+                640,
+                176
+              ],
+              "viewport": [
+                500,
+                780,
+                1000,
+                1000
+              ]
+            }
+          ],
+          "version": "0.19.0",
+          "capture_to_observation_ms": [
+            626.6536000000001,
+            375.8706000000001
+          ]
+        },
+        {
+          "capture_ms": [
+            0.0013,
+            751.9415
+          ],
+          "first_reading_ms": 376.0227,
+          "first_waiting_ms": null,
+          "fixture": "rendered Final Lap at production 640x360",
+          "model_load_ms": 50.804,
+          "observation_ms": [
+            376.024,
+            1128.2284
+          ],
+          "one_in_flight": true,
+          "second_reading_ms": 1128.2270999999998,
+          "steps": [
+            {
+              "expected": "Scene(RacePressure)",
+              "ocr_size": [
+                640,
+                360
+              ],
+              "viewport": [
+                0,
+                0,
+                1000,
+                1000
+              ]
+            },
+            {
+              "expected": "Scene(RacePressure)",
+              "ocr_size": [
+                640,
+                360
+              ],
+              "viewport": [
+                0,
+                0,
+                1000,
+                1000
+              ]
+            }
+          ],
+          "version": "0.19.0",
+          "capture_to_observation_ms": [
+            376.0227,
+            376.28689999999995
+          ]
+        },
+        {
+          "capture_ms": [
+            0.0006,
+            752.2136
+          ],
+          "first_reading_ms": 376.0369,
+          "first_waiting_ms": null,
+          "fixture": "supplementary low-resolution League frame 0 lobby control, two top-region observations from the same session as frame 79",
+          "model_load_ms": 75.76389999999999,
+          "observation_ms": [
+            376.0375,
+            1128.5199
+          ],
+          "one_in_flight": true,
+          "second_reading_ms": 1128.5193,
+          "steps": [
+            {
+              "expected": "Unknown",
+              "ocr_size": [
+                249,
+                61
+              ],
+              "viewport": [
+                500,
+                0,
+                1000,
+                220
+              ]
+            },
+            {
+              "expected": "Unknown",
+              "ocr_size": [
+                249,
+                61
+              ],
+              "viewport": [
+                500,
+                0,
+                1000,
+                220
+              ]
+            }
+          ],
+          "version": "0.19.0",
+          "capture_to_observation_ms": [
+            376.0369,
+            376.30629999999996
+          ]
+        }
+      ],
+      "max_capture_to_observation_ms": 628.0940999999999
+    },
+    {
+      "platform": "Linux",
+      "job_id": 151242958398,
+      "source_commit": "44930e04329e558799cfe9e4f0df75f8f1654cbe",
+      "workflow_run_id": 49165187599,
+      "unit": {
+        "passed": 628,
+        "failed": 0,
+        "ignored": 28
+      },
+      "cases": [
+        {
+          "capture_ms": [
+            0.000691,
+            750.732465
+          ],
+          "first_reading_ms": 375.452899,
+          "first_waiting_ms": 375.452899,
+          "fixture": "original legacy League V7.20 designer preview at production top-right geometry",
+          "model_load_ms": 50.218154,
+          "observation_ms": [
+            375.45359,
+            1126.0463060000002
+          ],
+          "one_in_flight": true,
+          "second_reading_ms": 1126.045615,
+          "steps": [
+            {
+              "expected": "Scene(Waiting)",
+              "ocr_size": [
+                640,
+                158
+              ],
+              "viewport": [
+                500,
+                0,
+                1000,
+                220
+              ]
+            },
+            {
+              "expected": "Scene(Waiting)",
+              "ocr_size": [
+                640,
+                158
+              ],
+              "viewport": [
+                500,
+                0,
+                1000,
+                220
+              ]
+            }
+          ],
+          "version": "0.19.0",
+          "capture_to_observation_ms": [
+            375.452899,
+            375.31384100000014
+          ]
+        },
+        {
+          "capture_ms": [
+            0.000912,
+            750.611337
+          ],
+          "first_reading_ms": 250.196527,
+          "first_waiting_ms": 250.196527,
+          "fixture": "original dota2-queue-2023 bottom-right region with production geometry",
+          "model_load_ms": 50.223749999999995,
+          "observation_ms": [
+            250.19743900000003,
+            1000.8396070000001
+          ],
+          "one_in_flight": true,
+          "second_reading_ms": 1000.8386949999999,
+          "steps": [
+            {
+              "expected": "Scene(Waiting)",
+              "ocr_size": [
+                640,
+                176
+              ],
+              "viewport": [
+                500,
+                780,
+                1000,
+                1000
+              ]
+            },
+            {
+              "expected": "Scene(Waiting)",
+              "ocr_size": [
+                640,
+                176
+              ],
+              "viewport": [
+                500,
+                780,
+                1000,
+                1000
+              ]
+            }
+          ],
+          "version": "0.19.0",
+          "capture_to_observation_ms": [
+            250.19652700000003,
+            250.22827000000007
+          ]
+        },
+        {
+          "capture_ms": [
+            0.001632,
+            750.676569
+          ],
+          "first_reading_ms": 250.23715299999998,
+          "first_waiting_ms": 250.23715299999998,
+          "fixture": "original VALORANT interface preview at production top-center geometry",
+          "model_load_ms": 50.225435999999995,
+          "observation_ms": [
+            250.238785,
+            1000.953187
+          ],
+          "one_in_flight": true,
+          "second_reading_ms": 1000.9515550000001,
+          "steps": [
+            {
+              "expected": "Scene(Waiting)",
+              "ocr_size": [
+                640,
+                158
+              ],
+              "viewport": [
+                250,
+                0,
+                750,
+                220
+              ]
+            },
+            {
+              "expected": "Scene(Waiting)",
+              "ocr_size": [
+                640,
+                158
+              ],
+              "viewport": [
+                250,
+                0,
+                750,
+                220
+              ]
+            }
+          ],
+          "version": "0.19.0",
+          "capture_to_observation_ms": [
+            250.237153,
+            250.27661799999998
+          ]
+        },
+        {
+          "capture_ms": [
+            0.002063,
+            750.7206749999999
+          ],
+          "first_reading_ms": 500.54181900000003,
+          "first_waiting_ms": null,
+          "fixture": "original VALORANT interface-1 result preview at production Full geometry, Results without inferring a winner",
+          "model_load_ms": 50.275648,
+          "observation_ms": [
+            500.543882,
+            1251.227912
+          ],
+          "one_in_flight": true,
+          "second_reading_ms": 1251.225849,
+          "steps": [
+            {
+              "expected": "Scene(Results)",
+              "ocr_size": [
+                640,
+                360
+              ],
+              "viewport": [
+                0,
+                0,
+                1000,
+                1000
+              ]
+            },
+            {
+              "expected": "Scene(Results)",
+              "ocr_size": [
+                640,
+                360
+              ],
+              "viewport": [
+                0,
+                0,
+                1000,
+                1000
+              ]
+            }
+          ],
+          "version": "0.19.0",
+          "capture_to_observation_ms": [
+            500.541819,
+            500.50723700000015
+          ]
+        },
+        {
+          "capture_ms": [
+            0.001512,
+            750.737477
+          ],
+          "first_reading_ms": 375.378399,
+          "first_waiting_ms": null,
+          "fixture": "original VALORANT interface-2 result preview at production Full geometry, Results without inferring a winner",
+          "model_load_ms": 50.234579000000004,
+          "observation_ms": [
+            375.379911,
+            1126.082754
+          ],
+          "one_in_flight": true,
+          "second_reading_ms": 1126.081242,
+          "steps": [
+            {
+              "expected": "Scene(Results)",
+              "ocr_size": [
+                640,
+                360
+              ],
+              "viewport": [
+                0,
+                0,
+                1000,
+                1000
+              ]
+            },
+            {
+              "expected": "Scene(Results)",
+              "ocr_size": [
+                640,
+                360
+              ],
+              "viewport": [
+                0,
+                0,
+                1000,
+                1000
+              ]
+            }
+          ],
+          "version": "0.19.0",
+          "capture_to_observation_ms": [
+            375.378399,
+            375.345277
+          ]
+        },
+        {
+          "capture_ms": [
+            0.001523,
+            750.679844
+          ],
+          "first_reading_ms": 375.338572,
+          "first_waiting_ms": 375.338572,
+          "fixture": "supplementary low-resolution League frame 79, two top-region observations from one retained same-session clip frame",
+          "model_load_ms": 50.253169,
+          "observation_ms": [
+            375.34009499999996,
+            1126.015161
+          ],
+          "one_in_flight": true,
+          "second_reading_ms": 1126.0136380000001,
+          "steps": [
+            {
+              "expected": "Scene(Waiting)",
+              "ocr_size": [
+                249,
+                61
+              ],
+              "viewport": [
+                500,
+                0,
+                1000,
+                220
+              ]
+            },
+            {
+              "expected": "Scene(Waiting)",
+              "ocr_size": [
+                249,
+                61
+              ],
+              "viewport": [
+                500,
+                0,
+                1000,
+                220
+              ]
+            }
+          ],
+          "version": "0.19.0",
+          "capture_to_observation_ms": [
+            375.33857199999994,
+            375.33531700000003
+          ]
+        },
+        {
+          "capture_ms": [
+            0.001072,
+            750.698337
+          ],
+          "first_reading_ms": 500.454222,
+          "first_waiting_ms": 1000.943323,
+          "fixture": "original dota2-queue-2023 production Full to QueueBottom discovery",
+          "model_load_ms": 50.187810999999996,
+          "observation_ms": [
+            500.455294,
+            1000.9443950000001
+          ],
+          "one_in_flight": true,
+          "second_reading_ms": 1000.943323,
+          "steps": [
+            {
+              "expected": "Unknown",
+              "ocr_size": [
+                640,
+                360
+              ],
+              "viewport": [
+                0,
+                0,
+                1000,
+                1000
+              ]
+            },
+            {
+              "expected": "Scene(Waiting)",
+              "ocr_size": [
+                640,
+                176
+              ],
+              "viewport": [
+                500,
+                780,
+                1000,
+                1000
+              ]
+            }
+          ],
+          "version": "0.19.0",
+          "capture_to_observation_ms": [
+            500.45422199999996,
+            250.24605800000006
+          ]
+        },
+        {
+          "capture_ms": [
+            0.001061,
+            750.604819
+          ],
+          "first_reading_ms": 250.22408299999998,
+          "first_waiting_ms": null,
+          "fixture": "rendered Final Lap at production 640x360",
+          "model_load_ms": 50.244983,
+          "observation_ms": [
+            250.225144,
+            1000.863514
+          ],
+          "one_in_flight": true,
+          "second_reading_ms": 1000.8624530000001,
+          "steps": [
+            {
+              "expected": "Scene(RacePressure)",
+              "ocr_size": [
+                640,
+                360
+              ],
+              "viewport": [
+                0,
+                0,
+                1000,
+                1000
+              ]
+            },
+            {
+              "expected": "Scene(RacePressure)",
+              "ocr_size": [
+                640,
+                360
+              ],
+              "viewport": [
+                0,
+                0,
+                1000,
+                1000
+              ]
+            }
+          ],
+          "version": "0.19.0",
+          "capture_to_observation_ms": [
+            250.224083,
+            250.258695
+          ]
+        },
+        {
+          "capture_ms": [
+            0.001081,
+            750.6923290000001
+          ],
+          "first_reading_ms": 250.243981,
+          "first_waiting_ms": null,
+          "fixture": "supplementary low-resolution League frame 0 lobby control, two top-region observations from the same session as frame 79",
+          "model_load_ms": 50.203754,
+          "observation_ms": [
+            250.24506200000002,
+            1000.89605
+          ],
+          "one_in_flight": true,
+          "second_reading_ms": 1000.894969,
+          "steps": [
+            {
+              "expected": "Unknown",
+              "ocr_size": [
+                249,
+                61
+              ],
+              "viewport": [
+                500,
+                0,
+                1000,
+                220
+              ]
+            },
+            {
+              "expected": "Unknown",
+              "ocr_size": [
+                249,
+                61
+              ],
+              "viewport": [
+                500,
+                0,
+                1000,
+                220
+              ]
+            }
+          ],
+          "version": "0.19.0",
+          "capture_to_observation_ms": [
+            250.24398100000002,
+            250.20372099999986
+          ]
+        }
+      ],
+      "max_capture_to_observation_ms": 500.541819
+    }
+  ]
+}

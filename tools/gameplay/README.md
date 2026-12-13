@@ -79,24 +79,15 @@ RTEN_NUM_THREADS=1 cargo test --release --locked \
   -- --ignored --nocapture --test-threads=1
 ```
 
-The [v0.16 capture and recognition findings](../../tests/gameplay/REPORT-0.16.0.md) separate raw screenshot recognition from accepted Reader delivery. The supplementary League clip below is now included as separate low-resolution evidence, and its queue frame remains a miss. It does not validate a current native League client. The [v0.15 lifecycle findings](../../tests/gameplay/REPORT-0.15.0.md), [v0.14.1 queue findings](../../tests/gameplay/QUEUE-0.14.1.md) and all earlier reports remain unchanged.
+The [v0.16 capture and recognition findings](../../tests/gameplay/REPORT-0.16.0.md) separate raw screenshot recognition from accepted Reader delivery and preserve the earlier supplementary League queue miss. In v0.19, that same queue frame and its lobby control have separate required Reader cases with original pixels and freshness checks. They remain low-resolution evidence from one session and do not validate a current native League client. The [v0.15 lifecycle findings](../../tests/gameplay/REPORT-0.15.0.md), [v0.14.1 queue findings](../../tests/gameplay/QUEUE-0.14.1.md) and all earlier reports remain unchanged.
 
-The two ignored Reader tests named `warmed_reader_discovers_recorded_queue_after_full_scan` and `warmed_reader_confirms_recorded_queue_with_original_viewport` exercise actual asynchronous delivery and result-age acceptance. Set `BARDWIDTH_QUEUE_DIR` and `BARDWIDTH_TEST_VISION_DIR` to the same verified inputs, use `RTEN_NUM_THREADS=1`, and pass the same optimization settings as the helper scripts. The following command runs those two tests and the separate rendered Final Lap timing control sequentially.
+The two ignored Reader tests named `warmed_reader_discovers_recorded_queue_after_full_scan` and `warmed_reader_confirms_recorded_queue_with_original_viewport` exercise actual asynchronous delivery and result-age acceptance. Set `BARDWIDTH_QUEUE_DIR` and `BARDWIDTH_TEST_VISION_DIR` to the same verified inputs and use `RTEN_NUM_THREADS=1`. The following command runs those two Dota tests in the release profile. The complete nine-case procedure appears below.
 
 ```sh
 BARDWIDTH_QUEUE_DIR=../bardwidth-gameplay-cache/queue-frames \
 BARDWIDTH_TEST_VISION_DIR=../bardwidth-gameplay-cache/vision \
-RTEN_NUM_THREADS=1 cargo test --locked \
-  --config profile.dev.package.rten.opt-level=2 \
-  --config profile.dev.package.rten-tensor.opt-level=2 \
-  --config profile.dev.package.rten-gemm.opt-level=2 \
-  --config profile.dev.package.rten-simd.opt-level=2 \
-  --config profile.dev.package.rten-vecmath.opt-level=2 \
-  --config profile.dev.package.rten-imageproc.opt-level=2 \
-  --config profile.dev.package.ocrs.opt-level=2 \
-  warmed_reader_ -- --ignored --nocapture --test-threads=1 \
-  --skip warmed_reader_confirms_legacy_league_queue_with_original_viewport \
-  --skip warmed_reader_confirms_recorded_shooter_queue_with_original_viewport
+RTEN_NUM_THREADS=1 cargo test --release --locked \
+  recorded_queue_ -- --ignored --nocapture --test-threads=1
 ```
 
 These tests measure model warmup, capture-relative inference and Reader scheduling using supplied pixels. They do not time native screen capture, monitor selection, the UI or audio playback.
@@ -128,13 +119,28 @@ RTEN_NUM_THREADS=1 cargo test --release --locked \
 
 
 
-For the same five Reader cases on a CI runner, fetch their three original source images:
+For all nine Reader cases on a CI runner, use CPython 3.12 x64 and fetch the seven pinned source images. The dependency file pins the exact Windows x64 and Linux glibc 2.27 or newer Pillow wheels used for canonical GIF extraction:
 
 ```sh
+python -m pip install --require-hashes --only-binary=:all: -r tools/gameplay/requirements-reader-ci.txt
 python tools/gameplay/fetch_reader_fixtures.py --directory artifacts/reader/frames
 ```
 
-Set both `BARDWIDTH_QUEUE_DIR` and `BARDWIDTH_LEAGUE_LEGACY_DIR` to that resolved directory, `BARDWIDTH_TEST_VISION_DIR` to the verified release model folder and `RTEN_NUM_THREADS=1`. Run `cargo test --release --locked warmed_reader_ -- --ignored --nocapture --test-threads=1`. Preserve the full output and its nonzero test count, including failed diagnostic sequences. The fetcher uses the existing manifest hashes and does not fetch the broad corpus or the GIF. Images stay out of uploaded diagnostic logs.
+Set both `BARDWIDTH_QUEUE_DIR` and `BARDWIDTH_LEAGUE_LEGACY_DIR` to that resolved directory, `BARDWIDTH_TEST_VISION_DIR` to the verified release model folder and `RTEN_NUM_THREADS=1`. Run `cargo test --release --locked warmed_reader_ -- --ignored --nocapture --test-threads=1`. Preserve the full output and its nonzero test count, including failed diagnostic sequences. The fetcher verifies five original images and the two canonical frames from the pinned League GIF. Shared-GIF extraction is serialized, while independent image downloads can run concurrently. It does not fetch the broad corpus. Images stay out of uploaded diagnostic logs.
+
+The nine cases cover Final Lap, two Dota queue paths, the legacy League preview, the VALORANT queue, the supplementary League queue and lobby control, and both original VALORANT result previews. The result previews require `Results`, without inferring the obscured winner. The broad corpus keeps their original `Victory` and `Defeat` labels, so those coarse readings still count as mismatches there. Lifecycle results must meet the unchanged 2,500 ms freshness limit.
+
+## Version 0.19 final results
+
+**The independent 12-image follow-up recognizes none of its seven positive scenes.** All four Menu and three Planning examples produce Abstain, with **zero false scenes on five controls**. This held-out result limits generalization claims. The parser was not retuned after this evaluation.
+
+The final release-profile runs retain all 54 inputs, 19 positive labels and 35 `Abstain` controls from the existing development manifest. One `Full` pass produces **11 of 19 exact positive matches**, **two coarse Results mismatches**, **six positive abstentions** and **zero false scenes on 35 controls**. Sequential discovery produces **12 of 19 exact matches**, the same **two Results mismatches**, **five positive abstentions** and **zero false scenes on 35 controls**. The pre-card snapshots preserve the same aggregate counts under their earlier source hashes.
+
+Discovery adds the Euro Truck Simulator 2 menu through its focused left controls. The remaining abstentions are the Hollow Knight boss and menu and three combat-labeled stills. The VALORANT `Victory` and `Defeat` expectations remain unchanged and are not counted as exact matches. Both runs use `release opt-level 2` and one RTen thread. The [v0.19 report](../../tests/gameplay/REPORT-0.19.0.md) records exact source provenance and individual results. These are development-exposed still-image regressions. They do not apply Reader deadlines, validate temporal combat or measure live capture latency.
+
+The original 24-image selection retains its first unseen **0 of 3 Menu** result and **zero false scenes on 21 controls**. After inspection and targeted repair, its final development replay recognizes **2 of 3 menus**, with the shop still missed and controls unchanged. This improvement is explicitly development-exposed. The separate 12-image follow-up is the subsequent independent check.
+
+Final native [run 49165187599](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/49165187599), source `44930e04329e558799cfe9e4f0df75f8f1654cbe`, passes both platform jobs. Windows passes 585 unit tests and Linux passes 628, with zero failures. Each platform passes the nine required Reader cases. Their 18 accepted observations per platform have maximum capture-to-observation ages of 628.094 ms on Windows and 500.542 ms on Linux. The [final Reader record](../../tests/gameplay/reader-final-0.19.0.json) preserves those observations separately from the [earlier development record](../../tests/gameplay/reader-development-0.19.0.json). Supplied-pixel Reader timing is not native capture latency or broad gameplay accuracy.
 
 ## Version 0.16 results and provenance
 
@@ -177,15 +183,30 @@ python tools/gameplay/fetch.py --cache-dir ../bardwidth-fresh-cache --manifest t
 python tools/gameplay/run.py --release --cache-dir ../bardwidth-fresh-cache --manifest tests/gameplay/fresh-corpus-0.19.0.json --discovery --unseen --report tests/gameplay/local-fresh-discovery-release.json
 ```
 
-`--unseen` changes exposure metadata only. It records the caller's declaration that the frozen inputs were unused during detector development before that evaluation. It does not verify independence, change labels or splits, select different images, alter inference, or change the strict pass condition. Without the flag, the existing development-exposure statement remains. A later revision tuned against these results cannot claim the same first-evaluation status by repeating the flag. These commands document the procedure and do not assert that the fresh evaluation has run or passed.
+`--unseen` changes exposure metadata only. It records the caller's declaration that the frozen inputs were unused during detector development before that evaluation. It does not verify independence, change labels or splits, select different images, alter inference, or change the strict pass condition. Without the flag, the existing development-exposure statement remains. A later revision tuned against these results cannot claim the same first-evaluation status by repeating the flag.
+
+The first unseen discovery run recognized **0 of 3 Menu examples** and produced **0 false scenes across 21 controls**. Its [original report](../../tests/gameplay/evaluation-first-unseen-0.19.0.json) remains unchanged. Those images became development-exposed after the failures were reviewed. The [final development replay](../../tests/gameplay/evaluation-final-inspected24-0.19.0.json) recognizes 2 of 3 menus with no false control scenes. The command above documents the first-run procedure. Subsequent development reruns on this selection must omit `--unseen` and retain the initial result alongside any later measurement.
+
+### Independent follow-up selection
+
+The [follow-up manifest](../../tests/gameplay/followup-corpus-0.19.0.json) freezes a separate 12-image selection before the final parser's first evaluation. Its SHA-256 is `b408c26614a8d4f4c2bfb2bad9e21c0c45f0d1d304c3c58cb777141fa40c3d65`. The [recorded first result](../../tests/gameplay/evaluation-final-followup12-0.19.0.json) has 0 of 7 positive matches and zero false scenes on five controls. All four Menu and three Planning positives remain misses. No image, label or parser was changed after that result.
+
+The first-run procedure is:
+
+```sh
+python tools/gameplay/fetch.py --cache-dir ../bardwidth-followup-cache --manifest tests/gameplay/followup-corpus-0.19.0.json --models
+python tools/gameplay/run.py --release --cache-dir ../bardwidth-followup-cache --manifest tests/gameplay/followup-corpus-0.19.0.json --discovery --unseen --report tests/gameplay/local-followup-first.json
+```
+
+The exposure declaration applies to that first frozen run. If the outputs are used to develop a later revision, subsequent runs must omit `--unseen` and preserve the original failed evaluation.
 
 ### Paired current-classifier diagnostic
 
 The `--baseline` mode loads the original pinned detector without weight prepacking and uses the former 384 by 216 ordinary landscape capture preset. The default mode uses the specialized detector with prepacking and the current 640 by 360 preset. Other aspect-ratio presets are identical in the two modes. The detector input shapes are recorded in NCHW order, with height before width. The original shape is `[1, 1, 800, 600]` and the specialized shape is `[1, 1, 384, 640]`.
 
 ```sh
-python tools/gameplay/run.py --cache-dir ../bardwidth-gameplay-cache --baseline --report tests/gameplay/paired-baseline-0.18.0.json
-python tools/gameplay/run.py --cache-dir ../bardwidth-gameplay-cache --report tests/gameplay/paired-optimized-0.18.0.json
+python tools/gameplay/run.py --cache-dir ../bardwidth-gameplay-cache --baseline --report ../bardwidth-gameplay-cache/local-paired-baseline-0.19.0.json
+python tools/gameplay/run.py --cache-dir ../bardwidth-gameplay-cache --report ../bardwidth-gameplay-cache/local-paired-optimized-0.19.0.json
 ```
 
 Both commands use the current checkout's recognition implementation, normalization, scene classifiers and original corpus expectations. In v0.19.0 this is the v6 primary recognizer, with the embedded v5 English fallback available to focused queue regions and unclassified sparse racing banners. The baseline does not restore the historical ocrs recognizer. This comparison measures the current revision's two detector and capture configurations. It does not reproduce the executable or timing of a frozen previous release. Run the commands under the same build profile and thread settings without concurrent builds or inference. The report records model-loading time separately from per-frame inference and identifies any diagnostic capture override. Baseline mode rejects size and scale overrides.
