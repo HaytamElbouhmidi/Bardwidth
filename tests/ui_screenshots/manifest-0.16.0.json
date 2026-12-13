@@ -1,0 +1,43 @@
+{
+  "author": "Haytam Elbouhmidi",
+  "capture": "ViewportCommand::Screenshot and Event::Screenshot",
+  "limits": "These are rendered UI fixtures. They do not demonstrate live game recognition, installed games, audio playback or controller hardware.",
+  "renderer": "eframe / egui Glow",
+  "sample_data": true,
+  "screens": [
+    {
+      "description": "Sample queue, selection reasons and a League matchmaking reading.",
+      "file": "queue-and-mood.png",
+      "repository_file": "docs/queue-and-mood-v0.16.0.png",
+      "sha256": "117cbd4995f98e3fd9182eb2fe541ac55a7d807cc5e7c67234feb2cf8125233c"
+    },
+    {
+      "description": "Sample launcher reports and saved games, including one unavailable library.",
+      "file": "game-scan.png",
+      "repository_file": "docs/game-scan-v0.16.0.png",
+      "sha256": "40c1f5fc9f095a0efdbbaf0c550159de67eb8c8834f040c19bcc04e8eb642236"
+    },
+    {
+      "description": "Measured volume, output scope and independent playback interruption preferences.",
+      "file": "playback-settings.png",
+      "repository_file": "docs/playback-settings-v0.16.0.png",
+      "sha256": "1605552d7d9e36473952d395147a99bde34de676749ee1d7b4bdbb0804352335"
+    },
+    {
+      "description": "Video game and anime categories with the actual eligibility explanation controls.",
+      "file": "music-filters.png",
+      "repository_file": "docs/music-filters-v0.16.0.png",
+      "sha256": "eb2eab9237fdd65375a555d9cd6d602d654692ab2638548ab28870c5359a4cee"
+    }
+  ],
+  "source": "src/ui.rs App::paint",
+  "version": "0.16.0",
+  "viewport_pixels": [
+    1160,
+    740
+  ],
+  "verified_source_commit": "431aa4958a34725edc1ecedd0dc272e0cbae51f0",
+  "workflow_run": "https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/49112380168",
+  "artifact_id": 16675662366,
+  "artifact_sha256": "37b9d5837ef0e1d4fb06e86c78bf37cd454185ba075e80f03756198f3ad255c9"
+}

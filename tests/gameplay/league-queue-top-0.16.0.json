@@ -1,0 +1,160 @@
+{
+  "build_profile": "test profile with OCR dependencies optimized at level 2, quality-only run with concurrent compilation",
+  "capture_geometry_source_sha256": "adf445c27a9ae27445503d88cc8d9dfbe883799083ced4ede518914081d2350c",
+  "capture_region": "top",
+  "classifier_sha256": "72189f51be774bcd9bcf4d039f125a4c6164c198ef6701331939ba51aedd1d79",
+  "control_cases": 1,
+  "evaluator_sha256": "f87f29b0c29ba7dee3ce02040b8daa98dbcf6b24d068a620d91ea307753972a8",
+  "false_queue_phases": 0,
+  "false_waiting": 0,
+  "frames": 2,
+  "lifecycle_classifier_sha256": "c3c97861ad0e8a915d51acec38ffe5bf3952756f9de59c3e12daf141f3ce6397",
+  "manifest_sha256": "f6d6a2f77a73da6b87a6e349c8565f37f57551790a6ccf7cce1e5720caf5751a",
+  "manifest_version": "0.16.0",
+  "matches": 1,
+  "method": "Single-frame OCR over original public screenshots using production capture geometry and original coordinate restoration. Live window capture, scheduling and playback are outside this evaluation.",
+  "positive_cases": 1,
+  "positive_matches": 0,
+  "profile_sha256": "5afa88c135a37a5ec0f52a003079e9d558771934a2857e74dcac74fe186145b3",
+  "reader_mapping_sha256": "d3f09ff151d7d11d1ae663fac95f166cf4a8434ac4b0b86d3d2c8ff92c3445d4",
+  "rows": [
+    {
+      "expected": "NotQueuePhase",
+      "id": "league-player-2026-frame-0",
+      "inference_ms": 3912,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr_size": [
+        249,
+        61
+      ],
+      "original_size": [
+        498,
+        281
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "queue_phase": false,
+      "recognized": [
+        {
+          "bounds": [
+            620,
+            25,
+            682,
+            79
+          ],
+          "height": 54,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "u"
+        },
+        {
+          "bounds": [
+            504,
+            39,
+            524,
+            75
+          ],
+          "height": 36,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "y"
+        },
+        {
+          "bounds": [
+            720,
+            122,
+            785,
+            172
+          ],
+          "height": 50,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "me"
+        },
+        {
+          "bounds": [
+            833,
+            165,
+            857,
+            205
+          ],
+          "height": 40,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "g"
+        }
+      ],
+      "region": [
+        500,
+        0,
+        1000,
+        220
+      ]
+    },
+    {
+      "expected": "Waiting",
+      "id": "league-player-2026-frame-79",
+      "inference_ms": 6651,
+      "label_migration_reason": null,
+      "matched": false,
+      "ocr_size": [
+        249,
+        61
+      ],
+      "original_size": [
+        498,
+        281
+      ],
+      "predicted": "Abstain",
+      "previous_label": null,
+      "queue_phase": false,
+      "recognized": [
+        {
+          "bounds": [
+            622,
+            39,
+            678,
+            71
+          ],
+          "height": 32,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "0"
+        },
+        {
+          "bounds": [
+            720,
+            122,
+            913,
+            198
+          ],
+          "height": 76,
+          "queue_clock": true,
+          "race_clock": false,
+          "text": "1 0 01"
+        },
+        {
+          "bounds": [
+            831,
+            162,
+            859,
+            209
+          ],
+          "height": 47,
+          "queue_clock": false,
+          "race_clock": false,
+          "text": "v"
+        }
+      ],
+      "region": [
+        500,
+        0,
+        1000,
+        220
+      ]
+    }
+  ],
+  "rten_threads": "1",
+  "version": "0.16.0"
+}

@@ -1,0 +1,173 @@
+{
+  "version": "0.16.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "date": "2026-12-13",
+  "method": "Actual asynchronous Reader code in the complete release-profile application test binary. Supplied pinned source images and unchanged source-age acceptance. Native screen capture, UI and audio playback are excluded.",
+  "build_profile": "release",
+  "optimization_level": 2,
+  "rten_threads": 1,
+  "local_builds_paused": true,
+  "host_dedicated": false,
+  "binary_sha256": "1171678e3168beda1a4fe8db852b46d23994eb8c9b7a42e006da3b485cfa27d9",
+  "source_hashes": {
+    "src/game_text.rs": "b5b8996203d480cb54dbe58b384ba763a2c6a35d225957b5e339af3c5cda3510",
+    "src/game_text/queue.rs": "0d4e80e85a71f8204c23c3870ecf31cc5407532f6eee7ae93a8a4985d33668d0",
+    "src/game_text/reader.rs": "565ee2593182983324d29e17119bd18c0ddc5710ec468930136540d08913b67b",
+    "src/game.rs": "adf445c27a9ae27445503d88cc8d9dfbe883799083ced4ede518914081d2350c"
+  },
+  "required_tests_verified_in_binary_listing": true,
+  "reader_test_count": 4,
+  "exit_code": 101,
+  "recorded_test_duration_s": 50.65,
+  "freshness_ms": {
+    "lifecycle_and_inactive": 2500,
+    "other": 4000
+  },
+  "tests": [
+    {
+      "test": "warmed_reader_confirms_legacy_league_queue_with_original_viewport",
+      "status": "failed_sequence",
+      "expected_scene": "Waiting",
+      "first_accepted_scene": "Waiting",
+      "first_accepted_capture_number": 2,
+      "capture_timestamp_mismatch": true,
+      "outcome": "The first accepted Waiting observation belonged to the second capture. The required two-observation sequence did not pass. This is not a clean first-reading latency result."
+    },
+    {
+      "test": "warmed_reader_confirms_recorded_queue_with_original_viewport",
+      "status": "failed_sequence",
+      "outcome": "The required two accepted Waiting observations did not complete before the 20 second test deadline."
+    },
+    {
+      "test": "warmed_reader_discovers_recorded_queue_after_full_scan",
+      "status": "failed_sequence",
+      "outcome": "The full-view then Waiting sequence did not complete before the 20 second test deadline."
+    },
+    {
+      "test": "warmed_reader_emits_two_real_readings_with_capture_timestamps",
+      "status": "passed",
+      "measurement": {
+        "capture_ms": [
+          0.004631000000000001,
+          2256.834044
+        ],
+        "first_reading_ms": 2131.657419,
+        "first_waiting_ms": null,
+        "fixture": "rendered Final Lap at production 384x216",
+        "model_load_ms": 101.092162,
+        "observation_ms": [
+          2131.66205,
+          3761.9884230000002
+        ],
+        "one_in_flight": true,
+        "second_reading_ms": 3761.983792,
+        "steps": [
+          {
+            "expected": "Scene(RacePressure)",
+            "ocr_size": [
+              384,
+              216
+            ],
+            "viewport": [
+              0,
+              0,
+              1000,
+              1000
+            ]
+          },
+          {
+            "expected": "Scene(RacePressure)",
+            "ocr_size": [
+              384,
+              216
+            ],
+            "viewport": [
+              0,
+              0,
+              1000,
+              1000
+            ]
+          }
+        ],
+        "version": "0.16.0"
+      }
+    }
+  ],
+  "parser_regressions": [
+    {
+      "test": "game_text::queue::tests::legacy_client_icon_clock_requires_a_separate_real_clock_and_queue_status",
+      "exit_code": 0,
+      "output": "\nrunning 1 test\ntest game_text::queue::tests::legacy_client_icon_clock_requires_a_separate_real_clock_and_queue_status ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 538 filtered out; finished in 0.00s\n\n"
+    },
+    {
+      "test": "game_text::queue::tests::icon_clock_cannot_borrow_status_from_another_screen_region",
+      "exit_code": 0,
+      "output": "\nrunning 1 test\ntest game_text::queue::tests::icon_clock_cannot_borrow_status_from_another_screen_region ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 538 filtered out; finished in 0.00s\n\n"
+    }
+  ],
+  "legacy_after_fix": {
+    "report": "league-legacy-top-after-0.16.0.json",
+    "report_sha256": "6cd0c43e5175781d64c319ef04484791f5912df1b8ba691ffa361e28391a45e4",
+    "manifest_sha256": "fd2e923a3a587aee453eecb5ba19556ad3ebb5a5be8dfc6c5bf2d058bee3d19e",
+    "same_manifest_as_before": true,
+    "same_recognized_lines_as_before": true,
+    "before_prediction": "Abstain",
+    "after_prediction": "Waiting",
+    "positive_matches": 1,
+    "positive_cases": 1,
+    "control_cases": 0,
+    "raw_inference_ms": 3355
+  },
+  "limits": [
+    "A sequence timeout is not a measured 20 second recognition latency.",
+    "A correct raw image result does not establish accepted current-scene delivery.",
+    "The legacy League V7.20 designer preview does not validate a current League client.",
+    "The broad corpus was not replayed in this release-profile window. Its preserved candidate hashes and 2/19 result remain separate.",
+    "No lifecycle or other-result age limit was relaxed."
+  ],
+  "environment": {
+    "LD_LIBRARY_PATH": "/workspace/scratch/feeb8fb2124e/build-tools/native/usr/lib/x86_64-linux-gnu",
+    "RTEN_NUM_THREADS": "1",
+    "BARDWIDTH_TEST_VISION_DIR": "/workspace/scratch/feeb8fb2124e/gameplay-cache/vision",
+    "BARDWIDTH_QUEUE_DIR": "/workspace/scratch/feeb8fb2124e/gameplay-cache/queue-frames",
+    "BARDWIDTH_LEAGUE_LEGACY_DIR": "/workspace/scratch/feeb8fb2124e/gameplay-cache/league-legacy-frames"
+  },
+  "commands": {
+    "test_list": [
+      "/workspace/scratch/feeb8fb2124e/target/release/build/bardwidth/43c287cb3b2c3dd1/out/bardwidth-43c287cb3b2c3dd1",
+      "--list"
+    ],
+    "regressions": [
+      [
+        "/workspace/scratch/feeb8fb2124e/target/release/build/bardwidth/43c287cb3b2c3dd1/out/bardwidth-43c287cb3b2c3dd1",
+        "game_text::queue::tests::legacy_client_icon_clock_requires_a_separate_real_clock_and_queue_status",
+        "--exact",
+        "--nocapture"
+      ],
+      [
+        "/workspace/scratch/feeb8fb2124e/target/release/build/bardwidth/43c287cb3b2c3dd1/out/bardwidth-43c287cb3b2c3dd1",
+        "game_text::queue::tests::icon_clock_cannot_borrow_status_from_another_screen_region",
+        "--exact",
+        "--nocapture"
+      ]
+    ],
+    "reader": [
+      "/workspace/scratch/feeb8fb2124e/target/release/build/bardwidth/43c287cb3b2c3dd1/out/bardwidth-43c287cb3b2c3dd1",
+      "warmed_reader_",
+      "--ignored",
+      "--nocapture",
+      "--test-threads=1"
+    ],
+    "after_fix_image": [
+      "/workspace/scratch/feeb8fb2124e/target/release/build/bardwidth/43c287cb3b2c3dd1/out/bardwidth-43c287cb3b2c3dd1",
+      "public_queue_screenshots",
+      "--ignored",
+      "--nocapture"
+    ],
+    "after_fix_image_environment": {
+      "BARDWIDTH_QUEUE_DIR": "/workspace/scratch/feeb8fb2124e/gameplay-cache/league-legacy-frames",
+      "BARDWIDTH_QUEUE_MANIFEST": "/workspace/scratch/feeb8fb2124e/Bardwidth/tests/gameplay/league-legacy-corpus-0.16.0.json",
+      "BARDWIDTH_QUEUE_REGION": "top"
+    }
+  }
+}

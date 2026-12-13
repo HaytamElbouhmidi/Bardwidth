@@ -4,6 +4,8 @@ Author: Haytam Elbouhmidi
 
 This isolated release test measures the production catalog selector, recording exclusions, queue operations, persistent playback history and audio analyzer using controlled local fixtures. It never opens an audio device, captures a display or starts a network request.
 
+The completed v0.16.0 run is recorded in the [results interpretation](REPORT-0.16.0.md) and [raw JSON](results-0.16.0.json).
+
 ```sh
 BARDWIDTH_RESOURCE_REPORT=tests/resources/results-0.16.0.json \
   cargo test --release controlled_queue_history_and_audio_resources \

@@ -1,0 +1,29 @@
+{
+  "version": "0.16.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "scope": "One original legacy League client design preview. Kept separate from the Dota benchmark and the supplementary low-resolution League clip. Not current-client or live gameplay validation.",
+  "source_note": "The image is linked from a designer portfolio and visibly labels the client V7.20. The original capture date is not independently verified.",
+  "samples": [
+    {
+      "id": "league-legacy-draft4",
+      "file": "league-designer-draft4.png",
+      "game": "League of Legends",
+      "genre": "Moba",
+      "label": "Waiting",
+      "label_reason": "The upper-right panel visibly says FINDING MATCH, shows an elapsed 0:04 clock and an estimated time. The lower-center control says IN QUEUE.",
+      "source_kind": "Designer client interface preview",
+      "source_page": "https://aaronrutledge.com/position-based-matchmaking",
+      "url": "https://images.squarespace-cdn.com/content/v1/59ea63c98dd041218604e381/1508787740360-15VWY3BOL111BKP1BSTY/draft4.png",
+      "sha256": "88d0c5b914da61db42c064023cfbbcbccffa4fb089c97e69eae83e49adfa22ce",
+      "source_dimensions": [
+        1280,
+        720
+      ],
+      "visible_client_version": "V7.20",
+      "transformation": "None. Original PNG bytes.",
+      "label_review_version": "0.16.0",
+      "label_review_date": "2026-12-13",
+      "split": "supplementary legacy evidence"
+    }
+  ]
+}

@@ -1,0 +1,178 @@
+{
+  "version": "0.16.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "date": "2026-12-13",
+  "purpose": "Exact inputs, source hashes, commands and publication decisions for the v0.16 capture and recognition work.",
+  "baseline": {
+    "revision": "d371a02b133c9aebe0bc510d20c9754c9608b5b8",
+    "binary_sha256": "b7717c4cb7d685705ce7c27da31b3a9e09143d24b0c36107f15347a851b4fbf0",
+    "runtime_changes": false,
+    "harness_changes": [
+      "external manifest selection",
+      "explicit diagnostic size",
+      "wrong-positive count"
+    ],
+    "command": "python tools/gameplay/run.py --cache-dir ../gameplay-cache --cargo ../run-bardwidth-check.sh --size 384x216 --report /workspace/scratch/feeb8fb2124e/Bardwidth/tests/gameplay/baseline-identical-inputs-0.15.0.json"
+  },
+  "candidate": {
+    "version": "0.16.0",
+    "binary_sha256": "9f89281ae19a89e2659e49230b86f4e8a0c0bbdb0b3ff2593bf8bdac800b7e2b",
+    "command": "python tools/gameplay/run.py --cache-dir ../gameplay-cache --cargo ../run-bardwidth-check.sh --size 384x216 --report tests/gameplay/results-384-0.16.0.json",
+    "report_renamed_to": "candidate-384-0.16.0.json",
+    "rename_reason": "The evaluated candidate included the subsequently removed no-gain visual-detail experiment. The original embedded hashes and results are unchanged."
+  },
+  "publication_delta": {
+    "visual_detail_fallback": "Removed after the candidate trial produced no additional event on any corpus input.",
+    "visual_detector_body_matches_v015": true,
+    "full_detail_runtime_capture_enabled": false,
+    "candidate_hashes_rewritten": false,
+    "final_source_hashes": {
+      "src/game.rs": "adf445c27a9ae27445503d88cc8d9dfbe883799083ced4ede518914081d2350c",
+      "src/game_linux.rs": "d19d35e0b82647e332323f671b815b55247ae64c25eccf52c3067fc9de253695",
+      "src/game_wayland.rs": "8b59e81787f97fd0f7ed3571c5df3eb1b545cd5aa8dd1ea8fe844cf3baf38502",
+      "src/game_text.rs": "b5b8996203d480cb54dbe58b384ba763a2c6a35d225957b5e339af3c5cda3510",
+      "src/game_text/menus.rs": "29e51d0858d80bb02208df26b1b4f88d0ef1ffac01fe9d9541e6dfe0daeb6776",
+      "src/game_text/queue.rs": "0d4e80e85a71f8204c23c3870ecf31cc5407532f6eee7ae93a8a4985d33668d0",
+      "src/game_text/reader.rs": "565ee2593182983324d29e17119bd18c0ddc5710ec468930136540d08913b67b",
+      "src/auto_cues.rs": "1d7c3a399525e54fb1e8ad7bc3a3f1dc4e12ecd6b7a7e934ee2a305beed6a524",
+      "tests/gameplay/evaluator.rs": "e32552d6d881a48c28422a6dd760badb6dc42e5a8e6f61c4771986343da477e5",
+      "tests/gameplay/queue_evaluator.rs": "f87f29b0c29ba7dee3ce02040b8daa98dbcf6b24d068a620d91ea307753972a8"
+    },
+    "queue_icon_clock": "A narrowly corroborated top-right Moba client clock rule was added after the candidate trial. The unchanged legacy image changes from Abstain to Waiting with identical recognized lines."
+  },
+  "inputs": {
+    "manifest": "corpus-0.16.0.json",
+    "manifest_sha256": "45d97bf767f1215293f5f4300400e0b0d3136b8b1a1948dd433ae800969dff92",
+    "frames": 54,
+    "original_bytes_retained": 52,
+    "independently_reviewed_replacement_images": 2,
+    "historical_manifest_preserved": true,
+    "models": {
+      "text-detection.onnx": "a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe",
+      "text-recognition.onnx": "86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5"
+    },
+    "queue_manifest_sha256": "b3d3ddb5f9d8bcb130f656d02e4ed8c9b324ad77fcd5ef949b68f079338cf78f",
+    "league_manifest_sha256": "f6d6a2f77a73da6b87a6e349c8565f37f57551790a6ccf7cce1e5720caf5751a",
+    "league_legacy_manifest_sha256": "fd2e923a3a587aee453eecb5ba19556ad3ebb5a5be8dfc6c5bf2d058bee3d19e",
+    "reader_fixture_fetcher_sha256": "ab77016893197bbc57604cbb5e34aba03c5407562e990f5a8466e78adf64be59"
+  },
+  "configuration": {
+    "rten_threads": 1,
+    "build_profile": "test profile with OCR dependencies optimized at level 2",
+    "optimized_packages": [
+      "rten",
+      "rten-tensor",
+      "rten-gemm",
+      "rten-simd",
+      "rten-vecmath",
+      "rten-imageproc",
+      "ocrs"
+    ],
+    "rust_toolchain": "1.100.1",
+    "cpu_model": "INTEL(R) XEON(R) PLATINUM 8573C"
+  },
+  "timing_scope": {
+    "broad_candidate_pass": "Quality comparison only. Later frames overlapped local release compilation and short unit checks. Host variation is also possible.",
+    "queue_quality_passes": "Concurrent release compilation. Do not treat their inference_ms values as a controlled speed comparison.",
+    "menu_detail_diagnostic": "Local compilation paused, one inference thread. Shared host, test profile.",
+    "reader_attempts": "Local compilation paused for both versions. Actual asynchronous scheduling and source-age acceptance with supplied images. Native screen capture and playback excluded."
+  },
+  "direct_binary_runs": {
+    "menu_detail": "BARDWIDTH_GAMEPLAY_SIZE=640x360 BARDWIDTH_GAMEPLAY_FILTER=stk-gui with the same manifest and candidate test binary, filter publisher_gameplay_corpus --ignored --nocapture",
+    "queue_quality": [
+      {
+        "manifest": "queue-corpus.json",
+        "region": "bottom"
+      },
+      {
+        "manifest": "league-queue-corpus-0.16.0.json",
+        "region": "full"
+      },
+      {
+        "manifest": "league-queue-corpus-0.16.0.json",
+        "region": "bottom"
+      },
+      {
+        "manifest": "league-queue-corpus-0.16.0.json",
+        "region": "top"
+      },
+      {
+        "manifest": "league-legacy-corpus-0.16.0.json",
+        "region": "full"
+      },
+      {
+        "manifest": "league-legacy-corpus-0.16.0.json",
+        "region": "top"
+      }
+    ],
+    "queue_filter": "public_queue_screenshots --ignored --nocapture",
+    "reader_filter": "warmed_reader_ --ignored --nocapture --test-threads=1",
+    "baseline_reader_filter": "game_text::reader::tests::warmed_reader_confirms_recorded_queue_with_original_viewport --exact --ignored --nocapture",
+    "release_after_fix": "Exact parser regressions, four warmed_reader_ cases with nonzero count, then the legacy top-region public_queue_screenshots case. See reader-release-0.16.0.json for binary hash, source hashes, commands and failed sequence outcomes."
+  },
+  "native_validation": {
+    "local_x11_attempt": "Blocked before a fixture connection because this host cannot establish the Xvfb local/unix listening sockets. No native capture assertion was reached.",
+    "ci_workflow": ".github/workflows/windows.yml",
+    "ci_test": "linux_can_capture_an_active_x11_window under xvfb-run",
+    "pure_pin_regressions": 4,
+    "menu_rule_regressions": 5,
+    "portal_integration_regression": "Passed with a fresh fixture timestamp. Deterministic stale-frame boundary tests remain unchanged."
+  },
+  "reports": {
+    "baseline-identical-inputs-0.15.0.json": {
+      "sha256": "8ce84341ea56014eef4ef890cfaed27096d6e5ea50ca28d64eb61dc3c81e5395",
+      "bytes": 67194
+    },
+    "candidate-384-0.16.0.json": {
+      "sha256": "aaba82e04693a5d0698db48a8f3671d7079aa7558919c86c15d1fdd1d9cce437",
+      "bytes": 67295
+    },
+    "menu-detail-diagnostic-0.16.0.json": {
+      "sha256": "21f14558811e88976e5775cbe30053f6dbf6e1e3b0b1ab247e2c39d944cf3570",
+      "bytes": 21745
+    },
+    "dota-queue-bottom-0.16.0.json": {
+      "sha256": "697d82737a59af628735601c09b94f902e09b77effc90549c617b21a8f004543",
+      "bytes": 21001
+    },
+    "league-queue-full-0.16.0.json": {
+      "sha256": "a6b8f41f49ec26b7c2be964134a899ea4df15b72e4565329411191916a9d458e",
+      "bytes": 4797
+    },
+    "league-queue-bottom-0.16.0.json": {
+      "sha256": "e57b78f70dde8f9500f8fa91d1004936150f89f1e35c9e80e9a5048900dab750",
+      "bytes": 2937
+    },
+    "league-queue-top-0.16.0.json": {
+      "sha256": "4890edd9650c6478eebcc5e928fe7f64f27fd3ec693dc98b6f5862d82a908686",
+      "bytes": 3854
+    },
+    "reader-test-profile-0.16.0.json": {
+      "sha256": "817d3e612e6d4eeed9727f55f7f1280af110abac169dd3d9ef8368132ff382b1",
+      "bytes": 3796
+    },
+    "league-legacy-full-0.16.0.json": {
+      "sha256": "d4443729c40ffe8c1db912b7616f17883f9bb463169bd68b0a3bc34f781312ad",
+      "bytes": 2924
+    },
+    "league-legacy-top-0.16.0.json": {
+      "sha256": "f50dd890f64cfc547629bb69308848ff371cc37a4485e343d1496354a304c40c",
+      "bytes": 4139
+    },
+    "reader-release-0.16.0.json": {
+      "sha256": "a513f6a0005efd6837cc6ba33c76718b58a48007e925dee593c842d69bb80bf8",
+      "bytes": 7069
+    },
+    "league-legacy-top-after-0.16.0.json": {
+      "sha256": "6cd0c43e5175781d64c319ef04484791f5912df1b8ba691ffa361e28391a45e4",
+      "bytes": 4106
+    }
+  },
+  "limits": [
+    "The 54-frame candidate report retains pre-removal source hashes and is not represented as a final-source replay.",
+    "The six detailed menu examples were inspected during development and contain no negative controls.",
+    "The League clip is 498 by 281 pixels from one public upload, with unknown original capture date and client build.",
+    "Raw screenshot classification does not establish accepted Reader delivery or live-game reliability.",
+    "The legacy League designer preview visibly uses V7.20. Its before-fix miss and after-fix parser correction remain separate from current-client evidence."
+  ]
+}

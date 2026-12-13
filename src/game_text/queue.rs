@@ -1,4 +1,4 @@
-//! Bardwidth 0.15.0 | Corroborated matchmaking, ready checks and selection phases.
+//! Bardwidth 0.16.0 | Corroborated matchmaking, ready checks and selection phases.
 
 use super::{GameGenre, HudLine, Situation};
 
@@ -107,6 +107,8 @@ fn waiting_status(genre: GameGenre, status: &HudLine, lines: &[HudLine]) -> Opti
                     && status.near(other, 330, 220)
                     && (queue_control(&other.text)
                         || queue_timer(other)
+                        || (matches!(phrase, "finding match" | "finding a match")
+                            && client_icon_clock(genre, status, other))
                         || queue_summary(genre, status, other, lines))
             })
             .then_some(Situation::Waiting);
@@ -264,6 +266,29 @@ fn queue_timer(line: &HudLine) -> bool {
                 })
         })
     })
+}
+
+// A client panel can place one small icon beside its colon-form clock.
+// Keep this exception below an explicit top-right matchmaking status.
+fn client_icon_clock(genre: GameGenre, status: &HudLine, line: &HudLine) -> bool {
+    if genre != GameGenre::Moba
+        || !line.queue_clock
+        || status.center_x() < 750
+        || !(30..=250).contains(&status.center_y())
+        || line.top < status.bottom
+        || line.bottom > 300
+        || line.line_height < status.line_height
+        || !status.near(line, 120, 140)
+    {
+        return false;
+    }
+    let mut words = line.text.split_whitespace();
+    let (Some(icon), Some(_), Some(_), None) =
+        (words.next(), words.next(), words.next(), words.next())
+    else {
+        return false;
+    };
+    icon.len() == 1 && icon.as_bytes()[0].is_ascii_alphabetic() && normalized_clock_tail(&line.text)
 }
 
 fn queue_summary(genre: GameGenre, status: &HudLine, line: &HudLine, lines: &[HudLine]) -> bool {
@@ -629,6 +654,62 @@ mod tests {
             "Finding Match 0 49",
             [700, 120, 950, 150]
         )]));
+    }
+
+    #[test]
+    fn legacy_client_icon_clock_requires_a_separate_real_clock_and_queue_status() {
+        use super::super::{HudText, Situation, classify_region};
+        let status = || line("FINDING MATCH", [830, 119, 910, 140]);
+        let clock = || line("C 0:04", [834, 159, 916, 201]);
+        assert_eq!(
+            classify_region(
+                GameGenre::Moba,
+                vec![status(), clock()],
+                [500, 0, 1000, 220]
+            ),
+            HudText::Scene(Situation::Waiting)
+        );
+        assert!(!waiting(&[clock()]));
+        assert!(!waiting(&[status()]));
+        assert_eq!(super::phase(GameGenre::Shooter, &[status(), clock()]), None);
+        assert!(!waiting(&[
+            line("FIND MATCH", [830, 119, 910, 140]),
+            clock(),
+        ]));
+        for text in [
+            "C 0 04",
+            "C0:04",
+            "CC 0:04",
+            "At 0:04",
+            "Scene C 0:04",
+            "C 0:99",
+            "C 0:04 extra",
+            "C 0:04 12:30",
+            "C 0:04 9",
+            "C 0/04",
+        ] {
+            assert!(
+                !waiting(&[status(), line(text, [834, 159, 916, 201])]),
+                "{text}"
+            );
+        }
+    }
+
+    #[test]
+    fn icon_clock_cannot_borrow_status_from_another_screen_region() {
+        let status = || line("FINDING MATCH", [830, 119, 910, 140]);
+        for bounds in [
+            [834, 40, 916, 82],
+            [834, 600, 916, 642],
+            [20, 800, 100, 842],
+            [300, 159, 382, 201],
+        ] {
+            assert!(!waiting(&[status(), line("C 0:04", bounds)]));
+        }
+        assert!(!waiting(&[
+            line("FINDING MATCH", [330, 119, 410, 140]),
+            line("C 0:04", [334, 159, 416, 201]),
+        ]));
     }
 
     #[test]

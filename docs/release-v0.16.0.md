@@ -15,6 +15,7 @@
 - Calls and unrelated media now retain their independent preferences when both are active. Verified game helper processes remain part of the game, while browsers and launchers stay separate.
 - Added supported controller input to optional idle handling through XInput on Windows and readable joystick devices on Linux. Settings shows availability.
 - Improved corroborated menu reading and retained useful bounded text from dense screens. Original-image recognition results remain separately measured.
+- Adjusted queue timer handling for a small icon beside a corroborated League client timer. The rule still requires the expected status, clock, genre and screen position.
 
 ## Music discovery and library recovery
 
@@ -36,5 +37,7 @@ Open **Settings → Check for updates → Update and restart**. Automatic checki
 The [scenario verification matrix](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/scenarios-v0.16.0.md) records the relevant regressions and platform limits. The [gameplay evaluation guide](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tools/gameplay/README.md) separates original images from constructed tests. The [controlled resource workload](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/resources/README.md) measures selection and analysis without claiming actual game frame rates.
 
 Recognition still depends on available capture, readable evidence and supported layouts. The exact current top 50 most-played games in every Steam tag remain unaudited. Physical Windows call, lock, controller, audio-device and multi-monitor interactions still require desktop validation. Native Wayland uses the explicit desktop sharing picker.
+
+The [v0.16 original-image report](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/gameplay/REPORT-0.16.0.md) records the remaining scene misses and queue readings that did not arrive within the local freshness limits. Constructed controls and single-frame results do not establish a timing guarantee for every real game.
 
 Windows publisher signing and Microsoft Store publication still require an identity-verified account, so SmartScreen may continue to show a warning. Linux production package feeds remain blocked by the missing signing key and need a reviewed trust migration. The Linux portable archive remains available. These external requirements have not been bypassed.

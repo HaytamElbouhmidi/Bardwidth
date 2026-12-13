@@ -1,0 +1,98 @@
+{
+  "version": "0.16.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "date": "2026-12-13",
+  "method": "Actual asynchronous Reader delivery and unchanged source-age acceptance using supplied verified pixels. Native capture, UI and playback are outside this test.",
+  "build_profile": "Test profile with OCR dependencies optimized at level 2",
+  "rten_threads": 1,
+  "local_compilation_paused": true,
+  "host_note": "The shared host is not a dedicated performance system. These measurements do not establish release-build or user-machine latency.",
+  "freshness_ms": {
+    "lifecycle_and_inactive": 2500,
+    "other": 4000
+  },
+  "queue_input": {
+    "file": "dota2-queue-2023.jpg",
+    "sha256": "d75c0eeaad08642f3656dfc14681a47e9c7863567a1d79ad86afbe41c053d97f"
+  },
+  "models": {
+    "text-detection.onnx": "a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe",
+    "text-recognition.onnx": "86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5"
+  },
+  "baseline": {
+    "version": "0.15.0",
+    "revision": "d371a02b133c9aebe0bc510d20c9754c9608b5b8",
+    "binary_sha256": "b7717c4cb7d685705ce7c27da31b3a9e09143d24b0c36107f15347a851b4fbf0",
+    "test": "warmed_reader_confirms_recorded_queue_with_original_viewport",
+    "exit_code": 101,
+    "outcome": "The required two accepted Waiting observations were not completed before the 20 second test deadline.",
+    "recorded_test_duration_s": 21.66
+  },
+  "candidate": {
+    "version": "0.16.0",
+    "binary_sha256": "9f89281ae19a89e2659e49230b86f4e8a0c0bbdb0b3ff2593bf8bdac800b7e2b",
+    "source_note": "This binary predates removal of the visual-detail fallback. That fallback is not used for focused queue inputs.",
+    "tests": [
+      {
+        "test": "warmed_reader_confirms_recorded_queue_with_original_viewport",
+        "outcome": "The required two accepted Waiting observations were not completed before the 20 second test deadline."
+      },
+      {
+        "test": "warmed_reader_discovers_recorded_queue_after_full_scan",
+        "outcome": "The required full-view then Waiting sequence was not completed before the 20 second test deadline."
+      },
+      {
+        "test": "warmed_reader_emits_two_real_readings_with_capture_timestamps",
+        "outcome": "Passed",
+        "measurement": {
+          "capture_ms": [
+            0.014688000000000001,
+            2128.464619
+          ],
+          "first_reading_ms": 2002.9752649999998,
+          "first_waiting_ms": null,
+          "fixture": "rendered Final Lap at production 384x216",
+          "model_load_ms": 353.356344,
+          "observation_ms": [
+            2002.9899530000002,
+            4131.973257000001
+          ],
+          "one_in_flight": true,
+          "second_reading_ms": 4131.958569,
+          "steps": [
+            {
+              "expected": "Scene(RacePressure)",
+              "ocr_size": [
+                384,
+                216
+              ],
+              "viewport": [
+                0,
+                0,
+                1000,
+                1000
+              ]
+            },
+            {
+              "expected": "Scene(RacePressure)",
+              "ocr_size": [
+                384,
+                216
+              ],
+              "viewport": [
+                0,
+                0,
+                1000,
+                1000
+              ]
+            }
+          ],
+          "version": "0.16.0"
+        }
+      }
+    ],
+    "exit_code": 101,
+    "recorded_test_duration_s": 48.7
+  },
+  "interpretation": "A timeout is not a measured 20 second recognition latency. The test does not log partial or rejected observations. The previous version also failed the focused queue sequence on this host, so these attempts do not establish a new regression. Source-age limits were not relaxed."
+}

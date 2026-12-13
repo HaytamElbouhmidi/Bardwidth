@@ -1,4 +1,4 @@
-//! Bardwidth v0.15.0 | Bounded, timestamped lifecycle and gameplay recognition.
+//! Bardwidth v0.16.0 | Bounded, timestamped lifecycle and gameplay recognition.
 
 use super::{HudText, load_engine, read_situation_region};
 use crate::profile::GameGenre;
@@ -561,6 +561,29 @@ mod tests {
             HudText::Scene(Situation::Waiting),
             region.viewport(),
             "original dota2-queue-2023 bottom-right region with production geometry",
+        );
+    }
+
+    #[test]
+    #[ignore = "requires the original legacy League preview and release OCR models"]
+    fn warmed_reader_confirms_legacy_league_queue_with_original_viewport() {
+        use sha2::{Digest, Sha256};
+        let directory =
+            env::var_os("BARDWIDTH_LEAGUE_LEGACY_DIR").expect("set BARDWIDTH_LEAGUE_LEGACY_DIR");
+        let bytes =
+            std::fs::read(Path::new(&directory).join("league-designer-draft4.png")).unwrap();
+        assert_eq!(
+            format!("{:x}", Sha256::digest(&bytes)),
+            "88d0c5b914da61db42c064023cfbbcbccffa4fb089c97e69eae83e49adfa22ce"
+        );
+        let original = image::load_from_memory(&bytes).unwrap().to_rgb8();
+        let region = crate::game::TextRegion::QueueTop;
+        measure_two_readings(
+            sample_frame(&original, region),
+            GameGenre::Moba,
+            HudText::Scene(Situation::Waiting),
+            region.viewport(),
+            "original legacy League V7.20 designer preview at production top-right geometry",
         );
     }
 

@@ -66,8 +66,11 @@ def fetch_sample(directory, sample):
     name = sample["file"]
     if Path(name).name != name:
         raise ValueError("Fixture paths must be plain filenames")
+    source_url = sample.get("source_url") or sample.get("url")
+    if not isinstance(source_url, str) or not source_url:
+        raise ValueError("Fixture is missing its public source URL")
     if "extraction" not in sample:
-        return fetch((directory / name, sample["source_url"], sample["sha256"]))
+        return fetch((directory / name, source_url, sample["sha256"]))
     extraction = sample["extraction"]
     if extraction["format"] != "gif" or not 0 <= extraction["frame_index"] <= 300:
         raise ValueError("Only bounded original GIF frame extraction is supported")
@@ -79,7 +82,7 @@ def fetch_sample(directory, sample):
     if len(source_hash) != 64 or any(c not in "0123456789abcdef" for c in source_hash):
         raise ValueError("Invalid source digest")
     source = directory / "sources" / (source_hash + ".gif")
-    fetch((source, sample["source_url"], source_hash))
+    fetch((source, source_url, source_hash))
     with Image.open(io.BytesIO(source.read_bytes())) as animation:
         width, height = extraction["size"]
         if animation.format != "GIF" or animation.size != (width, height) or width * height > 1920 * 1080:

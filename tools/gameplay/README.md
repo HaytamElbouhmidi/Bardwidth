@@ -51,7 +51,7 @@ Each mode uses production `text_sample_geometry` and the same region-aware OCR c
 
 Partial regions can return `Waiting`, `ReadyCheck`, `Selection` or `Unknown`. Each accepted phase still needs its specific status, geometry and supporting controls. They cannot establish another gameplay situation from an isolated caption. Full frames retain the normal scene classifier. The queue evaluator fails if any of its five ordinary gameplay controls produces any of those three queue phases. Positive misses remain visible in the report's `positive_matches` and individual rows.
 
-The [current lifecycle and queue findings](../../tests/gameplay/REPORT-0.15.0.md) separate screenshot inference from measured Reader scheduling and supplied-text sequence tests. These fixtures do not provide current League of Legends screenshot coverage. Supplied-text tests cover its queue, ready-check and champion-selection phrases, while original client screenshots remain a separate validation need. The [v0.14.1 queue findings](../../tests/gameplay/QUEUE-0.14.1.md) and all earlier reports remain unchanged.
+The [v0.16 capture and recognition findings](../../tests/gameplay/REPORT-0.16.0.md) separate raw screenshot recognition from accepted Reader delivery. The supplementary League clip below is now included as separate low-resolution evidence, and its queue frame remains a miss. It does not validate a current native League client. The [v0.15 lifecycle findings](../../tests/gameplay/REPORT-0.15.0.md), [v0.14.1 queue findings](../../tests/gameplay/QUEUE-0.14.1.md) and all earlier reports remain unchanged.
 
 The two ignored Reader tests named `warmed_reader_discovers_recorded_queue_after_full_scan` and `warmed_reader_confirms_recorded_queue_with_original_viewport` exercise actual asynchronous delivery and result-age acceptance. Set `BARDWIDTH_QUEUE_DIR` and `BARDWIDTH_TEST_VISION_DIR` to the same verified inputs, use `RTEN_NUM_THREADS=1`, and pass the same optimization settings as the helper scripts. The following command runs those two tests and the separate rendered Final Lap timing control sequentially.
 
@@ -66,7 +66,8 @@ RTEN_NUM_THREADS=1 cargo test --locked \
   --config profile.dev.package.rten-vecmath.opt-level=2 \
   --config profile.dev.package.rten-imageproc.opt-level=2 \
   --config profile.dev.package.ocrs.opt-level=2 \
-  warmed_reader_ -- --ignored --nocapture --test-threads=1
+  warmed_reader_ -- --ignored --nocapture --test-threads=1 \
+  --skip warmed_reader_confirms_legacy_league_queue_with_original_viewport
 ```
 
 These tests measure model warmup, capture-relative inference and Reader scheduling using supplied pixels. They do not time native screen capture, monitor selection, the UI or audio playback.
@@ -82,6 +83,37 @@ python tools/gameplay/evaluate_queue.py --fetch --manifest tests/gameplay/league
 ```
 
 Repeat with `--region full` and `--region bottom` to compare the same original pixels. Both observations come from the same short clip and are not independent sessions.
+
+A separate [legacy League preview](../../tests/gameplay/league-legacy-corpus-0.16.0.json) preserves a designer's original 1280 by 720 image with visible client version V7.20. Its top crop supplies the status and clock, with an adjacent icon on the clock's OCR line. A narrow timer rule now recognizes that unchanged image, while the missing-colon, prose, button, genre and layout exclusions remain. The [report](../../tests/gameplay/REPORT-0.16.0.md#separate-legacy-league-preview) retains the before and after evidence. This is not current-client validation and is not merged into the Dota count.
+
+The separate legacy Reader test uses this exact original PNG and production top-region geometry. Fetch it with the queue helper, then run the ignored Reader test in the release profile:
+
+```sh
+python tools/gameplay/evaluate_queue.py --fetch --manifest tests/gameplay/league-legacy-corpus-0.16.0.json --frames-dir ../bardwidth-gameplay-cache/league-legacy-frames --models-dir ../bardwidth-gameplay-cache/vision --region top --report tests/gameplay/local-league-legacy-top.json
+BARDWIDTH_LEAGUE_LEGACY_DIR=../bardwidth-gameplay-cache/league-legacy-frames \
+BARDWIDTH_TEST_VISION_DIR=../bardwidth-gameplay-cache/vision \
+RTEN_NUM_THREADS=1 cargo test --release --locked \
+  warmed_reader_confirms_legacy_league_queue_with_original_viewport \
+  -- --ignored --nocapture --test-threads=1
+```
+
+
+
+For the same four Reader cases on a CI runner, fetch only their two original source images:
+
+```sh
+python tools/gameplay/fetch_reader_fixtures.py --directory artifacts/reader/frames
+```
+
+Set both `BARDWIDTH_QUEUE_DIR` and `BARDWIDTH_LEAGUE_LEGACY_DIR` to that resolved directory, `BARDWIDTH_TEST_VISION_DIR` to the verified release model folder and `RTEN_NUM_THREADS=1`. Run `cargo test --release --locked warmed_reader_ -- --ignored --nocapture --test-threads=1`. Preserve the full output and its nonzero test count, including failed diagnostic sequences. The fetcher uses the existing manifest hashes and does not fetch the broad corpus or the GIF. Images stay out of uploaded diagnostic logs.
+
+## Version 0.16 results and provenance
+
+The same 54 inputs produce 2 of 19 positive matches and no false scene on 35 controls in both the v0.15 baseline and the v0.16 candidate at 384 by 216 pixels. The [candidate report](../../tests/gameplay/candidate-384-0.16.0.json) preserves its actual compiled hashes. It predates removal of a visual-detail experiment that produced no additional event on any input. It is not relabeled as a final-source replay.
+
+A separate 640 by 360 diagnostic recognizes all six inspected SuperTuxKart menu examples, compared with two at 384 by 216. That diagnostic contains no negative controls. Its 3.72 to 6.76 second test-profile observations exceeded the unchanged 2.5 second lifecycle freshness limit, so a larger runtime capture retry was not enabled. The broader recognition gap remains visible.
+
+The [report](../../tests/gameplay/REPORT-0.16.0.md) and [execution provenance](../../tests/gameplay/execution-0.16.0.json) preserve the input replacements, candidate-to-release source change, timing conditions and failed asynchronous test attempts. Screenshot inference and accepted live Reader delivery are separate measurements.
 
 ## What is measured
 
@@ -114,7 +146,20 @@ The six-locale file is a separate text regression corpus. Its exact strings come
 
 | File | Purpose |
 | --- | --- |
-| `tests/gameplay/corpus.json` | Sources, input hashes, labels, and splits |
+| [corpus-0.16.0.json](../../tests/gameplay/corpus-0.16.0.json) | Current versioned inputs with two explicitly reviewed replacements |
+| [REPORT-0.16.0.md](../../tests/gameplay/REPORT-0.16.0.md) | Capture behavior, unchanged broad coverage, queue misses and freshness limits |
+| [execution-0.16.0.json](../../tests/gameplay/execution-0.16.0.json) | Commands, binary hashes, source changes and measurement conditions |
+| [baseline-identical-inputs-0.15.0.json](../../tests/gameplay/baseline-identical-inputs-0.15.0.json) | Previous runtime code on exactly the current image bytes |
+| [candidate-384-0.16.0.json](../../tests/gameplay/candidate-384-0.16.0.json) | Candidate evidence before removal of the no-gain visual experiment |
+| [menu-detail-diagnostic-0.16.0.json](../../tests/gameplay/menu-detail-diagnostic-0.16.0.json) | Six inspected menu images at an unshipped diagnostic resolution |
+| [reader-test-profile-0.16.0.json](../../tests/gameplay/reader-test-profile-0.16.0.json) | Actual delivery attempt outcomes, including the queue timeouts |
+| [reader-release-0.16.0.json](../../tests/gameplay/reader-release-0.16.0.json) | Final local release-profile sequence attempts and nonzero parser regressions |
+| [league-legacy-top-after-0.16.0.json](../../tests/gameplay/league-legacy-top-after-0.16.0.json) | One corrected legacy queue on unchanged pixels and OCR output |
+| [dota-queue-bottom-0.16.0.json](../../tests/gameplay/dota-queue-bottom-0.16.0.json) | Four Dota queue positives and five controls at production bottom geometry |
+| [league-queue-corpus-0.16.0.json](../../tests/gameplay/league-queue-corpus-0.16.0.json) | Original GIF and exact reproducible frame extraction records |
+| [league-legacy-corpus-0.16.0.json](../../tests/gameplay/league-legacy-corpus-0.16.0.json), [full](../../tests/gameplay/league-legacy-full-0.16.0.json), [top](../../tests/gameplay/league-legacy-top-0.16.0.json) | Separate legacy designer preview and preserved before-fix observations |
+| [league-queue-full-0.16.0.json](../../tests/gameplay/league-queue-full-0.16.0.json), [league-queue-bottom-0.16.0.json](../../tests/gameplay/league-queue-bottom-0.16.0.json), [league-queue-top-0.16.0.json](../../tests/gameplay/league-queue-top-0.16.0.json) | Separate supplementary League observations, including the missed queue |
+| `tests/gameplay/corpus.json` | Preserved historical sources, hashes, labels and splits |
 | `tests/gameplay/localized-labels.json` | Six pinned upstream translation sets |
 | `tests/gameplay/evaluator.rs` | Ignored integration-style detector test |
 | `tests/gameplay/calibration-baseline-0.14.0.json` | Six menu observations before the settings sidebar fix, at the earlier 640 by 360 diagnostic size |
@@ -122,14 +167,14 @@ The six-locale file is a separate text regression corpus. Its exact strings come
 | `tests/gameplay/resolution-768-0.14.0.json` | Twice-size observations from the same comparison |
 | `tests/gameplay/results-0.14.0.json` | Earlier stand-alone harness results after the bounded category correction |
 | `tests/gameplay/results-full-app-0.14.0.json` | Full application crate confirmation with all 54 observations and unchanged predictions |
-| [results-full-app-0.15.0.json](../../tests/gameplay/results-full-app-0.15.0.json) | Current 54-frame full application regression with preserved label migration |
-| [REPORT-0.15.0.md](../../tests/gameplay/REPORT-0.15.0.md) | Current lifecycle, pixel and Reader findings with explicit coverage limits |
+| [results-full-app-0.15.0.json](../../tests/gameplay/results-full-app-0.15.0.json) | Previous 54-frame full application regression with preserved label migration |
+| [REPORT-0.15.0.md](../../tests/gameplay/REPORT-0.15.0.md) | Previous lifecycle, pixel and Reader findings with explicit coverage limits |
 | [results-full-app-0.14.1.json](../../tests/gameplay/results-full-app-0.14.1.json) | Unchanged previous 54-frame full application regression |
 | [queue-corpus.json](../../tests/gameplay/queue-corpus.json) | Queue source URLs, hashes, labels and provenance |
-| [queue-full-v0.15.0.json](../../tests/gameplay/queue-full-v0.15.0.json) | Current full-frame observations on four queues and five gameplay controls |
-| [queue-bottom-v0.15.0.json](../../tests/gameplay/queue-bottom-v0.15.0.json) | Current production bottom-region observations |
-| [queue-top-v0.15.0.json](../../tests/gameplay/queue-top-v0.15.0.json) | Current production top-region observations |
-| [queue-reader-v0.15.0.json](../../tests/gameplay/queue-reader-v0.15.0.json) | Current actual Reader discovery and focused-input timing |
+| [queue-full-v0.15.0.json](../../tests/gameplay/queue-full-v0.15.0.json) | Previous full-frame observations on four queues and five gameplay controls |
+| [queue-bottom-v0.15.0.json](../../tests/gameplay/queue-bottom-v0.15.0.json) | Previous production bottom-region observations |
+| [queue-top-v0.15.0.json](../../tests/gameplay/queue-top-v0.15.0.json) | Previous production top-region observations |
+| [queue-reader-v0.15.0.json](../../tests/gameplay/queue-reader-v0.15.0.json) | Previous actual Reader discovery and focused-input timing |
 | [queue-full-v0.14.1.json](../../tests/gameplay/queue-full-v0.14.1.json), [queue-bottom-v0.14.1.json](../../tests/gameplay/queue-bottom-v0.14.1.json), [queue-top-v0.14.1.json](../../tests/gameplay/queue-top-v0.14.1.json) | Unchanged previous queue observations |
 | [queue-reader-v0.14.1.json](../../tests/gameplay/queue-reader-v0.14.1.json) | Unchanged previous Reader timing |
 | [QUEUE-0.14.1.md](../../tests/gameplay/QUEUE-0.14.1.md) | Queue findings, timing method and remaining coverage limits |

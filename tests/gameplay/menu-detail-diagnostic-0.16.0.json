@@ -1,0 +1,1115 @@
+{
+  "abstention_cases": 0,
+  "auto_cues_sha256": "794edabea00a96694009edcab5154249718f765a9c08ecca36568da36e433d18",
+  "build_profile": "test profile with OCR dependencies optimized at level 2",
+  "capture_geometry_source_sha256": "adf445c27a9ae27445503d88cc8d9dfbe883799083ced4ede518914081d2350c",
+  "categories": [
+    {
+      "cases": 6,
+      "label": "Menu",
+      "matches": 6,
+      "misses": 0
+    }
+  ],
+  "diagnostic_size": [
+    640,
+    360
+  ],
+  "evaluator_sha256": "3f5d336dea16cdf0195bb4f7a07f6e3970f44fb0b458d55732aeeb700b6da2ee",
+  "false_triggers": 0,
+  "frames": 6,
+  "game_text_sha256": "d3f09ff151d7d11d1ae663fac95f166cf4a8434ac4b0b86d3d2c8ff92c3445d4",
+  "lifecycle_classifier_sha256": "c3c97861ad0e8a915d51acec38ffe5bf3952756f9de59c3e12daf141f3ce6397",
+  "manifest_sha256": "45d97bf767f1215293f5f4300400e0b0d3136b8b1a1948dd433ae800969dff92",
+  "manifest_version": "0.16.0",
+  "menu_classifier_sha256": "29e51d0858d80bb02208df26b1b4f88d0ef1ffac01fe9d9541e6dfe0daeb6776",
+  "method": "single-frame visual and OCR detector evaluation",
+  "ocr_scale": 1,
+  "positive_cases": 6,
+  "positive_matches": 6,
+  "positive_misses": 0,
+  "profile_sha256": "5afa88c135a37a5ec0f52a003079e9d558771934a2857e74dcac74fe186145b3",
+  "queue_classifier_sha256": "72189f51be774bcd9bcf4d039f125a4c6164c198ef6701331939ba51aedd1d79",
+  "rows": [
+    {
+      "expected": "Menu",
+      "game": "SuperTuxKart",
+      "id": "stk-gui-0",
+      "inference_ms": 4494,
+      "label_migration_reason": "The original label reason identifies an open setup, map, customization, help, settings or online menu. Menu is now a separate situation instead of the legacy inactive category.",
+      "matched": true,
+      "ocr": "Scene(Menu)",
+      "ocr_size": [
+        640,
+        360
+      ],
+      "predicted": "Menu",
+      "previous_label": "Inactive",
+      "recognized": [
+        {
+          "bounds": [
+            375,
+            19,
+            625,
+            86
+          ],
+          "text": "choose a kart"
+        },
+        {
+          "bounds": [
+            371,
+            138,
+            410,
+            216
+          ],
+          "text": "g"
+        },
+        {
+          "bounds": [
+            504,
+            238,
+            532,
+            269
+          ],
+          "text": "kg"
+        },
+        {
+          "bounds": [
+            50,
+            375,
+            101,
+            444
+          ],
+          "text": "1"
+        },
+        {
+          "bounds": [
+            0,
+            547,
+            9,
+            600
+          ],
+          "text": "1"
+        },
+        {
+          "bounds": [
+            481,
+            605,
+            515,
+            636
+          ],
+          "text": "xue"
+        },
+        {
+          "bounds": [
+            48,
+            688,
+            873,
+            747
+          ],
+          "text": "2 0 0 0 g edr"
+        },
+        {
+          "bounds": [
+            745,
+            738,
+            765,
+            775
+          ],
+          "text": "c"
+        },
+        {
+          "bounds": [
+            164,
+            933,
+            851,
+            963
+          ],
+          "text": "all standard add ons"
+        },
+        {
+          "bounds": [
+            40,
+            808,
+            189,
+            844
+          ],
+          "text": "fw"
+        },
+        {
+          "bounds": [
+            37,
+            811,
+            614,
+            902
+          ],
+          "text": "l"
+        },
+        {
+          "bounds": [
+            690,
+            838,
+            712,
+            875
+          ],
+          "text": "8"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Menu",
+      "game": "SuperTuxKart",
+      "id": "stk-gui-1-2026-12-13",
+      "inference_ms": 6764,
+      "label_migration_reason": "The original label reason identifies an open setup, map, customization, help, settings or online menu. Menu is now a separate situation instead of the legacy inactive category.",
+      "matched": true,
+      "ocr": "Scene(Menu)",
+      "ocr_size": [
+        640,
+        360
+      ],
+      "predicted": "Menu",
+      "previous_label": "Inactive",
+      "recognized": [
+        {
+          "bounds": [
+            326,
+            5,
+            668,
+            83
+          ],
+          "text": "supertuxkart help"
+        },
+        {
+          "bounds": [
+            448,
+            127,
+            593,
+            163
+          ],
+          "text": "start the tutorial"
+        },
+        {
+          "bounds": [
+            284,
+            219,
+            623,
+            263
+          ],
+          "text": "collect blue gift boxes they will give you"
+        },
+        {
+          "bounds": [
+            281,
+            275,
+            368,
+            316
+          ],
+          "text": "powerups"
+        },
+        {
+          "bounds": [
+            314,
+            472,
+            475,
+            519
+          ],
+          "text": "bottom right of the"
+        },
+        {
+          "bounds": [
+            382,
+            575,
+            565,
+            602
+          ],
+          "text": "button with a lock like"
+        },
+        {
+          "bounds": [
+            96,
+            136,
+            159,
+            166
+          ],
+          "text": "general"
+        },
+        {
+          "bounds": [
+            795,
+            252,
+            842,
+            280
+          ],
+          "text": "avoid"
+        },
+        {
+          "bounds": [
+            75,
+            266,
+            179,
+            297
+          ],
+          "text": "game modes"
+        },
+        {
+          "bounds": [
+            84,
+            394,
+            167,
+            427
+          ],
+          "text": "powerups"
+        },
+        {
+          "bounds": [
+            92,
+            522,
+            160,
+            561
+          ],
+          "text": "bananas"
+        },
+        {
+          "bounds": [
+            79,
+            652,
+            175,
+            683
+          ],
+          "text": "story mode"
+        },
+        {
+          "bounds": [
+            284,
+            380,
+            962,
+            422
+          ],
+          "text": "collecting nitro allows you to get speed boosts whenever you wish by pressing the"
+        },
+        {
+          "bounds": [
+            279,
+            427,
+            942,
+            475
+          ],
+          "text": "appropriate key or button you can see your current level of nitro in the gauge at"
+        },
+        {
+          "bounds": [
+            300,
+            580,
+            331,
+            608
+          ],
+          "text": "you"
+        },
+        {
+          "bounds": [
+            45,
+            422,
+            68,
+            452
+          ],
+          "text": "o"
+        },
+        {
+          "bounds": [
+            745,
+            575,
+            940,
+            611
+          ],
+          "text": "complete a challenge t9"
+        },
+        {
+          "bounds": [
+            645,
+            580,
+            676,
+            608
+          ],
+          "text": "you"
+        },
+        {
+          "bounds": [
+            350,
+            711,
+            729,
+            752
+          ],
+          "text": "skid by pressing a special key or button short"
+        },
+        {
+          "bounds": [
+            387,
+            758,
+            740,
+            802
+          ],
+          "text": "skid long enough you will get a boost you"
+        },
+        {
+          "bounds": [
+            279,
+            800,
+            651,
+            850
+          ],
+          "text": "skidding s0 orient vour kart carefully before"
+        },
+        {
+          "bounds": [
+            362,
+            908,
+            845,
+            955
+          ],
+          "text": "current key bindings can be seen/changed in menu options"
+        },
+        {
+          "bounds": [
+            776,
+            711,
+            929,
+            752
+          ],
+          "text": "help to take sharp"
+        },
+        {
+          "bounds": [
+            782,
+            761,
+            935,
+            797
+          ],
+          "text": "stop turning while"
+        },
+        {
+          "bounds": [
+            28,
+            750,
+            50,
+            777
+          ],
+          "text": "cc"
+        },
+        {
+          "bounds": [
+            20,
+            783,
+            60,
+            836
+          ],
+          "text": "kg"
+        },
+        {
+          "bounds": [
+            79,
+            780,
+            176,
+            811
+          ],
+          "text": "kart classes"
+        },
+        {
+          "bounds": [
+            73,
+            905,
+            178,
+            947
+          ],
+          "text": "multi player"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Menu",
+      "game": "SuperTuxKart",
+      "id": "stk-gui-2",
+      "inference_ms": 4159,
+      "label_migration_reason": "The original label reason identifies an open setup, map, customization, help, settings or online menu. Menu is now a separate situation instead of the legacy inactive category.",
+      "matched": true,
+      "ocr": "Scene(Menu)",
+      "ocr_size": [
+        640,
+        360
+      ],
+      "predicted": "Menu",
+      "previous_label": "Inactive",
+      "recognized": [
+        {
+          "bounds": [
+            360,
+            22,
+            648,
+            86
+          ],
+          "text": "northern resort"
+        },
+        {
+          "bounds": [
+            623,
+            125,
+            718,
+            166
+          ],
+          "text": "highscores"
+        },
+        {
+          "bounds": [
+            375,
+            175,
+            551,
+            216
+          ],
+          "text": "alayan 01 37 364"
+        },
+        {
+          "bounds": [
+            389,
+            233,
+            551,
+            272
+          ],
+          "text": "de alayan 01 37 589"
+        },
+        {
+          "bounds": [
+            376,
+            286,
+            551,
+            327
+          ],
+          "text": "g alayan 01 37 633"
+        },
+        {
+          "bounds": [
+            371,
+            333,
+            551,
+            383
+          ],
+          "text": "o alayan 01 39 241"
+        },
+        {
+          "bounds": [
+            410,
+            397,
+            475,
+            441
+          ],
+          "text": "empty"
+        },
+        {
+          "bounds": [
+            509,
+            527,
+            634,
+            566
+          ],
+          "text": "number of laps"
+        },
+        {
+          "bounds": [
+            509,
+            591,
+            664,
+            627
+          ],
+          "text": "number of al karts"
+        },
+        {
+          "bounds": [
+            509,
+            658,
+            637,
+            688
+          ],
+          "text": "drive in reverse"
+        },
+        {
+          "bounds": [
+            507,
+            719,
+            771,
+            761
+          ],
+          "text": "record the race for ghost replay"
+        },
+        {
+          "bounds": [
+            96,
+            580,
+            270,
+            616
+          ],
+          "text": "track by canis lupus"
+        },
+        {
+          "bounds": [
+            418,
+            652,
+            445,
+            702
+          ],
+          "text": "0"
+        },
+        {
+          "bounds": [
+            417,
+            719,
+            445,
+            769
+          ],
+          "text": "0"
+        },
+        {
+          "bounds": [
+            456,
+            936,
+            543,
+            972
+          ],
+          "text": "start race"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Menu",
+      "game": "SuperTuxKart",
+      "id": "stk-gui-3",
+      "inference_ms": 4188,
+      "label_migration_reason": "The original label reason identifies an open setup, map, customization, help, settings or online menu. Menu is now a separate situation instead of the legacy inactive category.",
+      "matched": true,
+      "ocr": "Scene(Menu)",
+      "ocr_size": [
+        640,
+        360
+      ],
+      "predicted": "Menu",
+      "previous_label": "Inactive",
+      "recognized": [
+        {
+          "bounds": [
+            301,
+            2,
+            696,
+            88
+          ],
+          "text": "supertuxkart options"
+        },
+        {
+          "bounds": [
+            528,
+            127,
+            665,
+            166
+          ],
+          "text": "internet options"
+        },
+        {
+          "bounds": [
+            9,
+            97,
+            70,
+            194
+          ],
+          "text": "ec"
+        },
+        {
+          "bounds": [
+            92,
+            136,
+            160,
+            166
+          ],
+          "text": "general"
+        },
+        {
+          "bounds": [
+            223,
+            194,
+            462,
+            236
+          ],
+          "text": "connect to the internet"
+        },
+        {
+          "bounds": [
+            223,
+            275,
+            578,
+            319
+          ],
+          "text": "x send anonymous hardware statistics"
+        },
+        {
+          "bounds": [
+            221,
+            352,
+            485,
+            400
+          ],
+          "text": "always show login screen"
+        },
+        {
+          "bounds": [
+            223,
+            427,
+            571,
+            480
+          ],
+          "text": "x enable chatting in networking lobby"
+        },
+        {
+          "bounds": [
+            89,
+            263,
+            165,
+            302
+          ],
+          "text": "graphics"
+        },
+        {
+          "bounds": [
+            45,
+            386,
+            60,
+            422
+          ],
+          "text": "d"
+        },
+        {
+          "bounds": [
+            101,
+            394,
+            151,
+            425
+          ],
+          "text": "audio"
+        },
+        {
+          "bounds": [
+            104,
+            500,
+            143,
+            527
+          ],
+          "text": "user"
+        },
+        {
+          "bounds": [
+            87,
+            547,
+            165,
+            575
+          ],
+          "text": "interface"
+        },
+        {
+          "bounds": [
+            496,
+            580,
+            692,
+            619
+          ],
+          "text": "miscellaneous options"
+        },
+        {
+          "bounds": [
+            262,
+            655,
+            504,
+            700
+          ],
+          "text": "enable per player handicaps"
+        },
+        {
+          "bounds": [
+            92,
+            650,
+            159,
+            697
+          ],
+          "text": "players"
+        },
+        {
+          "bounds": [
+            225,
+            655,
+            248,
+            700
+          ],
+          "text": "x"
+        },
+        {
+          "bounds": [
+            43,
+            680,
+            68,
+            711
+          ],
+          "text": "ca"
+        },
+        {
+          "bounds": [
+            89,
+            780,
+            164,
+            808
+          ],
+          "text": "controls"
+        },
+        {
+          "bounds": [
+            18,
+            888,
+            64,
+            952
+          ],
+          "text": "a"
+        },
+        {
+          "bounds": [
+            81,
+            911,
+            168,
+            947
+          ],
+          "text": "language"
+        }
+      ],
+      "split": "calibration",
+      "visual": null
+    },
+    {
+      "expected": "Menu",
+      "game": "SuperTuxKart",
+      "id": "stk-gui-4-2026-12-13",
+      "inference_ms": 5063,
+      "label_migration_reason": "The original label reason identifies an open setup, map, customization, help, settings or online menu. Menu is now a separate situation instead of the legacy inactive category.",
+      "matched": true,
+      "ocr": "Scene(Menu)",
+      "ocr_size": [
+        640,
+        360
+      ],
+      "predicted": "Menu",
+      "previous_label": "Inactive",
+      "recognized": [
+        {
+          "bounds": [
+            301,
+            5,
+            696,
+            86
+          ],
+          "text": "supertuxkart options"
+        },
+        {
+          "bounds": [
+            487,
+            127,
+            525,
+            152
+          ],
+          "text": "coal"
+        },
+        {
+          "bounds": [
+            429,
+            194,
+            585,
+            222
+          ],
+          "text": "in the bottom left"
+        },
+        {
+          "bounds": [
+            215,
+            127,
+            254,
+            155
+          ],
+          "text": "skin"
+        },
+        {
+          "bounds": [
+            215,
+            191,
+            290,
+            225
+          ],
+          "text": "minimap"
+        },
+        {
+          "bounds": [
+            220,
+            255,
+            365,
+            305
+          ],
+          "text": "display fps"
+        },
+        {
+          "bounds": [
+            223,
+            341,
+            581,
+            383
+          ],
+          "text": "x multiplayer splits screen horizontally"
+        },
+        {
+          "bounds": [
+            18,
+            116,
+            160,
+            177
+          ],
+          "text": "eo s general"
+        },
+        {
+          "bounds": [
+            89,
+            266,
+            165,
+            300
+          ],
+          "text": "graphics"
+        },
+        {
+          "bounds": [
+            101,
+            394,
+            151,
+            422
+          ],
+          "text": "audio"
+        },
+        {
+          "bounds": [
+            104,
+            500,
+            143,
+            527
+          ],
+          "text": "user"
+        },
+        {
+          "bounds": [
+            85,
+            544,
+            165,
+            577
+          ],
+          "text": "interface"
+        },
+        {
+          "bounds": [
+            93,
+            655,
+            159,
+            686
+          ],
+          "text": "players"
+        },
+        {
+          "bounds": [
+            90,
+            783,
+            164,
+            811
+          ],
+          "text": "controls"
+        },
+        {
+          "bounds": [
+            10,
+            891,
+            168,
+            955
+          ],
+          "text": "2 a language"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    },
+    {
+      "expected": "Menu",
+      "game": "SuperTuxKart",
+      "id": "stk-gui-5",
+      "inference_ms": 3720,
+      "label_migration_reason": "The original label reason identifies an open setup, map, customization, help, settings or online menu. Menu is now a separate situation instead of the legacy inactive category.",
+      "matched": true,
+      "ocr": "Scene(Menu)",
+      "ocr_size": [
+        640,
+        360
+      ],
+      "predicted": "Menu",
+      "previous_label": "Inactive",
+      "recognized": [
+        {
+          "bounds": [
+            443,
+            8,
+            556,
+            75
+          ],
+          "text": "online"
+        },
+        {
+          "bounds": [
+            448,
+            130,
+            551,
+            161
+          ],
+          "text": "alayan stk"
+        },
+        {
+          "bounds": [
+            306,
+            227,
+            637,
+            275
+          ],
+          "text": "enable splitscreen or player handicaps"
+        },
+        {
+          "bounds": [
+            489,
+            363,
+            546,
+            400
+          ],
+          "text": "per"
+        },
+        {
+          "bounds": [
+            509,
+            466,
+            542,
+            522
+          ],
+          "text": "t"
+        },
+        {
+          "bounds": [
+            457,
+            486,
+            548,
+            580
+          ],
+          "text": "ar"
+        },
+        {
+          "bounds": [
+            443,
+            366,
+            465,
+            405
+          ],
+          "text": "s"
+        },
+        {
+          "bounds": [
+            418,
+            430,
+            478,
+            569
+          ],
+          "text": "m"
+        },
+        {
+          "bounds": [
+            307,
+            855,
+            467,
+            891
+          ],
+          "text": "global networking"
+        },
+        {
+          "bounds": [
+            42,
+            383,
+            96,
+            450
+          ],
+          "text": "/"
+        },
+        {
+          "bounds": [
+            131,
+            733,
+            189,
+            780
+          ],
+          "text": "ved"
+        },
+        {
+          "bounds": [
+            145,
+            761,
+            189,
+            816
+          ],
+          "text": "2d"
+        },
+        {
+          "bounds": [
+            85,
+            852,
+            235,
+            891
+          ],
+          "text": "local networking"
+        },
+        {
+          "bounds": [
+            375,
+            763,
+            412,
+            805
+          ],
+          "text": "6d"
+        },
+        {
+          "bounds": [
+            523,
+            855,
+            701,
+            894
+          ],
+          "text": "enter server address"
+        },
+        {
+          "bounds": [
+            784,
+            850,
+            889,
+            891
+          ],
+          "text": "your profile"
+        }
+      ],
+      "split": "evaluation",
+      "visual": null
+    }
+  ],
+  "rten_threads": "1",
+  "version": "0.16.0",
+  "wrong_positive_scenes": 0
+}
