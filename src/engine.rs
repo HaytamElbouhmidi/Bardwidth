@@ -1,12 +1,15 @@
-//! Bardwidth 0.11.0 | Playback, game sensing and playlist management.
+//! Bardwidth 0.13.0 | Context playback, session recovery and automatic queues.
 use crate::{
     audio::{OutputDevice, Player, output_devices},
     auto_cues,
-    catalog::{Catalog, MusicCategory, PlaylistAction, SourceMode, genres},
+    catalog::{
+        AutoQueueMode, Catalog, MusicCategory, PlaylistAction, ResumePlayback, SourceMode, genres,
+    },
     cue::{CueExample, CueModel, CueRegion, MAX_EXAMPLES},
     game::{GameSensor, Intensity, TargetMode, Window, normalize_targets},
     game_text::Reader as TextReader,
     import::{self, LibraryScan, ScanResult, Track},
+    installed_games::{self, DetectedGame},
     league::LeagueHealth,
     profile::{GameGenre, GameProfile, Mood, Situation, SituationRule},
     scenes::{
@@ -32,11 +35,14 @@ const FOCUS_FADE_SECONDS: f32 = 0.65;
 const PREFETCH_SECONDS: f32 = 24.;
 const DISCOVERY_INTERVAL: Duration = Duration::from_secs(120);
 const MAX_ORDERED_START_RETRIES: u8 = 2;
+const AUTO_QUEUE_LENGTH: usize = 5;
+const RESUME_INTERVAL: Duration = Duration::from_secs(10);
 
 struct Discovery {
     result: Receiver<Result<Vec<Track>, String>>,
     cancel: Arc<AtomicBool>,
     start_fade: Option<f32>,
+    automatic: bool,
 }
 
 impl Drop for Discovery {
@@ -73,6 +79,37 @@ fn discovery_query(scene: Option<Situation>, rule: SituationRule) -> &'static st
     }
 }
 
+fn related_query(song: &Track) -> String {
+    let artist = song.artist.split_whitespace().collect::<Vec<_>>().join(" ");
+    let genre = genres(&song.genre).take(2).collect::<Vec<_>>().join(" ");
+    let base = if artist.is_empty() {
+        format!(
+            "{genre} {} music",
+            discovery_query(
+                None,
+                SituationRule {
+                    energy: song.energy,
+                    mood: song.soundtrack_mood(),
+                }
+            )
+        )
+    } else {
+        format!("{artist} {genre} similar songs music")
+    };
+    bounded_query(&base)
+}
+
+fn bounded_query(query: &str) -> String {
+    let mut result = String::new();
+    for character in query.chars().filter(|c| !c.is_control()) {
+        if result.len() + character.len_utf8() > 160 {
+            break;
+        }
+        result.push(character);
+    }
+    result.trim().to_owned()
+}
+
 enum OnlineState {
     Fetching(Receiver<Result<youtube::Clip, String>>),
     Ready(Option<Box<youtube::Clip>>),
@@ -83,6 +120,7 @@ struct TrackStart {
     fade: f32,
     ordered_retries: u8,
     scene: Option<SceneTransition>,
+    automatic: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -176,6 +214,12 @@ pub enum Command {
     Fade(f32),
     Queue(String, bool),
     Unqueue(String),
+    AutoQueue(bool),
+    AutoQueueMode(AutoQueueMode),
+    ScanGames,
+    GamesScanned(Result<Vec<DetectedGame>, String>),
+    RemoveDetectedGame(String),
+    RestoreDetectedGame(String),
     Edit(String, String, u8, Option<f32>, Option<Mood>),
     Remove(String),
     Like(String, bool),
@@ -211,6 +255,7 @@ pub struct View {
     pub discovering: bool,
     pub seekable: bool,
     pub next: Option<String>,
+    pub auto_queue: Vec<String>,
     pub paused: bool,
     pub audio_devices: Arc<Vec<OutputDevice>>,
     pub audio_device_error: String,
@@ -230,6 +275,8 @@ pub struct View {
     pub message: String,
     pub storage_error: String,
     pub scanning: bool,
+    pub scanning_games: bool,
+    pub game_scan_message: String,
     pub unavailable_paths: Arc<Vec<PathBuf>>,
 }
 
@@ -276,6 +323,7 @@ impl Engine {
                 }
                 session.tick();
                 if session.reselect {
+                    session.refill_auto_queue();
                     session.view.next = session.pick().map(|track| track.id.clone());
                     session.reselect = false;
                 }
@@ -310,6 +358,10 @@ impl Engine {
                         needs_scan = false;
                         refresh = true;
                     }
+                    Ok(Command::ScanGames) => {
+                        session.begin_game_scan(scanner_tx.clone());
+                        refresh = true;
+                    }
                     Ok(Command::ImportPlaylist(url, placement)) => {
                         session.begin_playlist(&url, placement, scanner_tx.clone());
                         refresh = true;
@@ -326,6 +378,7 @@ impl Engine {
                 }
             }
             session.cancel_playlist();
+            session.remember_playback();
             if session.save_after.is_some() {
                 session.save(&path);
             }
@@ -395,7 +448,16 @@ fn automatic_targets(selected: &[String], catalog: &Catalog) -> Vec<String> {
             .keys()
             .map(|key| profile_exe(key).to_owned()),
     );
+    known.extend(scanned_targets(catalog));
     known.into_iter().collect()
+}
+
+fn scanned_targets(catalog: &Catalog) -> impl Iterator<Item = String> + '_ {
+    catalog
+        .detected_games
+        .iter()
+        .filter(|game| !catalog.excluded_games.contains(&game.id))
+        .flat_map(|game| game.executables.iter().cloned())
 }
 
 struct Session {
@@ -427,6 +489,8 @@ struct Session {
     reselect: bool,
     save_after: Option<Instant>,
     read_only: bool,
+    resume_at: Instant,
+    resume_seek: Option<(String, f32)>,
 }
 
 impl Session {
@@ -462,10 +526,16 @@ impl Session {
         }
         db.migrate_paths();
         db.refresh();
+        if let Some(resume) = db.resume.clone()
+            && db.find(&resume.track.id).is_none()
+            && resume.track.video_id().is_some()
+        {
+            db.add_discovered(vec![resume.track], None);
+        }
         view.energy = db.manual;
         let automatic_targets = automatic_targets(&view.targets, &db);
         view.db = Arc::new(db);
-        Self {
+        let mut session = Self {
             read_only: !view.storage_error.is_empty(),
             view,
             audio: None,
@@ -493,6 +563,46 @@ impl Session {
             tried_level: false,
             reselect: true,
             save_after: None,
+            resume_at: Instant::now(),
+            resume_seek: None,
+        };
+        session.refresh_game_targets();
+        session
+    }
+
+    fn refresh_game_targets(&mut self) {
+        let selected = normalize_targets(&self.view.db.game);
+        let targets: BTreeSet<_> = selected
+            .into_iter()
+            .chain(scanned_targets(&self.view.db))
+            .collect();
+        self.view.targets = Arc::new(targets.into_iter().collect());
+        self.automatic_targets = automatic_targets(&self.view.targets, &self.view.db);
+        self.sensor.set_excluded_games(
+            self.view
+                .db
+                .detected_games
+                .iter()
+                .filter(|game| self.view.db.excluded_games.contains(&game.id))
+                .cloned()
+                .collect(),
+        );
+    }
+
+    fn begin_game_scan(&mut self, tx: Sender<Command>) {
+        if self.view.scanning_games {
+            return;
+        }
+        self.view.scanning_games = true;
+        self.view.game_scan_message = "Looking for installed games...".into();
+        if let Err(error) = thread::Builder::new()
+            .name("bardwidth-game-scan".into())
+            .spawn(move || {
+                let _ = tx.send(Command::GamesScanned(installed_games::scan()));
+            })
+        {
+            self.view.scanning_games = false;
+            self.view.game_scan_message = format!("Could not start the game scan. {error}");
         }
     }
     fn begin_scan(&mut self, action: LibraryAction, tx: Sender<Command>) {
@@ -708,7 +818,7 @@ impl Session {
         };
     }
     fn changed(&mut self) {
-        self.automatic_targets = automatic_targets(&self.view.targets, &self.view.db);
+        self.refresh_game_targets();
         self.title_profile = None;
         self.save_after = Some(Instant::now() + Duration::from_millis(350));
         self.reselect = true;
@@ -723,13 +833,193 @@ impl Session {
             mood: self.view.mood,
         }
     }
+
+    fn related_anchor(&self) -> Option<&Track> {
+        (self.view.db.auto_queue_mode == AutoQueueMode::Related)
+            .then(|| {
+                self.view
+                    .track()
+                    .or_else(|| self.view.db.resume.as_ref().map(|saved| &saved.track))
+            })
+            .flatten()
+    }
+
+    fn selection_music(&self) -> (SituationRule, Option<Situation>) {
+        self.related_anchor()
+            .map_or((self.desired_music(), self.music_scene), |song| {
+                (
+                    SituationRule {
+                        energy: song.energy,
+                        mood: song.soundtrack_mood(),
+                    },
+                    None,
+                )
+            })
+    }
+
+    fn pick_candidate(
+        &self,
+        blocked: &BTreeSet<String>,
+        history: &VecDeque<String>,
+    ) -> Option<&Track> {
+        if let Some(anchor) = self.related_anchor() {
+            self.view.db.pick_related(anchor, history, blocked)
+        } else {
+            self.view.db.pick_for_situation(
+                self.desired_music(),
+                self.music_scene,
+                history,
+                blocked,
+            )
+        }
+    }
+
     fn pick(&self) -> Option<&Track> {
-        self.view.db.pick_for_situation(
-            self.desired_music(),
-            self.music_scene,
-            &self.history,
-            &self.unavailable,
-        )
+        let candidate = self.pick_candidate(&self.unavailable, &self.history);
+        if let Some(song) = candidate
+            && self
+                .view
+                .db
+                .active_requests()
+                .any(|request| request.id == song.id)
+        {
+            return Some(song);
+        }
+        if !self.view.db.auto_queue && self.view.current.is_some() {
+            return self
+                .view
+                .db
+                .active_requests()
+                .find(|request| !self.unavailable.contains(&request.id))
+                .and_then(|request| self.view.db.playable(&request.id));
+        }
+        self.view
+            .auto_queue
+            .iter()
+            .filter(|id| !self.unavailable.contains(*id))
+            .find_map(|id| self.view.db.playable(id))
+            .or(candidate)
+    }
+
+    fn refill_auto_queue(&mut self) {
+        self.view.auto_queue.clear();
+        if !self.view.db.auto_queue {
+            return;
+        }
+        let mut blocked = self.unavailable.clone();
+        blocked.extend(
+            self.view
+                .db
+                .requests
+                .iter()
+                .map(|request| request.id.clone()),
+        );
+        blocked.extend(self.view.current.iter().cloned());
+        let mut fresh = blocked.clone();
+        fresh.extend(self.history.iter().cloned());
+        let mut history = self.history.clone();
+        while self.view.auto_queue.len() < AUTO_QUEUE_LENGTH {
+            let next = self
+                .pick_candidate(&fresh, &history)
+                .or_else(|| self.pick_candidate(&blocked, &history))
+                .map(|song| song.id.clone());
+            let Some(next) = next else { break };
+            blocked.insert(next.clone());
+            fresh.insert(next.clone());
+            history.push_front(next.clone());
+            self.view.auto_queue.push(next);
+        }
+    }
+
+    fn remember_playback(&mut self) {
+        let Some(track) = self.view.track().cloned() else {
+            return;
+        };
+        let position = if self.view.seekable
+            && self.view.elapsed.is_finite()
+            && (self.view.length <= 0. || self.view.elapsed < self.view.length - 0.5)
+        {
+            self.view.elapsed.max(0.)
+        } else {
+            0.
+        };
+        Arc::make_mut(&mut self.view.db).resume = Some(ResumePlayback { track, position });
+        self.resume_at = Instant::now();
+        self.save_after = Some(Instant::now() + Duration::from_millis(350));
+    }
+
+    fn resume_previous(&mut self) -> bool {
+        let Some(saved) = self.view.db.resume.clone() else {
+            return false;
+        };
+        let Some(song) = self.view.db.playable(&saved.track.id).cloned() else {
+            return false;
+        };
+        if self.unavailable.contains(&song.id) {
+            return false;
+        }
+        self.resume_seek = Some((song.id.clone(), saved.position));
+        let start = TrackStart {
+            fade: 0.,
+            ordered_retries: 0,
+            scene: None,
+            automatic: false,
+        };
+        match self.start_track(&song, true, start) {
+            Ok(()) => true,
+            Err(_) => {
+                self.resume_seek = None;
+                self.unavailable.insert(song.id);
+                false
+            }
+        }
+    }
+
+    fn start_from_context(&mut self) {
+        self.view.paused = false;
+        self.view.away_paused = false;
+        self.seen_target = false;
+        self.unavailable.clear();
+        self.view.message.clear();
+        self.last_discovery = None;
+        if self.resume_previous() {
+            return;
+        }
+        self.start_new_from_context();
+    }
+
+    fn start_new_from_context(&mut self) {
+        let mode = self.view.db.target_mode.unwrap_or_default();
+        let targets = if mode == TargetMode::Automatic {
+            &self.automatic_targets
+        } else {
+            self.view.targets.as_ref()
+        };
+        if self.view.db.adaptive {
+            if let Some(context) = self.sensor.start_context(mode, targets) {
+                let scene = context.scene.unwrap_or_else(|| context.genre.fallback(1));
+                let rule = context.tags.map_or_else(
+                    || scene.default_rule(context.genre),
+                    |tags| {
+                        if context.scene.is_some() {
+                            scene.default_rule(context.genre)
+                        } else {
+                            tags.baseline(scene, context.genre)
+                        }
+                    },
+                );
+                self.view.game = Some(context.name);
+                self.set_scene_music(Some(scene), rule);
+            } else {
+                self.view.game = None;
+                self.set_music(SituationRule {
+                    energy: 1,
+                    mood: Mood::Any,
+                });
+            }
+        }
+        self.refill_auto_queue();
+        self.advance(0.);
     }
 
     fn scene_transition(&self) -> Option<SceneTransition> {
@@ -750,6 +1040,8 @@ impl Session {
 
     fn scene_start_still_fits(&self, context: SceneTransition, song: &Track) -> bool {
         self.view.db.adaptive
+            && self.view.db.auto_queue
+            && self.view.db.auto_queue_mode == AutoQueueMode::Context
             && self.scene_transition() == Some(context)
             && !self.has_next_request()
             // Explicit queued tracks take priority over an in-game transition.
@@ -761,15 +1053,13 @@ impl Session {
     }
 
     fn can_discover(&self) -> bool {
-        (self.view.db.surprise_me || !self.view.db.music_categories.is_empty())
-            && !self.view.db.liked_only
-            && self.view.db.mode != SourceMode::Personal
+        !self.view.db.liked_only && self.view.db.mode != SourceMode::Personal
     }
 
     fn should_seek_better_fit(&self, next: Option<&Track>) -> bool {
         next.is_none_or(|song| {
-            let rule = self.desired_music();
-            let (energy, mood, _) = self.view.db.match_score(song, rule, self.music_scene);
+            let (rule, scene) = self.selection_music();
+            let (energy, mood, _) = self.view.db.match_score(song, rule, scene);
             energy != 0
                 || (self.view.db.surprise_me && mood != 0)
                 || Some(&song.id) == self.view.current.as_ref()
@@ -782,7 +1072,7 @@ impl Session {
     }
 
     fn begin_discovery(&mut self, start_fade: Option<f32>) -> bool {
-        if !self.can_discover() {
+        if !self.can_discover() || (start_fade.is_none() && !self.view.db.auto_queue) {
             return false;
         }
         if let Some(pending) = &mut self.discovery {
@@ -798,17 +1088,21 @@ impl Session {
         {
             return false;
         }
-        let scene = discovery_query(self.music_scene, self.desired_music());
+        let (rule, situation) = self.selection_music();
+        let scene = self
+            .related_anchor()
+            .map(related_query)
+            .unwrap_or_else(|| discovery_query(situation, rule).to_owned());
         let categories = &self.view.db.music_categories;
         let query = if self.view.db.surprise_me || categories.is_empty() {
-            scene.to_owned()
+            scene
         } else {
             let category = categories
                 .iter()
                 .nth(self.discovery_category % categories.len())
                 .unwrap();
             self.discovery_category = self.discovery_category.wrapping_add(1);
-            format!("{} {scene}", category.label())
+            bounded_query(&format!("{} {scene}", category.label()))
         };
         let (send, result) = mpsc::channel();
         let cancel = Arc::new(AtomicBool::new(false));
@@ -827,6 +1121,7 @@ impl Session {
             result,
             cancel,
             start_fade,
+            automatic: start_fade.is_none(),
         });
         self.view.discovering = true;
         true
@@ -837,6 +1132,7 @@ impl Session {
             return;
         };
         let start_fade = pending.start_fade;
+        let automatic = pending.automatic;
         let result = match pending.result.try_recv() {
             Ok(result) => result,
             Err(TryRecvError::Empty) => return,
@@ -849,6 +1145,7 @@ impl Session {
                     .add_discovered(tracks, self.view.current.as_deref());
                 self.reselect = true;
                 self.tried_level = false;
+                self.refill_auto_queue();
             }
             Err(error) if start_fade.is_some() => self.view.message = error,
             Err(_) => {}
@@ -857,7 +1154,7 @@ impl Session {
             && !self.view.paused
             && !self.view.away_paused
         {
-            self.advance(fade);
+            self.advance_with_origin(fade, automatic);
         }
     }
     fn cancel_online(&mut self) {
@@ -867,6 +1164,7 @@ impl Session {
     }
 
     fn stop(&mut self) {
+        self.remember_playback();
         self.cancel_online();
         self.cancel_discovery();
         self.audio = None;
@@ -876,6 +1174,7 @@ impl Session {
         self.view.paused = false;
         self.view.away_paused = false;
         self.view.seekable = false;
+        self.resume_seek = None;
     }
 
     fn output(&mut self) -> Result<&mut Player, String> {
@@ -1041,6 +1340,10 @@ impl Session {
             match result {
                 Ok(clip) => online.state = OnlineState::Ready(Some(Box::new(clip))),
                 Err(error) => {
+                    let resuming = self
+                        .resume_seek
+                        .as_ref()
+                        .is_some_and(|(id, _)| id == &song.id);
                     let start = online.start;
                     let mut next = self.record_online_failure(&song, error, start);
                     while let Some((queued, start)) = next {
@@ -1048,6 +1351,11 @@ impl Session {
                             Ok(()) => return,
                             Err(error) => self.record_online_failure(&queued, error, Some(start)),
                         };
+                    }
+                    if resuming && self.view.current.is_none() {
+                        self.resume_seek = None;
+                        self.view.message.clear();
+                        self.start_new_from_context();
                     }
                     return;
                 }
@@ -1090,15 +1398,30 @@ impl Session {
             .map_or(song.duration_secs, |duration| duration.as_secs_f32());
         self.view.seekable = self.audio.as_ref().is_some_and(Player::seekable);
         self.requested = requested;
-        if !self.view.db.requests.is_empty() {
-            Arc::make_mut(&mut self.view.db).played(&song.id);
-            self.changed();
+        Arc::make_mut(&mut self.view.db).played(&song.id);
+        if let Some((id, position)) = self.resume_seek.take()
+            && id == song.id
+            && self.view.seekable
+            && position.is_finite()
+            && position > 0.
+            && (self.view.length <= 0. || position < self.view.length - 0.5)
+            && let Some(player) = &mut self.audio
+            && player.seek(Duration::from_secs_f32(position)).is_ok()
+        {
+            self.view.elapsed = position;
         }
+        self.remember_playback();
+        self.refill_auto_queue();
+        self.changed();
         self.level_since = Instant::now();
         self.tried_level = false;
         self.reselect = true;
     }
     fn advance(&mut self, fade: f32) {
+        self.advance_with_origin(fade, false);
+    }
+
+    fn advance_with_origin(&mut self, fade: f32, automatic: bool) {
         // Quarantine unreadable files for this session, including failed requests.
         while let Some(song) = self.pick().cloned() {
             let request = self.view.db.requests.iter().find(|r| r.id == song.id);
@@ -1112,6 +1435,7 @@ impl Session {
                 fade,
                 ordered_retries,
                 scene: None,
+                automatic: automatic && request.is_none(),
             };
             match self.start_track(&song, request.is_some(), start) {
                 Ok(()) => return,
@@ -1124,12 +1448,18 @@ impl Session {
                 }
             }
         }
-        if self.view.message.is_empty() && self.begin_discovery(Some(fade)) {
+        if (self.view.current.is_none() || self.view.db.auto_queue)
+            && self.view.message.is_empty()
+            && self.begin_discovery(Some(fade))
+        {
+            if let Some(pending) = &mut self.discovery {
+                pending.automatic = automatic;
+            }
             return;
         }
         self.stop();
         self.reselect = true;
-        if self.view.message.is_empty() {
+        if self.view.message.is_empty() && self.view.db.auto_queue {
             self.view.message = "No eligible songs. Add music or review your filters.".into();
         }
     }
@@ -1179,6 +1509,36 @@ impl Session {
     fn handle(&mut self, cmd: Command) {
         use Command::*;
         match cmd {
+            GamesScanned(result) => {
+                self.view.scanning_games = false;
+                match result {
+                    Ok(games) => {
+                        let found = games.len();
+                        let db = Arc::make_mut(&mut self.view.db);
+                        for game in games {
+                            if let Some(previous) =
+                                db.detected_games.iter_mut().find(|old| old.id == game.id)
+                            {
+                                *previous = game;
+                            } else {
+                                db.detected_games.push(game);
+                            }
+                        }
+                        db.detected_games
+                            .sort_by_cached_key(|game| game.name.to_lowercase());
+                        let included = db
+                            .detected_games
+                            .iter()
+                            .filter(|game| !db.excluded_games.contains(&game.id))
+                            .count();
+                        self.view.game_scan_message =
+                            format!("Found {found} games in this scan. {included} games enabled.");
+                        self.changed();
+                    }
+                    Err(error) => self.view.game_scan_message = error,
+                }
+                return;
+            }
             PlaylistBulk(id, tracks, action) => {
                 self.apply_playlist_selection(&id, &tracks, action);
                 return;
@@ -1256,6 +1616,43 @@ impl Session {
             }
             Queue(id, next) => Arc::make_mut(db).queue(id, next),
             Unqueue(id) => Arc::make_mut(db).requests.retain(|r| r.id != id),
+            AutoQueue(enabled) => {
+                Arc::make_mut(db).auto_queue = enabled;
+                self.view.auto_queue.clear();
+                if !enabled {
+                    if self.discovery.as_ref().is_some_and(|task| task.automatic) {
+                        self.cancel_discovery();
+                    }
+                    if self.online.as_ref().is_some_and(|task| {
+                        task.start.is_none() || task.start.is_some_and(|start| start.automatic)
+                    }) {
+                        self.cancel_online();
+                    }
+                }
+            }
+            AutoQueueMode(mode) => {
+                Arc::make_mut(db).auto_queue_mode = mode;
+                self.view.auto_queue.clear();
+                if self.discovery.as_ref().is_some_and(|task| task.automatic) {
+                    self.cancel_discovery();
+                }
+                self.last_discovery = None;
+                if self.online.as_ref().is_some_and(|task| {
+                    task.start.is_none() || task.start.is_some_and(|start| start.automatic)
+                }) {
+                    self.cancel_online();
+                }
+            }
+            RemoveDetectedGame(id) => {
+                if db.detected_games.iter().any(|game| game.id == id) {
+                    Arc::make_mut(db).excluded_games.insert(id);
+                }
+                self.scene_tracker = Tracker::default();
+                self.text_reader.reset();
+            }
+            RestoreDetectedGame(id) => {
+                Arc::make_mut(db).excluded_games.remove(&id);
+            }
             Edit(id, genre, energy, bpm, mood) => {
                 Arc::make_mut(db).edit(&id, genre, energy, bpm, mood);
                 self.apply_filters();
@@ -1435,6 +1832,7 @@ impl Session {
                         fade,
                         ordered_retries: 0,
                         scene: None,
+                        automatic: false,
                     };
                     if let Err(e) = self.start_track(&song, queued, start) {
                         self.view.message = e;
@@ -1456,9 +1854,7 @@ impl Session {
                 } else if self.view.current.is_none() && self.online.is_some() {
                     self.cancel_online();
                 } else if self.view.current.is_none() {
-                    self.seen_target = false;
-                    self.unavailable.clear();
-                    self.advance(0.);
+                    self.start_from_context();
                 } else if let Some(p) = self.audio.as_ref() {
                     if self.view.away_paused {
                         self.seen_target = false;
@@ -1468,6 +1864,7 @@ impl Session {
                         self.view.paused = !self.view.paused;
                     }
                     p.fade_pause(self.view.paused, FOCUS_FADE_SECONDS);
+                    self.remember_playback();
                 }
                 return;
             }
@@ -1477,6 +1874,7 @@ impl Session {
                 {
                     self.view.message = e;
                 }
+                self.remember_playback();
                 return;
             }
             Stop => {
@@ -1485,7 +1883,8 @@ impl Session {
             }
             ClearNotice | Quit | Library(_) | AddCueFiles(..) | ImportPlaylist(..)
             | PlaylistImported(_) | PlaylistBulk(..) | CancelPlaylistImport
-            | RefreshOutputDevices | SetOutputDevice(_) | Like(..) | Dislike(..) => return,
+            | RefreshOutputDevices | SetOutputDevice(_) | Like(..) | Dislike(..) | ScanGames
+            | GamesScanned(_) => return,
         }
         self.changed();
     }
@@ -1707,6 +2106,9 @@ impl Session {
         }
         self.collect_discovery();
         self.collect_online();
+        if self.reselect {
+            self.refill_auto_queue();
+        }
         let Some(player) = &self.audio else { return };
         self.view.elapsed = player.position().as_secs_f32();
         if let Some(length) = player.duration() {
@@ -1719,6 +2121,20 @@ impl Session {
         let length = self.view.length;
         let overlap = fade.min(length * 0.4);
         let ended = player.ended();
+        if self.resume_at.elapsed() >= RESUME_INTERVAL {
+            self.remember_playback();
+        }
+        if self.view.db.auto_queue
+            && self
+                .view
+                .auto_queue
+                .iter()
+                .filter(|id| !self.history.contains(id))
+                .count()
+                < 3
+        {
+            self.begin_discovery(None);
+        }
         if self
             .online
             .as_ref()
@@ -1726,8 +2142,12 @@ impl Session {
         {
             return;
         }
-        if ended || (length > 0. && self.view.elapsed >= length - overlap) {
-            self.advance(overlap);
+        if ended
+            || (length > 0.
+                && self.view.elapsed >= length - overlap
+                && (self.view.db.auto_queue || self.view.db.active_requests().next().is_some()))
+        {
+            self.advance_with_origin(overlap, true);
             return;
         }
         if length > 0. && self.view.elapsed >= length - overlap - PREFETCH_SECONDS {
@@ -1755,6 +2175,8 @@ impl Session {
         let Some(evidence) = detection else { return };
         // Motion can guide the next song. An early transition needs specific, stable evidence.
         if self.requested
+            || !self.view.db.auto_queue
+            || self.view.db.auto_queue_mode != AutoQueueMode::Context
             || self.tried_level
             || matches!(evidence, Evidence::Motion | Evidence::Held)
             || self.has_next_request()
@@ -1790,6 +2212,7 @@ impl Session {
                 fade: if urgent { 0.75 } else { fade },
                 ordered_retries: 0,
                 scene: Some(context),
+                automatic: true,
             };
             // A failed optional transition leaves the current song playing.
             if let Err(error) = self.start_track(&candidate, queued, start) {
@@ -1800,6 +2223,10 @@ impl Session {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "playback_tests.rs"]
+mod playback_tests;
 
 #[cfg(test)]
 mod tests {
@@ -1907,6 +2334,7 @@ mod tests {
             fade: 0.,
             ordered_retries: MAX_ORDERED_START_RETRIES,
             scene: None,
+            automatic: false,
         };
         let (next, start) = s
             .record_online_failure(&songs[0], "Unavailable".into(), Some(start))
@@ -1944,6 +2372,7 @@ mod tests {
                 fade: 0.,
                 ordered_retries: 0,
                 scene: None,
+                automatic: false,
             }),
         });
         s.collect_online();
@@ -1984,6 +2413,7 @@ mod tests {
                     fade: 0.75,
                     ordered_retries: 0,
                     scene: Some(transition),
+                    automatic: true,
                 }),
             });
             match expired_by {

@@ -1,5 +1,5 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
-//! Bardwidth 0.12.0 | Haytam Elbouhmidi
+//! Bardwidth 0.13.0 | Haytam Elbouhmidi
 mod audio;
 mod auto_cues;
 mod catalog;
@@ -14,6 +14,7 @@ mod game_text;
 mod game_titles;
 mod http;
 mod import;
+mod installed_games;
 mod league;
 mod music_match;
 mod profile;

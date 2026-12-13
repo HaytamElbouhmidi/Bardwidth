@@ -1,4 +1,4 @@
-# Bardwidth v0.11.0
+# Bardwidth v0.13.0
 name: Desktop builds
 on:
   push:
@@ -20,6 +20,8 @@ jobs:
         run: cargo clippy --locked --all-targets -- -D warnings
       - name: Test
         run: cargo test --locked
+      - name: Verify published Windows update package
+        run: cargo test --locked published_windows_zip_can_be_staged -- --ignored
       - name: Check public YouTube thumbnail access
         continue-on-error: true
         run: cargo test --locked windows_can_fetch_a_public_thumbnail -- --ignored

@@ -1,4 +1,4 @@
-//! Bardwidth v0.9.0 | Stage, replace and restart the portable Windows build.
+//! Bardwidth v0.13.0 | Stage, replace and restart the portable Windows build.
 
 use super::{package, release};
 use std::{
@@ -158,11 +158,15 @@ impl Prepared {
 
 #[cfg(windows)]
 pub(crate) fn finish_restart() {
+    finish_restart_args(env::args_os().skip(1));
+}
+
+#[cfg(windows)]
+fn finish_restart_args(mut args: impl Iterator<Item = std::ffi::OsString>) {
     use windows_sys::Win32::{
         Foundation::{CloseHandle, WAIT_OBJECT_0},
         System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject},
     };
-    let mut args = env::args_os().skip(1);
     if args.next().as_deref() != Some(std::ffi::OsStr::new(RESTART)) {
         return;
     }
@@ -296,6 +300,120 @@ mod tests {
                 Ok(())
             })
             .unwrap();
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn restart_handoff_waits_for_saved_state_and_cleans_previous_executable() {
+        use std::{
+            ffi::OsString,
+            process::Child,
+            thread,
+            time::{Duration, Instant},
+        };
+
+        const TEST: &str = "update::install::tests::restart_handoff_waits_for_saved_state_and_cleans_previous_executable";
+        const ROOT: &str = "BARDWIDTH_TEST_HANDOFF_ROOT";
+        const ROLE: &str = "BARDWIDTH_TEST_HANDOFF_ROLE";
+        const PARENT: &str = "BARDWIDTH_TEST_HANDOFF_PARENT";
+        const STAGE: &str = "BARDWIDTH_TEST_HANDOFF_STAGE";
+
+        fn wait_file(path: &Path) {
+            let deadline = Instant::now() + Duration::from_secs(10);
+            while !path.is_file() {
+                assert!(Instant::now() < deadline, "Timed out waiting for {path:?}");
+                thread::sleep(Duration::from_millis(10));
+            }
+        }
+
+        fn wait_child(mut child: Child) {
+            let deadline = Instant::now() + Duration::from_secs(10);
+            loop {
+                if let Some(status) = child.try_wait().unwrap() {
+                    assert!(status.success());
+                    return;
+                }
+                if Instant::now() >= deadline {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    panic!("The update handoff process did not finish");
+                }
+                thread::sleep(Duration::from_millis(10));
+            }
+        }
+
+        if let Some(root) = env::var_os(ROOT).map(PathBuf::from) {
+            if env::var(ROLE).as_deref() == Ok("previous") {
+                let lock = fs::File::create(root.join("library.lock")).unwrap();
+                lock.try_lock().unwrap();
+                fs::write(root.join("previous-ready"), b"Ready").unwrap();
+                wait_file(&root.join("exit-previous"));
+                fs::write(root.join("library.json"), b"Saved session").unwrap();
+                return;
+            }
+
+            let stage = env::var_os(STAGE).unwrap();
+            fs::write(root.join("restart-ready"), b"Ready").unwrap();
+            finish_restart_args(
+                [
+                    OsString::from(RESTART),
+                    env::var_os(PARENT).unwrap(),
+                    stage.clone(),
+                ]
+                .into_iter(),
+            );
+            let lock = fs::File::options()
+                .write(true)
+                .open(root.join("library.lock"))
+                .unwrap();
+            lock.try_lock().unwrap();
+            assert_eq!(
+                fs::read(root.join("library.json")).unwrap(),
+                b"Saved session"
+            );
+            assert!(!root.join(stage).exists());
+            fs::write(root.join("restarted"), b"Complete").unwrap();
+            return;
+        }
+
+        let root = tempfile::tempdir().unwrap();
+        let stage = tempfile::Builder::new()
+            .prefix(PREFIX)
+            .rand_bytes(16)
+            .tempdir_in(root.path())
+            .unwrap();
+        let stage = stage.keep();
+        let current = env::current_exe().unwrap();
+        let previous = stage.join(PREVIOUS);
+        let replacement = root.path().join("Bardwidth.exe");
+        fs::copy(&current, &previous).unwrap();
+        fs::copy(current, &replacement).unwrap();
+        let previous = Command::new(previous)
+            .args(["--exact", TEST])
+            .env(ROOT, root.path())
+            .env(ROLE, "previous")
+            .spawn()
+            .unwrap();
+        wait_file(&root.path().join("previous-ready"));
+        let mut replacement = Command::new(replacement)
+            .args(["--exact", TEST])
+            .env(ROOT, root.path())
+            .env(ROLE, "replacement")
+            .env(PARENT, previous.id().to_string())
+            .env(STAGE, stage.file_name().unwrap())
+            .spawn()
+            .unwrap();
+        wait_file(&root.path().join("restart-ready"));
+        thread::sleep(Duration::from_millis(100));
+        assert!(replacement.try_wait().unwrap().is_none());
+        assert!(!root.path().join("restarted").exists());
+        fs::write(root.path().join("exit-previous"), b"Exit").unwrap();
+        wait_child(previous);
+        wait_child(replacement);
+        assert_eq!(
+            fs::read(root.path().join("restarted")).unwrap(),
+            b"Complete"
+        );
     }
 
     #[test]

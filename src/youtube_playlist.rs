@@ -1,4 +1,4 @@
-//! Bardwidth v0.7.0 | Read public YouTube playlist and search metadata.
+//! Bardwidth v0.13.0 | Read public YouTube playlist and search metadata.
 
 use crate::{import::Track, profile::Mood, youtube_runtime};
 use serde::{
@@ -644,6 +644,14 @@ mod tests {
         assert_eq!(tracks[0].tagged_mood, Mood::Tense);
         assert_eq!(tracks[1].tagged_mood, Mood::Epic);
         assert!(parse_search(b"{\"entries\":[]}").unwrap().is_empty());
+    }
+
+    #[test]
+    #[ignore = "Requires public YouTube Music access and playback component downloads"]
+    fn public_music_search_can_start_an_empty_library() {
+        let tracks = search_for_music("calm instrumental music", &AtomicBool::new(false)).unwrap();
+        assert!(!tracks.is_empty());
+        assert!(tracks.iter().all(|track| track.video_id().is_some()));
     }
 
     #[test]

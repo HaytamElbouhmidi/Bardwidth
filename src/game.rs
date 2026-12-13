@@ -1,10 +1,11 @@
-//! Bardwidth 0.12.0 | Foreground motion and optional visual samples.
+//! Bardwidth 0.13.0 | Foreground sensing and an explicit playback context snapshot.
 
 use crate::{
     game_emulators, game_media,
     game_stores::{StoreLookup, StoreSource},
     game_titles,
-    profile::GameGenre,
+    installed_games::DetectedGame,
+    profile::{GameGenre, Situation},
     steam_catalog,
     steam_games::SteamLibrary,
     steam_tags::TagProfile,
@@ -22,7 +23,97 @@ const TITLE_INTERVAL: Duration = Duration::from_secs(1);
 const BRIEF_CAPTURE_GAP: Duration = Duration::from_millis(1_500);
 const WIDTH: usize = 64;
 const HEIGHT: usize = 36;
+const MAX_START_WINDOWS: usize = 64;
 type Frame = [u8; WIDTH * HEIGHT];
+
+pub(crate) struct StartContext {
+    pub(crate) genre: GameGenre,
+    pub(crate) tags: Option<TagProfile>,
+    pub(crate) scene: Option<Situation>,
+    pub(crate) name: String,
+}
+
+struct StartCandidate {
+    window: Window,
+    image: Option<Executable>,
+    title: Option<String>,
+    steam_id: Option<u32>,
+    fullscreen: bool,
+    foreground: bool,
+}
+
+/// A window covered by other apps is not visible context for a new playback request.
+fn exposed_start_area(bounds: [i32; 4], occluders: &[[i32; 4]]) -> bool {
+    let [left, top, right, bottom] = bounds;
+    if right - left < 320 || bottom - top < 180 {
+        return false;
+    }
+    let original = i64::from(right - left) * i64::from(bottom - top);
+    let mut pieces = vec![bounds];
+    for &[left, top, right, bottom] in occluders.iter().take(MAX_START_WINDOWS) {
+        let mut remaining = Vec::new();
+        for [x1, y1, x2, y2] in pieces {
+            let [a, b, c, d] = [x1.max(left), y1.max(top), x2.min(right), y2.min(bottom)];
+            if a >= c || b >= d {
+                remaining.push([x1, y1, x2, y2]);
+                continue;
+            }
+            for part in [
+                [x1, y1, x2, b],
+                [x1, d, x2, y2],
+                [x1, b, a, d],
+                [c, b, x2, d],
+            ] {
+                if part[2] > part[0] && part[3] > part[1] {
+                    remaining.push(part);
+                }
+            }
+        }
+        if remaining.len() > 512 {
+            return false;
+        }
+        pieces = remaining;
+        if pieces.is_empty() {
+            return false;
+        }
+    }
+    let visible: i64 = pieces
+        .iter()
+        .map(|r| i64::from(r[2] - r[0]) * i64::from(r[3] - r[1]))
+        .sum();
+    visible * 10 >= original
+}
+
+fn start_helper(name: &str) -> bool {
+    let name = name.strip_suffix(".exe").unwrap_or(name);
+    matches!(
+        name,
+        "bardwidth"
+            | "bardwidth-bin"
+            | "steam"
+            | "steamwebhelper"
+            | "epicgameslauncher"
+            | "epicwebhelper"
+            | "galaxyclient"
+            | "explorer"
+            | "dwm"
+            | "shellexperiencehost"
+            | "startmenuexperiencehost"
+            | "plasmashell"
+            | "gnome-shell"
+    ) || name.contains("crashreport")
+        || name.contains("uninstall")
+}
+
+#[cfg(windows)]
+fn normalized_install_path(path: &std::path::Path) -> PathBuf {
+    let path = path.to_string_lossy().replace('/', "\\").to_lowercase();
+    if let Some(unc) = path.strip_prefix(r"\\?\unc\") {
+        PathBuf::from(format!(r"\\{unc}"))
+    } else {
+        PathBuf::from(path.strip_prefix(r"\\?\").unwrap_or(&path))
+    }
+}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum TargetMode {
@@ -258,6 +349,7 @@ impl GameContext {
 
 #[derive(Default)]
 pub struct GameSensor {
+    excluded_games: Vec<DetectedGame>,
     window: Option<Window>,
     name: Option<String>,
     name_key: Option<String>,
@@ -288,6 +380,164 @@ pub struct GameSensor {
 }
 
 impl GameSensor {
+    #[cfg(test)]
+    pub(crate) fn set_excluded_targets(&mut self, targets: Vec<String>) {
+        self.set_excluded_games(
+            targets
+                .into_iter()
+                .map(|name| DetectedGame {
+                    id: format!("legacy:{}", name.to_lowercase()),
+                    name: name.clone(),
+                    executables: vec![name.to_lowercase()],
+                    install_paths: Vec::new(),
+                })
+                .collect(),
+        );
+    }
+
+    pub(crate) fn set_excluded_games(&mut self, games: Vec<DetectedGame>) {
+        self.excluded_games = games;
+        if self.excluded() {
+            self.on_target = false;
+            self.sampling_allowed = false;
+            self.visual_sample = None;
+            self.motion = Motion::default();
+        }
+    }
+
+    fn excluded(&self) -> bool {
+        self.excluded_games.iter().any(|game| {
+            let steam_id = game
+                .id
+                .strip_prefix("steam:")
+                .and_then(|id| id.parse::<u32>().ok());
+            if let (Some(removed), Some(current)) = (steam_id, self.steam_id) {
+                return removed == current;
+            }
+            let path_match = self
+                .image_path
+                .as_ref()
+                .or(self.launch_directory.as_ref())
+                .is_some_and(|path| {
+                    game.install_paths.iter().any(|root| {
+                        if !root.is_absolute() {
+                            return false;
+                        }
+                        #[cfg(windows)]
+                        let (path, root) =
+                            (normalized_install_path(path), normalized_install_path(root));
+                        path.starts_with(root)
+                    })
+                });
+            path_match
+                || (game.install_paths.is_empty()
+                    && steam_id.is_none()
+                    && self.steam_id.is_none()
+                    && self.name_key.as_ref().is_some_and(|name| {
+                        game.executables
+                            .iter()
+                            .any(|excluded| name.eq_ignore_ascii_case(excluded))
+                    }))
+        })
+    }
+
+    /// An explicit Play request can use a visible game behind the player.
+    /// The ordinary poll remains restricted to foreground capture.
+    pub(crate) fn start_context(
+        &mut self,
+        mode: TargetMode,
+        targets: &[String],
+    ) -> Option<StartContext> {
+        self.start_context_from(mode, targets, platform::start_candidates())
+    }
+
+    fn start_context_from(
+        &mut self,
+        mode: TargetMode,
+        targets: &[String],
+        candidates: Vec<StartCandidate>,
+    ) -> Option<StartContext> {
+        let mut probe = Self {
+            steam: std::mem::take(&mut self.steam),
+            stores: std::mem::take(&mut self.stores),
+            excluded_games: self.excluded_games.clone(),
+            ..Self::default()
+        };
+        probe.steam.poll();
+        let mut result = None;
+        for candidate in candidates.into_iter().take(MAX_START_WINDOWS) {
+            if candidate.window.pid == std::process::id() {
+                continue;
+            }
+            probe.focus(Some(candidate.window), |_| candidate.image);
+            if probe.excluded() || probe.name_key.as_deref().is_some_and(start_helper) {
+                continue;
+            }
+            probe.observe_title(candidate.title);
+            let title_eligible = candidate.fullscreen
+                && probe.image_path.is_none()
+                && probe.launch_directory.is_none()
+                && !probe.is_title_host();
+            probe.steam_id = probe.steam.app_id(
+                probe.image_path.as_deref(),
+                probe.launch_directory.as_deref(),
+                candidate.steam_id,
+                probe.title.as_deref().filter(|_| title_eligible),
+            );
+            probe.steam_tags = probe.steam_id.and_then(steam_catalog::bundled_profile);
+            probe.refresh_store();
+            let identified = probe.steam_id.is_some()
+                || probe.installed_game.is_some()
+                || probe.active_title.is_some()
+                || probe.executable_genre != GameGenre::Auto
+                || probe
+                    .name_key
+                    .as_ref()
+                    .is_some_and(|name| targets.contains(name));
+            if !candidate.foreground && mode != TargetMode::Any && !identified {
+                continue;
+            }
+            if !probe.select(mode, targets, candidate.fullscreen, false) {
+                continue;
+            }
+            let tags = probe.tag_profile().map(|(tags, _)| tags).or_else(|| {
+                (!probe.is_title_host())
+                    .then_some(probe.title.as_deref())
+                    .flatten()
+                    .and_then(game_titles::app_id)
+                    .and_then(steam_catalog::bundled_profile)
+            });
+            let genre = tags.map_or_else(
+                || {
+                    let title = probe.title_genre();
+                    if title == GameGenre::Auto {
+                        probe.executable_genre
+                    } else {
+                        title
+                    }
+                },
+                |tags| tags.genre,
+            );
+            // An occluded window can identify a game, but its clipped pixels
+            // must never be treated as a complete gameplay frame.
+            let scene = candidate
+                .foreground
+                .then(|| probe.capture.sample(candidate.window, true).1)
+                .flatten()
+                .and_then(|image| crate::auto_cues::detect(genre, &image));
+            result = Some(StartContext {
+                genre,
+                tags,
+                scene,
+                name: probe.display_name().unwrap_or("Visible game").to_owned(),
+            });
+            break;
+        }
+        self.steam = probe.steam;
+        self.stores = probe.stores;
+        result
+    }
+
     /// The base selection applies even when the display blocks pixel capture.
     pub fn on_target(&self) -> bool {
         self.on_target
@@ -382,7 +632,19 @@ impl GameSensor {
         }
         let pid = window.map(|w| w.pid);
         if pid != self.window.map(|w| w.pid) || (cfg!(target_os = "linux") && pid == Some(0)) {
-            let image = pid.and_then(lookup);
+            let image = pid.and_then(lookup).map(|mut image| {
+                // Resolve aliases once per focus change so removed install roots
+                // match process paths without repeated filesystem work per frame.
+                for path in [&mut image.path, &mut image.launch_directory]
+                    .into_iter()
+                    .flatten()
+                {
+                    if let Ok(resolved) = path.canonicalize() {
+                        *path = resolved;
+                    }
+                }
+                image
+            });
             (self.name, self.image_path, self.launch_directory) = image
                 .map(|image| (Some(image.name), image.path, image.launch_directory))
                 .unwrap_or_default();
@@ -553,7 +815,8 @@ impl GameSensor {
                     .any(|target| name.eq_ignore_ascii_case(target))
             })
         };
-        self.on_target = self.window.is_some()
+        let allowed = self.window.is_some() && !self.excluded();
+        self.on_target = allowed
             && match mode {
                 TargetMode::Automatic => {
                     fullscreen
@@ -567,7 +830,7 @@ impl GameSensor {
                 TargetMode::Selected => listed(),
                 TargetMode::Any => true,
             };
-        self.sampling_allowed = self.on_target || (follow && self.window.is_some());
+        self.sampling_allowed = self.on_target || (follow && allowed);
         if !self.sampling_allowed {
             self.motion = Motion::default();
         }
@@ -586,6 +849,7 @@ impl GameSensor {
         if !enabled {
             if self.last_poll.is_some() {
                 *self = Self {
+                    excluded_games: std::mem::take(&mut self.excluded_games),
                     steam: std::mem::take(&mut self.steam),
                     stores: std::mem::take(&mut self.stores),
                     content_epoch: self.content_epoch.wrapping_add(1),
@@ -602,6 +866,7 @@ impl GameSensor {
             }
             if gap > Duration::from_secs(2) {
                 *self = Self {
+                    excluded_games: std::mem::take(&mut self.excluded_games),
                     visual_sampling: self.visual_sampling,
                     steam: std::mem::take(&mut self.steam),
                     stores: std::mem::take(&mut self.stores),
@@ -637,13 +902,14 @@ impl GameSensor {
 #[cfg(windows)]
 mod platform {
     use super::{
-        Executable, Frame, HEIGHT, PathBuf, RgbImage, WIDTH, Window, covers_monitor,
-        has_visible_pixels, text_sample_size,
+        Executable, Frame, HEIGHT, MAX_START_WINDOWS, PathBuf, RgbImage, StartCandidate, WIDTH,
+        Window, covers_monitor, exposed_start_area, has_visible_pixels, text_sample_size,
     };
     use crate::cue::{FRAME_HEIGHT, FRAME_WIDTH};
     use std::{mem, ptr, ptr::NonNull};
     use windows_sys::Win32::{
         Foundation::{CloseHandle, HWND, POINT, RECT},
+        Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute},
         Graphics::Gdi::{
             BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BLACKNESS, COLORONCOLOR, ClientToScreen,
             CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, GdiFlush,
@@ -659,8 +925,9 @@ mod platform {
             SetThreadDpiAwarenessContext,
         },
         UI::WindowsAndMessaging::{
-            GetClientRect, GetDesktopWindow, GetForegroundWindow, GetShellWindow, GetWindowTextW,
-            GetWindowThreadProcessId, IsIconic, IsWindowVisible,
+            GW_HWNDNEXT, GW_HWNDPREV, GWL_EXSTYLE, GetClientRect, GetDesktopWindow,
+            GetForegroundWindow, GetShellWindow, GetWindow, GetWindowLongPtrW, GetWindowRect,
+            GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, WS_EX_TOOLWINDOW,
         },
     };
 
@@ -685,6 +952,128 @@ mod platform {
                 handle: hwnd as usize,
                 pid,
             })
+        }
+    }
+
+    fn start_bounds(hwnd: HWND) -> Option<[i32; 4]> {
+        let mut bounds: RECT = unsafe { mem::zeroed() };
+        let mut cloaked: u32 = 0;
+        let mut monitor: MONITORINFO = unsafe { mem::zeroed() };
+        monitor.cbSize = mem::size_of::<MONITORINFO>() as u32;
+        // Only regular, visible windows on the current virtual desktop contribute.
+        unsafe {
+            if hwnd.is_null()
+                || hwnd == GetDesktopWindow()
+                || hwnd == GetShellWindow()
+                || IsWindowVisible(hwnd) == 0
+                || IsIconic(hwnd) != 0
+                || GetWindowRect(hwnd, &mut bounds) == 0
+                || DwmGetWindowAttribute(
+                    hwnd,
+                    DWMWA_CLOAKED as u32,
+                    (&mut cloaked as *mut u32).cast(),
+                    mem::size_of::<u32>() as u32,
+                ) < 0
+                || cloaked != 0
+                || GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONULL), &mut monitor)
+                    == 0
+            {
+                return None;
+            }
+        }
+        let screen = monitor.rcMonitor;
+        Some([
+            bounds.left.max(screen.left),
+            bounds.top.max(screen.top),
+            bounds.right.min(screen.right),
+            bounds.bottom.min(screen.bottom),
+        ])
+    }
+
+    fn start_candidate(hwnd: HWND, foreground: bool) -> Option<StartCandidate> {
+        let mut pid = 0;
+        // Identity and title reads are bounded and never change focus.
+        unsafe {
+            if GetWindowThreadProcessId(hwnd, &mut pid) == 0
+                || pid == 0
+                || pid == std::process::id()
+                || GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32 & WS_EX_TOOLWINDOW != 0
+            {
+                return None;
+            }
+        }
+        let window = Window {
+            handle: hwnd as usize,
+            pid,
+        };
+        let mut text = [0_u16; 513];
+        let length = unsafe { GetWindowTextW(hwnd, text.as_mut_ptr(), text.len() as i32) };
+        Some(StartCandidate {
+            window,
+            image: executable(pid),
+            title: (length > 0).then(|| String::from_utf16_lossy(&text[..length as usize])),
+            steam_id: None,
+            fullscreen: fullscreen(window),
+            foreground,
+        })
+    }
+
+    pub(super) fn start_candidates() -> Vec<StartCandidate> {
+        // Use one coordinate system when subtracting windows on mixed-DPI monitors.
+        unsafe {
+            let previous = SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+            let result = start_candidates_at_dpi();
+            if !previous.is_null() {
+                SetThreadDpiAwarenessContext(previous);
+            }
+            result
+        }
+    }
+
+    fn start_candidates_at_dpi() -> Vec<StartCandidate> {
+        // Pixel capture still uses the normal foreground checks. This list only
+        // reads the identities of windows with a visible area behind Bardwidth.
+        unsafe {
+            let foreground = GetForegroundWindow();
+            let Some(bounds) = start_bounds(foreground) else {
+                return Vec::new();
+            };
+            let mut pid = 0;
+            GetWindowThreadProcessId(foreground, &mut pid);
+            if pid != std::process::id() {
+                return start_candidate(foreground, true).into_iter().collect();
+            }
+            let mut occluders = vec![bounds];
+            let mut above = GetWindow(foreground, GW_HWNDPREV);
+            for _ in 0..MAX_START_WINDOWS {
+                if above.is_null() {
+                    break;
+                }
+                if let Some(bounds) = start_bounds(above) {
+                    occluders.push(bounds);
+                }
+                above = GetWindow(above, GW_HWNDPREV);
+            }
+            let mut candidates = Vec::new();
+            let mut behind = GetWindow(foreground, GW_HWNDNEXT);
+            for _ in 0..MAX_START_WINDOWS {
+                if behind.is_null() {
+                    break;
+                }
+                if let Some(bounds) = start_bounds(behind) {
+                    if exposed_start_area(bounds, &occluders)
+                        && let Some(candidate) = start_candidate(behind, false)
+                    {
+                        candidates.push(candidate);
+                    }
+                    occluders.push(bounds);
+                }
+                behind = GetWindow(behind, GW_HWNDNEXT);
+            }
+            if GetForegroundWindow() != foreground {
+                candidates.clear();
+            }
+            candidates
         }
     }
 
@@ -1081,13 +1470,16 @@ mod platform;
 
 #[cfg(not(any(windows, target_os = "linux")))]
 mod platform {
-    use super::{Executable, Frame, RgbImage, Window};
+    use super::{Executable, Frame, RgbImage, StartCandidate, Window};
 
     #[derive(Default)]
     pub(super) struct Capture {}
 
     pub(super) fn foreground() -> Option<Window> {
         None
+    }
+    pub(super) fn start_candidates() -> Vec<StartCandidate> {
+        Vec::new()
     }
     pub(super) fn title(_: Window) -> Option<String> {
         None
@@ -1127,6 +1519,136 @@ mod tests {
             let x = i % WIDTH;
             if (x < WIDTH / 2) == moved { 170 } else { 40 }
         })
+    }
+
+    #[test]
+    fn startup_context_requires_a_visible_part_of_a_full_size_window() {
+        let game = [0, 0, 1920, 1080];
+        assert!(exposed_start_area(game, &[[400, 200, 1500, 900]]));
+        assert!(!exposed_start_area(game, &[game]));
+        assert!(!exposed_start_area(
+            game,
+            &[[0, 0, 960, 1080], [960, 0, 1920, 1080]]
+        ));
+        assert!(!exposed_start_area(game, &[[0, 0, 1850, 1080]]));
+        assert!(!exposed_start_area([0, 0, 200, 100], &[]));
+        assert!(exposed_start_area(game, &[[1920, 0, 2500, 1080]]));
+    }
+
+    #[test]
+    fn excluded_games_stay_excluded_in_every_mode_and_after_sensor_resets() {
+        let mut sensor = GameSensor::default();
+        sensor.set_excluded_targets(vec!["RACER.EXE".into()]);
+        let game = Window { handle: 1, pid: 27 };
+        sensor.focus(Some(game), |_| Some("racer.exe".into()));
+        for mode in [
+            TargetMode::Automatic,
+            TargetMode::Selected,
+            TargetMode::Fullscreen,
+            TargetMode::Any,
+        ] {
+            assert!(!sensor.select(mode, &["racer.exe".into()], true, true));
+            assert!(!sensor.on_target());
+            assert_eq!(sensor.sampled_window(), None);
+        }
+        sensor.last_poll = Some(Instant::now());
+        sensor.poll(false, TargetMode::Any, &[], true);
+        sensor.focus(Some(game), |_| Some("racer.exe".into()));
+        assert!(!sensor.select(TargetMode::Any, &[], true, true));
+        sensor.last_poll = Some(Instant::now() - Duration::from_secs(3));
+        sensor.poll(true, TargetMode::Any, &[], true);
+        sensor.focus(Some(game), |_| Some("racer.exe".into()));
+        assert!(!sensor.select(TargetMode::Any, &[], true, true));
+        sensor.set_excluded_targets(Vec::new());
+        assert!(sensor.select(TargetMode::Any, &[], true, true));
+    }
+
+    #[test]
+    fn startup_skips_own_helpers_unidentified_apps_and_removed_games() {
+        let candidate = |pid, exe: &str| StartCandidate {
+            window: Window {
+                handle: pid as usize,
+                pid,
+            },
+            image: Some(exe.into()),
+            title: Some("Counter-Strike 2".into()),
+            steam_id: None,
+            fullscreen: true,
+            foreground: false,
+        };
+        let mut sensor = GameSensor::default();
+        sensor.set_excluded_targets(vec!["removed.exe".into()]);
+        let candidates = vec![
+            candidate(std::process::id(), "game.exe"),
+            candidate(9, "steamwebhelper.exe"),
+            candidate(10, "spreadsheet.exe"),
+            candidate(11, "removed.exe"),
+            candidate(12, "League of Legends.exe"),
+        ];
+        let context = sensor
+            .start_context_from(TargetMode::Automatic, &[], candidates)
+            .unwrap();
+        assert_eq!(context.name, "League of Legends.exe");
+        assert!(sensor.window.is_none());
+        assert!(context.scene.is_none());
+        assert!(
+            sensor
+                .start_context_from(
+                    TargetMode::Selected,
+                    &["removed.exe".into()],
+                    vec![candidate(11, "removed.exe")]
+                )
+                .is_none()
+        );
+        assert!(
+            sensor
+                .start_context_from(
+                    TargetMode::Automatic,
+                    &[],
+                    vec![candidate(10, "spreadsheet.exe")]
+                )
+                .is_none()
+        );
+        assert!(
+            sensor
+                .start_context_from(TargetMode::Any, &[], vec![candidate(10, "spreadsheet.exe")])
+                .is_some()
+        );
+    }
+
+    #[test]
+    fn removing_one_install_does_not_disable_another_game_with_the_same_executable() {
+        let root = std::env::temp_dir().join("bardwidth-exclusion-fixture");
+        let removed = root.join("Removed Game");
+        let kept = root.join("Kept Game");
+        let mut sensor = GameSensor::default();
+        sensor.set_excluded_games(vec![DetectedGame {
+            id: "steam:100".into(),
+            name: "Removed Game".into(),
+            executables: vec!["game.exe".into()],
+            install_paths: vec![removed.clone()],
+        }]);
+        let image = |path| Executable {
+            name: "game.exe".into(),
+            path: Some(path),
+            launch_directory: None,
+        };
+        sensor.focus(Some(Window { handle: 1, pid: 55 }), |_| {
+            Some(image(kept.join("game.exe")))
+        });
+        assert!(sensor.select(TargetMode::Any, &[], true, true));
+        sensor.focus(Some(Window { handle: 2, pid: 56 }), |_| {
+            Some(image(removed.join("bin/game.exe")))
+        });
+        assert!(!sensor.select(TargetMode::Any, &[], true, true));
+        sensor.focus(Some(Window { handle: 3, pid: 57 }), |_| {
+            Some(image(root.join("Removed Game 2/game.exe")))
+        });
+        assert!(sensor.select(TargetMode::Any, &[], true, true));
+        sensor.steam_id = Some(100);
+        assert!(!sensor.select(TargetMode::Any, &[], true, true));
+        sensor.steam_id = Some(200);
+        assert!(sensor.select(TargetMode::Any, &[], true, true));
     }
 
     #[test]

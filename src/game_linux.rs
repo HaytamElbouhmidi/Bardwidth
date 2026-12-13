@@ -1,8 +1,8 @@
-//! Bardwidth 0.12.0 | Foreground sensing on X11 and XWayland.
+//! Bardwidth 0.13.0 | Foreground sensing and visible startup context on X11.
 
 use super::{
-    Executable, Frame, HEIGHT, RgbImage, WIDTH, Window, covers_monitor, has_visible_pixels,
-    text_sample_size,
+    Executable, Frame, HEIGHT, MAX_START_WINDOWS, RgbImage, StartCandidate, WIDTH, Window,
+    covers_monitor, exposed_start_area, has_visible_pixels, text_sample_size,
 };
 use crate::cue::{FRAME_HEIGHT, FRAME_WIDTH};
 use std::{
@@ -39,9 +39,13 @@ enum Sample {
 x11rb::atom_manager! {
     Atoms: AtomCookies {
         _NET_ACTIVE_WINDOW,
+        _NET_CLIENT_LIST_STACKING,
+        _NET_CURRENT_DESKTOP,
+        _NET_WM_DESKTOP,
         _NET_WM_PID,
         _NET_WM_STATE,
         _NET_WM_STATE_FULLSCREEN,
+        _NET_WM_STATE_HIDDEN,
         _NET_WM_NAME,
         STEAM_GAME,
         _STEAM_GAME,
@@ -241,13 +245,169 @@ impl Display {
         if !self.is_current(window) {
             return None;
         }
-        let handle = window.handle as u32;
+        self.read_title(window.handle as u32)
+    }
+
+    fn read_title(&self, handle: u32) -> Option<String> {
         let bytes = self
             .property_bytes(handle, self.atoms._NET_WM_NAME, self.atoms.UTF8_STRING)
             .or_else(|| {
                 self.property_bytes(handle, AtomEnum::WM_NAME.into(), AtomEnum::ANY.into())
             })?;
         Some(String::from_utf8_lossy(&bytes).into_owned())
+    }
+
+    fn start_bounds(&self, handle: u32) -> Option<[i32; 4]> {
+        let attrs = self.conn.get_window_attributes(handle).ok()?.reply().ok()?;
+        if attrs.map_state != MapState::VIEWABLE || attrs.override_redirect {
+            return None;
+        }
+        let current = self.property32(
+            self.root,
+            self.atoms._NET_CURRENT_DESKTOP,
+            AtomEnum::CARDINAL,
+        );
+        let desktop = self.property32(handle, self.atoms._NET_WM_DESKTOP, AtomEnum::CARDINAL);
+        if current
+            .zip(desktop)
+            .is_some_and(|(current, desktop)| desktop != u32::MAX && current != desktop)
+        {
+            return None;
+        }
+        let state = self
+            .conn
+            .get_property(
+                false,
+                handle,
+                self.atoms._NET_WM_STATE,
+                AtomEnum::ATOM,
+                0,
+                32,
+            )
+            .ok()?
+            .reply()
+            .ok()?;
+        if state
+            .value32()
+            .is_some_and(|mut states| states.any(|state| state == self.atoms._NET_WM_STATE_HIDDEN))
+        {
+            return None;
+        }
+        let shape = self.conn.get_geometry(handle).ok()?.reply().ok()?;
+        let position = self
+            .conn
+            .translate_coordinates(handle, self.root, 0, 0)
+            .ok()?
+            .reply()
+            .ok()?;
+        if !position.same_screen {
+            return None;
+        }
+        let [x, y] = [i32::from(position.dst_x), i32::from(position.dst_y)];
+        Some([
+            x.max(0),
+            y.max(0),
+            (x + i32::from(shape.width)).min(self.root_size[0]),
+            (y + i32::from(shape.height)).min(self.root_size[1]),
+        ])
+    }
+
+    fn start_candidate(&mut self, handle: u32, foreground: bool) -> Option<StartCandidate> {
+        let pid = self
+            .property32(handle, self.atoms._NET_WM_PID, AtomEnum::CARDINAL)
+            .unwrap_or(0);
+        if pid == std::process::id() {
+            return None;
+        }
+        let class = self.property_bytes(handle, AtomEnum::WM_CLASS.into(), AtomEnum::STRING.into());
+        let image = process_executable(pid).or_else(|| {
+            class
+                .as_ref()?
+                .split(|&byte| byte == 0)
+                .find(|part| !part.is_empty())
+                .map(|name| Executable {
+                    name: String::from_utf8_lossy(name).into_owned(),
+                    path: None,
+                    launch_directory: None,
+                })
+        });
+        let steam_id = self
+            .property32(handle, self.atoms.STEAM_GAME, AtomEnum::CARDINAL)
+            .or_else(|| self.property32(handle, self.atoms._STEAM_GAME, AtomEnum::CARDINAL))
+            .filter(|&id| id != 0)
+            .or_else(|| class.as_deref().and_then(steam_class_app_id));
+        let window = Window {
+            handle: handle as usize,
+            pid,
+        };
+        Some(StartCandidate {
+            window,
+            image,
+            title: self.read_title(handle),
+            steam_id,
+            fullscreen: self.fullscreen(window).unwrap_or(false),
+            foreground,
+        })
+    }
+
+    fn start_candidates(&mut self) -> Option<Vec<StartCandidate>> {
+        if let Some(window) = self.foreground() {
+            return Some(
+                self.start_candidate(window.handle as u32, true)
+                    .into_iter()
+                    .collect(),
+            );
+        }
+        let focus = self.keyboard_focus()?;
+        let own = self.client_for_focus(focus);
+        if self.property32(own, self.atoms._NET_WM_PID, AtomEnum::CARDINAL)
+            != Some(std::process::id())
+        {
+            return None;
+        }
+        self.update_monitors();
+        let stacking = self
+            .conn
+            .get_property(
+                false,
+                self.root,
+                self.atoms._NET_CLIENT_LIST_STACKING,
+                AtomEnum::WINDOW,
+                0,
+                (MAX_START_WINDOWS * 4) as u32,
+            )
+            .ok()?
+            .reply()
+            .ok()?;
+        let listed = stacking
+            .value32()
+            .map(|items| items.collect::<Vec<_>>())
+            .unwrap_or_default();
+        let listed = if listed.is_empty() {
+            self.conn.query_tree(self.root).ok()?.reply().ok()?.children
+        } else {
+            listed
+        };
+        let index = listed.iter().position(|&window| window == own)?;
+        let mut occluders: Vec<_> = listed[index..]
+            .iter()
+            .rev()
+            .take(MAX_START_WINDOWS)
+            .filter_map(|&window| self.start_bounds(window))
+            .collect();
+        let mut candidates = Vec::new();
+        for &handle in listed[..index].iter().rev().take(MAX_START_WINDOWS) {
+            let Some(bounds) = self.start_bounds(handle) else {
+                continue;
+            };
+            if exposed_start_area(bounds, &occluders)
+                && let Some(candidate) = self.start_candidate(handle, false)
+            {
+                candidates.push(candidate);
+            }
+            occluders.push(bounds);
+        }
+        (self.keyboard_focus() == Some(focus)).then_some(candidates)
     }
 
     fn fallback_executable(&self) -> Option<String> {
@@ -414,6 +574,10 @@ pub(super) fn foreground() -> Option<Window> {
     display(true, Display::foreground)
 }
 
+pub(super) fn start_candidates() -> Vec<StartCandidate> {
+    display(true, Display::start_candidates).unwrap_or_default()
+}
+
 pub(super) fn title(window: Window) -> Option<String> {
     display(false, |display| display.title(window))
 }
@@ -475,6 +639,16 @@ fn steam_class_app_id(value: &[u8]) -> Option<u32> {
 }
 
 pub(super) fn executable(pid: u32) -> Option<Executable> {
+    process_executable(pid).or_else(|| {
+        display(false, |display| display.fallback_executable()).map(|name| Executable {
+            name,
+            path: None,
+            launch_directory: None,
+        })
+    })
+}
+
+fn process_executable(pid: u32) -> Option<Executable> {
     if let Ok(path) = PathBuf::from(format!("/proc/{pid}/exe")).read_link()
         && let Some(file) = path.file_name()
     {
@@ -495,11 +669,7 @@ pub(super) fn executable(pid: u32) -> Option<Executable> {
             return Some(game);
         }
     }
-    display(false, |display| display.fallback_executable()).map(|name| Executable {
-        name,
-        path: None,
-        launch_directory: None,
-    })
+    None
 }
 
 fn wine_target(pid: u32) -> Option<Executable> {
@@ -1052,6 +1222,118 @@ mod tests {
             text_sample_size(info.width_in_pixels.into(), info.height_in_pixels.into(),)
         );
         assert_eq!(text.get_pixel(w * 9 / 10, h * 9 / 10).0, [18, 183, 103]);
+
+        // Clicking Play leaves Bardwidth focused. A visible game below it can
+        // provide startup identity without weakening foreground pixel guards.
+        let player = conn.generate_id().unwrap();
+        conn.create_window(
+            x11rb::COPY_DEPTH_FROM_PARENT,
+            player,
+            root,
+            20,
+            20,
+            320,
+            200,
+            0,
+            WindowClass::INPUT_OUTPUT,
+            0,
+            &CreateWindowAux::new().background_pixel(0x0020_2522),
+        )
+        .unwrap()
+        .check()
+        .unwrap();
+        for (window, property, kind, values) in [
+            (
+                player,
+                atoms._NET_WM_PID,
+                AtomEnum::CARDINAL,
+                vec![std::process::id()],
+            ),
+            (
+                root,
+                atoms._NET_ACTIVE_WINDOW,
+                AtomEnum::WINDOW,
+                vec![player],
+            ),
+            (
+                root,
+                atoms._NET_CLIENT_LIST_STACKING,
+                AtomEnum::WINDOW,
+                vec![handle, player],
+            ),
+        ] {
+            conn.change_property32(
+                x11rb::protocol::xproto::PropMode::REPLACE,
+                window,
+                property,
+                kind,
+                &values,
+            )
+            .unwrap()
+            .check()
+            .unwrap();
+        }
+        set_class(b"League of Legends.exe\0Game\0");
+        conn.map_window(player).unwrap().check().unwrap();
+        conn.set_input_focus(InputFocus::PARENT, player, x11rb::CURRENT_TIME)
+            .unwrap()
+            .check()
+            .unwrap();
+        assert!(foreground().is_none());
+        assert!(capture.sample(front, true).1.is_none());
+        let context = sensor
+            .start_context(crate::game::TargetMode::Automatic, &[])
+            .unwrap();
+        assert_eq!(context.genre, crate::profile::GameGenre::Moba);
+        assert_eq!(context.name, "League of Legends.exe");
+        assert!(context.scene.is_none());
+        sensor.set_excluded_targets(vec!["league of legends.exe".into()]);
+        assert!(
+            sensor
+                .start_context(crate::game::TargetMode::Any, &[])
+                .is_none()
+        );
+        sensor.set_excluded_targets(Vec::new());
+        conn.configure_window(
+            player,
+            &ConfigureWindowAux::new()
+                .x(0)
+                .y(0)
+                .width(u32::from(info.width_in_pixels))
+                .height(u32::from(info.height_in_pixels)),
+        )
+        .unwrap()
+        .check()
+        .unwrap();
+        assert!(
+            sensor
+                .start_context(crate::game::TargetMode::Automatic, &[])
+                .is_none()
+        );
+        conn.destroy_window(player).unwrap().check().unwrap();
+        conn.delete_property(root, atoms._NET_CLIENT_LIST_STACKING)
+            .unwrap()
+            .check()
+            .unwrap();
+        conn.delete_property(handle, AtomEnum::WM_CLASS.into())
+            .unwrap()
+            .check()
+            .unwrap();
+        conn.change_property32(
+            x11rb::protocol::xproto::PropMode::REPLACE,
+            root,
+            atoms._NET_ACTIVE_WINDOW,
+            AtomEnum::WINDOW,
+            &[handle],
+        )
+        .unwrap()
+        .check()
+        .unwrap();
+        conn.set_input_focus(InputFocus::PARENT, handle, x11rb::CURRENT_TIME)
+            .unwrap()
+            .check()
+            .unwrap();
+        assert_eq!(foreground(), Some(front));
 
         // X11 can reuse a window ID as soon as its client disconnects.
         let picture_id =

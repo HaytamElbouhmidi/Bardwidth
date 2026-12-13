@@ -1,4 +1,4 @@
-//! Bardwidth 0.9.0 | Library, playlists, music preferences and queue priority.
+//! Bardwidth 0.13.0 | Library, session recovery and automatic queue preferences.
 pub use crate::music_match::MusicCategory;
 use crate::{
     engine::SceneSettings,
@@ -25,6 +25,19 @@ pub enum SourceMode {
     Both,
     Personal,
     YouTube,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum AutoQueueMode {
+    #[default]
+    Context,
+    Related,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ResumePlayback {
+    pub track: Track,
+    pub position: f32,
 }
 
 impl SourceMode {
@@ -68,6 +81,11 @@ pub struct Catalog {
     pub singles: Vec<PathBuf>,
     pub playlists: Arc<Vec<SavedPlaylist>>,
     pub requests: VecDeque<Request>,
+    pub auto_queue: bool,
+    pub auto_queue_mode: AutoQueueMode,
+    pub resume: Option<ResumePlayback>,
+    pub detected_games: Vec<crate::installed_games::DetectedGame>,
+    pub excluded_games: BTreeSet<String>,
     pub disliked: BTreeSet<String>,
     dislike_labels: Arc<BTreeMap<String, Track>>,
     pub liked: Arc<BTreeMap<String, Option<String>>>,
@@ -108,6 +126,11 @@ impl Default for Catalog {
             singles: Vec::new(),
             playlists: Arc::default(),
             requests: VecDeque::new(),
+            auto_queue: true,
+            auto_queue_mode: AutoQueueMode::default(),
+            resume: None,
+            detected_games: Vec::new(),
+            excluded_games: BTreeSet::new(),
             disliked: BTreeSet::new(),
             dislike_labels: Arc::default(),
             liked: Arc::default(),
@@ -749,6 +772,35 @@ impl Catalog {
         history: &VecDeque<String>,
         unavailable: &BTreeSet<String>,
     ) -> Option<&Track> {
+        self.pick_with_anchor(rule, situation, None, history, unavailable)
+    }
+
+    pub fn pick_related(
+        &self,
+        anchor: &Track,
+        history: &VecDeque<String>,
+        unavailable: &BTreeSet<String>,
+    ) -> Option<&Track> {
+        self.pick_with_anchor(
+            SituationRule {
+                energy: anchor.energy,
+                mood: anchor.soundtrack_mood(),
+            },
+            None,
+            Some(anchor),
+            history,
+            unavailable,
+        )
+    }
+
+    fn pick_with_anchor(
+        &self,
+        rule: SituationRule,
+        situation: Option<Situation>,
+        anchor: Option<&Track>,
+        history: &VecDeque<String>,
+        unavailable: &BTreeSet<String>,
+    ) -> Option<&Track> {
         let pending = self
             .active_requests()
             .filter(|r| !unavailable.contains(&r.id))
@@ -775,6 +827,20 @@ impl Catalog {
                         && last.title.eq_ignore_ascii_case(&song.title))
             })
         };
+        let affinity = |song: &Track| {
+            anchor.map_or(0, |anchor| {
+                if !anchor.artist.trim().is_empty()
+                    && anchor.artist.eq_ignore_ascii_case(&song.artist)
+                {
+                    0_u8
+                } else if genres(&anchor.genre).any(|genre| genres(&song.genre).any(|g| g == genre))
+                {
+                    1
+                } else {
+                    2
+                }
+            })
+        };
         let mut best = None;
         let mut score = None;
         let requested: HashSet<_> = self.requests.iter().map(|item| item.id.as_str()).collect();
@@ -790,6 +856,7 @@ impl Catalog {
             }
             let rank = (
                 repeated(song),
+                affinity(song),
                 self.match_score(song, rule, situation),
                 alternate_sources && song.id.starts_with("yt:") != prefer_link,
                 history
@@ -800,7 +867,7 @@ impl Catalog {
             if score.is_none_or(|old| rank < old) {
                 score = Some(rank);
                 best = Some(song);
-                if rank == (false, (0, 0, 0), false, 0) {
+                if rank == (false, 0, (0, 0, 0), false, 0) {
                     break;
                 }
             }
