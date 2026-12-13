@@ -23,7 +23,13 @@ The fetcher verifies every downloaded file against its recorded hash. Changed, o
 
 The default input set is [corpus-0.16.0.json](../../tests/gameplay/corpus-0.16.0.json). It preserves 52 original byte-identical inputs and introduces two separately named SuperTuxKart PNG replacements after the publisher URLs stopped returning the old bytes. Each replacement was visually reviewed, keeps the previous image hash and has a separate label review record. The original `corpus.json` and historical reports are unchanged. Pass `--manifest tests/gameplay/corpus.json` to request the historical set. Comparing code versions on different image bytes is not a valid before-and-after measurement.
 
-The runner compiles the complete application crate and explicitly runs its ignored `publisher_gameplay_corpus` test. The OCR and numeric dependencies use optimization level 2 while the application keeps its test profile. This makes the image evaluation practical without changing the release configuration. It requests one OCR inference thread by default. Existing `RTEN_NUM_THREADS` settings take precedence. This runner does not use the earlier stand-alone recognition harness.
+The runner compiles the complete application crate and explicitly runs its ignored `publisher_gameplay_corpus` test. By default, the OCR and numeric dependencies use optimization level 2 while the application keeps its test profile. It requests one OCR inference thread by default. Existing `RTEN_NUM_THREADS` settings take precedence. This runner does not use the earlier stand-alone recognition harness.
+
+Use `--release` to reproduce results with the application's release profile at optimization level 2. The runner invokes `cargo test --release --locked`, adds no development-profile optimization overrides, and records `build_profile` as `release opt-level 2`. The default remains unchanged when the flag is omitted. A release-profile single-`Full` evaluation is:
+
+```sh
+python tools/gameplay/run.py --release --cache-dir ../bardwidth-gameplay-cache --report tests/gameplay/local-full-release.json
+```
 
 For an existing model installation, pass `--models-dir /path/to/vision`. Use `--filter stk-gui` to examine only the SuperTuxKart fixtures. The report contains the recognized text and normalized bounding boxes as well as the detector result. Coordinates use thousandths of the visible game viewport.
 
@@ -45,6 +51,12 @@ Use the same release OCR models as the main corpus. The queue helper can retriev
 python tools/gameplay/evaluate_queue.py --fetch --frames-dir ../bardwidth-gameplay-cache/queue-frames --models-dir ../bardwidth-gameplay-cache/vision --region full --report tests/gameplay/local-queue-full.json
 python tools/gameplay/evaluate_queue.py --frames-dir ../bardwidth-gameplay-cache/queue-frames --models-dir ../bardwidth-gameplay-cache/vision --region bottom --report tests/gameplay/local-queue-bottom.json
 python tools/gameplay/evaluate_queue.py --frames-dir ../bardwidth-gameplay-cache/queue-frames --models-dir ../bardwidth-gameplay-cache/vision --region top --report tests/gameplay/local-queue-top.json
+```
+
+The queue runner accepts the same `--release` flag and records the same build-profile field. For example:
+
+```sh
+python tools/gameplay/evaluate_queue.py --release --frames-dir ../bardwidth-gameplay-cache/queue-frames --models-dir ../bardwidth-gameplay-cache/vision --region bottom --report tests/gameplay/local-queue-bottom-release.json
 ```
 
 Each mode uses production `text_sample_geometry` and the same region-aware OCR classifier as the application. A focused pass samples the original screenshot before resizing. Coordinates are restored to the original viewport before applying the queue rules. The bottom region spans 50 to 100 percent of the width and 78 to 100 percent of the height. The top region spans 50 to 100 percent of the width and 0 to 22 percent of the height. The center region spans 25 to 75 percent of the width and 0 to 22 percent of the height. Focused samples preserve aspect ratio, stay within 640 by 216 pixels, and do not upscale.
@@ -145,7 +157,7 @@ Use `--discovery` to follow the production `TextRegion::next` order from `Full`.
 Each attempt crops the same verified original image using `game::text_sample_geometry`, then applies the production target dimensions with a triangle filter. Focused queue inputs never upscale the original crop. Each actual region is classified with `classify_region` and its original viewport. Discovery also resizes the original image to the native 384 by 216 visual sample before calling the visual detector. It rejects `--baseline`, `--size` and `--scale 2`, which would change the promised geometry.
 
 ```sh
-python tools/gameplay/run.py --cache-dir ../bardwidth-gameplay-cache --discovery --report tests/gameplay/local-discovery.json
+python tools/gameplay/run.py --release --cache-dir ../bardwidth-gameplay-cache --discovery --report tests/gameplay/local-discovery-release.json
 ```
 
 Each row retains the ordered `regions`, with region name, viewport, original crop in x/y/width/height pixels, OCR size, recognized text and bounds, recognition success, classification, sampling time and inference time. `discovery_stop_reason` distinguishes a scene, inactivity and a completed cycle. The row's existing `recognized`, `ocr` and `ocr_size` fields describe its last attempted region. `visual_size` records the image dimensions supplied to the visual detector.
@@ -162,7 +174,7 @@ The fetcher and runner keep the existing cache layout, with images in `frames/` 
 
 ```sh
 python tools/gameplay/fetch.py --cache-dir ../bardwidth-fresh-cache --manifest tests/gameplay/fresh-corpus-0.19.0.json --models
-python tools/gameplay/run.py --cache-dir ../bardwidth-fresh-cache --manifest tests/gameplay/fresh-corpus-0.19.0.json --discovery --unseen --report tests/gameplay/local-fresh-discovery.json
+python tools/gameplay/run.py --release --cache-dir ../bardwidth-fresh-cache --manifest tests/gameplay/fresh-corpus-0.19.0.json --discovery --unseen --report tests/gameplay/local-fresh-discovery-release.json
 ```
 
 `--unseen` changes exposure metadata only. It records the caller's declaration that the frozen inputs were unused during detector development before that evaluation. It does not verify independence, change labels or splits, select different images, alter inference, or change the strict pass condition. Without the flag, the existing development-exposure statement remains. A later revision tuned against these results cannot claim the same first-evaluation status by repeating the flag. These commands document the procedure and do not assert that the fresh evaluation has run or passed.

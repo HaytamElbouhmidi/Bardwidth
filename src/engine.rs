@@ -4958,7 +4958,8 @@ mod tests {
 
     #[test]
     fn queued_link_survives_a_reload_without_starting_the_helper() {
-        let path = std::env::temp_dir().join(format!("bardwidth-test-{}.json", std::process::id()));
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("library.json");
         let mut session = Session::load(&path);
         let song =
             Track::from_link("https://youtu.be/01234567890", "Test", "", "Ambient", 0).unwrap();
