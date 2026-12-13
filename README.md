@@ -57,13 +57,13 @@ Open **Settings → Appearance** to change how Bardwidth looks. Changes apply im
 | --- | --- |
 | **Light** | Light panels and dark text. This remains the default for existing libraries. |
 | **Dark** | Dark charcoal panels and light text throughout the player, settings, lists and dialogs. |
-| **Follow system** | Follows the light or dark appearance reported by your desktop. You can select Light or Dark directly when the desktop does not report its preference. |
+| **Follow system** | Follows the light or dark appearance reported by your desktop. Uses Light when the desktop does not report a preference. You can select Light or Dark directly at any time. |
 
-Choose **Green**, **Navy**, **Teal**, **Slate** or **Amber** as a preset theme. Each preset works with either light or dark mode. Green keeps Bardwidth's original accent.
+Choose **Green**, **Navy**, **Teal**, **Slate** or **Amber** as a preset theme. Each preset works with either light or dark mode. Green keeps Bardwidth's original accent. Selecting a preset turns off the custom accent override.
 
 ![Bardwidth appearance controls in dark mode](docs/appearance-dark-v0.17.0.png)
 
-Enable **Custom accent color** to choose a different color with the color picker or enter a hex color such as `#167C80`. The accent is used for primary controls, selected items and highlights. Text and hover colors adjust to remain readable with very light or very dark accents. Warning and error indicators keep their status colors.
+Enable **Custom accent color** to choose a different color with the color picker. To enter an exact color, type a hex value such as `#167C80`, then select **Apply color** or press **Enter**. The accent is used for primary controls, selected items and highlights. Text and hover colors adjust to remain readable with very light or very dark accents. Warning and error indicators keep their status colors.
 
 ![Bardwidth with a custom accent color](docs/appearance-custom-v0.17.0.png)
 

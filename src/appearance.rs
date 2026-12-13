@@ -9,10 +9,10 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "snake_case")]
 pub enum Mode {
     System,
+    Dark,
     #[default]
     #[serde(other)]
     Light,
-    Dark,
 }
 
 impl Mode {
@@ -38,13 +38,13 @@ impl Mode {
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Theme {
-    #[default]
-    #[serde(other)]
-    Green,
     Navy,
     Teal,
     Slate,
     Amber,
+    #[default]
+    #[serde(other)]
+    Green,
 }
 
 impl Theme {
@@ -220,15 +220,15 @@ impl Palette {
         visuals.hyperlink_color = self.accent_text;
         visuals.warn_fg_color = self.warning;
         visuals.error_fg_color = self.error;
-        visuals.window_stroke = Stroke::new(1., self.rule);
+        visuals.window_stroke = Stroke::new(1_f32, self.rule);
         visuals.window_corner_radius = CornerRadius::same(6);
         visuals.menu_corner_radius = CornerRadius::same(5);
         visuals.window_shadow.color =
             Color32::from_rgba_unmultiplied(23, 27, 25, if self.dark { 96 } else { 25 });
         visuals.popup_shadow.color = visuals.window_shadow.color;
         visuals.selection.bg_fill = self.accent;
-        visuals.selection.stroke = Stroke::new(1., self.on_accent);
-        visuals.text_cursor.stroke = Stroke::new(2., self.accent_text);
+        visuals.selection.stroke = Stroke::new(1_f32, self.on_accent);
+        visuals.text_cursor.stroke = Stroke::new(2_f32, self.accent_text);
         for widget in [
             &mut visuals.widgets.noninteractive,
             &mut visuals.widgets.inactive,
@@ -238,8 +238,8 @@ impl Palette {
         ] {
             widget.corner_radius = CornerRadius::same(5);
             widget.expansion = 0.;
-            widget.bg_stroke = Stroke::new(1., self.rule);
-            widget.fg_stroke = Stroke::new(1., self.text);
+            widget.bg_stroke = Stroke::new(1_f32, self.rule);
+            widget.fg_stroke = Stroke::new(1_f32, self.text);
         }
         visuals.widgets.noninteractive.bg_fill = self.surface;
         visuals.widgets.noninteractive.weak_bg_fill = self.surface;
@@ -252,8 +252,8 @@ impl Palette {
         ] {
             widget.bg_fill = self.pale;
             widget.weak_bg_fill = self.pale;
-            widget.bg_stroke = Stroke::new(1., self.accent_text);
-            widget.fg_stroke = Stroke::new(1.5, self.accent_text);
+            widget.bg_stroke = Stroke::new(1_f32, self.accent_text);
+            widget.fg_stroke = Stroke::new(1.5_f32, self.accent_text);
         }
         visuals
     }

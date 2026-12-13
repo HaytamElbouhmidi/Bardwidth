@@ -98,7 +98,7 @@ fn primary<'a>(ui: &Ui, text: &'a str) -> Button<'a> {
     let p = appearance::palette(ui);
     Button::new(RichText::new(text).strong().color(p.on_accent))
         .fill(p.accent)
-        .stroke(Stroke::new(1., p.on_accent))
+        .stroke(Stroke::new(1_f32, p.on_accent))
         .corner_radius(5)
 }
 fn action<'a>(ui: &Ui, text: &'a str) -> Button<'a> {
@@ -411,7 +411,7 @@ impl App {
                         }))
                         .fill(if selected { p.accent } else { p.header_surface })
                         .stroke(if selected {
-                            Stroke::new(1., p.on_accent)
+                            Stroke::new(1_f32, p.on_accent)
                         } else {
                             Stroke::new(1_f32, p.header_muted)
                         })
@@ -3335,7 +3335,7 @@ fn transport(ui: &mut Ui, glyph: Glyph, size: f32, dark: bool) -> Response {
         };
         paint.circle_filled(c, r, bg);
         if dark {
-            paint.circle_stroke(c, r - 0.5, Stroke::new(1., p.header_accent_text));
+            paint.circle_stroke(c, r - 0.5, Stroke::new(1_f32, p.header_accent_text));
         }
     } else if hovered {
         paint.circle_filled(c, r, p.accent);
