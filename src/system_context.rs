@@ -1,11 +1,18 @@
-//! Bardwidth v0.15.0 | Private OS activity signals without microphone or content recording.
+//! Bardwidth v0.16.0 | Scoped OS activity signals without microphone or content recording.
 
+#[cfg(any(windows, test))]
+mod calls;
+mod controllers;
 #[cfg(target_os = "linux")]
 mod linux;
+pub(crate) mod process;
 #[cfg(windows)]
 pub(crate) mod windows;
 
+use crate::audio::OutputDevice;
+use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
+use std::path::PathBuf;
 #[cfg(target_os = "linux")]
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
@@ -15,6 +22,40 @@ use std::time::{Duration, Instant};
 const POLL_INTERVAL: Duration = Duration::from_millis(500);
 const STALE_AFTER: Duration = Duration::from_secs(3);
 const AUDIBLE_HOLD: Duration = Duration::from_millis(1500);
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum AudioScope {
+    #[default]
+    PlaybackOutput,
+    AnyOutput,
+}
+
+impl AudioScope {
+    pub const ALL: [Self; 2] = [Self::PlaybackOutput, Self::AnyOutput];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::PlaybackOutput => "Bardwidth's playback output",
+            Self::AnyOutput => "All audio outputs",
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum AudioOutput {
+    #[default]
+    SystemDefault,
+    Device(OutputDevice),
+    Unavailable,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct Observation {
+    scope: AudioScope,
+    output: AudioOutput,
+    roots: Vec<PathBuf>,
+    generation: u64,
+}
 
 #[cfg(target_os = "linux")]
 type DefaultOutput = Option<(Option<String>, Instant)>;
@@ -45,6 +86,7 @@ pub struct Snapshot {
     pub locked: Option<bool>,
     pub suspended: Option<bool>,
     pub idle_seconds: Option<u64>,
+    pub controller_status: String,
     pub other_audio_active: Option<bool>,
     pub communications_active: Option<bool>,
     pub suspend_generation: u64,
@@ -61,6 +103,7 @@ impl Snapshot {
             self.locked = None;
             self.suspended = None;
             self.idle_seconds = None;
+            self.controller_status = "Controller activity is unavailable or still starting.".into();
             self.other_audio_active = None;
             self.communications_active = None;
             self.status = "System activity is unavailable or still starting.".into();
@@ -70,33 +113,40 @@ impl Snapshot {
 }
 
 pub struct Watcher {
-    shared: Arc<Mutex<(Snapshot, u64)>>,
+    shared: Arc<Mutex<(Snapshot, u64, u64)>>,
     stop: Arc<AtomicBool>,
     game_process: Arc<AtomicU64>,
-    last_read: RefCell<(Snapshot, u64)>,
+    observation: Arc<Mutex<Observation>>,
+    requested_generation: Arc<AtomicU64>,
+    last_read: RefCell<(Snapshot, u64, u64)>,
 }
 
 impl Watcher {
     #[cfg(test)]
     pub fn inert() -> Self {
         Self {
-            shared: Arc::new(Mutex::new((Snapshot::default(), 0))),
+            shared: Arc::new(Mutex::new((Snapshot::default(), 0, 0))),
             stop: Arc::new(AtomicBool::new(false)),
             game_process: Arc::new(AtomicU64::new(0)),
-            last_read: RefCell::new((Snapshot::default(), 0)),
+            observation: Arc::new(Mutex::new(Observation::default())),
+            requested_generation: Arc::new(AtomicU64::new(0)),
+            last_read: RefCell::new((Snapshot::default(), 0, 0)),
         }
     }
 
     pub fn new() -> Self {
-        let shared = Arc::new(Mutex::new((Snapshot::default(), 0)));
+        let shared = Arc::new(Mutex::new((Snapshot::default(), 0, 0)));
         let stop = Arc::new(AtomicBool::new(false));
         let game_process = Arc::new(AtomicU64::new(0));
+        let observation = Arc::new(Mutex::new(Observation::default()));
+        let requested_generation = Arc::new(AtomicU64::new(0));
         let worker_shared = shared.clone();
         let worker_stop = stop.clone();
         let worker_game = game_process.clone();
+        let worker_observation = observation.clone();
         if let Err(error) = std::thread::Builder::new()
             .name("bardwidth-system-context".into())
-            .spawn(move || watch(worker_shared, worker_stop, worker_game))
+            .spawn(move || watch(worker_shared, worker_stop, worker_game, worker_observation))
             && let Ok(mut snapshot) = shared.lock()
         {
             snapshot.0.status = format!("System activity could not start. {error}");
@@ -105,7 +155,9 @@ impl Watcher {
             shared,
             stop,
             game_process,
-            last_read: RefCell::new((Snapshot::default(), 0)),
+            observation,
+            requested_generation,
+            last_read: RefCell::new((Snapshot::default(), 0, 0)),
         }
     }
 
@@ -116,17 +168,43 @@ impl Watcher {
         );
     }
 
+    pub fn set_game_roots(&self, roots: &[PathBuf]) {
+        let roots: Vec<_> = roots.iter().take(16).cloned().collect();
+        if let Ok(mut observation) = self.observation.lock()
+            && observation.roots != roots
+        {
+            observation.roots = roots;
+            observation.generation = observation.generation.wrapping_add(1);
+            self.requested_generation
+                .store(observation.generation, Relaxed);
+        }
+    }
+
+    pub fn set_audio_output(&self, scope: AudioScope, output: AudioOutput) {
+        if let Ok(mut observation) = self.observation.lock()
+            && (observation.scope != scope || observation.output != output)
+        {
+            observation.scope = scope;
+            observation.output = output;
+            observation.generation = observation.generation.wrapping_add(1);
+            self.requested_generation
+                .store(observation.generation, Relaxed);
+        }
+    }
+
     pub fn poll(&self) -> Snapshot {
         if let Ok(snapshot) = self.shared.try_lock() {
             self.last_read.replace(snapshot.clone());
         }
-        let (snapshot, observed_game) = self.last_read.borrow().clone();
+        let (snapshot, observed_game, observed_generation) = self.last_read.borrow().clone();
         let mut snapshot = snapshot.fresh_at(Instant::now());
-        if observed_game != self.game_process.load(Relaxed) {
+        if observed_game != self.game_process.load(Relaxed)
+            || observed_generation != self.requested_generation.load(Relaxed)
+        {
             snapshot.other_audio_active = None;
-            snapshot
-                .status
-                .push_str(" Waiting for audio observation of the current game context.");
+            snapshot.status.push_str(
+                " Waiting for audio observation of the selected output and game context.",
+            );
         }
         snapshot
     }
@@ -162,23 +240,35 @@ impl ActivityHold {
     }
 }
 
-fn watch(shared: Arc<Mutex<(Snapshot, u64)>>, stop: Arc<AtomicBool>, game_process: Arc<AtomicU64>) {
+fn watch(
+    shared: Arc<Mutex<(Snapshot, u64, u64)>>,
+    stop: Arc<AtomicBool>,
+    game_process: Arc<AtomicU64>,
+    observation: Arc<Mutex<Observation>>,
+) {
     #[cfg(windows)]
     let mut native = windows::Native::new();
     #[cfg(target_os = "linux")]
     let mut native = linux::Native::new();
     let mut hold = ActivityHold::default();
     let mut last_game = 0;
+    let mut last_observation = Observation::default();
+    let mut controllers = controllers::Watcher::new();
     while !stop.load(Relaxed) {
         let began = Instant::now();
         let game = game_process.load(Relaxed);
-        if game != last_game {
+        let settings = observation
+            .lock()
+            .map(|value| value.clone())
+            .unwrap_or_else(|_| last_observation.clone());
+        if game != last_game || settings.generation != last_observation.generation {
             hold = ActivityHold::default();
             last_game = game;
         }
         let process = (game as u32 != 0).then_some(game as u32);
         #[cfg(any(windows, target_os = "linux"))]
-        native.set_game_process(process);
+        native.configure(process, &settings.roots, settings.scope, &settings.output);
+        last_observation = settings;
         #[cfg(any(windows, target_os = "linux"))]
         let mut snapshot = native.poll();
         #[cfg(not(any(windows, target_os = "linux")))]
@@ -187,6 +277,7 @@ fn watch(shared: Arc<Mutex<(Snapshot, u64)>>, stop: Arc<AtomicBool>, game_proces
             ..Snapshot::default()
         };
         snapshot.observed = Some(Instant::now());
+        controllers.observe(&mut snapshot, began);
         if game >> 32 != 0 && process.is_none() {
             snapshot.other_audio_active = None;
             snapshot.status.push_str(
@@ -195,7 +286,7 @@ fn watch(shared: Arc<Mutex<(Snapshot, u64)>>, stop: Arc<AtomicBool>, game_proces
         }
         snapshot.other_audio_active = hold.observe(began, snapshot.other_audio_active);
         if let Ok(mut current) = shared.lock() {
-            *current = (snapshot, game);
+            *current = (snapshot, game, last_observation.generation);
         }
         while !stop.load(Relaxed) && began.elapsed() < POLL_INTERVAL {
             #[cfg(windows)]
@@ -272,6 +363,7 @@ mod tests {
                 ..Snapshot::default()
             },
             0,
+            0,
         );
         assert_eq!(watcher.poll().other_audio_active, Some(true));
         watcher.set_game_process(Some(417), true);
@@ -279,6 +371,33 @@ mod tests {
         assert_eq!(snapshot.other_audio_active, None);
         assert_eq!(snapshot.communications_active, Some(true));
         assert_eq!(snapshot.locked, Some(false));
+    }
+
+    #[test]
+    fn changed_route_scope_and_install_roots_invalidate_only_media_attribution() {
+        let watcher = Watcher::inert();
+        let snapshot = Snapshot {
+            observed: Some(Instant::now()),
+            other_audio_active: Some(true),
+            communications_active: Some(true),
+            locked: Some(false),
+            ..Snapshot::default()
+        };
+        *watcher.shared.lock().unwrap() = (snapshot.clone(), 0, 0);
+        watcher.set_audio_output(AudioScope::PlaybackOutput, AudioOutput::Unavailable);
+        let unavailable = watcher.poll();
+        assert_eq!(unavailable.other_audio_active, None);
+        assert_eq!(unavailable.communications_active, Some(true));
+        assert_eq!(unavailable.locked, Some(false));
+        let generation = watcher.requested_generation.load(Relaxed);
+        *watcher.shared.lock().unwrap() = (snapshot.clone(), 0, generation);
+        assert_eq!(watcher.poll().other_audio_active, Some(true));
+        watcher.set_game_roots(&[PathBuf::from("/games/current")]);
+        assert_eq!(watcher.poll().other_audio_active, None);
+        let generation = watcher.requested_generation.load(Relaxed);
+        *watcher.shared.lock().unwrap() = (snapshot, 0, generation);
+        watcher.set_audio_output(AudioScope::AnyOutput, AudioOutput::Unavailable);
+        assert_eq!(watcher.poll().other_audio_active, None);
     }
 
     #[test]
@@ -291,6 +410,7 @@ mod tests {
                 locked: Some(false),
                 ..Snapshot::default()
             },
+            0,
             0,
         );
         assert_eq!(watcher.poll().resume_generation, 3);

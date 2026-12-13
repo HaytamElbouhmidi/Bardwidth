@@ -1,0 +1,73 @@
+{
+  "version": "0.16.0",
+  "author": "Haytam Elbouhmidi",
+  "method": "Separate supplementary League queue evidence from two original frames of one public client clip. This is not independent-game or native-resolution validation.",
+  "limitations": [
+    "The source is only 498 by 281 pixels. These are the available published pixels, not a reconstruction of the original client resolution.",
+    "The upload date is known but the actual client build and capture date are not.",
+    "Both frames come from the same short clip and must not be counted as independent sessions.",
+    "This supplementary set remains separate from the earlier four-queue Dota benchmark."
+  ],
+  "samples": [
+    {
+      "id": "league-player-2026-frame-0",
+      "file": "league-player-2026-frame-0.png",
+      "game": "League of Legends",
+      "genre": "Moba",
+      "label": "NotQueuePhase",
+      "label_reason": "The full client shows a Find Match action before matchmaking begins. A game lobby and button alone do not establish an active queue.",
+      "sha256": "7bcfa229f5a6da3acc46d17a04748b6fff69bc6daff888941218f86adbf3b083",
+      "source_url": "https://media1.tenor.com/m/Y_TQfBrgC7EAAAAd/averiq-queue.gif",
+      "source_page": "https://tenor.com/view/averiq-queue-league-gif-7202610935517678513",
+      "source_sha256": "b8097cccab9e09ea8e35e2603b41761dcca7af7edfc470147a23aa414a705411",
+      "provenance": "Public client clip uploaded by Averi727. It shows the player name Averi. The clip itself supplies the tested pixels. The original capture date, client build and recorder ownership are not independently verified.",
+      "source_published": "2026-05-24",
+      "source_retrieved": "2026-12-13",
+      "client_build": "unknown",
+      "native_capture_date": "unknown",
+      "redistribution": "not included",
+      "split": "development",
+      "extraction": {
+        "format": "gif",
+        "frame_index": 0,
+        "size": [
+          498,
+          281
+        ],
+        "rgb_sha256": "1f02ee56139c1179db5e03184cb958f7e0e1922319b8c33940b6a2f3df5d9aec",
+        "encoder": "canonical RGB PNG with uncompressed DEFLATE blocks",
+        "transform": "Original frame pixels only. No scaling, sharpening, text replacement or crop."
+      }
+    },
+    {
+      "id": "league-player-2026-frame-79",
+      "file": "league-player-2026-frame-79.png",
+      "game": "League of Legends",
+      "genre": "Moba",
+      "label": "Waiting",
+      "label_reason": "The original full client shows FINDING MATCH, an elapsed 0:01 clock, an estimated queue time and the IN QUEUE control.",
+      "sha256": "3866276a3b12baa73377ec18b357aa3ff89b2d421f7bef96503fa8f079da0efa",
+      "source_url": "https://media1.tenor.com/m/Y_TQfBrgC7EAAAAd/averiq-queue.gif",
+      "source_page": "https://tenor.com/view/averiq-queue-league-gif-7202610935517678513",
+      "source_sha256": "b8097cccab9e09ea8e35e2603b41761dcca7af7edfc470147a23aa414a705411",
+      "provenance": "Public client clip uploaded by Averi727. It shows the player name Averi. The clip itself supplies the tested pixels. The original capture date, client build and recorder ownership are not independently verified.",
+      "source_published": "2026-05-24",
+      "source_retrieved": "2026-12-13",
+      "client_build": "unknown",
+      "native_capture_date": "unknown",
+      "redistribution": "not included",
+      "split": "development",
+      "extraction": {
+        "format": "gif",
+        "frame_index": 79,
+        "size": [
+          498,
+          281
+        ],
+        "rgb_sha256": "f57250140cccb590197f2faf2fdefa55532c9cbbe2b51dddf38a98213990059e",
+        "encoder": "canonical RGB PNG with uncompressed DEFLATE blocks",
+        "transform": "Original frame pixels only. No scaling, sharpening, text replacement or crop."
+      }
+    }
+  ]
+}

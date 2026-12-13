@@ -1,4 +1,4 @@
-//! Bardwidth 0.15.0 | Original public queue screenshot evaluation.
+//! Bardwidth 0.16.0 | Original public queue screenshot evaluation.
 
 use super::*;
 use serde::Deserialize;
@@ -28,7 +28,10 @@ fn public_queue_screenshots() {
     let images = env::var_os("BARDWIDTH_QUEUE_DIR").expect("set BARDWIDTH_QUEUE_DIR");
     let models = env::var_os("BARDWIDTH_TEST_VISION_DIR").expect("set BARDWIDTH_TEST_VISION_DIR");
     let engine = load_engine(Path::new(&models)).expect("release OCR models must load");
-    let corpus: QueueCorpus = serde_json::from_str(include_str!("queue-corpus.json")).unwrap();
+    let manifest = env::var_os("BARDWIDTH_QUEUE_MANIFEST")
+        .map(|path| fs::read_to_string(path).expect("read the selected queue manifest"))
+        .unwrap_or_else(|| include_str!("queue-corpus.json").to_owned());
+    let corpus: QueueCorpus = serde_json::from_str(&manifest).unwrap();
     let region_name = env::var("BARDWIDTH_QUEUE_REGION").unwrap_or_else(|_| "full".to_owned());
     let capture_region = match region_name.as_str() {
         "full" => crate::game::TextRegion::Full,
@@ -118,7 +121,7 @@ fn public_queue_screenshots() {
         "manifest_version": corpus.version,
         "build_profile": env::var("BARDWIDTH_QUEUE_PROFILE").unwrap_or_else(|_| "unspecified".to_owned()),
         "rten_threads": env::var("RTEN_NUM_THREADS").unwrap_or_else(|_| "default".to_owned()),
-        "manifest_sha256": format!("{:x}", Sha256::digest(include_bytes!("queue-corpus.json"))),
+        "manifest_sha256": format!("{:x}", Sha256::digest(manifest.as_bytes())),
         "classifier_sha256": format!("{:x}", Sha256::digest(include_bytes!("../../src/game_text/queue.rs"))),
         "reader_mapping_sha256": format!("{:x}", Sha256::digest(include_bytes!("../../src/game_text.rs"))),
         "lifecycle_classifier_sha256": format!("{:x}", Sha256::digest(include_bytes!("../../src/game_text/lifecycle.rs"))),

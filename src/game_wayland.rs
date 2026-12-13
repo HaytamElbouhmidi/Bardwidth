@@ -1,4 +1,4 @@
-//! Bardwidth 0.15.0 | Explicit shared sources with typed capture diagnostics.
+//! Bardwidth 0.16.0 | Explicit shared sources with typed capture diagnostics.
 
 use super::{
     CaptureIssue, ScreenShareStatus, TextRegion, has_visible_pixels, text_sample_geometry,
@@ -1328,7 +1328,9 @@ mod tests {
         use super::super::{GameSensor, SHARED_WINDOW, TargetMode};
         let mut sensor = GameSensor::default();
         sensor.set_visual_sampling(true);
-        let captured = Instant::now() - Duration::from_millis(800);
+        // Expiration is tested with injected times separately. Keep this
+        // integration frame fresh while other unit tests share the CPU.
+        let captured = Instant::now() - Duration::from_millis(100);
         {
             let mut state = sensor.wayland.shared.0.lock().unwrap();
             state.status.active = true;

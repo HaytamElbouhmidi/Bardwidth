@@ -1,4 +1,4 @@
-//! Bardwidth v0.14.0 | Read-only discovery of installed games and their programs.
+//! Bardwidth v0.16.0 | Read-only game discovery with per-launcher scan reports.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -20,6 +20,11 @@ const MAX_EXECUTABLES: usize = 24;
 
 #[path = "installed_launchers.rs"]
 mod launchers;
+#[path = "installed_scan_report.rs"]
+mod report;
+#[cfg(all(test, target_os = "linux"))]
+pub use report::LauncherReport;
+pub use report::{SavedGameStatus, ScanReport};
 
 /// Shared hosts need an instance path or game title before they are a game target.
 pub(crate) fn is_shared_runtime(name: &str) -> bool {
@@ -128,24 +133,8 @@ impl Sources {
 
 /// Run on a background worker. Nothing is executed and no installation is changed.
 /// Merge results with saved games because unavailable libraries can be omitted.
-pub fn scan() -> Result<Vec<DetectedGame>, String> {
-    let sources = Sources::discover();
-    let games = scan_sources(&sources);
-    if games.is_empty()
-        && sources
-            .steam
-            .iter()
-            .chain(&sources.epic)
-            .chain(&sources.legendary)
-            .chain(&sources.heroic)
-            .chain(&sources.gog)
-            .any(|path| {
-                fs::metadata(path).is_err_and(|error| error.kind() != std::io::ErrorKind::NotFound)
-            })
-    {
-        return Err("Some installed-game folders could not be read. Check their permissions and scan again.".into());
-    }
-    Ok(games)
+pub fn scan() -> Result<ScanReport, String> {
+    Ok(scan_report(&Sources::discover()))
 }
 
 fn absolute_env(key: &str) -> Option<PathBuf> {
@@ -154,26 +143,41 @@ fn absolute_env(key: &str) -> Option<PathBuf> {
 }
 
 fn bounded_file(path: &Path, limit: u64) -> Option<Vec<u8>> {
-    let metadata = fs::metadata(path).ok()?;
-    if !metadata.is_file() || metadata.len() > limit {
+    let metadata = fs::metadata(path).inspect_err(report::io_error).ok()?;
+    report::record();
+    if !metadata.is_file() {
+        report::issue(report::Issue::Unrecognized);
+        return None;
+    }
+    if metadata.len() > limit {
+        report::issue(report::Issue::Limit);
         return None;
     }
     let mut bytes = Vec::new();
     fs::File::open(path)
+        .inspect_err(report::io_error)
         .ok()?
         .take(limit + 1)
         .read_to_end(&mut bytes)
+        .inspect_err(report::io_error)
         .ok()?;
+    if bytes.len() as u64 > limit {
+        report::issue(report::Issue::Limit);
+    }
     (bytes.len() as u64 <= limit).then_some(bytes)
 }
 
 fn json_file(path: &Path, limit: u64) -> Option<Value> {
     let bytes = bounded_file(path, limit)?;
-    serde_json::from_slice(bytes.strip_prefix(&[0xef, 0xbb, 0xbf]).unwrap_or(&bytes)).ok()
+    serde_json::from_slice(bytes.strip_prefix(&[0xef, 0xbb, 0xbf]).unwrap_or(&bytes))
+        .inspect_err(|_| report::issue(report::Issue::Unrecognized))
+        .ok()
 }
 
 fn text_file(path: &Path, limit: u64) -> Option<String> {
-    String::from_utf8(bounded_file(path, limit)?).ok()
+    String::from_utf8(bounded_file(path, limit)?)
+        .inspect_err(|_| report::issue(report::Issue::Unrecognized))
+        .ok()
 }
 
 fn string<'a>(value: &'a Value, key: &str) -> Option<&'a str> {
@@ -209,7 +213,7 @@ fn safe_install(path: &Path) -> Option<PathBuf> {
     if !path.is_absolute() || path.components().count() < 3 {
         return None;
     }
-    let path = path.canonicalize().ok()?;
+    let path = path.canonicalize().inspect_err(report::io_error).ok()?;
     if !path.is_dir() || path.components().count() < 3 {
         return None;
     }
@@ -248,6 +252,7 @@ struct Scanner {
     games: BTreeMap<String, DetectedGame>,
     visited: BTreeMap<PathBuf, Vec<String>>,
     entries: usize,
+    reports: BTreeMap<String, report::Audit>,
 }
 
 impl Scanner {
@@ -261,6 +266,7 @@ impl Scanner {
         }
         let declared_install = install.to_path_buf();
         let Some(install) = safe_install(install) else {
+            report::issue(report::Issue::UnavailableInstall);
             return;
         };
         let mut install_paths = vec![install.clone()];
@@ -290,8 +296,10 @@ impl Scanner {
             executables.retain(|value| value != &name);
             executables.insert(0, name);
         }
+        report::limit(executables.len(), MAX_EXECUTABLES);
         executables.truncate(MAX_EXECUTABLES);
         if executables.is_empty() {
+            report::issue(report::Issue::Unrecognized);
             return;
         }
         self.record(source, key, name, install_paths, executables);
@@ -313,6 +321,7 @@ impl Scanner {
             return;
         }
         let Some(canonical) = safe_install(install) else {
+            report::issue(report::Issue::UnavailableInstall);
             return;
         };
         let mut paths = vec![canonical.clone()];
@@ -325,9 +334,12 @@ impl Scanner {
             .collect();
         executables.sort();
         executables.dedup();
+        report::limit(executables.len(), MAX_EXECUTABLES);
         executables.truncate(MAX_EXECUTABLES);
         if !executables.is_empty() {
             self.record(source, key, name, paths, executables);
+        } else {
+            report::issue(report::Issue::Unrecognized);
         }
     }
 
@@ -340,6 +352,7 @@ impl Scanner {
         executables: Vec<String>,
     ) {
         let id = format!("{source}:{key}");
+        report::game(&id);
         if let Some(game) = self.games.get_mut(&id) {
             game.executables.extend(executables);
             game.executables.sort();
@@ -369,65 +382,121 @@ impl Scanner {
     }
 }
 
+fn run_source(
+    scanner: &mut Scanner,
+    id: &str,
+    name: &str,
+    paths: impl IntoIterator<Item = PathBuf>,
+    operation: impl FnOnce(&mut Scanner),
+) {
+    let scope = report::Scope::new(id, name, paths);
+    operation(scanner);
+    let audit = scope.finish();
+    match scanner.reports.entry(id.to_owned()) {
+        std::collections::btree_map::Entry::Occupied(mut entry) => entry.get_mut().merge(audit),
+        std::collections::btree_map::Entry::Vacant(entry) => {
+            entry.insert(audit);
+        }
+    }
+}
+
+#[cfg(test)]
 fn scan_sources(sources: &Sources) -> Vec<DetectedGame> {
+    scan_report(sources).games
+}
+
+fn scan_report(sources: &Sources) -> ScanReport {
     let mut scan = Scanner::default();
-    let mut libraries = BTreeSet::new();
-    for root in &sources.steam {
-        if let Ok(root) = root.canonicalize() {
-            libraries.insert(root.clone());
-            if let Some(text) =
-                text_file(&root.join("steamapps/libraryfolders.vdf"), MAX_LIST_BYTES)
-            {
-                libraries.extend(steam_libraries(&text));
-            }
-        }
-    }
-    let mut canonical_libraries = BTreeSet::new();
-    for library in libraries.into_iter().take(MAX_LIBRARIES) {
-        if let Ok(path) = library.canonicalize()
-            && canonical_libraries.insert(comparable(&path))
-        {
-            scan_steam(&path, &mut scan);
-        }
-    }
-    for manifests in &sources.epic {
-        scan_epic(manifests, &mut scan);
-    }
-    for file in &sources.legendary {
-        scan_legendary(file, &mut scan);
-    }
-    for config in &sources.heroic {
-        scan_legendary(
-            &config.join("legendaryConfig/legendary/installed.json"),
-            &mut scan,
-        );
-        scan_heroic_gog(&config.join("gog_store/installed.json"), &mut scan);
-    }
-    for root in &sources.gog {
-        if !root.is_absolute() {
-            continue;
-        }
-        scan_gog_folder(root, &mut scan);
-        if let Ok(entries) = root.read_dir() {
-            for entry in entries.take(MAX_STORE_ENTRIES).flatten() {
-                if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
-                    scan_gog_folder(&entry.path(), &mut scan);
+    run_source(&mut scan, "steam", "Steam", sources.steam.clone(), |scan| {
+        let mut libraries = BTreeSet::new();
+        for root in &sources.steam {
+            if let Ok(root) = root.canonicalize() {
+                libraries.insert(root.clone());
+                if let Some(text) =
+                    text_file(&root.join("steamapps/libraryfolders.vdf"), MAX_LIST_BYTES)
+                {
+                    libraries.extend(steam_libraries(&text));
                 }
             }
         }
-    }
+        let mut canonical_libraries = BTreeSet::new();
+        report::limit(libraries.len(), MAX_LIBRARIES);
+        for library in libraries.into_iter().take(MAX_LIBRARIES) {
+            report::location(&library);
+            if let Ok(path) = library.canonicalize()
+                && canonical_libraries.insert(comparable(&path))
+            {
+                scan_steam(&path, scan);
+            }
+        }
+    });
+    run_source(
+        &mut scan,
+        "epic",
+        "Epic Games",
+        sources.epic.clone(),
+        |scan| {
+            for manifests in &sources.epic {
+                scan_epic(manifests, scan);
+            }
+        },
+    );
+    run_source(
+        &mut scan,
+        "legendary",
+        "Legendary",
+        sources.legendary.clone(),
+        |scan| {
+            for file in &sources.legendary {
+                scan_legendary(file, scan);
+            }
+        },
+    );
+    run_source(
+        &mut scan,
+        "heroic",
+        "Heroic",
+        sources.heroic.clone(),
+        |scan| {
+            for config in &sources.heroic {
+                scan_legendary(
+                    &config.join("legendaryConfig/legendary/installed.json"),
+                    scan,
+                );
+                scan_heroic_gog(&config.join("gog_store/installed.json"), scan);
+            }
+        },
+    );
+    run_source(&mut scan, "gog", "GOG", sources.gog.clone(), |scan| {
+        for root in &sources.gog {
+            if !root.is_absolute() {
+                continue;
+            }
+            scan_gog_folder(root, scan);
+            for entry in report::entries(root, MAX_STORE_ENTRIES) {
+                if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+                    scan_gog_folder(&entry.path(), scan);
+                }
+            }
+        }
+    });
     launchers::scan(&sources.launchers, &mut scan);
     let mut games: Vec<_> = scan.games.into_values().collect();
     games.sort_by_cached_key(|game| (game.name.to_lowercase(), game.id.clone()));
-    games
+    ScanReport {
+        availability: Default::default(),
+        games,
+        launchers: scan
+            .reports
+            .into_values()
+            .map(|audit| audit.report)
+            .collect(),
+    }
 }
 
 fn scan_steam(library: &Path, scanner: &mut Scanner) {
     let steamapps = library.join("steamapps");
-    let Ok(entries) = steamapps.read_dir() else {
-        return;
-    };
-    for entry in entries.take(MAX_STORE_ENTRIES).flatten() {
+    for entry in report::entries(&steamapps, MAX_STORE_ENTRIES) {
         let file = entry.file_name();
         let Some(id) = file
             .to_str()
@@ -441,16 +510,20 @@ fn scan_steam(library: &Path, scanner: &mut Scanner) {
             continue;
         };
         let Some(properties) = parse_vdf(&text) else {
+            report::issue(report::Issue::Unrecognized);
             continue;
         };
         let Some(app) = vdf_group(&properties, "AppState") else {
+            report::issue(report::Issue::Unrecognized);
             continue;
         };
         if vdf_text(app, "appid").and_then(|value| value.parse::<u32>().ok()) != Some(id) {
+            report::issue(report::Issue::Unrecognized);
             continue;
         }
         let (Some(name), Some(folder)) = (vdf_text(app, "name"), vdf_text(app, "installdir"))
         else {
+            report::issue(report::Issue::Unrecognized);
             continue;
         };
         if !single_component(folder) || steam_tool_title(name) {
@@ -492,10 +565,7 @@ fn single_component(name: &str) -> bool {
 }
 
 fn scan_epic(directory: &Path, scanner: &mut Scanner) {
-    let Ok(entries) = directory.read_dir() else {
-        return;
-    };
-    for entry in entries.take(MAX_STORE_ENTRIES).flatten() {
+    for entry in report::entries(directory, MAX_STORE_ENTRIES) {
         if !entry
             .path()
             .extension()
@@ -521,6 +591,8 @@ fn scan_epic(directory: &Path, scanner: &mut Scanner) {
                 Path::new(path),
                 string(&item, "LaunchExecutable"),
             );
+        } else {
+            report::issue(report::Issue::Unrecognized);
         }
     }
 }
@@ -530,8 +602,10 @@ fn scan_legendary(file: &Path, scanner: &mut Scanner) {
         return;
     };
     let Some(items) = data.as_object() else {
+        report::issue(report::Issue::Unrecognized);
         return;
     };
+    report::limit(items.len(), MAX_STORE_ENTRIES);
     for (key, item) in items.iter().take(MAX_STORE_ENTRIES) {
         if flag(item, "is_dlc") {
             continue;
@@ -544,6 +618,8 @@ fn scan_legendary(file: &Path, scanner: &mut Scanner) {
                 Path::new(path),
                 string(item, "executable"),
             );
+        } else {
+            report::issue(report::Issue::Unrecognized);
         }
     }
 }
@@ -553,13 +629,16 @@ fn scan_heroic_gog(file: &Path, scanner: &mut Scanner) {
         return;
     };
     let Some(items) = data.get("installed").and_then(Value::as_array) else {
+        report::issue(report::Issue::Unrecognized);
         return;
     };
+    report::limit(items.len(), MAX_STORE_ENTRIES);
     for item in items.iter().take(MAX_STORE_ENTRIES) {
         if flag(item, "is_dlc") {
             continue;
         }
         let (Some(id), Some(path)) = (string(item, "appName"), string(item, "install_path")) else {
+            report::issue(report::Issue::Unrecognized);
             continue;
         };
         if !numeric_id(id) {
@@ -581,12 +660,9 @@ fn numeric_id(value: &str) -> bool {
 }
 
 fn scan_gog_folder(folder: &Path, scanner: &mut Scanner) {
-    let Ok(entries) = folder.read_dir() else {
-        return;
-    };
     #[cfg(target_os = "linux")]
     let mut matched_manifest = false;
-    for entry in entries.take(256).flatten() {
+    for entry in report::entries(folder, 256) {
         let name = entry.file_name();
         let Some(id) = name
             .to_str()
@@ -610,6 +686,7 @@ fn scan_gog_folder(folder: &Path, scanner: &mut Scanner) {
             continue;
         }
         let Some(name) = string(&item, "name") else {
+            report::issue(report::Issue::Unrecognized);
             continue;
         };
         #[cfg(target_os = "linux")]
@@ -768,7 +845,7 @@ fn executable_name(path: &Path) -> Option<String> {
     {
         return None;
     }
-    let metadata = fs::metadata(path).ok()?;
+    let metadata = fs::metadata(path).inspect_err(report::io_error).ok()?;
     if !metadata.is_file() {
         return None;
     }
@@ -784,7 +861,18 @@ fn executable_name(path: &Path) -> Option<String> {
         return None;
     }
     let mut magic = [0_u8; 4];
-    fs::File::open(path).ok()?.read_exact(&mut magic).ok()?;
+    fs::File::open(path)
+        .inspect_err(report::io_error)
+        .ok()?
+        .read_exact(&mut magic)
+        .inspect_err(|error| {
+            if error.kind() == std::io::ErrorKind::UnexpectedEof {
+                report::issue(report::Issue::Unrecognized);
+            } else {
+                report::io_error(error);
+            }
+        })
+        .ok()?;
     if windows_program && &magic[..2] == b"MZ" {
         return Some(name);
     }
@@ -800,26 +888,30 @@ fn executable_names(install: &Path, scan_entries: &mut usize) -> Vec<String> {
     let mut local_entries = 0;
     while let Some((folder, depth)) = queue.pop_front() {
         if local_entries >= MAX_GAME_ENTRIES || *scan_entries >= MAX_SCAN_ENTRIES {
+            report::issue(report::Issue::Limit);
             break;
         }
-        let Ok(entries) = folder.read_dir() else {
-            continue;
-        };
-        for entry in entries.flatten() {
+        let remaining = (MAX_GAME_ENTRIES - local_entries).min(MAX_SCAN_ENTRIES - *scan_entries);
+        for entry in report::entries(&folder, remaining) {
             if local_entries >= MAX_GAME_ENTRIES || *scan_entries >= MAX_SCAN_ENTRIES {
+                report::issue(report::Issue::Limit);
                 return names.into_iter().take(MAX_EXECUTABLES).collect();
             }
             local_entries += 1;
             *scan_entries += 1;
-            let Ok(kind) = entry.file_type() else {
+            let Ok(kind) = entry.file_type().inspect_err(report::io_error) else {
                 continue;
             };
             if kind.is_symlink() {
                 continue;
             }
-            if kind.is_dir() && depth < MAX_DEPTH {
+            if kind.is_dir() {
                 if !helper_directory(&entry.file_name().to_string_lossy()) {
-                    queue.push_back((entry.path(), depth + 1));
+                    if depth < MAX_DEPTH {
+                        queue.push_back((entry.path(), depth + 1));
+                    } else {
+                        report::issue(report::Issue::Limit);
+                    }
                 }
             } else if kind.is_file()
                 && let Some(name) = executable_name(&entry.path())
@@ -828,6 +920,7 @@ fn executable_names(install: &Path, scan_entries: &mut usize) -> Vec<String> {
             }
         }
     }
+    report::limit(names.len(), MAX_EXECUTABLES);
     names.into_iter().take(MAX_EXECUTABLES).collect()
 }
 
@@ -854,11 +947,20 @@ fn vdf_text<'a>(entries: &'a VdfEntries, name: &str) -> Option<&'a str> {
 
 fn steam_libraries(text: &str) -> Vec<PathBuf> {
     let Some(entries) = parse_vdf(text) else {
+        report::issue(report::Issue::Unrecognized);
         return Vec::new();
     };
     let Some(libraries) = vdf_group(&entries, "libraryfolders") else {
+        report::issue(report::Issue::Unrecognized);
         return Vec::new();
     };
+    report::limit(
+        libraries
+            .iter()
+            .filter(|(key, _)| key.parse::<u32>().is_ok())
+            .count(),
+        MAX_LIBRARIES,
+    );
     libraries
         .iter()
         .filter(|(key, _)| key.parse::<u32>().is_ok())

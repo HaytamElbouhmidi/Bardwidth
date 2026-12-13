@@ -1,4 +1,4 @@
-//! Bardwidth 0.15.0 | Corroborated lifecycle and gameplay text recognition.
+//! Bardwidth 0.16.0 | Corroborated lifecycle, menu and gameplay text recognition.
 
 use crate::{
     auto_cues,
@@ -83,9 +83,28 @@ fn read_situation_region(
     frame: &RgbImage,
     viewport: [u16; 4],
 ) -> HudText {
-    recognize_hud_lines_region(engine, frame, viewport).map_or(HudText::Unknown, |lines| {
+    classify_frame(
+        genre,
+        frame,
+        recognize_hud_lines_region(engine, frame, viewport),
+        viewport,
+    )
+}
+
+fn classify_frame(
+    genre: GameGenre,
+    frame: &RgbImage,
+    lines: Option<Vec<HudLine>>,
+    viewport: [u16; 4],
+) -> HudText {
+    let text = lines.map_or(HudText::Unknown, |lines| {
         classify_region(genre, lines, viewport)
-    })
+    });
+    if text == HudText::Unknown && viewport == [0, 0, 1000, 1000] {
+        auto_cues::detect_detail(genre, frame).map_or(text, HudText::Scene)
+    } else {
+        text
+    }
 }
 
 fn classify_region(genre: GameGenre, lines: Vec<HudLine>, viewport: [u16; 4]) -> HudText {
@@ -126,10 +145,21 @@ fn recognize_hud_lines_region(
     let input = engine
         .prepare_input(ImageSource::from_bytes(frame.as_raw(), frame.dimensions()).ok()?)
         .ok()?;
-    let words = engine.detect_words(&input).ok()?;
-    // Keep the recognition pass bounded on text-heavy screens.
-    if words.len() > 100 {
+    let mut words = engine.detect_words(&input).ok()?;
+    // Keep layout and recognition bounded on text-heavy screens. Header,
+    // sidebar and footer controls can remain readable beside a help paragraph.
+    if words.len() > 512 {
         return None;
+    }
+    if words.len() > 100 {
+        words.sort_by_cached_key(|word| {
+            let center = word.center();
+            let edge = center.x <= frame.width() as f32 * 0.26
+                || center.y <= frame.height() as f32 * 0.18
+                || center.y >= frame.height() as f32 * 0.80;
+            std::cmp::Reverse((edge, (word.height() * 100.0) as u32))
+        });
+        words.truncate(100);
     }
     let mut lines = engine.find_text_lines(&input, &words);
     if lines.len() > 36 {
@@ -358,6 +388,7 @@ impl HudLine {
 mod queue;
 
 mod lifecycle;
+mod menus;
 
 #[cfg(test)]
 #[path = "../tests/gameplay/queue_evaluator.rs"]
@@ -377,6 +408,7 @@ fn classify(genre: GameGenre, lines: impl IntoIterator<Item = HudLine>) -> HudTe
         .any(|line| inactive_banner(genre, line) && !loading_banner(line))
         || navigation_menu(&lines)
         || settings_menu(&lines)
+        || menus::visible_controls(genre, &lines)
         || (genre == GameGenre::Racing && racing_navigation_menu(&lines));
     if loading && menu {
         // Both interruptions are visible, so do not invent which panel owns the scene.

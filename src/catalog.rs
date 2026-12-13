@@ -1,4 +1,4 @@
-//! Bardwidth v0.15.0 | Library, playback history and automatic queue preferences.
+//! Bardwidth v0.16.0 | Library, playback history and automatic queue preferences.
 mod recording;
 pub use crate::music_match::MusicCategory;
 use crate::{
@@ -34,6 +34,8 @@ struct RecentRecording {
     artist: String,
     #[serde(default)]
     album: String,
+    #[serde(default)]
+    signature: Option<crate::audio_analysis::RecordingSignature>,
 }
 
 impl RecentRecording {
@@ -140,6 +142,8 @@ pub struct Catalog {
     pub youtube_game_music_only: bool,
     pub resume: Option<ResumePlayback>,
     recent: Arc<VecDeque<RecentRecording>>,
+    analysis: Arc<BTreeMap<String, crate::audio_analysis::Analysis>>,
+    audio_aliases: Arc<BTreeMap<String, String>>,
     pub detected_games: Vec<crate::installed_games::DetectedGame>,
     pub excluded_games: BTreeSet<String>,
     pub screen_share_token: Option<String>,
@@ -197,6 +201,8 @@ impl Default for Catalog {
             youtube_game_music_only: false,
             resume: None,
             recent: Arc::default(),
+            analysis: Arc::default(),
+            audio_aliases: Arc::default(),
             detected_games: Vec::new(),
             excluded_games: BTreeSet::new(),
             screen_share_token: None,
@@ -426,6 +432,53 @@ impl Catalog {
         self.recently_played_at(song, playback_time())
     }
 
+    pub fn record_analysis(
+        &mut self,
+        id: &str,
+        mut analysis: crate::audio_analysis::Analysis,
+    ) -> bool {
+        if analysis
+            .recording
+            .as_ref()
+            .is_some_and(|signature| !signature.valid())
+        {
+            analysis.recording = None;
+        }
+        let matched = analysis.recording.as_ref().and_then(|signature| {
+            let now = playback_time();
+            self.recent
+                .iter()
+                .filter(|entry| entry.fresh(now))
+                .find(|entry| {
+                    entry
+                        .signature
+                        .as_ref()
+                        .is_some_and(|old| old.matches(signature))
+                })
+                .map(|entry| entry.key.clone())
+        });
+        let aliases = Arc::make_mut(&mut self.audio_aliases);
+        if let Some(key) = &matched {
+            aliases.insert(id.to_owned(), key.clone());
+        } else {
+            aliases.remove(id);
+        }
+        let cached = Arc::make_mut(&mut self.analysis);
+        if cached.len() >= 256
+            && !cached.contains_key(id)
+            && let Some(oldest) = cached.keys().next().cloned()
+        {
+            cached.remove(&oldest);
+            aliases.remove(&oldest);
+        }
+        cached.insert(id.to_owned(), analysis);
+        matched.is_some()
+    }
+
+    pub fn track_level(&self, id: &str) -> Option<crate::audio::AudioLevel> {
+        self.analysis.get(id).map(|analysis| analysis.level)
+    }
+
     pub fn replay_candidate(
         &self,
         unavailable: &BTreeSet<String>,
@@ -455,9 +508,12 @@ impl Catalog {
             .recording_key(&song.id)
             .map(Cow::Borrowed)
             .unwrap_or_else(|| Cow::Owned(playback_key(song)));
-        self.recent
-            .iter()
-            .any(|entry| entry.fresh(now) && (entry.id == song.id || entry.key == key))
+        self.recent.iter().any(|entry| {
+            entry.fresh(now)
+                && (entry.id == song.id
+                    || entry.key == key
+                    || self.audio_aliases.get(&song.id) == Some(&entry.key))
+        })
     }
 
     fn refresh_recent(&mut self) {
@@ -565,6 +621,101 @@ impl Catalog {
             song != id
                 && recording.is_none_or(|key_to_remove| key.as_deref() != Some(key_to_remove))
         });
+    }
+
+    pub fn discovery_block(&self) -> Option<&'static str> {
+        if self.stream_safe && self.mode == SourceMode::Personal {
+            return Some(
+                "Streaming-safe mode requires a reviewed online release. Personal files do not carry verified streaming permission.",
+            );
+        }
+        if self.youtube_game_music_only
+            && !self.surprise_me
+            && !self.music_categories.is_empty()
+            && !self
+                .music_categories
+                .contains(&MusicCategory::GameSoundtracks)
+        {
+            return Some(
+                "YouTube game music only conflicts with the selected categories. Add Video game music, or turn off the game-only choice.",
+            );
+        }
+        if self.stream_safe
+            && !self.surprise_me
+            && !self.music_categories.is_empty()
+            && !crate::music_policy::curated_candidates(true, self.youtube_game_music_only)
+                .iter()
+                .any(|song| self.category_allows(song))
+        {
+            return Some(
+                "The reviewed streaming catalog has no releases in your selected categories. Choose an available category, or turn off Streaming-safe music when you are not broadcasting.",
+            );
+        }
+        None
+    }
+
+    pub fn filter_counts(&self) -> Vec<(String, usize)> {
+        let mut excluded = [0_usize; 7];
+        let mut eligible = 0;
+        for song in self.songs.iter() {
+            let reason = if !self.in_source(song) {
+                Some(0)
+            } else if self.is_disliked(song) {
+                Some(1)
+            } else if !self.allowed(song) {
+                Some(2)
+            } else if self.liked_only && !self.is_liked(song) {
+                Some(3)
+            } else if !self.category_allows(song) {
+                Some(4)
+            } else if self.stream_safe && !crate::music_policy::streaming_allowed(song) {
+                Some(5)
+            } else if self.youtube_game_music_only && !crate::music_policy::youtube_game_music(song)
+            {
+                Some(6)
+            } else {
+                None
+            };
+            if let Some(reason) = reason {
+                excluded[reason] += 1;
+            } else {
+                eligible += 1;
+            }
+        }
+        let mut counts = vec![("Songs matching your filters".into(), eligible)];
+        counts.extend(
+            [
+                "Different playback source",
+                "Disliked recordings",
+                "Blocked genres",
+                "Not liked",
+                "Outside your music categories",
+                "Streaming permission not verified",
+                "Outside YouTube game music",
+            ]
+            .into_iter()
+            .zip(excluded)
+            .filter(|(_, count)| *count > 0)
+            .map(|(label, count)| (label.into(), count)),
+        );
+        counts
+    }
+
+    pub fn empty_filter_message(&self) -> String {
+        if let Some(reason) = self.discovery_block() {
+            return reason.into();
+        }
+        if self.liked_only {
+            return "No liked songs match these choices. Like more music or turn off Only liked music.".into();
+        }
+        if self.mode == SourceMode::Personal {
+            return "No available personal music matches these choices. Add a music folder, reconnect its drive, or enable YouTube.".into();
+        }
+        if self.stream_safe {
+            return "No fresh reviewed streaming releases match these choices. Review categories, dislikes and repeat history. Streaming permission remains required.".into();
+        }
+        "No playable matches were returned. Check the filter counts, or retry the music search."
+            .into()
     }
 
     pub fn eligible(&self, song: &Track) -> bool {
@@ -737,6 +888,18 @@ impl Catalog {
 
     /// Older libraries stored individual songs without their original folder selections.
     pub fn migrate_paths(&mut self) {
+        let mut accepted = 0;
+        Arc::make_mut(&mut self.analysis).retain(|id, analysis| {
+            accepted += 1;
+            accepted <= 256
+                && id.len() <= 512
+                && analysis
+                    .recording
+                    .as_ref()
+                    .is_none_or(|signature| signature.valid())
+        });
+        Arc::make_mut(&mut self.audio_aliases)
+            .retain(|id, key| self.analysis.contains_key(id) && key.len() <= 512);
         self.folders = unique_paths(std::mem::take(&mut self.folders));
         for song in self.songs.iter() {
             if !song.id.starts_with("yt:")
@@ -894,6 +1057,10 @@ impl Catalog {
         let (artist, album) = self.find(id).map_or_else(Default::default, |song| {
             (variety_key(&song.artist), variety_key(&song.album))
         });
+        let signature = self
+            .analysis
+            .get(id)
+            .and_then(|analysis| analysis.recording.clone());
         if let Some(key) = &key {
             let recent = Arc::make_mut(&mut self.recent);
             recent.retain(|entry| entry.id != id && entry.key != *key);
@@ -903,6 +1070,7 @@ impl Catalog {
                 played_at: playback_time(),
                 artist,
                 album,
+                signature,
             });
             recent.truncate(RECENT_RECORDINGS);
             self.refresh_recent();

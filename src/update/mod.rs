@@ -1,12 +1,13 @@
-//! Bardwidth v0.14.0 | Portable updates and Windows package management.
+//! Bardwidth v0.16.0 | Recoverable portable updates and Windows package management.
 mod distribution;
 mod install;
 mod package;
 mod release;
+mod transaction;
 
 pub(crate) use distribution::packaged_installation;
 #[cfg(windows)]
-pub(crate) use install::finish_restart;
+pub(crate) use install::{confirm_startup, finish_restart, recover_startup_failure};
 
 use eframe::egui::{Context, ViewportCommand};
 use std::{
@@ -47,13 +48,22 @@ pub(crate) struct Updates {
 }
 
 impl Updates {
+    #[cfg(all(test, target_os = "linux"))]
+    pub(crate) fn fixture() -> Self {
+        Self::for_distribution(None, Ok(false))
+    }
+
     pub(crate) fn new(ctx: &Context) -> Self {
         let preference = std::env::var_os("LOCALAPPDATA")
             .map(PathBuf::from)
             .filter(|p| p.is_absolute())
             .map(|p| p.join("Bardwidth").join("update-checks.enabled"));
         let mut updates = Self::for_distribution(preference, packaged_installation());
-        if updates.automatic {
+        #[cfg(windows)]
+        if let Some(notice) = install::take_startup_notice() {
+            updates.status = Status::Error(notice);
+        }
+        if updates.automatic && !matches!(updates.status, Status::Error(_)) {
             updates.check(ctx);
         }
         updates

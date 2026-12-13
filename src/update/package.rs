@@ -171,6 +171,10 @@ fn file_limit(name: &str) -> Result<u64, String> {
     }
 }
 
+pub(super) fn recovery_file_limit(name: &str) -> Option<u64> {
+    file_limit(name).ok().filter(|limit| *limit > 0)
+}
+
 fn is_safe_png_name(name: &str) -> bool {
     let Some(stem) = name.strip_suffix(".png") else {
         return false;

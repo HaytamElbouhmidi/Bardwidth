@@ -1,4 +1,4 @@
-//! Bardwidth v0.15.0 | Regression checks for playback setup and current screen readings.
+//! Bardwidth v0.16.0 | Regression checks for playback setup and current screen readings.
 
 use super::*;
 
@@ -33,7 +33,7 @@ fn online(id: &str) -> Track {
     .unwrap()
 }
 
-fn pending_song(song: &Track) -> (Online, mpsc::Sender<Result<youtube::Clip, String>>) {
+fn pending_song(song: &Track) -> (Online, mpsc::Sender<Result<youtube::Clip, Failure>>) {
     let (sender, result) = mpsc::channel();
     (
         Online {
@@ -867,14 +867,17 @@ fn removed_scan_results_stay_removed_across_partial_scans_and_restart_until_rest
         executables: vec!["second.exe".into()],
         install_paths: vec![directory.path().join("second-game")],
     };
-    session.handle(Command::GamesScanned(Ok(vec![
-        first.clone(),
-        second.clone(),
-    ])));
+    session.handle(Command::GamesScanned(Ok(ScanReport {
+        games: vec![first.clone(), second.clone()],
+        ..ScanReport::default()
+    })));
     assert!(session.automatic_targets.contains(&"first.exe".to_owned()));
     session.handle(Command::RemoveDetectedGame(first.id.clone()));
-    session.handle(Command::GamesScanned(Ok(vec![first.clone()])));
-    session.handle(Command::GamesScanned(Ok(Vec::new())));
+    session.handle(Command::GamesScanned(Ok(ScanReport {
+        games: vec![first.clone()],
+        ..ScanReport::default()
+    })));
+    session.handle(Command::GamesScanned(Ok(ScanReport::default())));
     session.handle(Command::GamesScanned(Err("Drive is unavailable".into())));
     assert_eq!(session.view.db.detected_games.len(), 2);
     assert!(session.view.db.excluded_games.contains(&first.id));
@@ -935,7 +938,10 @@ fn removing_one_game_does_not_remove_a_different_game_with_the_same_program_name
         executables: vec!["game.exe".into()],
         install_paths: vec![directory.path().join("second-game")],
     };
-    session.handle(Command::GamesScanned(Ok(vec![first.clone(), second])));
+    session.handle(Command::GamesScanned(Ok(ScanReport {
+        games: vec![first.clone(), second],
+        ..ScanReport::default()
+    })));
     session.handle(Command::RemoveDetectedGame(first.id.clone()));
     assert!(session.view.db.excluded_games.contains(&first.id));
     assert!(session.automatic_targets.contains(&"game.exe".to_owned()));
@@ -1277,6 +1283,7 @@ fn a_missing_output_keeps_the_song_pending_and_stop_cancels_its_future_start() {
     session.output_missing = true;
     session.last_output_retry = Some(Instant::now());
     session.view.audio_device_error = "The saved device is disconnected.".into();
+    session.local_prepared = Some(song.id.clone());
     session
         .start_track(&song, true, TrackStart::default())
         .unwrap();
@@ -1653,7 +1660,7 @@ fn failed_start_keeps_a_reason_when_auto_queue_is_off_but_an_empty_manual_queue_
         session
             .view
             .playback_error
-            .contains("searches found no playable matches")
+            .contains("No playable matches were returned")
     );
 
     session.view.message.clear();
@@ -1809,4 +1816,346 @@ fn public_game_and_anime_searches_find_eligible_music() {
             "No songs met the selected category: {category:?}"
         );
     }
+}
+
+#[test]
+fn temporary_playback_failure_retries_after_pause_and_stop_cancels_the_intent() {
+    let (_directory, mut session) = session();
+    let song = local("temporary-source", "Artist", "Ambient", 0, Mood::Ambient);
+    let db = Arc::make_mut(&mut session.view.db);
+    db.set_mode(SourceMode::Personal);
+    db.merge(vec![song.clone()]);
+    let start = TrackStart {
+        requested: true,
+        ..TrackStart::default()
+    };
+    session.record_online_failure(
+        &song,
+        Failure::new(FailureKind::Temporary, "Connection reset"),
+        Some(start),
+    );
+    let due = session.retries.next_due().unwrap();
+    session.view.paused = true;
+    session.retry_pending(due);
+    assert!(session.unavailable.contains(&song.id));
+    assert!(session.retry_intent.is_some());
+    assert!(session.local_preparation.is_none());
+    session.view.paused = false;
+    session.retry_pending(due);
+    assert!(!session.unavailable.contains(&song.id));
+    assert!(session.local_preparation.is_some());
+    let cancel = session.local_preparation.as_ref().unwrap().cancel.clone();
+    session.handle(Command::Stop);
+    assert!(cancel.load(Ordering::Relaxed));
+    assert!(session.retry_intent.is_none());
+    assert!(session.local_preparation.is_none());
+    session.retry_pending(due + Duration::from_secs(600));
+    assert!(session.local_preparation.is_none());
+}
+
+#[test]
+fn temporary_prefetch_failures_expire_without_restarting_a_stopped_player() {
+    let (_directory, mut session) = session();
+    let song = online("retrybuff01");
+    Arc::make_mut(&mut session.view.db).merge(vec![song.clone()]);
+    let (task, sender) = pending_song(&song);
+    session.lookahead = Some(task);
+    sender
+        .send(Err(Failure::new(
+            FailureKind::Temporary,
+            "Network unavailable",
+        )))
+        .unwrap();
+    session.collect_lookahead();
+    assert!(session.unavailable.contains(&song.id));
+    let due = session.retries.next_due().unwrap();
+    session.retry_pending(due);
+    assert!(!session.unavailable.contains(&song.id));
+    assert!(session.online.is_none());
+    assert!(session.retry_intent.is_none());
+    assert!(session.discovery.is_none());
+}
+
+#[test]
+fn cancelled_and_permanently_unavailable_tracks_do_not_arm_network_retries() {
+    let (_directory, mut session) = session();
+    let song = online("retryperm01");
+    Arc::make_mut(&mut session.view.db).merge(vec![song.clone()]);
+    let start = TrackStart {
+        requested: true,
+        ..TrackStart::default()
+    };
+    session.record_online_failure(
+        &song,
+        Failure::new(FailureKind::Cancelled, "Cancelled"),
+        Some(start),
+    );
+    assert!(!session.unavailable.contains(&song.id));
+    session.record_online_failure(
+        &song,
+        Failure::new(FailureKind::Permanent, "Private video"),
+        Some(start),
+    );
+    assert!(session.unavailable.contains(&song.id));
+    assert!(session.retry_intent.is_none());
+    assert!(session.retries.next_due().is_none());
+}
+
+#[test]
+fn library_recovery_keeps_writer_lock_and_preserves_valid_preferences() {
+    let (directory, mut session) = session();
+    let path = directory.path().join("library.json");
+    Arc::make_mut(&mut session.view.db).volume = 0.42;
+    session.save(&path);
+    Arc::make_mut(&mut session.view.db).volume = 0.63;
+    session.save(&path);
+    assert!(session.view.backup.is_some());
+    session.view.library_writable = false;
+    session.handle(Command::RestoreLibrary);
+    assert_eq!(session.view.db.volume, 0.63);
+    session.view.library_writable = true;
+    session.handle(Command::RestoreLibrary);
+    assert_eq!(session.view.db.volume, 0.42);
+    assert!(session.view.library_writable);
+    assert!(!session.read_only);
+    assert!(
+        std::fs::read_dir(directory.path())
+            .unwrap()
+            .flatten()
+            .any(|file| file
+                .file_name()
+                .to_string_lossy()
+                .contains("before-restore"))
+    );
+}
+
+#[test]
+fn corrupt_library_is_not_overwritten_until_an_explicit_restore() {
+    let (directory, mut session) = session();
+    let path = directory.path().join("library.json");
+    Arc::make_mut(&mut session.view.db).volume = 0.37;
+    session.save(&path);
+    std::fs::write(&path, b"broken private library").unwrap();
+    let mut session = Session::load(&path);
+    assert!(session.read_only);
+    assert!(session.view.library_writable);
+    session.save(&path);
+    assert_eq!(std::fs::read(&path).unwrap(), b"broken private library");
+    session.handle(Command::RestoreLibrary);
+    assert_eq!(session.view.db.volume, 0.37);
+    assert!(!session.read_only);
+    assert!(session.view.storage_error.is_empty());
+}
+
+#[test]
+fn filter_report_explains_an_impossible_game_only_category_without_relaxing_it() {
+    let (_directory, mut session) = session();
+    session.handle(Command::YouTubeGameMusicOnly(true));
+    session.handle(Command::SetMusicCategories(BTreeSet::from([
+        MusicCategory::Anime,
+    ])));
+    assert!(session.view.filter_explanation.contains("conflicts"));
+    assert!(!session.can_discover());
+    assert!(session.view.db.youtube_game_music_only);
+    assert_eq!(
+        session.view.db.music_categories,
+        BTreeSet::from([MusicCategory::Anime])
+    );
+    session.handle(Command::SetMusicCategories(BTreeSet::from([
+        MusicCategory::Anime,
+        MusicCategory::GameSoundtracks,
+    ])));
+    assert!(session.view.filter_explanation.is_empty());
+    assert!(session.can_discover());
+}
+
+#[test]
+fn backup_export_cannot_replace_the_live_library_backup_or_writer_lock() {
+    let (directory, mut session) = session();
+    let path = directory.path().join("library.json");
+    session.save(&path);
+    let before = std::fs::read(&path).unwrap();
+    let backup_before = std::fs::read(path.with_extension("backup.json")).unwrap();
+    let _lock = lock_storage(&path).unwrap();
+    session.view.library_writable = false;
+    Arc::make_mut(&mut session.view.db).volume = 0.12;
+    for destination in [
+        &path,
+        &path.with_extension("backup.json"),
+        &path.with_extension("lock"),
+    ] {
+        session.handle(Command::ExportLibrary(destination.clone()));
+        assert!(session.view.message.contains("outside"));
+        assert_eq!(std::fs::read(&path).unwrap(), before);
+        assert_eq!(
+            std::fs::read(path.with_extension("backup.json")).unwrap(),
+            backup_before
+        );
+        assert!(lock_storage(&path).is_err());
+    }
+}
+
+#[test]
+fn playlist_import_finishes_without_restarting_after_stop_or_pause() {
+    for stopped in [true, false] {
+        let (_directory, mut session) = session();
+        let token = Arc::new(AtomicBool::new(false));
+        session.playlist_import = Some(token.clone());
+        session.view.importing_playlist = true;
+        if stopped {
+            session.handle(Command::Stop);
+        } else {
+            session.view.paused = true;
+        }
+        let song = online("playlist001");
+        session.apply_playlist(PlaylistImport {
+            id: "PLsaved-after-stop".into(),
+            token,
+            placement: PlaylistPlacement::Next,
+            result: Ok(youtube_playlist::Playlist {
+                title: "Saved playlist".into(),
+                tracks: vec![song.clone()],
+                skipped: 0,
+            }),
+        });
+        assert!(session.view.db.find(&song.id).is_some());
+        assert_eq!(session.view.db.requests.len(), 1);
+        assert!(session.online.is_none());
+        assert!(session.audio.is_none());
+        assert!(session.local_preparation.is_none());
+        if !stopped {
+            assert!(session.view.paused);
+        }
+    }
+}
+
+#[test]
+fn local_preparation_keeps_the_lock_resume_policy_engaged() {
+    let (_directory, mut session) = session();
+    let song = local("locked-preparation", "Artist", "Ambient", 0, Mood::Ambient);
+    Arc::make_mut(&mut session.view.db).merge(vec![song.clone()]);
+    let (_sender, result) = mpsc::channel();
+    session.local_preparation = Some(LocalPreparation {
+        id: song.id,
+        start: TrackStart::default(),
+        result,
+        cancel: Arc::new(AtomicBool::new(false)),
+    });
+    session.system_snapshot.locked = Some(true);
+    session.apply_playback_response();
+    assert!(session.view.playback_response.paused());
+    assert!(session.view.pending_playback);
+    session.system_snapshot.locked = Some(false);
+    session.apply_playback_response();
+    assert_eq!(
+        session.view.playback_response.reason,
+        crate::playback_policy::Reason::ResumeRequired
+    );
+    assert!(session.view.pending_playback);
+}
+
+#[test]
+fn a_rate_limit_does_not_block_an_already_buffered_song() {
+    let (_directory, mut session) = session();
+    let song = online("readybuff01");
+    Arc::make_mut(&mut session.view.db).merge(vec![song.clone()]);
+    let clip = youtube::Clip::from_bytes(
+        crate::ytm_mp4::prepare(include_bytes!("../tests/audio/aac-lc-flat.m4a").to_vec()).unwrap(),
+    )
+    .unwrap();
+    session.lookahead = Some(Online {
+        id: song.id.clone(),
+        state: OnlineState::Ready(Some(clip)),
+        start: None,
+        cancel: Arc::new(AtomicBool::new(false)),
+    });
+    session.retries.failed(
+        "another-track",
+        &Failure::new(FailureKind::RateLimited, "Rate limit"),
+        Instant::now(),
+    );
+    session.view.paused = true;
+    session
+        .fetch_online(
+            &song,
+            Some(TrackStart {
+                requested: true,
+                ..TrackStart::default()
+            }),
+        )
+        .unwrap();
+    assert_eq!(session.online.as_ref().unwrap().id, song.id);
+    assert!(matches!(
+        session.online.as_ref().unwrap().state,
+        OnlineState::Ready(Some(_))
+    ));
+    assert!(session.online.as_ref().unwrap().start.is_some());
+    assert!(session.retry_intent.is_none());
+}
+
+#[test]
+fn missing_primary_preserves_its_backup_until_explicit_restore() {
+    let (directory, mut session) = session();
+    let path = directory.path().join("library.json");
+    Arc::make_mut(&mut session.view.db).volume = 0.28;
+    session.save(&path);
+    std::fs::remove_file(&path).unwrap();
+    let mut restarted = Session::load(&path);
+    assert!(restarted.read_only);
+    assert!(restarted.view.backup.is_some());
+    restarted.save(&path);
+    assert!(!path.exists());
+    restarted.handle(Command::RestoreLibrary);
+    assert_eq!(restarted.view.db.volume, 0.28);
+    assert!(!restarted.read_only);
+}
+
+#[test]
+fn resume_after_local_analysis_preserves_the_song_the_user_chose() {
+    let (_directory, mut session) = session();
+    let chosen = local("chosen-local", "Chosen artist", "Ambient", 0, Mood::Ambient);
+    let previous = local("old-session", "Earlier artist", "Ambient", 0, Mood::Ambient);
+    let db = Arc::make_mut(&mut session.view.db);
+    db.merge(vec![chosen.clone(), previous.clone()]);
+    db.resume = Some(ResumePlayback {
+        track: previous,
+        position: 30.,
+    });
+    session.pending_start = Some((
+        chosen.clone(),
+        TrackStart {
+            requested: true,
+            ..TrackStart::default()
+        },
+    ));
+    session.local_prepared = Some(chosen.id.clone());
+    session.view.paused = true;
+    session.handle(Command::Toggle);
+    assert!(!session.view.paused);
+    assert_eq!(session.pending_start.as_ref().unwrap().0.id, chosen.id);
+    assert!(session.pending_start.as_ref().unwrap().1.requested);
+    assert_eq!(session.local_prepared, Some(chosen.id));
+    assert!(session.online.is_none());
+}
+
+#[test]
+fn prepared_local_song_does_not_advance_history_while_the_session_is_locked() {
+    let (_directory, mut session) = session();
+    let song = local("held-local", "Artist", "Ambient", 0, Mood::Ambient);
+    Arc::make_mut(&mut session.view.db).merge(vec![song.clone()]);
+    session.local_prepared = Some(song.id.clone());
+    session.pending_start = Some((
+        song.clone(),
+        TrackStart {
+            requested: true,
+            ..TrackStart::default()
+        },
+    ));
+    session.system_snapshot.locked = Some(true);
+    session.apply_playback_response();
+    session.recover_output();
+    assert!(session.pending_start.is_some());
+    assert!(session.view.current.is_none());
+    assert!(!session.view.db.recently_played(&song));
+    assert!(session.audio.is_none());
 }

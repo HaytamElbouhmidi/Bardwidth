@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bardwidth 0.15.0 | Evaluate public matchmaking screenshots and gameplay controls."""
+"""Bardwidth 0.16.0 | Evaluate public matchmaking screenshots and gameplay controls."""
 
 import argparse
 import json
@@ -8,10 +8,10 @@ from pathlib import Path
 import subprocess
 
 from run import OPTIMIZED, ROOT
-from fetch import fetch
+from fetch import fetch_sample
 
 
-VERSION = "0.15.0"
+VERSION = "0.16.0"
 
 
 def main():
@@ -19,6 +19,7 @@ def main():
     parser.add_argument("--frames-dir", type=Path, required=True)
     parser.add_argument("--models-dir", type=Path, required=True)
     parser.add_argument("--report", type=Path, required=True)
+    parser.add_argument("--manifest", type=Path, default=ROOT / "tests/gameplay/queue-corpus.json")
     parser.add_argument("--region", choices=("full", "bottom", "top"), default="full")
     parser.add_argument("--fetch", action="store_true", help="Retrieve and verify original public screenshots")
     parser.add_argument("--cargo", default="cargo")
@@ -27,11 +28,11 @@ def main():
     models = args.models_dir.resolve()
     if args.fetch:
         frames.mkdir(parents=True, exist_ok=True)
-        corpus = json.loads((ROOT / "tests/gameplay/queue-corpus.json").read_text())
+        corpus = json.loads(args.manifest.read_text())
         for sample in corpus["samples"]:
             if Path(sample["file"]).name != sample["file"]:
                 raise ValueError("Screenshot filenames must not contain a directory")
-            print(fetch((frames / sample["file"], sample["source_url"], sample["sha256"])))
+            print(fetch_sample(frames, sample))
     if not frames.is_dir() or not models.is_dir():
         parser.error("Retrieve the original screenshots and release OCR models first")
     report = args.report.resolve()
@@ -41,6 +42,7 @@ def main():
     environment["BARDWIDTH_TEST_VISION_DIR"] = str(models)
     environment["BARDWIDTH_QUEUE_REPORT"] = str(report)
     environment["BARDWIDTH_QUEUE_REGION"] = args.region
+    environment["BARDWIDTH_QUEUE_MANIFEST"] = str(args.manifest.resolve())
     environment["BARDWIDTH_QUEUE_PROFILE"] = "test profile with OCR dependencies optimized at level 2"
     environment.setdefault("RTEN_NUM_THREADS", "1")
     command = [args.cargo, "test", "--locked"]

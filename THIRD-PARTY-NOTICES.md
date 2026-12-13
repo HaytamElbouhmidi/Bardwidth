@@ -8,7 +8,7 @@ Bardwidth incorporates portions of the ytm-rs AAC playback preparation code by g
 
 ## Playback components
 
-For v0.15.0, the full Windows download includes unmodified official yt-dlp and Node.js releases with their upstream license notices. Bardwidth validates the executable hashes before use. Linux, compatibility downloads and source builds can obtain the same pinned components from their upstream sites on first use. The exact release versions and hashes appear in `src/youtube_runtime.rs`.
+For v0.16.0, the full Windows download includes unmodified official yt-dlp and Node.js releases with their upstream license notices. Bardwidth validates the executable hashes before use. Linux, compatibility downloads and source builds can obtain the same pinned components from their upstream sites on first use. The exact release versions and hashes appear in `src/youtube_runtime.rs`.
 
 - [yt-dlp release source and licenses](https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.12)
 - [Node.js release source and notices](https://github.com/nodejs/node/tree/v24.24.0)
@@ -17,6 +17,10 @@ For v0.15.0, the full Windows download includes unmodified official yt-dlp and N
 ## On-device text recognition
 
 The Windows and Linux packages include unmodified OCR model weights from [ocrs by Robert Knight](https://huggingface.co/robertknight/ocrs), separately licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The workflow records the upstream files and their SHA-256 checksums. The [ocrs engine](https://github.com/robertknight/ocrs) uses the MIT or Apache-2.0 license.
+
+## Local audio fingerprints
+
+Bardwidth v0.16.0 uses [rusty-chromaprint 0.3.0](https://github.com/darksv/rusty-chromaprint), a pure Rust port of the [Chromaprint algorithm](https://acoustid.org/chromaprint). The published Rust crate declares the MIT license. Its pinned dependency and checksum are in Cargo.lock. The fingerprint is calculated locally for recording comparison, without an AcoustID service request. The decoder is the existing Rodio/Symphonia path. A single bounded analysis pass also measures static track levels.
 
 ## Steam metadata
 

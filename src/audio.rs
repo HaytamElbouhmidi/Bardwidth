@@ -1,9 +1,10 @@
-//! Bardwidth v0.15.0 | Independent ducking, safe output recovery and sample-clocked playback.
+//! Bardwidth v0.16.0 | Measured track gain, independent ducking and safe output recovery.
 
 use crate::youtube::Clip;
 use rodio::cpal::traits::HostTrait;
 use rodio::mixer::{Mixer, MixerSource, mixer};
 use rodio::{Decoder, Device, DeviceTrait, OutputStream, OutputStreamBuilder, Source, cpal};
+use serde::{Deserialize, Serialize};
 use std::f32::consts::{FRAC_1_SQRT_2, FRAC_PI_2};
 use std::fs::File;
 use std::io::BufReader;
@@ -16,6 +17,42 @@ use std::time::{Duration, Instant};
 pub struct OutputDevice {
     pub id: String,
     pub name: String,
+}
+
+/// RMS and sample peak measured off the playback callback over a bounded decoded pass.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct AudioLevel {
+    pub rms: f32,
+    pub peak: f32,
+    pub complete: bool,
+    pub frames: u64,
+}
+
+impl AudioLevel {
+    pub fn gain(self) -> f32 {
+        const TARGET_RMS: f32 = 0.125_892_54;
+        const PEAK_CEILING: f32 = 0.95;
+        if self.frames < 1024
+            || !self.rms.is_finite()
+            || !self.peak.is_finite()
+            || self.rms < 0.0
+            || self.peak <= 0.0
+            || self.rms > self.peak
+        {
+            return 1.0;
+        }
+        let requested = if self.rms >= 0.000_01 {
+            TARGET_RMS / self.rms
+        } else {
+            1.0
+        };
+        // Unseen audio may have higher peaks. Partial analysis can only reduce gain.
+        let maximum = if self.complete { 1.995_262_3 } else { 1.0 };
+        requested
+            .min(maximum)
+            .min(PEAK_CEILING / self.peak)
+            .max(0.0)
+    }
 }
 
 pub fn output_devices() -> Result<Vec<OutputDevice>, String> {
@@ -177,6 +214,7 @@ struct Master {
     route_paused: AtomicBool,
     volume: AtomicU32,
     duck_request: AtomicU64,
+    consistent_volume: AtomicBool,
 }
 
 impl Default for Master {
@@ -188,6 +226,7 @@ impl Default for Master {
             route_paused: AtomicBool::new(false),
             volume: AtomicU32::new(1.0_f32.to_bits()),
             duck_request: AtomicU64::new(u64::from(1.0_f32.to_bits())),
+            consistent_volume: AtomicBool::new(false),
         }
     }
 }
@@ -253,6 +292,7 @@ struct Deck {
     offset: Duration,
     rate: u32,
     controls: Arc<Controls>,
+    level: Option<AudioLevel>,
 }
 
 impl Deck {
@@ -286,6 +326,8 @@ struct Voice<S> {
     channels_left: u16,
     pause_level: f64,
     duck_level: f32,
+    track_gain: f32,
+    normalization_level: f32,
 }
 
 impl<S: Source> Voice<S> {
@@ -304,7 +346,17 @@ impl<S: Source> Voice<S> {
             channels_left: 0,
             pause_level,
             duck_level,
+            track_gain: 1.0,
+            normalization_level: 1.0,
         }
+    }
+
+    fn with_level(mut self, level: Option<AudioLevel>) -> Self {
+        self.track_gain = level.map_or(1.0, AudioLevel::gain);
+        if self.master.consistent_volume.load(Relaxed) {
+            self.normalization_level = self.track_gain;
+        }
+        self
     }
 
     fn advance_pause(&mut self) {
@@ -336,6 +388,14 @@ impl<S: Source> Voice<S> {
         let frames = ((request >> 32) as f32 * self.input.sample_rate() as f32 / 1000.0).max(1.0);
         let distance = target - self.duck_level;
         self.duck_level += distance.clamp(-1.0 / frames, 1.0 / frames);
+        let normalization = if self.master.consistent_volume.load(Relaxed) {
+            self.track_gain
+        } else {
+            1.0
+        };
+        let normalization_step = 1.0 / (self.input.sample_rate() as f32 * 0.25).max(1.0);
+        self.normalization_level += (normalization - self.normalization_level)
+            .clamp(-normalization_step, normalization_step);
         if self.pause_level == 0.0 {
             return Some(());
         }
@@ -359,7 +419,12 @@ impl<S: Source> Voice<S> {
         // A cubic envelope flattens at both ends to prevent clicks on pause and resume.
         let level = self.pause_level as f32;
         let attenuation = level * level * (3.0 - 2.0 * level);
-        self.frame_volume = self.gain * volume * attenuation * self.duck_level * FRAC_1_SQRT_2;
+        self.frame_volume = self.gain
+            * volume
+            * attenuation
+            * self.duck_level
+            * self.normalization_level
+            * FRAC_1_SQRT_2;
         Some(())
     }
 }
@@ -424,6 +489,7 @@ pub struct Player {
     master: Arc<Master>,
     current: Option<Deck>,
     outgoing: Option<Deck>,
+    next_level: Option<AudioLevel>,
 }
 
 impl Player {
@@ -451,6 +517,7 @@ impl Player {
             master,
             current: None,
             outgoing: None,
+            next_level: None,
         };
         player.attach_mix();
         Ok(player)
@@ -670,7 +737,8 @@ impl Player {
         } else {
             fade
         };
-        self.start(key.to_owned(), source, Duration::ZERO, attack, clip);
+        let level = self.next_level.take();
+        self.start(key.to_owned(), source, Duration::ZERO, attack, clip, level);
         Ok(())
     }
 
@@ -681,6 +749,7 @@ impl Player {
         offset: Duration,
         fade: f32,
         clip: Option<Clip>,
+        level: Option<AudioLevel>,
     ) {
         let controls = Arc::new(Controls::default());
         let rate = source.sample_rate();
@@ -691,19 +760,18 @@ impl Player {
             rate,
             controls: controls.clone(),
             offset,
+            level,
         });
         let attack_frames = (fade * rate as f32).round() as u32;
-        self.mixer.add(Voice::new(
-            source,
-            self.master.clone(),
-            controls,
-            attack_frames,
-        ));
+        self.mixer.add(
+            Voice::new(source, self.master.clone(), controls, attack_frames).with_level(level),
+        );
     }
 
     pub fn seek(&mut self, to: Duration) -> Result<(), String> {
         let deck = self.current.as_ref().ok_or("Choose a track first.")?;
         let path = deck.path.clone();
+        let level = deck.level;
         let to = deck.duration.map_or(to, |total| total.min(to));
         // Seek off the audio callback. A failed seek leaves the original decoder playing.
         if let Some(clip) = deck.clip.clone() {
@@ -712,14 +780,14 @@ impl Player {
                 .try_seek(to)
                 .map_err(|error| format!("Could not seek in this track. {error}"))?;
             self.outgoing = None;
-            self.start(path, decoder, to, 0.0, Some(clip));
+            self.start(path, decoder, to, 0.0, Some(clip), level);
         } else {
             let mut decoder = Self::open(&path)?;
             decoder
                 .try_seek(to)
                 .map_err(|error| format!("Could not seek in this track. {error}"))?;
             self.outgoing = None;
-            self.start(path, decoder, to, 0.0, None);
+            self.start(path, decoder, to, 0.0, None, level);
         }
         Ok(())
     }
@@ -742,6 +810,14 @@ impl Player {
 
     pub fn set_duck_gain(&self, gain: f32, seconds: f32) {
         self.master.request_duck(gain, seconds);
+    }
+
+    pub fn set_track_level(&mut self, level: Option<AudioLevel>) {
+        self.next_level = level;
+    }
+
+    pub fn set_consistent_volume(&self, enabled: bool) {
+        self.master.consistent_volume.store(enabled, Relaxed);
     }
 
     pub fn set_volume(&mut self, volume: f32) {
@@ -855,6 +931,80 @@ impl Source for PlaybackSource {
 mod tests {
     use super::*;
     use rodio::buffer::SamplesBuffer;
+
+    fn measured(rms: f32, peak: f32, complete: bool) -> AudioLevel {
+        AudioLevel {
+            rms,
+            peak,
+            complete,
+            frames: 48_000,
+        }
+    }
+
+    #[test]
+    fn measured_gain_matches_levels_without_amplifying_unseen_audio() {
+        let quiet = measured(0.08, 0.4, true);
+        let loud = measured(0.32, 0.9, true);
+        assert!((quiet.rms * quiet.gain() - loud.rms * loud.gain()).abs() < 0.000_001);
+        assert_eq!(measured(0.02, 0.1, false).gain(), 1.0);
+        assert!(measured(0.3, 0.8, false).gain() < 1.0);
+        assert!(measured(0.01, 0.8, true).gain() * 0.8 <= 0.95 + f32::EPSILON);
+        assert!(measured(0.001, 0.01, true).gain() < 2.0);
+        assert_eq!(measured(0.000_001, 0.01, true).gain(), 1.0);
+    }
+
+    #[test]
+    fn invalid_or_short_analysis_never_changes_the_gain() {
+        for level in [
+            AudioLevel::default(),
+            AudioLevel {
+                frames: 10,
+                ..measured(0.1, 0.4, true)
+            },
+            measured(f32::NAN, 0.4, true),
+            measured(0.1, f32::INFINITY, true),
+            measured(-0.1, 0.4, true),
+            measured(0.5, 0.4, true),
+        ] {
+            assert_eq!(level.gain(), 1.0);
+        }
+    }
+
+    #[test]
+    fn normalization_toggle_smooths_gain_and_preserves_volume_and_pause() {
+        let master = Arc::new(Master::default());
+        let controls = Arc::new(Controls::default());
+        let level = measured(0.5, 0.5, true);
+        let mut voice = Voice::new(
+            SamplesBuffer::new(1, 1000, vec![0.5; 2000]),
+            master.clone(),
+            controls.clone(),
+            0,
+        )
+        .with_level(Some(level));
+        master.volume.store(0.6_f32.to_bits(), Relaxed);
+        let before = voice.next().unwrap();
+        assert!((before - 0.5 * 0.6 * FRAC_1_SQRT_2).abs() < 0.000_001);
+        master.consistent_volume.store(true, Relaxed);
+        let first = voice.next().unwrap();
+        assert!((first - before).abs() < 0.002);
+        for _ in 0..250 {
+            voice.next();
+        }
+        let after = voice.next().unwrap();
+        assert!((after - before * level.gain()).abs() < 0.000_001);
+        assert_eq!(master.volume.load(Relaxed), 0.6_f32.to_bits());
+        master.request_pause(true, 0.0);
+        let position = controls.frames.load(Relaxed);
+        master.consistent_volume.store(false, Relaxed);
+        for _ in 0..300 {
+            assert_eq!(voice.next(), Some(0.0));
+        }
+        assert_eq!(controls.frames.load(Relaxed), position);
+        assert!(master.wants_pause());
+        master.request_pause(false, 0.0);
+        assert!((voice.next().unwrap() - before).abs() < 0.000_001);
+    }
 
     fn test_voice(attack: u32) -> Voice<SamplesBuffer> {
         let master = Arc::new(Master::default());

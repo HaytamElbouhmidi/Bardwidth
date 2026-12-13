@@ -1,4 +1,4 @@
-//! Bardwidth v0.14.0 | Launcher discovery fixtures without installed clients or a network.
+//! Bardwidth v0.16.0 | Launcher discovery and scan diagnostics without installed clients.
 
 use super::*;
 use crate::installed_games::DetectedGame;
@@ -552,4 +552,63 @@ fn a_bad_optional_database_does_not_block_other_launcher_results() {
     });
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].id, "riot:league_of_legends");
+}
+
+#[test]
+fn partial_launcher_failures_are_reported_alongside_successful_games() {
+    let temp = tempfile::tempdir().unwrap();
+    let league = temp.path().join("Riot Games/League of Legends");
+    program(&league.join("Game/League of Legends.exe"));
+    let db = temp.path().join("broken.sqlite");
+    file(&db, "not a database");
+    let absent = temp.path().join("Drive currently offline");
+    let mut scanner = Scanner::default();
+    scan(
+        &Sources {
+            riot_roots: vec![league],
+            amazon: vec![db],
+            itch: vec![absent],
+            ..Default::default()
+        },
+        &mut scanner,
+    );
+    assert_eq!(scanner.games.len(), 1);
+    let riot = &scanner.reports["riot"].report;
+    assert_eq!(riot.games_found, 1);
+    assert_eq!(riot.status(), "Scan complete");
+    let amazon = &scanner.reports["amazon"].report;
+    assert!(amazon.unrecognized_records > 0);
+    assert!(amazon.needs_attention());
+    let itch = &scanner.reports["itch"].report;
+    assert_eq!(itch.locations_checked, 1);
+    assert_eq!(itch.locations_present, 0);
+    assert_eq!(itch.unreadable_records, 0);
+    assert_eq!(itch.status(), "No launcher library found");
+}
+
+#[test]
+fn incompatible_manifest_and_bounded_database_are_distinct_scan_failures() {
+    let temp = tempfile::tempdir().unwrap();
+    let riot = temp.path().join("Riot metadata");
+    json(
+        &riot.join("RiotClientInstalls.json"),
+        serde_json::json!({"future_schema": []}),
+    );
+    let amazon = temp.path().join("large.sqlite");
+    fs::File::create(&amazon)
+        .unwrap()
+        .set_len(MAX_DATABASE_BYTES + 1)
+        .unwrap();
+    let mut scanner = Scanner::default();
+    scan(
+        &Sources {
+            riot: vec![riot],
+            amazon: vec![amazon],
+            ..Default::default()
+        },
+        &mut scanner,
+    );
+    assert_eq!(scanner.reports["riot"].report.unrecognized_records, 1);
+    assert!(scanner.reports["amazon"].report.scan_limited);
+    assert_eq!(scanner.reports["amazon"].report.unrecognized_records, 0);
 }

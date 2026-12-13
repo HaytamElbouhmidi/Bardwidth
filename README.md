@@ -1,12 +1,12 @@
 # Bardwidth
 
-**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip)** · **[Linux setup](#linux-setup)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.15.0
+**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip)** · **[Linux setup](#linux-setup)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.16.0
 
 Bardwidth is a Rust music player that follows the pace of your game. A quiet stretch of exploration can bring in a slower song. When the action picks up, Bardwidth can crossfade to something faster.
 
-![Bardwidth showing the library and the thumbs-up and thumbs-down buttons beside the playing track](docs/reactions-v0.9.0.png)
+![Bardwidth queue, song selection reasons and current mood](docs/queue-and-mood-v0.16.0.png)
 
-*Screenshots show Bardwidth v0.9.0 with sample track details, local cover art and YouTube thumbnails.*
+*The v0.16.0 screenshots render the production interface with explicitly labeled sample data. Older feature illustrations are labeled with their version.*
 
 ## Windows setup
 
@@ -21,13 +21,15 @@ If you have v0.8.1 or earlier, close that copy and download the ZIP once to get 
 1. Open **Settings** and select **Check for updates**.
 2. If a newer version is available, select **Update and restart** when you are ready to stop playback. Bardwidth downloads the Windows ZIP, verifies its SHA-256 checksum and bundled components, replaces the app files and reopens.
 
+Updates initiated from v0.16 keep a durable recovery record and retain the old files until the replacement has rendered its window. If startup fails, the recovery worker rolls back. After an interrupted file replacement, the retained **Bardwidth-recovery.exe** can complete recovery. An older updater cannot retroactively gain this protection while it installs v0.16.
+
 Existing v0.13 installations receive a compatible update ZIP through the same controls. That first update can still obtain its verified music helpers when needed. New installations and updates started from v0.14 use the full bundle. Your saved library and settings remain separate from the application files.
 
 **Automatic checks are off by default.** Enable **Check automatically when Bardwidth starts** to check once at launch. You still choose when to download and install. Clear the checkbox to return to manual checks.
 
-![Windows update controls with startup checks turned off](docs/windows-update-v0.9.0.png)
+![Windows update controls with startup checks turned off, v0.9.0](docs/windows-update-v0.9.0.png)
 
-*The Windows update panel is shown in a preview build running on Linux.*
+*This older Windows update illustration shows v0.9.0 in a Linux preview. The current update controls use the same check and restart actions.*
 
 ## Linux setup
 
@@ -35,7 +37,7 @@ On a 64-bit Intel or AMD PC, extract the [portable Linux x64 archive](https://gi
 
 The portable build requires glibc 2.35 or newer, OpenSSL 3, desktop graphics libraries, PipeWire, the PulseAudio client library and ALSA output support. PipeWire's PulseAudio compatibility service can provide audio activity information. The archive includes the recognition models. Linux obtains and verifies its music helpers on first YouTube use.
 
-**System update feeds are currently blocked.** The original Linux package-signing key is unavailable. Updates require either recovery of that key or a reviewed replacement identity with a one-time trust migration for existing installations. The replacement path is documented but has not been executed. Existing feed configuration does not deliver v0.15.0 through your package manager. Use the portable archive for this release. Maintainer recovery steps are in [release maintenance](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/release-maintenance.md).
+**System update feeds are currently blocked.** The original Linux package-signing key is unavailable. Updates require either recovery of that key or a reviewed replacement identity with a one-time trust migration for existing installations. The replacement path is documented but has not been executed. Existing feed configuration does not deliver v0.16.0 through your package manager. Use the portable archive for this release. Maintainer recovery steps are in [release maintenance](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/release-maintenance.md).
 
 ### Screen recognition on Linux
 
@@ -63,7 +65,7 @@ Open **Settings → Playback device** to choose an available audio output. Bardw
 
 If that output disappears, playback waits with its position preserved. Switching to another system output is off by default. Enable **Allow switching to System default if the output changes or disconnects** if you want that behavior. A manually selected new output takes effect immediately. Output failures keep a prepared song available instead of marking the song as broken.
 
-![The playback device selector in Bardwidth settings on Linux](docs/settings-v0.9.0.png)
+![The playback device selector in Bardwidth settings on Linux](docs/playback-settings-v0.16.0.png)
 
 ### Music during other activity
 
@@ -76,7 +78,7 @@ Open **Settings → Playback during other activity** to choose **Keep playing**,
 | Audible playback from another app | Lower the music, excluding the identified game's own audio |
 | Computer locks or sleeps | Pause and wait for Play after unlocking or waking |
 | Selected audio output disappears | Preserve position and wait for that output |
-| Keyboard and pointer inactivity | No automatic pause unless you enable an idle timeout |
+| Keyboard, pointer and supported controller inactivity | No automatic pause unless you enable an idle timeout |
 
 A manual pause remains paused when a call ends, an output reconnects or the game regains focus. Play can resume an automatic call or idle hold for that episode without changing your saved preference. Stop cancels prepared starts. A song that finishes buffering while the session is locked remains ready until playback is allowed again.
 
@@ -88,7 +90,11 @@ Audio activity comes from operating-system session signals and transient output 
 
 Other-app audio handling requires **Auto** game sync. A manual energy setting stops screen-context tracking, so Bardwidth leaves other-audio attribution unavailable in that mode. Calls, session locking and device recovery continue to use their separate system signals.
 
-The optional idle timeout uses reported keyboard and pointer inactivity. Leave it off for controller play or watching a match. A motionless image alone never means the user is away.
+The optional idle timeout also observes supported controllers through XInput on Windows and readable joystick devices on Linux. Settings reports controller availability. This does not cover every controller API or desktop. Leave idle pause off when watching without input. A motionless image alone never means the user is away.
+
+Calls and unrelated media are evaluated together. The strongest active response applies, so keeping music during a call does not override a separate Pause choice for a video. **Watch other audio on** defaults to Bardwidth's playback output. Choose **All audio outputs** if you want activity on another virtual or physical route to affect music. A missing selected route stays unavailable. Known game audio includes guarded child processes in the game's specific installation directory, while browsers, launchers and unrelated sibling processes remain separate.
+
+**Keep track volumes more consistent** is optional and starts off. It applies a measured static gain, without rewriting your files or continuously compressing the music. Analysis is bounded and runs outside playback. Incomplete analysis can reduce a loud track but cannot boost unseen audio. This is RMS and sample-peak matching, not a broadcast loudness or true-peak guarantee.
 
 ## Choose your music
 
@@ -104,13 +110,13 @@ The optional idle timeout uses reported keyboard and pointer inactivity. Leave i
 2. The full Windows download uses its bundled, verified playback components. Linux, source builds and the compatibility Windows ZIP can obtain the required components automatically. Keep the app open if it shows **Preparing YouTube**.
 3. Leave **Auto queue** enabled to keep music coming. You can switch between music related to the current song and music selected for the screen context.
 
-![Adding a YouTube Music link with a title, artist, genre and energy level](docs/youtube-v0.9.0.png)
+![Adding a YouTube Music link with a title, artist, genre and energy level, v0.9.0](docs/youtube-v0.9.0.png)
 
 The Windows full download loads verified helpers from the `runtime` folder beside the app. The fallback download location is `%LOCALAPPDATA%\Bardwidth\runtime`. Linux uses `$XDG_DATA_HOME/Bardwidth/runtime` or `~/.local/share/Bardwidth/runtime`. These components run when Bardwidth searches for or prepares YouTube audio.
 
 Bardwidth buffers a supported online track before playback, which enables seeking with the progress slider. While playing, it prepares up to two upcoming online tracks when eligible queue items are available. Ready buffers reduce the wait when you skip. Slow requests, unavailable tracks or service changes can still leave a gap. Personal files work offline.
 
-This version supports public audio that yt-dlp can access and Bardwidth can decode. Premium-only playback is unavailable. Automatic discovery avoids obvious long compilations and mixes. Very long or unsupported audio can exceed the playback size limit. A failed request now keeps its error visible so you can identify the cause. Update Bardwidth if YouTube changes its service. Switching sources puts requests from the disabled source on hold.
+This version supports public audio that yt-dlp can access and Bardwidth can decode. Premium-only playback is unavailable. Automatic discovery avoids obvious long compilations and mixes. Very long or unsupported audio can exceed the playback size limit. A failed request keeps its error visible. Temporary connection failures retry with bounded backoff. Rate limits pause new online requests, while already-buffered songs remain usable. Stop cancels the pending start, and Pause holds it. **Settings → Troubleshooting → Retry playback now** retries a connection failure without bypassing a service rate limit. Update Bardwidth if YouTube changes its service. Switching sources puts requests from the disabled source on hold.
 
 Discovery requests YouTube's short-video results so long compilations do not fill the search page. Previously saved automatic candidates retain the 15-minute limit. Direct playback still has a 24 MiB audio limit and a 30-second preparation budget after component setup. Manually chosen songs are not rejected solely for exceeding the automatic selection duration.
 
@@ -119,7 +125,7 @@ Use music you own or have permission to play and mix. Supported local formats in
 <details>
 <summary>See how to link multiple folders</summary>
 
-![The Folders tab with three music folders, Rescan and Unlink](docs/folders-v0.9.0.png)
+![The Folders tab with three music folders, Rescan and Unlink, v0.9.0](docs/folders-v0.9.0.png)
 
 Linked folders include subfolders. Bardwidth checks them on startup when personal music is enabled. Use **Rescan** after adding or retagging songs. **Unlink** removes that folder from Bardwidth and leaves the files on disk.
 
@@ -135,7 +141,7 @@ Select **+ Playlist**, paste a public or unlisted playlist link, and pick how to
 | **Play playlist next** | Plays the eligible tracks in their playlist order after the current track. Starts right away when the player is idle. |
 | **Mix by situation** | Adds the tracks to the adaptive library. Bardwidth chooses songs based on the game and available track details. |
 
-![Playlist import with ordered playback and adaptive playback options](docs/playlist-v0.9.0.png)
+![Playlist import with ordered playback and adaptive playback options, v0.9.0](docs/playlist-v0.9.0.png)
 
 Importing a playlist keeps your current source. In **Personal** mode, the playlist is saved without starting or queuing it. Switch to **YouTube** or **Both**, open **Playlists** and choose the tracks you want to queue.
 
@@ -145,7 +151,7 @@ Imported energy and mood are estimates when the playlist has limited track detai
 
 Open **Playlists**, choose an imported playlist, and check individual tracks or use **Select all**. Choose **Like selected** or **Dislike selected** to rate them together. **Play next** queues the eligible selection in playlist order. **When it fits** lets Bardwidth schedule each selected song using the game situation.
 
-![An imported playlist with all seven tracks selected and bulk like, dislike and queue actions](docs/playlist-actions-v0.9.0.png)
+![An imported playlist with all seven tracks selected and bulk like, dislike and queue actions, v0.9.0](docs/playlist-actions-v0.9.0.png)
 
 Bardwidth keeps the playlist and its track order after you close the app. If you imported a playlist before v0.8.0, import its link again to manage it in **Playlists**.
 
@@ -173,7 +179,7 @@ A first useful game reading appears promptly with **Estimate · checking fresh c
 
 Document and text apps keep their activity labels in fullscreen. Their calm estimate guides a new Play request and **Follow screen** selections. **Keep playing** and **Pause** still control what happens to the music when you leave a game.
 
-![Music categories and liked-only filters in Bardwidth](docs/selection-v0.9.0.png)
+![Music categories and liked-only filters in Bardwidth](docs/music-filters-v0.16.0.png)
 
 ### Streaming and game-music filters
 
@@ -182,11 +188,23 @@ Open **Filters** to use either of these independent controls.
 | Control | What it allows |
 | --- | --- |
 | **Streaming-safe music** | Reviewed official releases with a creator-streaming permission policy and a saved credit. Unreviewed uploads and personal files without that evidence are held while this mode is enabled. |
-| **Only video game music from YouTube** | Reviewed YouTube releases connected to a named game, including identified game covers and remixes. This checkbox leaves personal music under its other filters. |
+| **Only video game music from YouTube** | YouTube music identified as game-derived by reviewed origin or available music metadata. Reviewed anime origin takes precedence over a shared game-franchise name. This checkbox leaves personal music under its other filters. |
 
-Both controls can be enabled together. The current source catalog contains 27 reviewed releases. Streaming-safe mode permits 21 GameChops and NCS releases. Enabling both filters permits 17 game-derived releases. Six official anime songs supply category evidence but are excluded from Streaming-safe mode. This is a deliberately limited catalog. A title, genre tag or channel name alone cannot establish permission or game origin.
+Both controls can be enabled together. The current catalog contains 42 reviewed releases. Streaming-safe mode permits 36 GameChops and NCS releases. Both filters together permit 27 game-derived releases. Seven entries are anime-derived, including one reviewed creator-streaming cover and six category-only releases. Anime plus Streaming-safe music is therefore still a small selection. Metadata classification does not grant streaming permission.
 
-The player shows **Stream credit** for an approved track. Use **Copy credit** and include the attribution required by the linked creator policy. These policies cover specified background uses in your own content and have additional conditions. They do not guarantee that a platform or composition rights holder will never make a claim. Check the current [GameChops creator policy](https://gamechops.com/about/) or [NCS terms](https://ncs.io/usage-policy/terms) for the intended use. The bundled source review and exact official links are recorded in the [music policy review](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/music-policy-0.14.0.md) and [music source catalog](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/data/music-sources-0.14.0.json).
+**Why songs are excluded** shows counts for source, dislikes, genre, liked-only, category and permission restrictions. Incompatible choices are explained without silently changing them. For example, Anime alone with YouTube game-only requires changing one of those choices. A limited approved streaming catalog can also run out of fresh songs before the four-hour repeat window expires.
+
+The player shows **Stream credit** for an approved track. Use **Copy credit** and include the attribution required by the linked creator policy. These policies cover specified background uses in your own content and have additional conditions. They do not guarantee that a platform or composition rights holder will never make a claim. Check the current [GameChops creator policy](https://gamechops.com/about/) or [NCS terms](https://ncs.io/usage-policy/terms) for the intended use. The bundled source review and exact official links are recorded in the [music policy review](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/music-policy-0.16.0.md) and [music source catalog](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/data/music-sources-0.16.0.json).
+
+## Choose a game window
+
+**Games → Monitor to follow** defaults to the main display. Select another display when the game is on a second monitor. A disconnected saved monitor is reported rather than silently replaced.
+
+On Windows and X11, select **Find open windows**, then choose the specific window to keep following. This enables Auto game sync and retains that window while you use another app. The window must remain visible on the selected monitor for fresh pixel readings. A minimized or covered source retains its identity without pretending to supply new cues. If the window closes or its process identity changes, Bardwidth waits for another selection. **Follow foreground again** restores ordinary tracking. A pin follows one window, so a pinned launcher does not automatically become a separate match window. Native Wayland continues to use its explicit desktop sharing picker.
+
+**Scan installed games** shows per-launcher results and reports unreadable records, limits and unavailable install locations. Saved games on a disconnected drive remain listed, and removed games stay excluded from later scans.
+
+![Launcher scan details and saved game status](docs/game-scan-v0.16.0.png)
 
 ## Automatic game music
 
@@ -215,7 +233,7 @@ The text reader prepares its models while automatic game detection is enabled an
 
 Games with a hidden HUD, blocked capture, or some localized and custom layouts can still have cues that go unrecognized. You can start without collecting examples or teaching the app a cue. Optional profiles help when the built-in signals are insufficient. For a specific game, open **Profiles** and select its executable. Leave **Intensity** on **Automatic** or override it with **Calm**, **Steady** or **Intense**. Other games retain their own settings.
 
-![Optional game intensity override and soundtrack rules](docs/profiles-v0.9.0.png)
+![Optional game intensity override and soundtrack rules, v0.9.0](docs/profiles-v0.9.0.png)
 
 ### Scan installed games
 
@@ -237,7 +255,7 @@ For native Wayland, use the desktop sharing picker to choose the window or displ
 
 **Automatic** follows known fullscreen, borderless and windowed games, with a fullscreen fallback. **Fullscreen / borderless** follows the focused app when it fills a monitor. **Selected games** follows your scanned games and any executable files or process names you add yourself. It matches executable names in both fullscreen and windowed mode. **Any active window** also follows ordinary desktop apps.
 
-![Game settings with multiple selected executables and the three Alt+Tab options](docs/games-v0.9.0.png)
+![Game settings with multiple selected executables and the three Alt+Tab options, v0.9.0](docs/games-v0.9.0.png)
 
 Once you leave a matching game for an app outside your selection, Bardwidth uses your Alt+Tab setting.
 
@@ -263,7 +281,7 @@ Switching between two matching apps keeps game sync active. Selecting **Calm**, 
 
 The **Coming up automatically** list shows the generated selections. Use **Play next** to move a suggestion into your own requests, or its thumbs-down button to exclude it. Your manual requests appear above the automatic list. Changing the automatic queue mode does not remove your manual requests.
 
-Automatic choices skip the current recording, queued copies and up to **128 recordings played or skipped within the last four hours**. That recent history survives a restart and expires so a small library can become available again. Playback matching ignores common upload labels such as Official Audio when the artist and song can be identified. It keeps distinct performances, remixes and unrelated generic soundtrack titles separate. This uses available metadata, so an upload with misleading or incomplete details can still escape matching.
+Automatic choices skip the current recording, queued copies and up to **128 recordings played or skipped within the last four hours**. That recent history survives a restart and expires so a small library can become available again. Playback matching ignores common upload labels such as Official Audio when the artist and song can be identified. It keeps distinct performances, remixes and unrelated generic soundtrack titles separate. Buffered tracks and prepared local files also receive a bounded local audio fingerprint. A sufficiently long, close match can identify the same recording under misleading titles. Silence, short samples and weak matches do not establish a duplicate. A ready buffer is rechecked against history before automatic playback, because another track may have played since it was prepared. Explicit song choices remain available. Fingerprints are compact local summaries, with no audio submitted to an identification service. This improves duplicate detection but does not establish universal matching across altered recordings.
 
 Music discovery excludes recently played and already queued recordings before selecting its search results. When it needs fresh songs, it tries varied searches within a bounded retry budget. Your categories, likes and permission filters still apply. You can explicitly play or queue a recent song again, and returning to your saved song remains available. If a finite library has no fresh choices, Bardwidth identifies that reason instead of claiming your filters are invalid.
 
@@ -275,7 +293,7 @@ Both modes respect the selected source, music categories, **Liked only**, dislik
 
 ### Add your own requests
 
-![Queue with cover thumbnails, artist, energy, BPM, genre and request priority](docs/queue-v0.9.0.png)
+![Queue with cover thumbnails, artist, energy, BPM, genre and request priority](docs/queue-and-mood-v0.16.0.png)
 
 - **Play next** reserves the next slot, even when a song has a different energy. Your newest Play next request goes first.
 - **When it fits** looks for matching energy and mood. After three other selections, the request takes priority over automatic picks. Play next still comes first.
@@ -287,9 +305,9 @@ Bardwidth uses a recognized mood tag first, then tempo, then genre. It defaults 
 <details>
 <summary>See the rating buttons and song editor</summary>
 
-![The More menu with thumbs up and thumbs down under Rate song, song details and a genre block](docs/menu-v0.9.0.png)
+![The More menu with thumbs up and thumbs down under Rate song, song details and a genre block, v0.9.0](docs/menu-v0.9.0.png)
 
-![Edit song dialog with genre, tempo in BPM and three energy choices](docs/edit-v0.9.0.png)
+![Edit song dialog with genre, tempo in BPM and three energy choices, v0.9.0](docs/edit-v0.9.0.png)
 
 </details>
 
@@ -302,7 +320,7 @@ Enter comma-separated genres in **Filters** or choose **More → Block** on a so
 <details>
 <summary>See genre exclusions and how to restore songs</summary>
 
-![Filters tab with excluded genres and restore buttons for disliked songs](docs/filters-v0.9.0.png)
+![Filters tab with excluded genres and restore buttons for disliked songs, v0.9.0](docs/filters-v0.9.0.png)
 
 </details>
 
@@ -317,6 +335,12 @@ Windows stores settings, queue and library entries in `%LOCALAPPDATA%\Bardwidth\
 Windows communication signals report observed call events. A call already in progress when Bardwidth opens may initially appear only as another app's audible audio. Linux activity reporting requires a reachable PulseAudio-compatible server, and session lock reporting requires the desktop's session service. Unsupported or unavailable signals remain explicitly unavailable. Native Wayland does not offer the same general input-idle and foreground-window information as X11.
 
 Windows outputs with unique device names use their stable endpoint identity, with migration from older saved names. Devices with indistinguishable names still require careful explicit selection. On Linux, a desktop audio server may move a virtual default stream before a polling observer can detect the route change. Select an explicit hardware output when preventing any automatic speaker routing is essential.
+
+## Backups and diagnostics
+
+Open **Settings → Library backup and recovery** to export, import or restore a library backup. Successful saves retain a valid previous snapshot. A damaged or missing primary file with a saved backup opens a recovery session instead of overwriting that backup. Explicit restore preserves the pre-restore file. A second Bardwidth window cannot restore over the window holding the library writer lock, and exports cannot target the active data folder.
+
+**Copy diagnostic report** creates a report you can review and share yourself. It includes version, selected-output scope, monitor choice, capture state, mood, filter counts, buffering status and up to 64 recent state changes. It omits screen images, OCR text, document titles, song identities, personal paths, device names and account details.
 
 ## What has been verified
 

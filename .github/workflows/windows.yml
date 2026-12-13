@@ -1,8 +1,8 @@
-# Bardwidth v0.15.0
+# Bardwidth v0.16.0
 name: Desktop builds
 on:
   push:
-    branches: [main]
+    branches: [main, "development-*"]
   pull_request:
   workflow_dispatch:
 
@@ -138,6 +138,14 @@ jobs:
         run: xvfb-run -a -s '-screen 0 960x540x24' cargo test --locked linux_can_capture_an_active_x11_window -- --ignored
       - name: Verify external audio activity and game exclusions
         run: bash linux/test-pulse-context.sh
+      - name: Render the current native interface
+        run: |
+          xvfb-run -a -s '-screen 0 1280x800x24' env LIBGL_ALWAYS_SOFTWARE=1 BARDWIDTH_SCREENSHOT_DIR="$PWD/artifacts/ui-0.16.0" cargo test --locked ui::screenshots::native_ui_screenshots -- --ignored --exact --test-threads=1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bardwidth-UI-0.16.0
+          path: artifacts/ui-0.16.0
+          if-no-files-found: error
       - name: Verify automatic YouTube setup on Linux
         continue-on-error: true
         run: cargo test --locked linux_can_prepare_youtube_runtime -- --ignored

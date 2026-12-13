@@ -1,4 +1,4 @@
-//! Bardwidth v0.15.0 | Native player, selection reasons and live game readings.
+//! Bardwidth v0.16.0 | Native player, selection reasons and live game readings.
 use crate::{
     catalog::{AutoQueueMode, Catalog, ENERGY, MusicCategory, PlaylistAction, SourceMode, genres},
     covers::Covers,
@@ -294,6 +294,8 @@ impl Search {
 }
 
 pub struct App {
+    #[cfg(windows)]
+    startup_frames: u8,
     #[cfg(any(windows, test))]
     updates: crate::update::Updates,
     engine: Engine,
@@ -315,6 +317,8 @@ impl App {
     pub fn new(ctx: &Context) -> Self {
         style(ctx);
         Self {
+            #[cfg(windows)]
+            startup_frames: 0,
             #[cfg(any(windows, test))]
             updates: crate::update::Updates::new(ctx),
             engine: Engine::start(ctx.clone()),
@@ -1343,6 +1347,16 @@ impl App {
 
     fn automatic_queue_rows(&mut self, ui: &mut Ui, v: &View) {
         ui.label(RichText::new("Coming up automatically").size(19.).strong());
+        if v.buffered_tracks > 0 || v.preparing_tracks > 0 {
+            ui.label(
+                RichText::new(format!(
+                    "{} online songs buffered · {} preparing",
+                    v.buffered_tracks, v.preparing_tracks
+                ))
+                .size(13.)
+                .color(NAVY),
+            );
+        }
         if !v.db.auto_queue {
             ui.label("Auto queue is off. Your manual requests are kept.");
             return;
@@ -1423,6 +1437,7 @@ impl App {
                 ui.add_space(8.);
                 self.output_settings(ui, v);
                 self.playback_settings(ui, v);
+                self.recovery_settings(ui, v);
                 #[cfg(any(windows, test))]
                 self.update_settings(ui, v);
             });
@@ -1441,6 +1456,22 @@ impl App {
             ui.label(RichText::new("Other-app audio handling requires Auto game sync to separate game audio. Call and session handling still use available system signals.").size(13.).color(NAVY));
         }
         let mut preferences = v.db.playback.clone();
+        ui.checkbox(
+            &mut preferences.consistent_volume,
+            "Keep track volumes more consistent",
+        );
+        ui.label(RichText::new("Uses a measured level for each song. Your volume and the song's dynamics stay under your control.").size(13.).color(NAVY));
+        ui.horizontal_wrapped(|ui| {
+            ui.label("Watch other audio on");
+            ComboBox::from_id_salt("observed_audio_scope")
+                .selected_text(preferences.audio_scope.label())
+                .show_ui(ui, |ui| {
+                    for scope in crate::system_context::AudioScope::ALL {
+                        ui.selectable_value(&mut preferences.audio_scope, scope, scope.label());
+                    }
+                });
+        });
+        ui.label(RichText::new("Use the selected output for separate game, chat and virtual audio routes. Recognized calls remain a separate signal.").size(13.).color(NAVY));
         for (id, label, value) in [
             (
                 "speech-response",
@@ -1480,14 +1511,17 @@ impl App {
         );
         let mut idle = preferences.idle_after_minutes > 0;
         if ui
-            .checkbox(&mut idle, "Pause after keyboard and pointer inactivity")
+            .checkbox(&mut idle, "Pause after input inactivity")
             .changed()
         {
             preferences.idle_after_minutes = if idle { 10 } else { 0 };
         }
         if idle {
             ui.add(Slider::new(&mut preferences.idle_after_minutes, 1..=120).text("minutes"));
-            ui.label(RichText::new("Leave this off for controller play or watching a match. A still picture alone never means you are away.").size(13.).color(NAVY));
+            if !v.controller_status.is_empty() {
+                ui.label(RichText::new(&v.controller_status).size(13.).color(NAVY));
+            }
+            ui.label(RichText::new("Supported controller input also resets the timer. Leave this off when watching without input. A still picture alone never means you are away.").size(13.).color(NAVY));
         }
         ui.add_space(8.);
         ui.label(RichText::new("Audio device changes").strong());
@@ -1512,6 +1546,81 @@ impl App {
         }
         if preferences != v.db.playback {
             self.send(Command::PlaybackPreferences(preferences));
+        }
+    }
+
+    fn recovery_settings(&self, ui: &mut Ui, v: &View) {
+        ui.add_space(12.);
+        ui.separator();
+        ui.label(
+            RichText::new("Library backup and recovery")
+                .size(20.)
+                .strong(),
+        );
+        ui.label(RichText::new("Backups include music locations, playlists, likes, preferences and recent history. Restoring replaces the active library and preserves the previous file.").size(13.).color(NAVY));
+        let ready = v.library_writable
+            && !v.scanning
+            && !v.scanning_games
+            && !v.importing_playlist
+            && !v.teaching;
+        ui.horizontal_wrapped(|ui| {
+            if ui.add(action("Export library backup")).clicked()
+                && let Some(path) = rfd::FileDialog::new()
+                    .add_filter("Library backup", &["json"])
+                    .set_file_name("Bardwidth-library-backup.json")
+                    .save_file()
+            {
+                self.send(Command::ExportLibrary(path));
+            }
+            if ui
+                .add_enabled(ready, action("Import library backup"))
+                .clicked()
+                && let Some(path) = rfd::FileDialog::new()
+                    .add_filter("Library backup", &["json"])
+                    .pick_file()
+            {
+                self.send(Command::ImportLibrary(path));
+            }
+            if ui
+                .add_enabled(
+                    ready && v.backup.is_some(),
+                    action("Restore last saved backup"),
+                )
+                .clicked()
+            {
+                self.send(Command::RestoreLibrary);
+            }
+        });
+        if let Some(backup) = &v.backup {
+            ui.label(
+                RichText::new(format!(
+                    "A valid local backup is available ({:.1} KiB).",
+                    backup.bytes as f64 / 1024.
+                ))
+                .size(13.)
+                .color(HOVER),
+            );
+        } else {
+            ui.label(
+                RichText::new("A backup is created after the library saves successfully.")
+                    .size(13.)
+                    .color(NAVY),
+            );
+        }
+        if !v.library_writable {
+            ui.colored_label(RED, "Close the other Bardwidth window before restoring.");
+        }
+        ui.add_space(8.);
+        ui.label(RichText::new("Troubleshooting").strong());
+        ui.label(RichText::new("Copy a diagnostic report with playback, filters, capture status and recent state changes. Screen contents, document titles, song identities, device names and personal paths are omitted.").size(13.).color(NAVY));
+        if ui.add(action("Copy diagnostic report")).clicked() {
+            ui.ctx().copy_text(crate::diagnostics::report(v));
+        }
+        if !v.retry_message.is_empty() {
+            ui.label(&v.retry_message);
+            if ui.add(action("Retry playback now")).clicked() {
+                self.send(Command::RetryPlayback);
+            }
         }
     }
 
@@ -1755,6 +1864,19 @@ impl App {
         if !v.game_scan_message.is_empty() {
             ui.label(RichText::new(&v.game_scan_message).color(HOVER).size(14.));
         }
+        if !v.game_scan_report.launchers.is_empty() {
+            CollapsingHeader::new("Launcher scan details")
+                .id_salt("launcher_scan_details")
+                .show(ui, |ui| {
+                    for launcher in &v.game_scan_report.launchers {
+                        ui.label(
+                            RichText::new(format!("{} · {}", launcher.name, launcher.status()))
+                                .strong(),
+                        );
+                        ui.label(RichText::new(launcher.detail()).size(13.).color(NAVY));
+                    }
+                });
+        }
         let mut added = 0;
         for game in &v.db.detected_games {
             if v.db.excluded_games.contains(&game.id) {
@@ -1775,6 +1897,9 @@ impl App {
                             |ui| {
                                 ui.set_width(width);
                                 line(ui, RichText::new(&game.name).strong().size(15.));
+                                if let Some(status) = v.saved_game_status.get(&game.id) {
+                                    line(ui, RichText::new(status.label()).size(12.).color(NAVY));
+                                }
                             },
                         );
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -1864,6 +1989,42 @@ impl App {
             "Windows on this monitor can drive the music. The default follows the main display in your system settings."
         };
         ui.label(RichText::new(detail).size(14.).color(NAVY));
+        if !v.screen_share.active && !v.screen_share.pending {
+            ui.add_space(8.);
+            ui.label(RichText::new("Window to follow").strong());
+            ui.horizontal_wrapped(|ui| {
+                if ui.add(action("Find open windows")).clicked() {
+                    self.send(Command::RefreshSources);
+                }
+                if v.following_pin && ui.add(action("Follow foreground again")).clicked() {
+                    self.send(Command::FollowForeground);
+                }
+            });
+            if v.following_pin {
+                ui.label(v.pinned_source.as_deref().unwrap_or(
+                    "The selected source is no longer available. Choose a new window or follow the foreground.",
+                ));
+            }
+            if !v.source_choices.is_empty() {
+                ComboBox::from_id_salt("pinned_window_choice")
+                    .width(ui.available_width().min(420.))
+                    .selected_text("Choose a window to keep following")
+                    .show_ui(ui, |ui| {
+                        for source in v.source_choices.iter() {
+                            if ui
+                                .selectable_label(
+                                    false,
+                                    format!("{} · {}", source.label, source.executable),
+                                )
+                                .clicked()
+                            {
+                                self.send(Command::PinSource(source.clone()));
+                            }
+                        }
+                    });
+            }
+            ui.label(RichText::new("A selected window stays in context while you use another app. New readings require it to be visible on the chosen monitor. Changing monitors clears the selection.").size(13.).color(NAVY));
+        }
     }
 
     #[cfg(any(target_os = "linux", test))]
@@ -2132,6 +2293,17 @@ impl App {
     fn filters(&mut self, ui: &mut Ui, v: &View) {
         ScrollArea::vertical().show(ui, |ui| {
             self.music_filters(ui, v);
+            if !v.filter_explanation.is_empty() {
+                ui.colored_label(RED, &v.filter_explanation);
+            }
+            CollapsingHeader::new("Why songs are excluded").default_open(v.db.visible.is_empty()).show(ui, |ui| {
+                ui.label(RichText::new("Each stored song is counted once under the first filter that excludes it. Search results may add more eligible songs.").size(13.).color(NAVY));
+                Grid::new("filter_counts").num_columns(2).spacing([20., 4.]).show(ui, |ui| {
+                    for (reason, count) in v.filter_counts.iter() {
+                        ui.label(reason); ui.label(count.to_string()); ui.end_row();
+                    }
+                });
+            });
             ui.add_space(8.);
             ui.separator();
             ui.label(RichText::new("Excluded genres").size(19.).strong());
@@ -2311,6 +2483,10 @@ impl App {
                             ui.spacing_mut().item_spacing.y = 3.;
                             let state = if v.playback_response.paused() {
                                 "AUTOMATICALLY PAUSED"
+                            } else if v.preparing_local.is_some() {
+                                "PREPARING AUDIO"
+                            } else if !v.retry_message.is_empty() {
+                                "WAITING TO RETRY"
                             } else if v.loading.is_some() && v.youtube_setup {
                                 "PREPARING YOUTUBE"
                             } else if v.loading.is_some() {
@@ -2331,13 +2507,18 @@ impl App {
                                 ui,
                                 RichText::new(active.map_or_else(
                                     || {
-                                        v.loading.as_deref().unwrap_or(if v.discovering {
-                                            "Finding music…"
-                                        } else if !v.playback_error.is_empty() {
-                                            "Could not start playback"
-                                        } else {
-                                            "Ready to play"
-                                        })
+                                        v.preparing_local
+                                            .as_deref()
+                                            .or(v.loading.as_deref())
+                                            .unwrap_or(if !v.retry_message.is_empty() {
+                                                &v.retry_message
+                                            } else if v.discovering {
+                                                "Finding music…"
+                                            } else if !v.playback_error.is_empty() {
+                                                "Could not start playback"
+                                            } else {
+                                                "Ready to play"
+                                            })
                                     },
                                     |song| song.title.as_str(),
                                 ))
@@ -2361,7 +2542,7 @@ impl App {
                             && (v.discovering || v.loading.is_some() || v.pending_playback);
                         let symbol = if cancel_search {
                             Glyph::Cancel
-                        } else if active.is_some()
+                        } else if (active.is_some() || !v.retry_message.is_empty())
                             && !v.paused
                             && !v.away_paused
                             && !v.playback_response.paused()
@@ -2725,6 +2906,17 @@ impl eframe::App for App {
         self.updates.poll(ctx);
         let view = self.engine.view.lock().unwrap().clone();
         self.paint(ctx, &view);
+        #[cfg(windows)]
+        {
+            self.startup_frames = self.startup_frames.saturating_add(1);
+            if self.startup_frames == 2 {
+                if let Err(error) = crate::update::confirm_startup() {
+                    self.updates.status = crate::update::Status::Error(error);
+                }
+            } else if self.startup_frames < 2 {
+                ctx.request_repaint();
+            }
+        }
         if (view.db.adaptive || (view.current.is_some() && !view.paused))
             && !ctx.input(|i| i.viewport().minimized == Some(true))
         {
@@ -2965,3 +3157,7 @@ fn transport(ui: &mut Ui, glyph: Glyph, size: f32, dark: bool) -> Response {
     }
     response.on_hover_cursor(CursorIcon::PointingHand)
 }
+
+#[cfg(all(test, target_os = "linux"))]
+#[path = "../tests/ui_screenshots/mod.rs"]
+mod screenshots;

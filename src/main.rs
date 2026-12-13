@@ -1,11 +1,13 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
-//! Bardwidth 0.15.0 | Haytam Elbouhmidi
+//! Bardwidth 0.16.0 | Haytam Elbouhmidi, Mechanical Engineer
 mod audio;
+mod audio_analysis;
 mod auto_cues;
 mod catalog;
 mod covers;
 mod cue;
 mod desktop_context;
+mod diagnostics;
 mod discovery;
 mod engine;
 mod game;
@@ -22,6 +24,7 @@ mod league;
 mod music_match;
 mod music_policy;
 mod playback_policy;
+mod playback_retry;
 mod profile;
 mod scene_ui;
 mod scenes;
@@ -29,6 +32,7 @@ mod steam_appinfo;
 mod steam_catalog;
 mod steam_games;
 mod steam_tags;
+mod storage;
 mod system_context;
 mod ui;
 #[cfg(any(windows, test))]
@@ -62,6 +66,7 @@ fn main() -> eframe::Result<()> {
     );
     #[cfg(windows)]
     if let Err(error) = &result {
+        update::recover_startup_failure();
         use windows_sys::{Win32::UI::WindowsAndMessaging::*, w};
         let text: Vec<u16> = format!("Bardwidth could not open its window.\n\n{error}")
             .encode_utf16()

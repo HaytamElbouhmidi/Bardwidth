@@ -1,9 +1,10 @@
-//! Bardwidth v0.14.0 | Installed games from launcher metadata and bounded library roots.
+//! Bardwidth v0.16.0 | Launcher metadata with bounded reads and scan diagnostics.
 
 use super::{
     MAX_LIBRARIES, MAX_LIST_BYTES, MAX_MANIFEST_BYTES, MAX_STORE_ENTRIES, Scanner, absolute_env,
     bounded_file, comparable, executable_name, flag, is_shared_runtime, json_file,
-    relative_program, safe_install, scan_epic, single_component, string, text_file, valid_name,
+    relative_program, report, run_source, safe_install, scan_epic, single_component, string,
+    text_file, valid_name,
 };
 use rusqlite::{Connection, OpenFlags, config::DbConfig, limits::Limit};
 use serde_json::Value;
@@ -182,82 +183,189 @@ impl Sources {
 }
 
 pub(super) fn scan(sources: &Sources, scanner: &mut Scanner) {
-    for root in sources.riot.iter().take(MAX_LIBRARIES) {
-        scan_riot_metadata(root, scanner);
-    }
-    for root in sources.riot_roots.iter().take(MAX_LIBRARIES) {
-        scan_riot_root(root, scanner);
-    }
-    for file in sources.battle_net.iter().take(MAX_LIBRARIES) {
-        scan_battle_database(file, scanner);
-    }
-    for root in sources.battle_roots.iter().take(MAX_LIBRARIES) {
-        scan_battle_folder(root, None, scanner);
-        for child in children(root, MAX_STORE_ENTRIES) {
-            scan_battle_folder(&child, None, scanner);
-        }
-    }
-    scan_epic_locations(sources, scanner);
+    run_source(
+        scanner,
+        "riot",
+        "Riot Games",
+        sources.riot.iter().chain(&sources.riot_roots).cloned(),
+        |scanner| {
+            report::limit(sources.riot.len(), MAX_LIBRARIES);
+            report::limit(sources.riot_roots.len(), MAX_LIBRARIES);
+            for root in sources.riot.iter().take(MAX_LIBRARIES) {
+                scan_riot_metadata(root, scanner);
+            }
+            for root in sources.riot_roots.iter().take(MAX_LIBRARIES) {
+                scan_riot_root(root, scanner);
+            }
+        },
+    );
+    run_source(
+        scanner,
+        "battlenet",
+        "Battle.net",
+        sources
+            .battle_net
+            .iter()
+            .chain(&sources.battle_roots)
+            .cloned(),
+        |scanner| {
+            report::limit(sources.battle_net.len(), MAX_LIBRARIES);
+            report::limit(sources.battle_roots.len(), MAX_LIBRARIES);
+            for file in sources.battle_net.iter().take(MAX_LIBRARIES) {
+                scan_battle_database(file, scanner);
+            }
+            for root in sources.battle_roots.iter().take(MAX_LIBRARIES) {
+                scan_battle_folder(root, None, scanner);
+                for child in children(root, MAX_STORE_ENTRIES) {
+                    scan_battle_folder(&child, None, scanner);
+                }
+            }
+        },
+    );
+    run_source(
+        scanner,
+        "epic",
+        "Epic Games",
+        sources.epic_data.iter().chain(&sources.epic_lists).cloned(),
+        |scanner| {
+            report::limit(sources.epic_data.len(), MAX_LIBRARIES);
+            report::limit(sources.epic_lists.len(), MAX_LIBRARIES);
+            scan_epic_locations(sources, scanner);
+        },
+    );
     let runtimes = java_programs(&sources.java);
-    for root in sources.minecraft.iter().take(MAX_LIBRARIES) {
-        scan_minecraft(root, &runtimes, scanner);
-    }
-    for root in sources.bedrock.iter().take(MAX_LIBRARIES) {
-        scan_bedrock(root, scanner);
-    }
-    let mut curseforge = sources.curseforge.clone();
-    for config in sources.curseforge_config.iter().take(MAX_LIBRARIES) {
-        if let Some(value) = json_file(config, MAX_LIST_BYTES) {
-            json_paths(
-                &value,
-                &[
-                    "minecraftRootPath",
-                    "minecraftModdingFolder",
-                    "minecraftDirectory",
-                    "minecraftInstancesDirectory",
-                ],
-                &mut curseforge,
-                0,
-            );
+    run_source(
+        scanner,
+        "minecraft",
+        "Minecraft",
+        sources.minecraft.iter().chain(&sources.bedrock).cloned(),
+        |scanner| {
+            report::limit(sources.minecraft.len(), MAX_LIBRARIES);
+            report::limit(sources.bedrock.len(), MAX_LIBRARIES);
+            for root in sources.minecraft.iter().take(MAX_LIBRARIES) {
+                scan_minecraft(root, &runtimes, scanner);
+            }
+            for root in sources.bedrock.iter().take(MAX_LIBRARIES) {
+                scan_bedrock(root, scanner);
+            }
+        },
+    );
+    run_source(
+        scanner,
+        "curseforge",
+        "CurseForge",
+        sources
+            .curseforge
+            .iter()
+            .chain(&sources.curseforge_config)
+            .cloned(),
+        |scanner| {
+            report::limit(sources.curseforge_config.len(), MAX_LIBRARIES);
+            let mut curseforge = sources.curseforge.clone();
+            for config in sources.curseforge_config.iter().take(MAX_LIBRARIES) {
+                if let Some(value) = json_file(config, MAX_LIST_BYTES) {
+                    json_paths(
+                        &value,
+                        &[
+                            "minecraftRootPath",
+                            "minecraftModdingFolder",
+                            "minecraftDirectory",
+                            "minecraftInstancesDirectory",
+                        ],
+                        &mut curseforge,
+                        0,
+                    );
+                }
+            }
+            for root in unique_paths(curseforge) {
+                report::location(&root);
+                scan_curseforge(&root, &runtimes, scanner);
+            }
+        },
+    );
+    run_source(
+        scanner,
+        "prism",
+        "Prism, PolyMC and MultiMC",
+        sources.prism.clone(),
+        |scanner| {
+            report::limit(sources.prism.len(), MAX_LIBRARIES);
+            for root in sources.prism.iter().take(MAX_LIBRARIES) {
+                scan_prism(root, &runtimes, scanner);
+            }
+        },
+    );
+    run_source(
+        scanner,
+        "modrinth",
+        "Modrinth",
+        sources.modrinth.clone(),
+        |scanner| {
+            report::limit(sources.modrinth.len(), MAX_LIBRARIES);
+            for root in sources.modrinth.iter().take(MAX_LIBRARIES) {
+                scan_modrinth(root, &runtimes, scanner);
+            }
+        },
+    );
+    run_source(scanner, "ea", "EA", sources.ea.clone(), |scanner| {
+        report::limit(sources.ea.len(), MAX_LIBRARIES);
+        for root in sources.ea.iter().take(MAX_LIBRARIES) {
+            scan_ea_root(root, scanner);
         }
-    }
-    for root in unique_paths(curseforge) {
-        scan_curseforge(&root, &runtimes, scanner);
-    }
-    for root in sources.prism.iter().take(MAX_LIBRARIES) {
-        scan_prism(root, &runtimes, scanner);
-    }
-    for root in sources.modrinth.iter().take(MAX_LIBRARIES) {
-        scan_modrinth(root, &runtimes, scanner);
-    }
-    for root in sources.ea.iter().take(MAX_LIBRARIES) {
-        scan_ea_root(root, scanner);
-    }
-    for file in sources.amazon.iter().take(MAX_LIBRARIES) {
-        scan_amazon(file, scanner);
-    }
-    for root in sources.itch.iter().take(MAX_LIBRARIES) {
-        scan_itch(root, scanner);
-    }
+    });
+    run_source(
+        scanner,
+        "amazon",
+        "Amazon Games",
+        sources.amazon.clone(),
+        |scanner| {
+            report::limit(sources.amazon.len(), MAX_LIBRARIES);
+            for file in sources.amazon.iter().take(MAX_LIBRARIES) {
+                scan_amazon(file, scanner);
+            }
+        },
+    );
+    run_source(
+        scanner,
+        "itch",
+        "itch.io",
+        sources.itch.clone(),
+        |scanner| {
+            report::limit(sources.itch.len(), MAX_LIBRARIES);
+            for root in sources.itch.iter().take(MAX_LIBRARIES) {
+                scan_itch(root, scanner);
+            }
+        },
+    );
     for game in sources.registered.iter().take(MAX_STORE_ENTRIES) {
-        match game.source {
-            "riot" => scan_riot_root(&game.path, scanner),
-            "battlenet" => scan_battle_folder(&game.path, Some(&game.id), scanner),
-            "minecraft" => scan_bedrock(&game.path, scanner),
-            _ => scanner.add(game.source, &game.id, &game.name, &game.path, None),
-        }
+        let name = match game.source {
+            "riot" => "Riot Games",
+            "battlenet" => "Battle.net",
+            "minecraft" => "Minecraft",
+            "ea" => "EA",
+            "ubisoft" => "Ubisoft Connect",
+            "amazon" => "Amazon Games",
+            _ => "Registered games",
+        };
+        run_source(scanner, game.source, name, [game.path.clone()], |scanner| {
+            report::limit(sources.registered.len(), MAX_STORE_ENTRIES);
+            match game.source {
+                "riot" => scan_riot_root(&game.path, scanner),
+                "battlenet" => scan_battle_folder(&game.path, Some(&game.id), scanner),
+                "minecraft" => scan_bedrock(&game.path, scanner),
+                _ => scanner.add(game.source, &game.id, &game.name, &game.path, None),
+            }
+        });
     }
 }
 
 fn children(path: &Path, limit: usize) -> Vec<PathBuf> {
-    let mut result: Vec<_> = fs::read_dir(path)
+    let mut result: Vec<_> = report::entries(path, limit)
         .into_iter()
-        .flatten()
-        .take(limit)
-        .flatten()
         .filter(|entry| {
             entry
                 .file_type()
+                .inspect_err(report::io_error)
                 .is_ok_and(|kind| kind.is_dir() || kind.is_file())
         })
         .map(|entry| entry.path())
@@ -268,6 +376,7 @@ fn children(path: &Path, limit: usize) -> Vec<PathBuf> {
 
 fn unique_paths(paths: Vec<PathBuf>) -> Vec<PathBuf> {
     let mut seen = BTreeSet::new();
+    report::limit(paths.len(), MAX_LIBRARIES);
     paths
         .into_iter()
         .filter(|path| {
@@ -407,15 +516,20 @@ fn scan_riot_root(root: &Path, scanner: &mut Scanner) {
 }
 
 fn scan_riot_metadata(root: &Path, scanner: &mut Scanner) {
-    if let Some(value) = json_file(&root.join("RiotClientInstalls.json"), MAX_LIST_BYTES)
-        && let Some(clients) = value.get("associated_client").and_then(Value::as_object)
-    {
-        for program in clients.keys().take(MAX_STORE_ENTRIES) {
-            if let Some(path) = metadata_path(program)
-                && let Some(parent) = path.parent()
-            {
-                scan_riot_root(parent, scanner);
+    if let Some(value) = json_file(&root.join("RiotClientInstalls.json"), MAX_LIST_BYTES) {
+        if let Some(clients) = value.get("associated_client").and_then(Value::as_object) {
+            report::limit(clients.len(), MAX_STORE_ENTRIES);
+            for program in clients.keys().take(MAX_STORE_ENTRIES) {
+                if let Some(path) = metadata_path(program)
+                    && let Some(parent) = path.parent()
+                {
+                    scan_riot_root(parent, scanner);
+                } else {
+                    report::issue(report::Issue::Unrecognized);
+                }
             }
+        } else {
+            report::issue(report::Issue::Unrecognized);
         }
     }
     for product in children(&root.join("Metadata"), 128) {
@@ -429,10 +543,18 @@ fn scan_riot_metadata(root: &Path, scanner: &mut Scanner) {
             let Some(text) = text_file(&file, MAX_MANIFEST_BYTES) else {
                 continue;
             };
+            let mut recognized = false;
             for key in ["product_install_full_path", "product_install_root"] {
                 if let Some(path) = config_value(&text, key).as_deref().and_then(metadata_path) {
+                    recognized = true;
+                    if !path.is_dir() {
+                        report::issue(report::Issue::UnavailableInstall);
+                    }
                     scan_riot_root(&path, scanner);
                 }
+            }
+            if !recognized {
+                report::issue(report::Issue::Unrecognized);
             }
         }
     }
@@ -673,6 +795,9 @@ fn protobuf_fields(mut bytes: &[u8]) -> Option<Vec<(u64, &[u8])>> {
             _ => return None,
         }
     }
+    if !bytes.is_empty() {
+        report::issue(report::Issue::Limit);
+    }
     bytes.is_empty().then_some(fields)
 }
 
@@ -681,14 +806,20 @@ fn scan_battle_database(file: &Path, scanner: &mut Scanner) {
         return;
     };
     let Some(products) = protobuf_fields(&bytes) else {
+        report::issue(report::Issue::Unrecognized);
         return;
     };
+    report::limit(
+        products.iter().filter(|(field, _)| *field == 1).count(),
+        MAX_STORE_ENTRIES,
+    );
     for (_, product) in products
         .into_iter()
         .filter(|(field, _)| *field == 1)
         .take(MAX_STORE_ENTRIES)
     {
         let Some(fields) = protobuf_fields(product) else {
+            report::issue(report::Issue::Unrecognized);
             continue;
         };
         let code = fields
@@ -705,7 +836,12 @@ fn scan_battle_database(file: &Path, scanner: &mut Scanner) {
             .and_then(|(_, bytes)| std::str::from_utf8(bytes).ok())
             .and_then(metadata_path);
         if let (Some(code), Some(path)) = (code, path) {
+            if !path.is_dir() {
+                report::issue(report::Issue::UnavailableInstall);
+            }
             scan_battle_folder(&path, Some(code), scanner);
+        } else {
+            report::issue(report::Issue::Unrecognized);
         }
     }
 }
@@ -713,16 +849,21 @@ fn scan_battle_database(file: &Path, scanner: &mut Scanner) {
 fn scan_epic_locations(sources: &Sources, scanner: &mut Scanner) {
     let mut installs = BTreeMap::new();
     for list in sources.epic_lists.iter().take(MAX_LIBRARIES) {
-        if let Some(value) = json_file(list, MAX_LIST_BYTES)
-            && let Some(items) = value.get("InstallationList").and_then(Value::as_array)
-        {
-            for item in items.iter().take(MAX_STORE_ENTRIES) {
-                if let (Some(id), Some(path)) = (
-                    string(item, "AppName"),
-                    string(item, "InstallLocation").and_then(metadata_path),
-                ) {
-                    installs.insert(id.to_owned(), path);
+        if let Some(value) = json_file(list, MAX_LIST_BYTES) {
+            if let Some(items) = value.get("InstallationList").and_then(Value::as_array) {
+                report::limit(items.len(), MAX_STORE_ENTRIES);
+                for item in items.iter().take(MAX_STORE_ENTRIES) {
+                    if let (Some(id), Some(path)) = (
+                        string(item, "AppName"),
+                        string(item, "InstallLocation").and_then(metadata_path),
+                    ) {
+                        installs.insert(id.to_owned(), path);
+                    } else {
+                        report::issue(report::Issue::Unrecognized);
+                    }
                 }
+            } else {
+                report::issue(report::Issue::Unrecognized);
             }
         }
     }
@@ -758,6 +899,9 @@ fn scan_epic_locations(sources: &Sources, scanner: &mut Scanner) {
     for (id, path) in installs {
         if id.starts_with("UE_") {
             continue;
+        }
+        if !path.is_dir() {
+            report::issue(report::Issue::UnavailableInstall);
         }
         for file in children(&path.join(".egstore"), 128) {
             if !file
@@ -1147,60 +1291,116 @@ fn scan_prism(root: &Path, common_java: &[PathBuf], scanner: &mut Scanner) {
     }
 }
 
+fn database_error(error: &rusqlite::Error) {
+    use rusqlite::ErrorCode;
+    let issue = match error.sqlite_error_code() {
+        Some(ErrorCode::OperationInterrupted | ErrorCode::TooBig) => report::Issue::Limit,
+        Some(
+            ErrorCode::PermissionDenied
+            | ErrorCode::DatabaseBusy
+            | ErrorCode::DatabaseLocked
+            | ErrorCode::SystemIoFailure
+            | ErrorCode::CannotOpen
+            | ErrorCode::ReadOnly
+            | ErrorCode::FileLockingProtocolFailed,
+        ) => report::Issue::Unreadable,
+        _ => report::Issue::Unrecognized,
+    };
+    report::issue(issue);
+}
+
 fn readonly_database(path: &Path) -> Option<Connection> {
-    let metadata = fs::metadata(path).ok()?;
-    if !metadata.is_file() || metadata.len() > MAX_DATABASE_BYTES {
+    let metadata = fs::metadata(path).inspect_err(report::io_error).ok()?;
+    report::record();
+    if !metadata.is_file() {
+        report::issue(report::Issue::Unrecognized);
+        return None;
+    }
+    if metadata.len() > MAX_DATABASE_BYTES {
+        report::issue(report::Issue::Limit);
         return None;
     }
     let mut database = Connection::open_with_flags(
         path,
         OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
     )
+    .inspect_err(database_error)
     .ok()?;
-    database.busy_timeout(Duration::from_millis(100)).ok()?;
+    database
+        .busy_timeout(Duration::from_millis(100))
+        .inspect_err(database_error)
+        .ok()?;
     database
         .set_db_config(DbConfig::SQLITE_DBCONFIG_TRUSTED_SCHEMA, false)
+        .inspect_err(database_error)
         .ok()?;
     database
         .set_limit(Limit::SQLITE_LIMIT_LENGTH, MAX_LIST_BYTES as i32)
+        .inspect_err(database_error)
         .ok()?;
     database
         .set_limit(Limit::SQLITE_LIMIT_SQL_LENGTH, 16_384)
+        .inspect_err(database_error)
         .ok()?;
-    database.set_limit(Limit::SQLITE_LIMIT_ATTACHED, 0).ok()?;
+    database
+        .set_limit(Limit::SQLITE_LIMIT_ATTACHED, 0)
+        .inspect_err(database_error)
+        .ok()?;
     let started = Instant::now();
     database
         .progress_handler(
             1_000,
             Some(move || started.elapsed() > Duration::from_secs(2)),
         )
+        .inspect_err(database_error)
+        .ok()?;
+    database
+        .query_row("PRAGMA schema_version", [], |row| row.get::<_, i64>(0))
+        .inspect_err(database_error)
         .ok()?;
     Some(database)
 }
 
 fn database_strings(database: &Connection, query: &str, columns: usize) -> Vec<Vec<String>> {
-    let Ok(mut statement) = database.prepare(query) else {
+    let Ok(mut statement) = database.prepare(query).inspect_err(database_error) else {
         return Vec::new();
     };
-    let Ok(mut rows) = statement.query([]) else {
+    let Ok(mut rows) = statement.query([]).inspect_err(database_error) else {
         return Vec::new();
     };
     let mut result = Vec::new();
     let mut total_bytes = 0_usize;
-    while result.len() < MAX_STORE_ENTRIES {
-        let Ok(Some(row)) = rows.next() else { break };
-        let values: Result<Vec<String>, _> = (0..columns).map(|index| row.get(index)).collect();
-        if let Ok(values) = values
-            && values
-                .iter()
-                .all(|value| value.len() <= 32_768 && !value.contains('\0'))
-        {
-            total_bytes += values.iter().map(String::len).sum::<usize>();
-            if total_bytes > MAX_LIST_BYTES as usize {
+    for index in 0..=MAX_STORE_ENTRIES {
+        let row = match rows.next() {
+            Ok(Some(row)) => row,
+            Ok(None) => break,
+            Err(error) => {
+                database_error(&error);
                 break;
             }
-            result.push(values);
+        };
+        if index == MAX_STORE_ENTRIES {
+            report::issue(report::Issue::Limit);
+            break;
         }
+        let values: Result<Vec<String>, _> = (0..columns).map(|index| row.get(index)).collect();
+        let Ok(values) = values.inspect_err(database_error) else {
+            continue;
+        };
+        if values.iter().any(|value| value.len() > 32_768) {
+            report::issue(report::Issue::Limit);
+            continue;
+        }
+        if values.iter().any(|value| value.contains('\0')) {
+            report::issue(report::Issue::Unrecognized);
+            continue;
+        }
+        total_bytes += values.iter().map(String::len).sum::<usize>();
+        if total_bytes > MAX_LIST_BYTES as usize {
+            report::issue(report::Issue::Limit);
+            break;
+        }
+        result.push(values);
     }
     result
 }
@@ -1220,7 +1420,7 @@ fn scan_modrinth(root: &Path, common_java: &[PathBuf], scanner: &mut Scanner) {
     if let Some(database) = readonly_database(&root.join("app.db")) {
         if let Some(path) = database_strings(
             &database,
-            "SELECT custom_dir FROM settings WHERE id = 0 LIMIT 1",
+            "SELECT coalesce(custom_dir, '') FROM settings WHERE id = 0 LIMIT 1",
             1,
         )
         .first()
@@ -1233,17 +1433,25 @@ fn scan_modrinth(root: &Path, common_java: &[PathBuf], scanner: &mut Scanner) {
                 runtimes.extend(java_programs(&[path]));
             }
         }
-        profiles = database_strings(
+        let tables = database_strings(
             &database,
-            "SELECT i.path, i.name, c.game_version FROM instances i JOIN instance_content_sets c ON c.id = i.applied_content_set_id WHERE lower(i.install_stage) = 'installed' LIMIT 4096",
-            3,
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('instances', 'profiles') LIMIT 2",
+            1,
         );
-        if profiles.is_empty() {
+        if tables.iter().any(|row| row[0] == "instances") {
             profiles = database_strings(
                 &database,
-                "SELECT path, name, game_version FROM profiles WHERE lower(install_stage) = 'installed' LIMIT 4096",
+                "SELECT i.path, i.name, c.game_version FROM instances i JOIN instance_content_sets c ON c.id = i.applied_content_set_id WHERE lower(i.install_stage) = 'installed' LIMIT 4097",
                 3,
             );
+        } else if tables.iter().any(|row| row[0] == "profiles") {
+            profiles = database_strings(
+                &database,
+                "SELECT path, name, game_version FROM profiles WHERE lower(install_stage) = 'installed' LIMIT 4097",
+                3,
+            );
+        } else {
+            report::issue(report::Issue::Unrecognized);
         }
     }
     runtimes.extend(java_programs(&[data.join("meta/java_versions")]));
@@ -1293,7 +1501,7 @@ fn scan_amazon(file: &Path, scanner: &mut Scanner) {
     };
     for row in database_strings(
         &database,
-        "SELECT Id, ProductTitle, InstallDirectory FROM DbSet WHERE Installed = 1 LIMIT 4096",
+        "SELECT Id, ProductTitle, InstallDirectory FROM DbSet WHERE Installed = 1 LIMIT 4097",
         3,
     ) {
         if let Some(path) = metadata_path(&row[2]) {
@@ -1347,7 +1555,7 @@ fn scan_itch(root: &Path, scanner: &mut Scanner) {
     };
     for row in database_strings(
         &database,
-        "SELECT CAST(c.game_id AS TEXT), g.title, coalesce(c.custom_install_folder, ''), coalesce(l.path, ''), coalesce(c.install_folder_name, '') FROM caves c JOIN games g ON g.id = c.game_id LEFT JOIN install_locations l ON l.id = c.install_location_id WHERE c.installed_at IS NOT NULL AND c.morphing = 0 AND g.classification = 'game' LIMIT 4096",
+        "SELECT CAST(c.game_id AS TEXT), g.title, coalesce(c.custom_install_folder, ''), coalesce(l.path, ''), coalesce(c.install_folder_name, '') FROM caves c JOIN games g ON g.id = c.game_id LEFT JOIN install_locations l ON l.id = c.install_location_id WHERE c.installed_at IS NOT NULL AND c.morphing = 0 AND g.classification = 'game' LIMIT 4097",
         5,
     ) {
         let path = metadata_path(&row[2]).or_else(|| {

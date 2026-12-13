@@ -1,5 +1,8 @@
-//! Bardwidth v0.15.0 | Automatic playback responses with explicit resume ownership.
-use crate::{profile::Situation, system_context::Snapshot};
+//! Bardwidth v0.16.0 | Independent interruption episodes with explicit resume ownership.
+use crate::{
+    profile::Situation,
+    system_context::{AudioScope, Snapshot},
+};
 use serde::{Deserialize, Serialize};
 use std::time::{Duration, Instant};
 
@@ -35,6 +38,8 @@ pub struct Preferences {
     pub allow_default_fallback: bool,
     pub resume_when_device_returns: bool,
     pub context_continuity: bool,
+    pub audio_scope: AudioScope,
+    pub consistent_volume: bool,
 }
 
 impl Default for Preferences {
@@ -49,6 +54,8 @@ impl Default for Preferences {
             allow_default_fallback: false,
             resume_when_device_returns: true,
             context_continuity: true,
+            audio_scope: AudioScope::PlaybackOutput,
+            consistent_volume: false,
         }
     }
 }
@@ -78,15 +85,6 @@ pub enum Reason {
     ResumeRequired,
     DeviceUnavailable,
     DeviceReturned,
-}
-
-impl Reason {
-    fn can_override(self) -> bool {
-        matches!(
-            self,
-            Self::OtherAudio | Self::Communications | Self::Dialogue | Self::Cinematic | Self::Idle
-        )
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -150,12 +148,45 @@ pub struct Controller {
     session_resume: bool,
     device_resume: bool,
     was_device_missing: bool,
-    override_reason: Option<Reason>,
-    soft_pause_reason: Option<Reason>,
-    last_soft: Option<(Reason, Action, Instant)>,
-    call_pause_seen: bool,
-    audio_pause_seen: bool,
+    episodes: [Episode; 5],
     current: Decision,
+}
+
+#[derive(Clone, Copy, Default)]
+struct Episode {
+    last_active: Option<Instant>,
+    last_signal: Option<bool>,
+    action: Action,
+    pause_seen: bool,
+    active: bool,
+    uncertain: bool,
+    overridden: bool,
+}
+
+impl Episode {
+    fn observe(&mut self, now: Instant, signal: Option<bool>, action: Action, hold_unknown: bool) {
+        if self.action != action || (signal == Some(true) && self.last_signal == Some(false)) {
+            self.overridden = false;
+        }
+        self.action = action;
+        if let Some(active) = signal {
+            self.last_signal = Some(active);
+            if active {
+                self.last_active = Some(now);
+            }
+        }
+        self.pause_seen = action == Action::Pause && signal.unwrap_or(self.pause_seen);
+        self.uncertain = hold_unknown && self.pause_seen && signal.is_none();
+        self.active = signal == Some(true)
+            || self.uncertain
+            || self.last_active.is_some_and(|last| {
+                now.saturating_duration_since(last) < Duration::from_millis(750)
+            });
+        if !self.active {
+            self.overridden = false;
+            self.last_active = None;
+        }
+    }
 }
 
 impl Controller {
@@ -167,11 +198,11 @@ impl Controller {
     pub fn request_play(&mut self) {
         self.session_resume = false;
         self.device_resume = false;
-        self.override_reason = if self.current.paused() && self.current.reason.can_override() {
-            Some(self.current.reason)
-        } else {
-            self.soft_pause_reason
-        };
+        for episode in &mut self.episodes {
+            if episode.active && episode.action == Action::Pause {
+                episode.overridden = true;
+            }
+        }
     }
 
     pub fn observe(
@@ -223,51 +254,62 @@ impl Controller {
         }
         self.was_device_missing = device_missing;
 
-        self.call_pause_seen = preferences.speech == Action::Pause
-            && snapshot
-                .communications_active
-                .unwrap_or(self.call_pause_seen);
-        self.audio_pause_seen = preferences.other_audio == Action::Pause
-            && snapshot.other_audio_active.unwrap_or(self.audio_pause_seen);
-        let uncertain_call = self.call_pause_seen && snapshot.communications_active.is_none();
-        let uncertain_audio = self.audio_pause_seen && snapshot.other_audio_active.is_none();
-        let mut soft = if snapshot.communications_active == Some(true) || uncertain_call {
-            Some((Reason::Communications, preferences.speech))
-        } else if scene == Some(Situation::Dialogue) {
-            Some((Reason::Dialogue, preferences.speech))
-        } else if scene == Some(Situation::Cinematic) {
-            Some((Reason::Cinematic, preferences.speech))
-        } else if snapshot.other_audio_active == Some(true) || uncertain_audio {
-            Some((Reason::OtherAudio, preferences.other_audio))
+        let idle = if preferences.idle_after_minutes == 0 {
+            Some(false)
         } else {
-            None
-        };
-        if let Some((reason, action)) = soft {
-            self.last_soft = Some((reason, action, now));
-        } else if let Some((reason, action, observed)) = self.last_soft
-            && now.saturating_duration_since(observed) < Duration::from_millis(750)
-        {
-            soft = Some((reason, action));
-        } else {
-            self.last_soft = None;
-        }
-        if preferences.idle_after_minutes > 0
-            && snapshot
+            snapshot
                 .idle_seconds
-                .is_some_and(|seconds| seconds >= u64::from(preferences.idle_after_minutes) * 60)
-            && soft.is_none_or(|(_, action)| action < Action::Pause)
+                .map(|seconds| seconds >= u64::from(preferences.idle_after_minutes) * 60)
+        };
+        let signals = [
+            (
+                Reason::Communications,
+                snapshot.communications_active,
+                preferences.speech,
+                true,
+            ),
+            (
+                Reason::Dialogue,
+                scene.map(|value| value == Situation::Dialogue),
+                preferences.speech,
+                false,
+            ),
+            (
+                Reason::Cinematic,
+                scene.map(|value| value == Situation::Cinematic),
+                preferences.speech,
+                false,
+            ),
+            (
+                Reason::OtherAudio,
+                snapshot.other_audio_active,
+                preferences.other_audio,
+                true,
+            ),
+            (
+                Reason::Idle,
+                idle,
+                if preferences.idle_after_minutes == 0 {
+                    Action::Keep
+                } else {
+                    Action::Pause
+                },
+                true,
+            ),
+        ];
+        let mut soft = None;
+        for (episode, (reason, signal, action, hold_unknown)) in
+            self.episodes.iter_mut().zip(signals)
         {
-            soft = Some((Reason::Idle, Action::Pause));
+            episode.observe(now, signal, action, hold_unknown);
+            if episode.active
+                && action != Action::Keep
+                && !(episode.overridden && action == Action::Pause)
+                && soft.is_none_or(|(_, chosen, _)| action > chosen)
+            {
+                soft = Some((reason, action, episode.uncertain));
+            }
         }
-        if self
-            .override_reason
-            .is_some_and(|reason| soft.is_none_or(|value| value.0 != reason))
-        {
-            self.override_reason = None;
-        }
-        self.soft_pause_reason = soft.and_then(|(reason, action)| {
-            (action == Action::Pause && reason.can_override()).then_some(reason)
-        });
         let (reason, action) = if self.suspended {
             (Reason::Suspended, Action::Pause)
         } else if preferences.pause_on_lock && self.locked {
@@ -278,9 +320,7 @@ impl Controller {
             (Reason::ResumeRequired, Action::Pause)
         } else if self.device_resume {
             (Reason::DeviceReturned, Action::Pause)
-        } else if let Some((reason, action)) = soft
-            && self.override_reason != Some(reason)
-        {
+        } else if let Some((reason, action, _)) = soft {
             (reason, action)
         } else {
             (Reason::None, Action::Keep)
@@ -293,8 +333,8 @@ impl Controller {
             } else {
                 1.0
             },
-            uncertain: (reason == Reason::Communications && uncertain_call)
-                || (reason == Reason::OtherAudio && uncertain_audio),
+            uncertain: soft
+                .is_some_and(|(soft_reason, _, uncertain)| reason == soft_reason && uncertain),
         };
         self.current
     }
@@ -303,6 +343,178 @@ impl Controller {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn overlapping_preferences_choose_the_strongest_independent_action() {
+        let now = Instant::now();
+        for (speech, media, expected) in [
+            (Action::Keep, Action::Pause, Reason::OtherAudio),
+            (Action::Lower, Action::Pause, Reason::OtherAudio),
+            (Action::Pause, Action::Lower, Reason::Communications),
+        ] {
+            let mut controller = Controller::default();
+            let preferences = Preferences {
+                speech,
+                other_audio: media,
+                ..Preferences::default()
+            };
+            let snapshot = Snapshot {
+                communications_active: Some(true),
+                other_audio_active: Some(true),
+                ..Snapshot::default()
+            };
+            let decision = controller.observe(now, &preferences, &snapshot, None, false, true);
+            assert!(decision.paused());
+            assert_eq!(decision.reason, expected);
+        }
+    }
+
+    #[test]
+    fn play_overrides_existing_pauses_but_keeps_independent_ducking_and_new_episodes() {
+        let now = Instant::now();
+        let mut controller = Controller::default();
+        let preferences = Preferences {
+            speech: Action::Pause,
+            other_audio: Action::Lower,
+            ..Preferences::default()
+        };
+        let mut snapshot = Snapshot {
+            communications_active: Some(true),
+            other_audio_active: Some(true),
+            ..Snapshot::default()
+        };
+        assert!(
+            controller
+                .observe(now, &preferences, &snapshot, None, false, true)
+                .paused()
+        );
+        controller.request_play();
+        let resumed = controller.observe(now, &preferences, &snapshot, None, false, true);
+        assert_eq!(resumed.action, Action::Lower);
+        assert_eq!(resumed.reason, Reason::OtherAudio);
+        snapshot.communications_active = Some(false);
+        controller.observe(
+            now + Duration::from_millis(100),
+            &preferences,
+            &snapshot,
+            None,
+            false,
+            true,
+        );
+        snapshot.communications_active = Some(true);
+        assert!(
+            controller
+                .observe(
+                    now + Duration::from_millis(200),
+                    &preferences,
+                    &snapshot,
+                    None,
+                    false,
+                    true
+                )
+                .paused()
+        );
+    }
+
+    #[test]
+    fn one_play_overrides_both_current_pauses_but_a_new_media_episode_can_pause() {
+        let now = Instant::now();
+        let mut controller = Controller::default();
+        let preferences = Preferences {
+            speech: Action::Pause,
+            other_audio: Action::Pause,
+            ..Preferences::default()
+        };
+        let mut snapshot = Snapshot {
+            communications_active: Some(true),
+            other_audio_active: Some(true),
+            ..Snapshot::default()
+        };
+        assert!(
+            controller
+                .observe(now, &preferences, &snapshot, None, false, true)
+                .paused()
+        );
+        controller.request_play();
+        assert!(
+            !controller
+                .observe(now, &preferences, &snapshot, None, false, true)
+                .paused()
+        );
+        snapshot.other_audio_active = Some(false);
+        controller.observe(
+            now + Duration::from_millis(100),
+            &preferences,
+            &snapshot,
+            None,
+            false,
+            true,
+        );
+        snapshot.other_audio_active = Some(true);
+        let next = controller.observe(
+            now + Duration::from_millis(200),
+            &preferences,
+            &snapshot,
+            None,
+            false,
+            true,
+        );
+        assert!(next.paused());
+        assert_eq!(next.reason, Reason::OtherAudio);
+    }
+
+    #[test]
+    fn idle_pause_is_independent_and_disabling_it_releases_only_that_hold() {
+        let now = Instant::now();
+        let mut controller = Controller::default();
+        let mut preferences = Preferences {
+            speech: Action::Keep,
+            idle_after_minutes: 1,
+            ..Preferences::default()
+        };
+        let mut snapshot = Snapshot {
+            communications_active: Some(true),
+            idle_seconds: Some(61),
+            ..Snapshot::default()
+        };
+        let decision = controller.observe(now, &preferences, &snapshot, None, false, true);
+        assert_eq!(decision.reason, Reason::Idle);
+        assert!(decision.paused());
+        snapshot.idle_seconds = None;
+        assert!(
+            controller
+                .observe(
+                    now + Duration::from_secs(4),
+                    &preferences,
+                    &snapshot,
+                    None,
+                    false,
+                    true
+                )
+                .uncertain
+        );
+        preferences.idle_after_minutes = 0;
+        assert!(
+            !controller
+                .observe(
+                    now + Duration::from_secs(4),
+                    &preferences,
+                    &snapshot,
+                    None,
+                    false,
+                    true
+                )
+                .paused()
+        );
+    }
+
+    #[test]
+    fn old_preferences_default_to_selected_output_and_no_normalization() {
+        let preferences: Preferences =
+            serde_json::from_str(r#"{"speech":"Lower","other_audio":"Pause"}"#).unwrap();
+        assert_eq!(preferences.audio_scope, AudioScope::PlaybackOutput);
+        assert!(!preferences.consistent_volume);
+    }
 
     #[test]
     fn choosing_a_song_does_not_override_the_lower_volume_preference() {

@@ -1,5 +1,6 @@
-//! Bardwidth v0.15.0 | Per-application peak values from explicit output monitor sources.
+//! Bardwidth v0.16.0 | Per-session output peaks with game ownership and call separation.
 
+use super::super::{AudioOutput, AudioScope, process::GameFamily};
 use libpulse_binding as pulse;
 use pulse::callbacks::ListResult;
 use pulse::context::{Context, FlagSet as ContextFlags, State as ContextState};
@@ -10,7 +11,8 @@ use pulse::proplist::properties::{APPLICATION_PROCESS_ID, MEDIA_ROLE};
 use pulse::sample::{Format, Spec};
 use pulse::stream::{FlagSet, PeekResult, State as StreamState, Stream};
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
@@ -26,6 +28,16 @@ struct Sink {
     monitor: Option<String>,
     muted: bool,
     port: Option<String>,
+}
+
+impl Sink {
+    fn identity(&self) -> String {
+        format!(
+            "pulse:{}:{}",
+            self.name,
+            self.port.as_deref().unwrap_or_default()
+        )
+    }
 }
 
 #[derive(Clone, Default)]
@@ -105,6 +117,31 @@ struct Batch {
 impl Batch {
     fn complete(&self) -> bool {
         self.done.iter().all(|done| *done)
+    }
+
+    fn selected_sinks(&self, scope: AudioScope, output: &AudioOutput) -> Option<HashSet<u32>> {
+        if scope == AudioScope::AnyOutput {
+            return Some(self.sinks.keys().copied().collect());
+        }
+        let matches: Vec<_> = self
+            .sinks
+            .iter()
+            .filter(|(_, sink)| match output {
+                AudioOutput::Unavailable => false,
+                AudioOutput::SystemDefault => Some(&sink.name) == self.default_sink.as_ref(),
+                AudioOutput::Device(device) => {
+                    if device.id.starts_with("pulse:") {
+                        device.id == sink.identity()
+                    } else if matches!(device.name.as_str(), "default" | "pulse" | "pipewire") {
+                        Some(&sink.name) == self.default_sink.as_ref()
+                    } else {
+                        device.id == sink.name || device.name == sink.name
+                    }
+                }
+            })
+            .map(|(index, _)| *index)
+            .collect();
+        (matches.len() == 1).then(|| matches.into_iter().collect())
     }
 }
 
@@ -355,7 +392,13 @@ impl Server {
         });
     }
 
-    fn observe(&mut self, now: Instant, game_process: Option<u32>) -> (Option<bool>, Option<bool>) {
+    fn observe(
+        &mut self,
+        now: Instant,
+        game: &GameFamily,
+        scope: AudioScope,
+        output: &AudioOutput,
+    ) -> (Option<bool>, Option<bool>) {
         if self
             .pending
             .as_ref()
@@ -384,28 +427,30 @@ impl Server {
             .default_sink
             .as_ref()
             .and_then(|name| batch.sinks.values().find(|sink| sink.name == *name))
-            .map(|sink| {
-                format!(
-                    "pulse:{}:{}",
-                    sink.name,
-                    sink.port.as_deref().unwrap_or_default()
-                )
-            });
+            .map(Sink::identity);
         super::super::publish_default_output(route, now);
+        let selected = batch.selected_sinks(scope, output);
         self.meters.retain(|index, meter| {
             batch.inputs.iter().any(|input| {
                 input.index == *index
                     && input.sink == meter.sink
                     && !input.corked
                     && !input.muted
+                    && !input.call()
                     && input.own(&batch.clients) == Some(false)
-                    && input.process_id(&batch.clients) != game_process
+                    && input
+                        .process_id(&batch.clients)
+                        .and_then(|pid| game.ownership(pid))
+                        == Some(false)
+                    && selected
+                        .as_ref()
+                        .is_some_and(|sinks| sinks.contains(&input.sink))
             }) && !matches!(
                 meter.stream.get_state(),
                 StreamState::Failed | StreamState::Terminated
             )
         });
-        let mut complete = true;
+        let mut complete = selected.is_some() && game.available();
         let mut audible = false;
         let mut call = false;
         let mut call_complete = true;
@@ -419,16 +464,39 @@ impl Server {
                 Some(true) => continue,
                 None => {
                     if !input.corked {
-                        complete = false;
-                        call_complete = false;
+                        if input.call() {
+                            call_complete = false;
+                        } else if selected
+                            .as_ref()
+                            .is_some_and(|sinks| sinks.contains(&input.sink))
+                        {
+                            complete = false;
+                        }
                     }
                     continue;
                 }
                 Some(false) => {}
             }
-            call |= input.call();
-            if game_process.is_some() && input.process_id(&batch.clients) == game_process {
+            if input.call() {
+                call = true;
                 continue;
+            }
+            if !selected
+                .as_ref()
+                .is_some_and(|sinks| sinks.contains(&input.sink))
+            {
+                continue;
+            }
+            match input
+                .process_id(&batch.clients)
+                .and_then(|pid| game.ownership(pid))
+            {
+                Some(false) => {}
+                Some(true) => continue,
+                None => {
+                    complete = false;
+                    continue;
+                }
             }
             if input.corked || input.muted {
                 continue;
@@ -481,7 +549,9 @@ impl Drop for Server {
 pub(super) struct Observer {
     server: Option<Server>,
     last_connect: Option<Instant>,
-    game_process: Option<u32>,
+    game: GameFamily,
+    scope: AudioScope,
+    output: AudioOutput,
 }
 
 impl Observer {
@@ -489,12 +559,15 @@ impl Observer {
         Self {
             server: None,
             last_connect: None,
-            game_process: None,
+            game: GameFamily::default(),
+            scope: AudioScope::default(),
+            output: AudioOutput::default(),
         }
     }
 
     pub(super) fn poll(&mut self) -> (Option<bool>, Option<bool>, &'static str) {
         let now = Instant::now();
+        self.game.refresh(now);
         if self.server.is_none()
             && self
                 .last_connect
@@ -519,12 +592,12 @@ impl Observer {
                 self.server = None;
                 super::super::publish_default_output(None, now);
             } else if server.context.get_state() == ContextState::Ready {
-                let (audible, calls) = server.observe(now, self.game_process);
+                let (audible, calls) = server.observe(now, &self.game, self.scope, &self.output);
                 return (
                     audible,
                     calls,
                     if audible.is_some() {
-                        "PulseAudio output peaks and server-declared call roles."
+                        "PulseAudio output peaks on the selected scope. Call roles are observed separately."
                     } else {
                         "PulseAudio output levels are unavailable or still connecting. Call roles are separate."
                     },
@@ -538,8 +611,21 @@ impl Observer {
         )
     }
 
-    pub(super) fn set_game_process(&mut self, process: Option<u32>) {
-        self.game_process = process;
+    pub(super) fn configure(
+        &mut self,
+        process: Option<u32>,
+        roots: &[PathBuf],
+        scope: AudioScope,
+        output: &AudioOutput,
+    ) {
+        self.game.set_target(process, roots);
+        self.scope = scope;
+        self.output = output.clone();
+    }
+
+    #[cfg(test)]
+    fn set_game_process(&mut self, process: Option<u32>) {
+        self.game.set_target(process, &[]);
     }
 }
 
@@ -548,12 +634,75 @@ mod tests {
     use super::*;
     use std::process::{Child, Command, Stdio};
 
+    #[test]
+    fn selected_output_never_broadens_to_every_sink_when_a_route_is_missing() {
+        let batch = Batch {
+            sinks: HashMap::from([
+                (
+                    1,
+                    Sink {
+                        name: "music_route".into(),
+                        port: Some("headphones".into()),
+                        ..Sink::default()
+                    },
+                ),
+                (
+                    2,
+                    Sink {
+                        name: "desktop_route".into(),
+                        ..Sink::default()
+                    },
+                ),
+            ]),
+            default_sink: Some("desktop_route".into()),
+            ..Batch::default()
+        };
+        let selected = AudioOutput::Device(crate::audio::OutputDevice {
+            id: "pulse:music_route:headphones".into(),
+            name: "Music".into(),
+        });
+        assert_eq!(
+            batch.selected_sinks(AudioScope::PlaybackOutput, &selected),
+            Some(HashSet::from([1]))
+        );
+        assert_eq!(
+            batch.selected_sinks(AudioScope::PlaybackOutput, &AudioOutput::SystemDefault),
+            Some(HashSet::from([2]))
+        );
+        assert_eq!(
+            batch.selected_sinks(AudioScope::PlaybackOutput, &AudioOutput::Unavailable),
+            None
+        );
+        let missing = AudioOutput::Device(crate::audio::OutputDevice {
+            id: "pulse:music_route:unplugged".into(),
+            name: "Music".into(),
+        });
+        assert_eq!(
+            batch.selected_sinks(AudioScope::PlaybackOutput, &missing),
+            None
+        );
+        assert_eq!(
+            batch.selected_sinks(AudioScope::AnyOutput, &missing),
+            Some(HashSet::from([1, 2]))
+        );
+    }
+
     struct FixturePlayer(Child);
 
     impl Drop for FixturePlayer {
         fn drop(&mut self) {
             let _ = self.0.kill();
             let _ = self.0.wait();
+        }
+    }
+
+    struct FixtureSink(String);
+
+    impl Drop for FixtureSink {
+        fn drop(&mut self) {
+            let _ = Command::new("pactl")
+                .args(["unload-module", &self.0])
+                .status();
         }
     }
 
@@ -631,16 +780,11 @@ mod tests {
             })
             .collect();
         std::fs::write(&path, samples).unwrap();
-        let play = |role: &str| {
+        let play_at = |role: &str, device: &str| {
             FixturePlayer(
                 Command::new("paplay")
-                    .args([
-                        "--device=bardwidth_fixture_015",
-                        "--raw",
-                        "--rate=8000",
-                        "--channels=1",
-                        "--format=s16le",
-                    ])
+                    .args(["--raw", "--rate=8000", "--channels=1", "--format=s16le"])
+                    .arg(format!("--device={device}"))
                     .arg(format!("--property=media.role={role}"))
                     .arg(&path)
                     .stdout(Stdio::null())
@@ -649,6 +793,7 @@ mod tests {
                     .unwrap(),
             )
         };
+        let play = |role: &str| play_at(role, "bardwidth_fixture_015");
 
         let mut observer = Observer::new();
         wait_for(&mut observer, "quiet server", |audio, call| {
@@ -673,8 +818,20 @@ mod tests {
 
         let call = play("phone");
         wait_for(&mut observer, "server-declared call", |audio, call| {
-            audio == Some(true) && call == Some(true)
+            audio == Some(false) && call == Some(true)
         });
+        let concurrent_music = play("music");
+        wait_for(
+            &mut observer,
+            "independent media during a call",
+            |audio, call| audio == Some(true) && call == Some(true),
+        );
+        drop(concurrent_music);
+        wait_for(
+            &mut observer,
+            "call remains after media ends",
+            |audio, call| audio == Some(false) && call == Some(true),
+        );
         observer.set_game_process(Some(call.0.id()));
         wait_for(
             &mut observer,
@@ -718,6 +875,74 @@ mod tests {
             "communication capture ended",
             |audio, call| audio == Some(false) && call == Some(false),
         );
+        observer.set_game_process(None);
+
+        let module = Command::new("pactl")
+            .args([
+                "load-module",
+                "module-null-sink",
+                "sink_name=bardwidth_fixture_016_other",
+            ])
+            .output()
+            .unwrap();
+        assert!(
+            module.status.success(),
+            "{}",
+            String::from_utf8_lossy(&module.stderr)
+        );
+        let _extra_sink = FixtureSink(String::from_utf8(module.stdout).unwrap().trim().to_owned());
+        let other_music = play_at("music", "bardwidth_fixture_016_other");
+        observer.configure(
+            None,
+            &[],
+            AudioScope::AnyOutput,
+            &AudioOutput::SystemDefault,
+        );
+        wait_for(
+            &mut observer,
+            "audio on another virtual output",
+            |audio, call| audio == Some(true) && call == Some(false),
+        );
+        let first = AudioOutput::Device(crate::audio::OutputDevice {
+            id: "pulse:bardwidth_fixture_015:".into(),
+            name: "First fixture".into(),
+        });
+        observer.configure(None, &[], AudioScope::PlaybackOutput, &first);
+        wait_for(
+            &mut observer,
+            "other output excluded by selected scope",
+            |audio, call| audio == Some(false) && call == Some(false),
+        );
+        let second = AudioOutput::Device(crate::audio::OutputDevice {
+            id: "pulse:bardwidth_fixture_016_other:".into(),
+            name: "Second fixture".into(),
+        });
+        observer.configure(None, &[], AudioScope::PlaybackOutput, &second);
+        wait_for(
+            &mut observer,
+            "selected output changed to other route",
+            |audio, call| audio == Some(true) && call == Some(false),
+        );
+        observer.configure(
+            None,
+            &[],
+            AudioScope::PlaybackOutput,
+            &AudioOutput::Unavailable,
+        );
+        wait_for(
+            &mut observer,
+            "missing route remains unknown",
+            |audio, call| audio.is_none() && call == Some(false),
+        );
+        observer.configure(None, &[], AudioScope::PlaybackOutput, &first);
+        let other_call = play_at("phone", "bardwidth_fixture_016_other");
+        wait_for(
+            &mut observer,
+            "calls remain independent of output scope",
+            |audio, call| audio == Some(false) && call == Some(true),
+        );
+        drop(other_call);
+        drop(other_music);
     }
 
     #[test]

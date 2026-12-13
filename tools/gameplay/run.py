@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bardwidth 0.15.0 | Run publisher-frame evaluation by Haytam Elbouhmidi."""
+"""Bardwidth 0.16.0 | Run publisher-frame evaluation by Haytam Elbouhmidi."""
 
 import argparse
 import os
@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 
 
-VERSION = "0.15.0"
+VERSION = "0.16.0"
 ROOT = Path(__file__).resolve().parents[2]
 OPTIMIZED = (
     "rten", "rten-tensor", "rten-gemm", "rten-simd", "rten-vecmath",
@@ -19,6 +19,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache-dir", type=Path, required=True)
     parser.add_argument("--models-dir", type=Path)
+    parser.add_argument("--manifest", type=Path, default=ROOT / "tests/gameplay/corpus-0.16.0.json", help="Versioned manifest with exact input hashes")
+    parser.add_argument("--size", help="Diagnostic dimensions as WIDTHxHEIGHT")
     parser.add_argument("--report", type=Path, required=True)
     parser.add_argument("--filter", help="Evaluate fixture IDs containing this text")
     parser.add_argument("--scale", type=int, choices=(1, 2), default=1, help="OCR scale, 1 uses production dimensions")
@@ -38,6 +40,14 @@ def main():
     environment["BARDWIDTH_GAMEPLAY_PROFILE"] = "test profile with OCR dependencies optimized at level 2"
     environment["BARDWIDTH_GAMEPLAY_STRICT"] = "1" if args.strict else "0"
     environment["BARDWIDTH_GAMEPLAY_SCALE"] = str(args.scale)
+    if args.manifest:
+        environment["BARDWIDTH_GAMEPLAY_MANIFEST"] = str(args.manifest.resolve())
+    else:
+        environment.pop("BARDWIDTH_GAMEPLAY_MANIFEST", None)
+    if args.size:
+        environment["BARDWIDTH_GAMEPLAY_SIZE"] = args.size
+    else:
+        environment.pop("BARDWIDTH_GAMEPLAY_SIZE", None)
     environment.setdefault("RTEN_NUM_THREADS", "1")
     if args.filter:
         environment["BARDWIDTH_GAMEPLAY_FILTER"] = args.filter

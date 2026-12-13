@@ -1,6 +1,9 @@
 //! Bardwidth v0.14.0 | Buffered native audio through the managed YouTube runtime.
 
-use crate::youtube_runtime;
+use crate::{
+    playback_retry::{Failure, FailureKind},
+    youtube_runtime,
+};
 use rodio::{Decoder, Source};
 use std::{
     io::{self, Cursor, Read},
@@ -17,11 +20,15 @@ use std::{
 #[derive(Clone)]
 pub struct Clip {
     data: Arc<[u8]>,
+    pub analysis: crate::audio_analysis::Analysis,
 }
 
 impl Clip {
     pub(crate) fn from_bytes(data: Vec<u8>) -> Result<Self, String> {
-        let clip = Self { data: data.into() };
+        let clip = Self {
+            data: data.into(),
+            analysis: crate::audio_analysis::Analysis::default(),
+        };
         let mut decoder = clip.decoder()?;
         // A valid container can still have no usable packets after a truncated download.
         let first_frame = usize::from(decoder.channels());
@@ -73,14 +80,20 @@ const CANCELLED: &str = "YouTube loading was canceled.";
 const UNAVAILABLE: &str =
     "This video has no available compatible audio. Try another video or update Bardwidth.";
 
-pub fn load(id: &str, cancel: &AtomicBool) -> Result<Clip, String> {
+pub fn load(id: &str, cancel: &AtomicBool) -> Result<Clip, Failure> {
     let url = video_url(id).ok_or("This YouTube video ID is invalid.")?;
     if cancel.load(Ordering::Relaxed) {
-        return Err(CANCELLED.into());
+        return Err(classify_failure(CANCELLED));
     }
-    let runtime = youtube_runtime::prepare(cancel)?;
+    let runtime = youtube_runtime::prepare(cancel).map_err(|message| {
+        if cancel.load(Ordering::Relaxed) {
+            classify_failure(CANCELLED)
+        } else {
+            crate::playback_retry::transport_failure(&message)
+        }
+    })?;
     if cancel.load(Ordering::Relaxed) {
-        return Err(CANCELLED.into());
+        return Err(classify_failure(CANCELLED));
     }
     let mut command = Command::new(runtime.helper);
     if let Some(node) = runtime.node {
@@ -135,13 +148,31 @@ pub fn load(id: &str, cancel: &AtomicBool) -> Result<Clip, String> {
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
 
-    let data = download(command, cancel)?;
+    let data = download(command, cancel).map_err(classify_failure)?;
     if cancel.load(Ordering::Relaxed) {
-        return Err(CANCELLED.into());
+        return Err(classify_failure(CANCELLED));
     }
     // Check the complete container before the adapted AAC remuxer restores its tables.
     let data = crate::ytm_mp4::prepare(data)?;
-    Clip::from_bytes(data)
+    let mut clip = Clip::from_bytes(data).map_err(Failure::from)?;
+    clip.analysis = crate::audio_analysis::analyze(clip.decoder()?, cancel);
+    if cancel.load(Ordering::Relaxed) {
+        return Err(classify_failure(CANCELLED));
+    }
+    Ok(clip)
+}
+
+fn classify_failure(message: &str) -> Failure {
+    let kind = match message {
+        CANCELLED => FailureKind::Cancelled,
+        RATE_LIMITED => FailureKind::RateLimited,
+        NETWORK_FAILED | ACCESS_DENIED => FailureKind::Temporary,
+        "YouTube audio took too long to load. Try again or choose another track." => {
+            FailureKind::Temporary
+        }
+        _ => FailureKind::Permanent,
+    };
+    Failure::new(kind, message)
 }
 
 fn video_url(id: &str) -> Option<String> {
@@ -257,7 +288,7 @@ fn read_bounded(mut source: impl Read, limit: usize) -> Result<Vec<u8>, &'static
 }
 
 #[derive(Clone, Copy, Debug, Default, Eq, Ord, PartialEq, PartialOrd)]
-enum Diagnostic {
+pub(crate) enum Diagnostic {
     #[default]
     Unknown,
     Format,
@@ -272,7 +303,7 @@ enum Diagnostic {
 }
 
 impl Diagnostic {
-    fn message(self) -> &'static str {
+    pub(crate) fn message(self) -> &'static str {
         match self {
             Self::Unknown | Self::Format => UNAVAILABLE,
             Self::Script => SCRIPT_FAILED,
@@ -341,7 +372,7 @@ impl Diagnostic {
     }
 }
 
-fn read_diagnostic(mut source: impl Read) -> Diagnostic {
+pub(crate) fn read_diagnostic(mut source: impl Read) -> Diagnostic {
     let mut result = Diagnostic::Unknown;
     let mut buffer = [0_u8; 4096];
     let mut line = Vec::with_capacity(MAX_DIAGNOSTIC_LINE);
@@ -549,6 +580,8 @@ mod tests {
     #[test]
     fn cancellation_does_not_start_a_helper() {
         let result = load("Ab_cd-Ef123", &AtomicBool::new(true));
-        assert_eq!(result.err().as_deref(), Some(CANCELLED));
+        let error = result.err().unwrap();
+        assert_eq!(error.kind, FailureKind::Cancelled);
+        assert_eq!(error.message, CANCELLED);
     }
 }

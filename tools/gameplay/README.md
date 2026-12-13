@@ -1,6 +1,6 @@
 # Gameplay recognition evaluation
 
-Version 0.15.0
+Version 0.16.0
 
 Haytam Elbouhmidi, Mechanical Engineer
 
@@ -19,11 +19,15 @@ python tools/gameplay/fetch.py --cache-dir ../bardwidth-gameplay-cache --models
 python tools/gameplay/run.py --cache-dir ../bardwidth-gameplay-cache --report tests/gameplay/local-results.json
 ```
 
-The fetcher verifies every downloaded file against its recorded hash. It stops when a source changes, an image exceeds the size limit, or access is denied. It does not use account cookies. Downloaded images remain copyrighted by their respective owners. Their presence on a public publisher page does not establish a redistribution license.
+The fetcher verifies every downloaded file against its recorded hash. Changed, oversized or unavailable sources fail verification while independent valid downloads finish. It exits with a failure if any requested input cannot be verified. It does not use account cookies. Downloaded images remain copyrighted by their respective owners. Their presence on a public publisher page does not establish a redistribution license.
+
+The default input set is [corpus-0.16.0.json](../../tests/gameplay/corpus-0.16.0.json). It preserves 52 original byte-identical inputs and introduces two separately named SuperTuxKart PNG replacements after the publisher URLs stopped returning the old bytes. Each replacement was visually reviewed, keeps the previous image hash and has a separate label review record. The original `corpus.json` and historical reports are unchanged. Pass `--manifest tests/gameplay/corpus.json` to request the historical set. Comparing code versions on different image bytes is not a valid before-and-after measurement.
 
 The runner compiles the complete application crate and explicitly runs its ignored `publisher_gameplay_corpus` test. The OCR and numeric dependencies use optimization level 2 while the application keeps its test profile. This makes the image evaluation practical without changing the release configuration. It requests one OCR inference thread by default. Existing `RTEN_NUM_THREADS` settings take precedence. This runner does not use the earlier stand-alone recognition harness.
 
 For an existing model installation, pass `--models-dir /path/to/vision`. Use `--filter stk-gui` to examine only the SuperTuxKart fixtures. The report contains the recognized text and normalized bounding boxes as well as the detector result. Coordinates use thousandths of the visible game viewport.
+
+Use `--size 640x360` for an explicitly labeled full-frame resolution diagnostic. This does not change runtime capture settings. The report records diagnostic dimensions and the selected manifest hash.
 
 ```sh
 python tools/gameplay/run.py --cache-dir ../bardwidth-gameplay-cache --report tests/gameplay/strict-results.json --strict
@@ -38,9 +42,9 @@ The separate [queue manifest](../../tests/gameplay/queue-corpus.json) contains f
 Use the same release OCR models as the main corpus. The queue helper can retrieve its public source images with `--fetch`. It uses the existing bounded, hash-verified downloader and stores the images outside the repository.
 
 ```sh
-python tools/gameplay/queue.py --fetch --frames-dir ../bardwidth-gameplay-cache/queue-frames --models-dir ../bardwidth-gameplay-cache/vision --region full --report tests/gameplay/local-queue-full.json
-python tools/gameplay/queue.py --frames-dir ../bardwidth-gameplay-cache/queue-frames --models-dir ../bardwidth-gameplay-cache/vision --region bottom --report tests/gameplay/local-queue-bottom.json
-python tools/gameplay/queue.py --frames-dir ../bardwidth-gameplay-cache/queue-frames --models-dir ../bardwidth-gameplay-cache/vision --region top --report tests/gameplay/local-queue-top.json
+python tools/gameplay/evaluate_queue.py --fetch --frames-dir ../bardwidth-gameplay-cache/queue-frames --models-dir ../bardwidth-gameplay-cache/vision --region full --report tests/gameplay/local-queue-full.json
+python tools/gameplay/evaluate_queue.py --frames-dir ../bardwidth-gameplay-cache/queue-frames --models-dir ../bardwidth-gameplay-cache/vision --region bottom --report tests/gameplay/local-queue-bottom.json
+python tools/gameplay/evaluate_queue.py --frames-dir ../bardwidth-gameplay-cache/queue-frames --models-dir ../bardwidth-gameplay-cache/vision --region top --report tests/gameplay/local-queue-top.json
 ```
 
 Each mode uses production `text_sample_geometry` and the same region-aware OCR classifier as the application. A focused pass samples the original screenshot before resizing. Coordinates are restored to the original viewport before applying the queue rules. The bottom region spans 50 to 100 percent of the width and 78 to 100 percent of the height. The top region spans 50 to 100 percent of the width and 0 to 22 percent of the height. Focused samples preserve aspect ratio, stay within 640 by 216 pixels, and do not upscale.
@@ -66,6 +70,18 @@ RTEN_NUM_THREADS=1 cargo test --locked \
 ```
 
 These tests measure model warmup, capture-relative inference and Reader scheduling using supplied pixels. They do not time native screen capture, monitor selection, the UI or audio playback.
+
+## Supplementary League client evidence
+
+The [League manifest](../../tests/gameplay/league-queue-corpus-0.16.0.json) contains a pre-click lobby control and a visible queue frame from one public client GIF uploaded in May 2026. It is a separate set from the four Dota queue examples. The upload date is known, while the native capture date and client build are unknown. The available source is only 498 by 281 pixels. These observations do not validate a user's current native client layout or different languages.
+
+GIF extraction requires Pillow, installed with `python -m pip install Pillow`. The fetcher verifies the complete original GIF hash, decodes the recorded frame index, checks the exact RGB pixel hash and writes a deterministic PNG. It performs no crop, resize, sharpening or text replacement during extraction.
+
+```sh
+python tools/gameplay/evaluate_queue.py --fetch --manifest tests/gameplay/league-queue-corpus-0.16.0.json --frames-dir ../bardwidth-gameplay-cache/league-queue-frames --models-dir ../bardwidth-gameplay-cache/vision --region top --report tests/gameplay/local-league-queue-top.json
+```
+
+Repeat with `--region full` and `--region bottom` to compare the same original pixels. Both observations come from the same short clip and are not independent sessions.
 
 ## What is measured
 

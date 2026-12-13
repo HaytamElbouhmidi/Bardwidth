@@ -1,4 +1,4 @@
-//! Bardwidth v0.14.0 | Reviewed release identities, creator permissions and game music.
+//! Bardwidth v0.16.0 | Reviewed release identities, creator permissions and origin evidence.
 
 use crate::{
     import::Track,
@@ -8,7 +8,7 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use std::sync::LazyLock;
 
-const CATALOG_JSON: &str = include_str!("../data/music-sources-0.14.0.json");
+const CATALOG_JSON: &str = include_str!("../data/music-sources-0.16.0.json");
 static CATALOG: LazyLock<SourceCatalog> =
     LazyLock::new(|| serde_json::from_str(CATALOG_JSON).unwrap_or_default());
 
@@ -61,6 +61,7 @@ struct Release {
     original_game: Option<String>,
     original_composer: Option<String>,
     original_anime: Option<String>,
+    reviewed_on: Option<String>,
     #[serde(default)]
     creator_streaming: bool,
     genre: String,
@@ -97,9 +98,13 @@ pub fn streaming_allowed(track: &Track) -> bool {
 
 /// This preference restricts online music. Local files retain their normal behavior.
 pub fn youtube_game_music(track: &Track) -> bool {
-    track.video_id().is_none()
-        || reviewed_category(track) == Some(MusicCategory::GameSoundtracks)
-        || MusicMatch::classify(track).includes(MusicCategory::GameSoundtracks)
+    if track.video_id().is_none() {
+        return true;
+    }
+    match reviewed_category(track) {
+        Some(category) => category == MusicCategory::GameSoundtracks,
+        None => MusicMatch::classify(track).includes(MusicCategory::GameSoundtracks),
+    }
 }
 
 /// Category evidence is independent from permission and from editable library labels.
@@ -161,7 +166,11 @@ pub(crate) fn record_source(track: &mut Track, channel_id: Option<&str>) {
         policy_url: policy_for(release)
             .map(|policy| policy.policy_url.clone())
             .unwrap_or_default(),
-        reviewed_on: CATALOG.reviewed_on.clone(),
+        reviewed_on: release
+            .reviewed_on
+            .as_ref()
+            .unwrap_or(&CATALOG.reviewed_on)
+            .clone(),
         catalog_version: CATALOG.version.clone(),
         creator_streaming: release.creator_streaming
             && policy_for(release).is_some_and(|policy| policy.creator_streaming),
@@ -241,11 +250,18 @@ mod tests {
     #[test]
     fn reviewed_catalog_has_sources_credits_and_a_useful_intersection() {
         let catalog: SourceCatalog = serde_json::from_str(CATALOG_JSON).unwrap();
-        assert_eq!(catalog.version, "0.14.0");
-        assert_eq!(catalog.reviewed_on, "2026-12-12");
+        assert_eq!(catalog.version, "0.16.0");
+        assert_eq!(catalog.reviewed_on, "2026-12-13");
         let mut ids = HashSet::new();
         for release in &catalog.releases {
             assert!(ids.insert(&release.video_id));
+            assert!(
+                release
+                    .reviewed_on
+                    .as_deref()
+                    .is_some_and(|date| matches!(date, "2026-12-12" | "2026-12-13"))
+            );
+            assert!(release.energy <= 2);
             let prefix = match release.provider.as_str() {
                 "GameChops" => "https://gamechops.com/",
                 "NCS" => "https://ncs.io/",
@@ -267,7 +283,7 @@ mod tests {
             }
         }
         let intersection = curated_candidates(true, true);
-        assert!(intersection.len() >= 16);
+        assert_eq!(intersection.len(), 27);
         assert!(intersection.iter().all(streaming_allowed));
         assert!(intersection.iter().all(youtube_game_music));
         assert!(
@@ -317,7 +333,7 @@ mod tests {
     #[test]
     fn reviewed_category_does_not_require_a_soundtrack_word_in_the_title() {
         let mut games = curated_category_candidates(MusicCategory::GameSoundtracks);
-        assert_eq!(games.len(), 17);
+        assert_eq!(games.len(), 27);
         let game = games
             .iter_mut()
             .find(|track| track.title == "Underworld")
@@ -331,21 +347,58 @@ mod tests {
         assert!(youtube_game_music(game));
 
         let anime = curated_category_candidates(MusicCategory::Anime);
-        assert_eq!(anime.len(), 6);
-        assert!(anime.iter().all(|track| !streaming_allowed(track)));
+        assert_eq!(anime.len(), 7);
+        assert_eq!(
+            anime
+                .iter()
+                .filter(|track| streaming_allowed(track))
+                .count(),
+            1
+        );
         assert!(anime.iter().all(|track| !youtube_game_music(track)));
-        assert!(anime.iter().all(|track| stream_credit(track).is_none()));
-        assert!(anime.iter().all(|track| {
-            track
-                .music_provenance
-                .official_release
-                .as_ref()
-                .is_some_and(|proof| {
-                    proof.original_anime.is_some()
-                        && proof.policy_url.is_empty()
-                        && !proof.creator_streaming
+        assert!(
+            anime
+                .iter()
+                .filter(|track| !streaming_allowed(track))
+                .all(|track| stream_credit(track).is_none())
+        );
+        assert!(
+            anime
+                .iter()
+                .filter(|track| !streaming_allowed(track))
+                .all(|track| {
+                    track
+                        .music_provenance
+                        .official_release
+                        .as_ref()
+                        .is_some_and(|proof| {
+                            proof.original_anime.is_some()
+                                && proof.policy_url.is_empty()
+                                && !proof.creator_streaming
+                        })
                 })
-        }));
+        );
+    }
+
+    #[test]
+    fn credited_anime_cover_does_not_become_game_music_from_pokemon_or_edited_labels() {
+        let mut track = curated_category_candidates(MusicCategory::Anime)
+            .into_iter()
+            .find(|track| track.video_id() == Some("9bZjRfk6hVA"))
+            .unwrap();
+        assert!(streaming_allowed(&track));
+        assert!(MusicMatch::classify(&track).includes(MusicCategory::Anime));
+        assert!(!youtube_game_music(&track));
+        let credit = stream_credit(&track).unwrap();
+        assert!(credit.contains("John Siegler"));
+        assert!(credit.contains("Pokémon Indigo League"));
+        assert!(credit.contains("gamechops.com/gotta-catch-em-all-pokemon-lofi/"));
+        track.title = "Pokémon video game soundtrack".into();
+        track.genre = "Video game soundtrack".into();
+        assert!(!youtube_game_music(&track));
+        assert_eq!(stream_credit(&track).unwrap(), credit);
+        let proof = track.music_provenance.official_release.as_ref().unwrap();
+        assert_eq!(proof.reviewed_on, "2026-12-13");
     }
 
     #[test]

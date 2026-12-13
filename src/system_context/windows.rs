@@ -1,6 +1,6 @@
-//! Bardwidth v0.15.0 | WASAPI level meters and native desktop session events.
+//! Bardwidth v0.16.0 | Scoped WASAPI meters, communications identities and desktop events.
 
-use super::Snapshot;
+use super::{AudioOutput, AudioScope, Snapshot, calls::Sessions, process::GameFamily};
 use ::windows::Win32::Devices::Properties::DEVPKEY_Device_FriendlyName;
 use ::windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, WPARAM};
 use ::windows::Win32::Media::Audio::Endpoints::{IAudioEndpointVolume, IAudioMeterInformation};
@@ -31,8 +31,10 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
 };
 use ::windows::core::{BSTR, Interface, PCWSTR, PWSTR, Result as WinResult, implement, w};
 use std::cell::Cell;
+use std::path::PathBuf;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicI32, Ordering::Relaxed};
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+use std::sync::mpsc::{self, Receiver, SyncSender};
 use std::time::{Duration, Instant};
 
 const PEAK_THRESHOLD: f32 = 0.000_03;
@@ -105,18 +107,42 @@ pub(crate) fn default_output_id() -> Option<String> {
 
 #[implement(IAudioVolumeDuckNotification)]
 struct DuckEvents {
-    count: Arc<AtomicI32>,
+    sender: SyncSender<CallEvent>,
+    lost: Arc<AtomicBool>,
+}
+
+enum CallEvent {
+    Duck(Option<String>, u32),
+    Unduck(Option<String>),
 }
 
 #[allow(non_snake_case)]
 impl IAudioVolumeDuckNotification_Impl for DuckEvents {
-    fn OnVolumeDuckNotification(&self, _: &PCWSTR, count: u32) -> WinResult<()> {
-        self.count.store(count.min(i32::MAX as u32) as i32, Relaxed);
+    fn OnVolumeDuckNotification(&self, identity: &PCWSTR, count: u32) -> WinResult<()> {
+        let identity = unsafe {
+            (!identity.is_null())
+                .then(|| identity.to_string().ok())
+                .flatten()
+        };
+        if self
+            .sender
+            .try_send(CallEvent::Duck(identity, count))
+            .is_err()
+        {
+            self.lost.store(true, Relaxed);
+        }
         Ok(())
     }
 
-    fn OnVolumeUnduckNotification(&self, _: &PCWSTR) -> WinResult<()> {
-        self.count.store(0, Relaxed);
+    fn OnVolumeUnduckNotification(&self, identity: &PCWSTR) -> WinResult<()> {
+        let identity = unsafe {
+            (!identity.is_null())
+                .then(|| identity.to_string().ok())
+                .flatten()
+        };
+        if self.sender.try_send(CallEvent::Unduck(identity)).is_err() {
+            self.lost.store(true, Relaxed);
+        }
         Ok(())
     }
 }
@@ -125,14 +151,18 @@ struct DuckRegistration {
     id: String,
     manager: IAudioSessionManager2,
     callback: IAudioVolumeDuckNotification,
-    count: Arc<AtomicI32>,
+    events: Receiver<CallEvent>,
+    lost: Arc<AtomicBool>,
+    sessions: Sessions,
 }
 
 impl DuckRegistration {
     fn new(device: &IMMDevice) -> WinResult<Self> {
-        let count = Arc::new(AtomicI32::new(-1));
+        let (sender, events) = mpsc::sync_channel(64);
+        let lost = Arc::new(AtomicBool::new(false));
         let callback: IAudioVolumeDuckNotification = DuckEvents {
-            count: count.clone(),
+            sender,
+            lost: lost.clone(),
         }
         .into();
         unsafe {
@@ -142,14 +172,25 @@ impl DuckRegistration {
                 id: endpoint_id(device)?,
                 manager,
                 callback,
-                count,
+                events,
+                lost,
+                sessions: Sessions::default(),
             })
         }
     }
 
-    fn active(&self) -> Option<bool> {
-        let count = self.count.load(Relaxed);
-        (count >= 0).then_some(count > 0)
+    fn drain(&mut self) {
+        if self.lost.swap(false, Relaxed) {
+            self.sessions.invalidate();
+            while self.events.try_recv().is_ok() {}
+            return;
+        }
+        for event in self.events.try_iter().take(64) {
+            match event {
+                CallEvent::Duck(identity, count) => self.sessions.duck(identity, count),
+                CallEvent::Unduck(identity) => self.sessions.unduck(identity.as_deref()),
+            }
+        }
     }
 }
 
@@ -206,7 +247,7 @@ impl PowerWindow {
     fn new() -> Option<Self> {
         unsafe {
             let instance = HINSTANCE(GetModuleHandleW(None).ok()?.0);
-            let class = w!("BardwidthSystemContext015");
+            let class = w!("BardwidthSystemContext016");
             let definition = WNDCLASSW {
                 lpfnWndProc: Some(window_proc),
                 hInstance: instance,
@@ -255,8 +296,30 @@ impl Drop for PowerWindow {
 }
 
 struct Endpoint {
+    id: String,
+    name: String,
     manager: IAudioSessionManager2,
     volume: IAudioEndpointVolume,
+}
+
+fn disable_system_ducking(manager: &IAudioSessionManager2) {
+    unsafe {
+        let Ok(sessions) = manager.GetSessionEnumerator() else {
+            return;
+        };
+        let Ok(count) = sessions.GetCount() else {
+            return;
+        };
+        for index in 0..count.min(256) {
+            if let Ok(session) = sessions
+                .GetSession(index)
+                .and_then(|session| session.cast::<IAudioSessionControl2>())
+                && session.GetProcessId().ok() == Some(std::process::id())
+            {
+                let _ = session.SetDuckingPreference(true);
+            }
+        }
+    }
 }
 
 pub(super) struct Native {
@@ -264,7 +327,10 @@ pub(super) struct Native {
     duck: Option<DuckRegistration>,
     device_enumerator: Option<IMMDeviceEnumerator>,
     last_refresh: Option<Instant>,
-    game_process: Option<u32>,
+    game: GameFamily,
+    scope: AudioScope,
+    output: AudioOutput,
+    default_output: Option<String>,
     power: Option<PowerWindow>,
     _apartment: ComApartment,
 }
@@ -277,7 +343,10 @@ impl Native {
             duck: None,
             device_enumerator: enumerator().ok(),
             last_refresh: None,
-            game_process: None,
+            game: GameFamily::default(),
+            scope: AudioScope::default(),
+            output: AudioOutput::default(),
+            default_output: None,
             power: PowerWindow::new(),
             _apartment: apartment,
         }
@@ -295,8 +364,16 @@ impl Native {
         }
     }
 
-    pub(super) fn set_game_process(&mut self, process: Option<u32>) {
-        self.game_process = process;
+    pub(super) fn configure(
+        &mut self,
+        process: Option<u32>,
+        roots: &[PathBuf],
+        scope: AudioScope,
+        output: &AudioOutput,
+    ) {
+        self.game.set_target(process, roots);
+        self.scope = scope;
+        self.output = output.clone();
     }
 
     fn refresh(&mut self) -> WinResult<()> {
@@ -318,12 +395,21 @@ impl Native {
             let mut endpoints = Vec::new();
             for index in 0..devices.GetCount()?.min(128) {
                 let device = devices.Item(index)?;
+                let manager: IAudioSessionManager2 = device.Activate(CLSCTX_ALL, None)?;
+                // Keep the app's own response independent of the selected observation scope.
+                disable_system_ducking(&manager);
                 endpoints.push(Endpoint {
-                    manager: device.Activate(CLSCTX_ALL, None)?,
+                    id: endpoint_id(&device)?,
+                    name: endpoint_name(&device)?,
+                    manager,
                     volume: device.Activate(CLSCTX_ALL, None)?,
                 });
             }
             self.endpoints = endpoints;
+            self.default_output = enumerator
+                .GetDefaultAudioEndpoint(eRender, eConsole)
+                .ok()
+                .and_then(|device| endpoint_id(&device).ok());
             match enumerator.GetDefaultAudioEndpoint(eRender, eCommunications) {
                 Ok(device) => {
                     let id = endpoint_id(&device)?;
@@ -338,10 +424,15 @@ impl Native {
     }
 
     fn audible(&self) -> Option<bool> {
+        if !self.game.available() {
+            return None;
+        }
+        let selected = self.selected_endpoints()?;
         let mut complete = true;
         let mut audible = false;
+        let calls = self.duck.as_ref().map(|duck| &duck.sessions);
         unsafe {
-            for endpoint in &self.endpoints {
+            for endpoint in selected {
                 let audible_output = endpoint.volume.GetMute().and_then(|muted| {
                     endpoint
                         .volume
@@ -376,8 +467,21 @@ impl Native {
                             let _ = session.SetDuckingPreference(true);
                             return Ok(false);
                         }
-                        if self.game_process == Some(process) {
-                            return Ok(false);
+                        match self.game.ownership(process) {
+                            Some(true) => return Ok(false),
+                            Some(false) => {}
+                            None => return Err(::windows::core::Error::from_win32()),
+                        }
+                        if let Some(calls) = calls {
+                            let identity = session.GetSessionInstanceIdentifier()?;
+                            let value = identity.to_string();
+                            CoTaskMemFree(Some(identity.0.cast()));
+                            if calls.contains(&value?) {
+                                return Ok(false);
+                            }
+                            if calls.unidentified() {
+                                return Err(::windows::core::Error::from_win32());
+                            }
                         }
                         if session.GetState()? != AudioSessionStateActive {
                             return Ok(false);
@@ -405,16 +509,48 @@ impl Native {
         }
     }
 
+    fn selected_endpoints(&self) -> Option<Vec<&Endpoint>> {
+        if self.scope == AudioScope::AnyOutput {
+            return Some(self.endpoints.iter().collect());
+        }
+        let mut matching: Vec<_> = match &self.output {
+            AudioOutput::Unavailable => return None,
+            AudioOutput::SystemDefault => self
+                .endpoints
+                .iter()
+                .filter(|endpoint| Some(&endpoint.id) == self.default_output.as_ref())
+                .collect(),
+            AudioOutput::Device(device) => {
+                if let Some(id) = device.id.strip_prefix("wasapi:") {
+                    self.endpoints
+                        .iter()
+                        .filter(|endpoint| endpoint.id == id)
+                        .collect()
+                } else {
+                    self.endpoints
+                        .iter()
+                        .filter(|endpoint| endpoint.name == device.name)
+                        .collect()
+                }
+            }
+        };
+        (matching.len() == 1).then(|| vec![matching.remove(0)])
+    }
+
     pub(super) fn poll(&mut self) -> Snapshot {
         self.pump();
         let refreshed = self.refresh().is_ok();
+        self.game.refresh(Instant::now());
+        if let Some(duck) = &mut self.duck {
+            duck.drain();
+        }
         let power = POWER.with(Cell::get);
         Snapshot {
             locked: session_locked(),
             suspended: self.power.as_ref().map(|_| power.suspended),
             idle_seconds: idle_seconds(),
             other_audio_active: refreshed.then(|| self.audible()).flatten(),
-            communications_active: self.duck.as_ref().and_then(DuckRegistration::active),
+            communications_active: self.duck.as_ref().and_then(|duck| duck.sessions.active()),
             suspend_generation: power.suspend_generation,
             resume_generation: power.resume_generation,
             status: if refreshed {

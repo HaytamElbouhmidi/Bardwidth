@@ -1,4 +1,4 @@
-//! Bardwidth v0.15.0 | Visible X11 viewports and bounded game continuity.
+//! Bardwidth v0.16.0 | Explicit X11 sources with guarded visible viewports.
 
 use super::{
     CaptureAccess, CaptureIssue, CaptureView, Executable, Frame, HEIGHT, MAX_START_WINDOWS,
@@ -409,6 +409,55 @@ impl Display {
             occluders.push(bounds);
         }
         (self.keyboard_focus() == Some(focus)).then_some(candidates)
+    }
+
+    fn source_candidates(&mut self) -> Option<Vec<StartCandidate>> {
+        if !native_visibility_available() {
+            return Some(Vec::new());
+        }
+        let listed = self
+            .conn
+            .get_property(
+                false,
+                self.root,
+                self.atoms._NET_CLIENT_LIST_STACKING,
+                AtomEnum::WINDOW,
+                0,
+                MAX_START_WINDOWS as u32,
+            )
+            .ok()?
+            .reply()
+            .ok()?;
+        let listed = listed
+            .value32()
+            .map(|items| items.collect::<Vec<_>>())
+            .unwrap_or_default();
+        let listed = if listed.is_empty() {
+            self.conn.query_tree(self.root).ok()?.reply().ok()?.children
+        } else {
+            listed
+        };
+        let foreground = self.foreground();
+        let mut candidates = Vec::new();
+        for handle in listed.into_iter().rev().take(MAX_START_WINDOWS) {
+            let Some(bounds) = self.start_bounds(handle) else {
+                continue;
+            };
+            if bounds[2] - bounds[0] < 320 || bounds[3] - bounds[1] < 180 {
+                continue;
+            }
+            if let Some(candidate) = self.start_candidate(
+                handle,
+                foreground.is_some_and(|window| window.handle == handle as usize),
+            ) && candidate
+                .title
+                .as_ref()
+                .is_some_and(|title| !title.trim().is_empty())
+            {
+                candidates.push(candidate);
+            }
+        }
+        Some(candidates)
     }
 
     fn fallback_executable(&self) -> Option<String> {
@@ -824,6 +873,30 @@ pub(super) fn window_bounds(window: Window) -> Option<[i32; 4]> {
 
 pub(super) fn start_candidates() -> Vec<StartCandidate> {
     display(true, Display::start_candidates).unwrap_or_default()
+}
+
+pub(super) fn source_candidates() -> Vec<StartCandidate> {
+    display(true, Display::source_candidates).unwrap_or_default()
+}
+
+pub(super) fn source_owned(window: Window) -> bool {
+    if !native_visibility_available() || window.pid == 0 {
+        return false;
+    }
+    display(false, |display| {
+        let handle = u32::try_from(window.handle).ok()?;
+        display
+            .conn
+            .get_window_attributes(handle)
+            .ok()?
+            .reply()
+            .ok()?;
+        Some(
+            display.property32(handle, display.atoms._NET_WM_PID, AtomEnum::CARDINAL)
+                == Some(window.pid),
+        )
+    })
+    .unwrap_or(false)
 }
 
 pub(super) fn title(window: Window) -> Option<String> {
@@ -1724,6 +1797,150 @@ mod tests {
             [150, 81, 40]
         );
         assert!(capture.text_sample(front, TextRegion::QueueTop).is_some());
+
+        // A source picker remains usable while Bardwidth completely covers a game.
+        // A live process token lets the sensor distinguish closure from missing pixels.
+        struct FixtureProcess(std::process::Child);
+        impl Drop for FixtureProcess {
+            fn drop(&mut self) {
+                let _ = self.0.kill();
+                let _ = self.0.wait();
+            }
+        }
+        let mut owner = FixtureProcess(
+            std::process::Command::new("sleep")
+                .arg("60")
+                .spawn()
+                .unwrap(),
+        );
+        let set_owner = |pid| {
+            conn.change_property32(
+                x11rb::protocol::xproto::PropMode::REPLACE,
+                handle,
+                atoms._NET_WM_PID,
+                AtomEnum::CARDINAL,
+                &[pid],
+            )
+            .unwrap()
+            .check()
+            .unwrap();
+        };
+        set_owner(owner.0.id());
+        conn.configure_window(
+            player,
+            &ConfigureWindowAux::new()
+                .x(0)
+                .y(0)
+                .width(u32::from(info.width_in_pixels))
+                .height(u32::from(info.height_in_pixels)),
+        )
+        .unwrap()
+        .check()
+        .unwrap();
+        let choice = sensor
+            .list_pinnable_sources()
+            .into_iter()
+            .find(|choice| choice.window.handle == handle as usize)
+            .expect("the fully covered native game appears in the explicit metadata picker");
+        sensor
+            .pin_source(&choice)
+            .expect("pin the selected live process");
+        assert!(
+            sensor
+                .poll(true, crate::game::TargetMode::Selected, &[], false)
+                .is_none()
+        );
+        assert_eq!(
+            sensor.capture_status().mode,
+            crate::game::CaptureMode::Pinned
+        );
+        assert_eq!(sensor.capture_status().issue, CaptureIssue::Occluded);
+        assert!(sensor.take_visual_sample().is_none());
+        assert!(matches!(
+            sensor.capture_text_region(TextRegion::QueueTop),
+            crate::game::TextCapture::Unavailable
+        ));
+        conn.configure_window(
+            player,
+            &ConfigureWindowAux::new()
+                .x(split_width as i32)
+                .y(20)
+                .width(u32::from(info.width_in_pixels) - split_width)
+                .height(200),
+        )
+        .unwrap()
+        .check()
+        .unwrap();
+        sensor.last_poll = Some(Instant::now() - Duration::from_secs(3));
+        assert!(
+            sensor
+                .poll(true, crate::game::TargetMode::Selected, &[], false)
+                .is_some()
+        );
+        assert_eq!(
+            sensor.sampled_window().map(|window| window.pid),
+            Some(owner.0.id())
+        );
+        assert_eq!(
+            sensor.capture_status().mode,
+            crate::game::CaptureMode::Pinned
+        );
+        assert!(sensor.take_visual_sample().is_some());
+        sensor.set_session_active(false);
+        assert!(sensor.has_pinned_source());
+        assert!(
+            sensor
+                .poll(true, crate::game::TargetMode::Any, &[], true)
+                .is_none()
+        );
+        assert_eq!(sensor.capture_status().issue, CaptureIssue::SessionInactive);
+        sensor.set_session_active(true);
+        assert!(
+            sensor
+                .poll(true, crate::game::TargetMode::Any, &[], true)
+                .is_some()
+        );
+        conn.unmap_window(handle).unwrap().check().unwrap();
+        sensor.last_poll = None;
+        assert!(
+            sensor
+                .poll(true, crate::game::TargetMode::Any, &[], true)
+                .is_none()
+        );
+        assert_eq!(sensor.capture_status().issue, CaptureIssue::SourceHidden);
+        assert!(sensor.pinned_source_name().is_some());
+        conn.map_window(handle).unwrap().check().unwrap();
+        sensor.set_excluded_targets(vec![choice.executable.clone()]);
+        sensor.last_poll = None;
+        assert!(
+            sensor
+                .poll(true, crate::game::TargetMode::Any, &[], true)
+                .is_none()
+        );
+        assert_eq!(sensor.capture_status().issue, CaptureIssue::Excluded);
+        assert!(sensor.take_visual_sample().is_none());
+        sensor.set_excluded_targets(Vec::new());
+        owner.0.kill().unwrap();
+        owner.0.wait().unwrap();
+        sensor.last_poll = None;
+        assert!(
+            sensor
+                .poll(true, crate::game::TargetMode::Any, &[], true)
+                .is_none()
+        );
+        assert_eq!(sensor.capture_status().issue, CaptureIssue::Unavailable);
+        assert!(sensor.has_pinned_source());
+        assert!(sensor.pinned_source_name().is_none());
+        set_owner(front.pid);
+        sensor.last_poll = None;
+        assert!(
+            sensor
+                .poll(true, crate::game::TargetMode::Any, &[], true)
+                .is_none()
+        );
+        assert_eq!(sensor.capture_status().issue, CaptureIssue::Unavailable);
+        sensor.clear_pinned_source();
+        assert!(!sensor.has_pinned_source());
         capture.set_access(CaptureAccess::default());
         assert!(capture.sample(front, true).1.is_none());
         conn.configure_window(

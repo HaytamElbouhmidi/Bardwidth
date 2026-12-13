@@ -1,4 +1,4 @@
-//! Bardwidth v0.14.0 | Read public YouTube metadata and select bounded music candidates.
+//! Bardwidth v0.16.0 | Read public YouTube metadata and select bounded music candidates.
 
 use crate::{import::Track, profile::Mood, youtube_runtime};
 use serde::{
@@ -210,7 +210,7 @@ fn fetch_metadata(
         .arg(url)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null());
+        .stderr(Stdio::piped());
 
     let bytes = capture_metadata(command, limits, cancel)?;
     if cancel.load(Ordering::Relaxed) {
@@ -245,6 +245,16 @@ fn capture_metadata(
             .map_err(|_| "Bardwidth could not start the YouTube helper.")?,
     );
     let pipe = child.0.stdout.take().ok_or(limits.unavailable)?;
+    let (diagnostic_sender, diagnostic) = mpsc::sync_channel(1);
+    if let Some(stderr) = child.0.stderr.take() {
+        thread::Builder::new()
+            .name("bardwidth-search-status".into())
+            .spawn(move || {
+                let _ = diagnostic_sender.send(crate::youtube::read_diagnostic(stderr));
+            })
+            .map_err(|_| limits.unavailable)?;
+    }
+    let mut diagnostic_result = None;
     let (send, result) = mpsc::sync_channel(1);
     thread::Builder::new()
         .name("bardwidth-youtube-metadata".into())
@@ -270,12 +280,32 @@ fn capture_metadata(
         } else {
             thread::sleep(CANCEL_POLL);
         }
+        if diagnostic_result.is_none() {
+            match diagnostic.try_recv() {
+                Ok(value) => diagnostic_result = Some(value),
+                Err(mpsc::TryRecvError::Disconnected) => {
+                    diagnostic_result = Some(crate::youtube::Diagnostic::Unknown)
+                }
+                Err(mpsc::TryRecvError::Empty) => {}
+            }
+        }
         if child
             .0
             .try_wait()
             .map_err(|_| limits.unavailable)?
             .is_some()
         {
+            if diagnostic_result.is_none() {
+                continue;
+            }
+            if data.as_ref().is_some_and(|bytes| bytes.is_empty()) {
+                let reason = diagnostic_result.unwrap();
+                return Err(if reason == crate::youtube::Diagnostic::Unknown {
+                    limits.unavailable
+                } else {
+                    reason.message()
+                });
+            }
             // yt-dlp can return a nonzero status for unavailable entries. Its complete
             // JSON is still useful if there were other tracks. The parser verifies it.
             if let Some(bytes) = data {

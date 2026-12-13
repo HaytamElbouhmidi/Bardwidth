@@ -1,14 +1,15 @@
-//! Bardwidth v0.15.0 | Linux session hints, idle counters and server-side audio peaks.
+//! Bardwidth v0.16.0 | Linux session hints, controller-aware idle and scoped output peaks.
 
 mod pulse;
 
-use super::Snapshot;
+use super::{AudioOutput, AudioScope, Snapshot};
 use futures_lite::{StreamExt, future};
 use std::cell::Cell;
 use std::collections::HashMap;
 use std::future::Future;
 use std::io;
 use std::os::unix::net::UnixStream;
+use std::path::PathBuf;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use x11rb::connection::Connection as XConnection;
 use x11rb::protocol::screensaver::ConnectionExt;
@@ -283,8 +284,14 @@ impl Native {
         snapshot
     }
 
-    pub(super) fn set_game_process(&mut self, process: Option<u32>) {
-        self.audio.set_game_process(process);
+    pub(super) fn configure(
+        &mut self,
+        process: Option<u32>,
+        roots: &[PathBuf],
+        scope: AudioScope,
+        output: &AudioOutput,
+    ) {
+        self.audio.configure(process, roots, scope, output);
     }
 }
 

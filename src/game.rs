@@ -1,4 +1,4 @@
-//! Bardwidth 0.15.0 | Visible source continuity and bounded capture diagnostics.
+//! Bardwidth 0.16.0 | Explicit native sources and bounded capture diagnostics.
 
 use crate::{
     desktop_context::{self, ContextKind, DesktopContext},
@@ -11,6 +11,7 @@ use crate::{
     steam_catalog,
     steam_games::SteamLibrary,
     steam_tags::TagProfile,
+    system_context::process::ProcessIdentity,
 };
 use image::RgbImage;
 use serde::{Deserialize, Serialize};
@@ -36,6 +37,7 @@ pub(crate) enum CaptureMode {
     Unavailable,
     Foreground,
     VisibleGameGrace,
+    Pinned,
     ExplicitShared,
 }
 
@@ -107,6 +109,7 @@ impl CaptureStatus {
             CaptureIssue::None => match self.mode {
                 CaptureMode::Foreground => "Reading the foreground",
                 CaptureMode::VisibleGameGrace => "Keeping the visible game",
+                CaptureMode::Pinned => "Reading the pinned source",
                 CaptureMode::ExplicitShared => "Reading the shared source",
                 CaptureMode::Unavailable => "Screen capture unavailable",
             },
@@ -125,7 +128,7 @@ impl CaptureStatus {
                 "Return to the chosen display or change Capture monitor."
             }
             CaptureIssue::Occluded => {
-                "Game identity can remain during grace. New gameplay readings wait until the full client area is visible."
+                "Source identity can remain selected. New gameplay readings wait until the full client area is visible."
             }
             #[cfg(windows)]
             CaptureIssue::Minimized => "Restore the source window to resume pixel readings.",
@@ -160,6 +163,9 @@ impl CaptureStatus {
             }
             CaptureIssue::None if self.mode == CaptureMode::ExplicitShared => {
                 "The chosen source stays explicit. Global foreground identity is unavailable."
+            }
+            CaptureIssue::None if self.mode == CaptureMode::Pinned => {
+                "The chosen window stays selected while another app has focus. Its identity and visibility are checked before capture."
             }
             CaptureIssue::None => {
                 "The window identity, display and sampled viewport are checked before and after capture."
@@ -376,6 +382,39 @@ struct StartCandidate {
     steam_id: Option<u32>,
     fullscreen: bool,
     foreground: bool,
+}
+
+/// Metadata from an explicit picker. Enumerating it never reads window pixels.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct SourceChoice {
+    pub(crate) label: String,
+    pub(crate) executable: String,
+    window: Window,
+    identity: ProcessIdentity,
+}
+
+#[derive(Clone, Debug)]
+struct PinnedSource {
+    choice: SourceChoice,
+    monitor: String,
+}
+
+impl SourceChoice {
+    fn identity_matches(&self, current: Option<&ProcessIdentity>, window_owned: bool) -> bool {
+        window_owned && current.is_some_and(|current| self.identity.same_process(current))
+    }
+
+    fn validate(&self) -> Result<(), CaptureIssue> {
+        if !platform::source_owned(self.window) {
+            return Err(CaptureIssue::SourceClosed);
+        }
+        let current = ProcessIdentity::read(self.window.pid).ok_or(CaptureIssue::Unavailable)?;
+        if self.identity_matches(Some(&current), true) {
+            Ok(())
+        } else {
+            Err(CaptureIssue::SourceClosed)
+        }
+    }
 }
 
 /// A window covered by other apps is not visible context for a new playback request.
@@ -782,6 +821,8 @@ pub struct GameSensor {
     capture_state: CaptureState,
     capture_status: CaptureStatus,
     continuity: ContextContinuity,
+    pinned_source: Option<PinnedSource>,
+    pin_lost: Option<CaptureIssue>,
     session_paused: bool,
 }
 
@@ -856,7 +897,7 @@ impl GameSensor {
             || !self.capture_status.foreground_known
             || !matches!(
                 self.capture_status.mode,
-                CaptureMode::Foreground | CaptureMode::VisibleGameGrace
+                CaptureMode::Foreground | CaptureMode::VisibleGameGrace | CaptureMode::Pinned
             )
         {
             return None;
@@ -877,9 +918,192 @@ impl GameSensor {
         recognized.then_some(window.pid)
     }
 
+    pub(crate) fn context_install_roots(&self) -> Vec<PathBuf> {
+        if self.context_process_id().is_none() {
+            return Vec::new();
+        }
+        let best = self
+            .detected_games
+            .iter()
+            .filter_map(|game| {
+                self.install_match(game)
+                    .map(|specificity| (specificity, game))
+            })
+            .max_by_key(|(specificity, _)| *specificity)
+            .map(|(_, game)| game);
+        let mut roots: Vec<_> = best
+            .into_iter()
+            .flat_map(|game| game.install_paths.iter())
+            .filter(|root| root.is_absolute())
+            .filter(|root| {
+                let shared = self
+                    .name_key
+                    .as_deref()
+                    .is_some_and(crate::installed_games::is_shared_runtime);
+                self.launch_directory
+                    .iter()
+                    .chain(self.image_path.iter().filter(|_| !shared))
+                    .any(|path| {
+                        #[cfg(windows)]
+                        let (path, root) =
+                            (normalized_install_path(path), normalized_install_path(root));
+                        path.starts_with(root.as_path())
+                    })
+            })
+            .take(16)
+            .cloned()
+            .collect();
+        roots.sort();
+        roots.dedup();
+        roots
+    }
+
+    pub(crate) fn has_pinned_source(&self) -> bool {
+        self.pinned_source.is_some() || self.pin_lost.is_some()
+    }
+
+    pub(crate) fn pinned_source_name(&self) -> Option<&str> {
+        self.pinned_source
+            .as_ref()
+            .map(|source| source.choice.label.as_str())
+    }
+
+    /// List bounded native metadata after the user opens the source picker.
+    pub(crate) fn list_pinnable_sources(&mut self) -> Vec<SourceChoice> {
+        if self.session_paused {
+            return Vec::new();
+        }
+        self.monitors(true);
+        if !platform::foreground_known() {
+            return Vec::new();
+        }
+        self.steam.poll();
+        platform::source_candidates()
+            .into_iter()
+            .take(MAX_START_WINDOWS)
+            .filter(|candidate| self.window_on_monitor(candidate.window))
+            .filter_map(|candidate| {
+                let image = candidate.image?;
+                let identity = ProcessIdentity::read(candidate.window.pid)?;
+                if !platform::source_owned(candidate.window) {
+                    return None;
+                }
+                let steam_id = self.steam.app_id(
+                    image.path.as_deref(),
+                    image.launch_directory.as_deref(),
+                    candidate.steam_id,
+                    None,
+                );
+                let check = Self {
+                    excluded_games: self.excluded_games.clone(),
+                    window: Some(candidate.window),
+                    name_key: Some(image.name.to_lowercase()),
+                    image_path: image.path,
+                    launch_directory: image.launch_directory,
+                    steam_id,
+                    title: candidate.title.clone(),
+                    ..Self::default()
+                };
+                if check.excluded() {
+                    return None;
+                }
+                let label = candidate
+                    .title
+                    .filter(|title| !title.trim().is_empty())
+                    .unwrap_or_else(|| image.name.clone());
+                Some(SourceChoice {
+                    label: label.chars().take(160).collect(),
+                    executable: image.name,
+                    window: candidate.window,
+                    identity,
+                })
+            })
+            .collect()
+    }
+
+    pub(crate) fn pin_source(&mut self, source: &SourceChoice) -> Result<(), String> {
+        if self.session_paused {
+            return Err(
+                "A native source cannot be pinned while the session is unavailable.".into(),
+            );
+        }
+        self.monitors(true);
+        if !platform::foreground_known() {
+            return Err(
+                "A native source cannot be pinned while the session is unavailable.".into(),
+            );
+        }
+        if let Err(issue) = source.validate() {
+            return Err(if issue == CaptureIssue::Unavailable {
+                "That process identity cannot currently be verified. Refresh the source list."
+                    .into()
+            } else {
+                "That window has closed or its process changed. Refresh the source list.".into()
+            });
+        }
+        let monitor = selected_monitor(&self.monitors, self.monitor.as_deref())
+            .filter(|_| self.window_on_monitor(source.window))
+            .map(|monitor| monitor.id.clone())
+            .ok_or("Choose a source on the selected capture monitor.")?;
+        self.focus(Some(source.window), platform::executable);
+        self.observe_title(Some(source.label.clone()));
+        self.refresh_java();
+        self.refresh_steam(true, platform::fullscreen(source.window), Instant::now());
+        self.refresh_store();
+        if self.excluded() {
+            self.clear_source_readings();
+            self.capture_status.issue = CaptureIssue::Excluded;
+            return Err("This game is excluded from sync. Add it again before pinning it.".into());
+        }
+        #[cfg(target_os = "linux")]
+        self.wayland.stop();
+        self.pinned_source = Some(PinnedSource {
+            choice: source.clone(),
+            monitor,
+        });
+        self.pin_lost = None;
+        self.clear_source_readings();
+        Ok(())
+    }
+
+    pub(crate) fn clear_pinned_source(&mut self) {
+        self.pinned_source = None;
+        self.pin_lost = None;
+        self.clear_source_readings();
+    }
+
+    fn clear_source_readings(&mut self) {
+        self.focus(None, |_| None);
+        self.on_target = false;
+        self.sampling_allowed = false;
+        self.capture = platform::Capture::default();
+        self.motion = Motion::default();
+        self.visual_sample = None;
+        self.last_poll = None;
+        self.last_text_capture = None;
+        self.continuity.started = None;
+        self.capture_state = CaptureState::Missing;
+        self.capture_status = CaptureStatus::default();
+        self.content_changed();
+    }
+
+    fn lose_pinned_source(&mut self, issue: CaptureIssue) {
+        self.pinned_source = None;
+        self.pin_lost = Some(issue);
+        self.clear_source_readings();
+        self.capture_status = CaptureStatus {
+            mode: CaptureMode::Pinned,
+            issue,
+            foreground_known: platform::foreground_known(),
+            ..CaptureStatus::default()
+        };
+    }
+
     pub fn set_monitor(&mut self, id: Option<String>) {
         if self.monitor != id {
             self.monitor = id;
+            self.pinned_source = None;
+            self.pin_lost = None;
             self.on_target = false;
             self.sampling_allowed = false;
             self.motion = Motion::default();
@@ -916,6 +1140,8 @@ impl GameSensor {
     pub(crate) fn share_screen(&mut self, restore_token: Option<String>) {
         #[cfg(target_os = "linux")]
         {
+            self.pinned_source = None;
+            self.pin_lost = None;
             self.wayland.start(restore_token);
             self.focus(None, |_| None);
             self.shared_sequence = None;
@@ -1053,14 +1279,14 @@ impl GameSensor {
         })
     }
 
-    /// An explicit Play request can use a visible game behind the player.
-    /// The ordinary poll remains restricted to foreground capture.
+    /// An explicit Play request follows a pin or a visible game behind the player.
+    /// Metadata supplies an estimate without bypassing pixel visibility checks.
     pub(crate) fn start_context(
         &mut self,
         mode: TargetMode,
         targets: &[String],
     ) -> Option<StartContext> {
-        if self.session_paused {
+        if self.session_paused || self.pin_lost.is_some() {
             return None;
         }
         #[cfg(target_os = "linux")]
@@ -1081,6 +1307,37 @@ impl GameSensor {
             });
         }
         self.monitors(false);
+        if let Some(source) = self.pinned_source.clone() {
+            if let Err(issue) = source.choice.validate() {
+                self.lose_pinned_source(issue);
+                return None;
+            }
+            if !selected_monitor(&self.monitors, self.monitor.as_deref())
+                .is_some_and(|monitor| monitor.id == source.monitor)
+            {
+                self.lose_pinned_source(CaptureIssue::OutsideSelectedMonitor);
+                return None;
+            }
+            if !self.window_on_monitor(source.choice.window) {
+                return None;
+            }
+            let candidate = StartCandidate {
+                window: source.choice.window,
+                image: platform::executable(source.choice.window.pid),
+                title: platform::visible_title(source.choice.window),
+                steam_id: self
+                    .steam_id
+                    .filter(|_| self.window == Some(source.choice.window)),
+                fullscreen: platform::fullscreen(source.choice.window),
+                foreground: false,
+            };
+            let context = self.start_context_from(TargetMode::Any, targets, vec![candidate]);
+            if let Err(issue) = source.choice.validate() {
+                self.lose_pinned_source(issue);
+                return None;
+            }
+            return context;
+        }
         let candidates = platform::start_candidates()
             .into_iter()
             .filter(|candidate| self.window_on_monitor(candidate.window))
@@ -1312,7 +1569,10 @@ impl GameSensor {
         if self.window == Some(SHARED_WINDOW) {
             return self.title.clone();
         }
-        if self.capture_status.mode == CaptureMode::VisibleGameGrace {
+        if matches!(
+            self.capture_status.mode,
+            CaptureMode::VisibleGameGrace | CaptureMode::Pinned
+        ) {
             platform::visible_title(self.window?)
         } else {
             platform::title(self.window?)
@@ -1416,15 +1676,33 @@ impl GameSensor {
         if !self.window_on_monitor(window) {
             return TextCapture::Unavailable;
         }
-        self.capture
-            .text_sample(window, region)
-            .map_or(TextCapture::Unavailable, |image| {
-                TextCapture::Frame(TextFrame {
-                    image,
-                    captured: now,
-                    viewport: region.viewport(),
-                })
+        if self.has_pinned_source() && !platform::foreground_known() {
+            return TextCapture::Unavailable;
+        }
+        if let Some(issue) = self
+            .pinned_source
+            .as_ref()
+            .and_then(|source| source.choice.validate().err())
+        {
+            self.lose_pinned_source(issue);
+            return TextCapture::Unavailable;
+        }
+        let image = self.capture.text_sample(window, region);
+        if let Some(issue) = self
+            .pinned_source
+            .as_ref()
+            .and_then(|source| source.choice.validate().err())
+        {
+            self.lose_pinned_source(issue);
+            return TextCapture::Unavailable;
+        }
+        image.map_or(TextCapture::Unavailable, |image| {
+            TextCapture::Frame(TextFrame {
+                image,
+                captured: now,
+                viewport: region.viewport(),
             })
+        })
     }
 
     #[cfg(test)]
@@ -1895,6 +2173,8 @@ impl GameSensor {
                     monitors_updated: self.monitors_updated,
                     steam: std::mem::take(&mut self.steam),
                     stores: std::mem::take(&mut self.stores),
+                    pinned_source: self.pinned_source.take(),
+                    pin_lost: self.pin_lost,
                     content_epoch: self.content_epoch.wrapping_add(1),
                     continuity: ContextContinuity {
                         enabled: self.continuity.enabled,
@@ -1939,6 +2219,8 @@ impl GameSensor {
                     visual_sampling: self.visual_sampling,
                     steam: std::mem::take(&mut self.steam),
                     stores: std::mem::take(&mut self.stores),
+                    pinned_source: self.pinned_source.take(),
+                    pin_lost: self.pin_lost,
                     content_epoch: self.content_epoch.wrapping_add(1),
                     continuity: ContextContinuity {
                         enabled: self.continuity.enabled,
@@ -1960,9 +2242,45 @@ impl GameSensor {
         }
 
         self.monitors(false);
+        if let Some(issue) = self.pin_lost {
+            self.capture_status.mode = CaptureMode::Pinned;
+            self.capture_status.issue = issue;
+            return None;
+        }
+        let pinned = self.pinned_source.is_some();
+        if pinned && !self.capture_status.foreground_known {
+            self.capture_status.mode = CaptureMode::Pinned;
+            self.capture_status.issue = CaptureIssue::Unavailable;
+            self.on_target = false;
+            self.sampling_allowed = false;
+            self.motion = Motion::default();
+            return None;
+        }
+        if let Some(source) = self.pinned_source.as_ref() {
+            if let Err(issue) = source.choice.validate() {
+                self.lose_pinned_source(issue);
+                return None;
+            }
+            if !selected_monitor(&self.monitors, self.monitor.as_deref())
+                .is_some_and(|monitor| monitor.id == source.monitor)
+            {
+                self.lose_pinned_source(CaptureIssue::OutsideSelectedMonitor);
+                return None;
+            }
+            if !self.window_on_monitor(source.choice.window) {
+                self.capture_status.mode = CaptureMode::Pinned;
+                self.capture_status.issue = CaptureIssue::OutsideSelectedMonitor;
+                self.sampling_allowed = false;
+                self.on_target = false;
+                self.motion = Motion::default();
+                return None;
+            }
+        }
         let raw_foreground = platform::foreground();
-        let retaining = self.retain_visible_game(now, raw_foreground, targets, mode);
-        let foreground = if retaining {
+        let retaining = !pinned && self.retain_visible_game(now, raw_foreground, targets, mode);
+        let foreground = if let Some(source) = self.pinned_source.as_ref() {
+            Some(source.choice.window)
+        } else if retaining {
             self.window
         } else {
             raw_foreground.filter(|window| self.window_on_monitor(*window))
@@ -1979,7 +2297,9 @@ impl GameSensor {
         let changed = foreground != self.window;
         self.focus(foreground, platform::executable);
         if foreground.is_some() {
-            self.capture_status.mode = if retaining {
+            self.capture_status.mode = if pinned {
+                CaptureMode::Pinned
+            } else if retaining {
                 CaptureMode::VisibleGameGrace
             } else {
                 CaptureMode::Foreground
@@ -1996,13 +2316,18 @@ impl GameSensor {
         self.refresh_store();
         self.refresh_desktop_title(
             now,
-            if retaining {
+            if retaining || pinned {
                 platform::visible_title
             } else {
                 platform::title
             },
         );
-        if !self.select(mode, targets, fullscreen, follow) {
+        if !self.select(
+            if pinned { TargetMode::Any } else { mode },
+            targets,
+            fullscreen,
+            follow,
+        ) {
             if self.excluded() {
                 self.capture_status.issue = CaptureIssue::Excluded;
             } else if self.window.is_some() {
@@ -2014,11 +2339,19 @@ impl GameSensor {
             self.refresh_title_genre(now);
         }
         self.capture.set_access(CaptureAccess {
-            background: retaining,
+            background: retaining || pinned,
             monitor: selected_monitor(&self.monitors, self.monitor.as_deref())
                 .map(|monitor| monitor.bounds),
         });
         let (frame, visual) = self.capture.sample(self.window?, self.visual_sampling);
+        if let Some(issue) = self
+            .pinned_source
+            .as_ref()
+            .and_then(|source| source.choice.validate().err())
+        {
+            self.lose_pinned_source(issue);
+            return None;
+        }
         self.capture_status.issue = self.capture.issue();
         if frame.is_some() || visual.is_some() {
             self.capture_state = CaptureState::Fresh;
@@ -2112,7 +2445,7 @@ mod platform {
             SetThreadDpiAwarenessContext,
         },
         UI::WindowsAndMessaging::{
-            GW_HWNDNEXT, GW_HWNDPREV, GWL_EXSTYLE, GetClientRect, GetDesktopWindow,
+            GW_HWNDFIRST, GW_HWNDNEXT, GW_HWNDPREV, GWL_EXSTYLE, GetClientRect, GetDesktopWindow,
             GetForegroundWindow, GetShellWindow, GetWindow, GetWindowDisplayAffinity,
             GetWindowLongPtrW, GetWindowRect, GetWindowTextW, GetWindowThreadProcessId,
             IsHungAppWindow, IsIconic, IsWindowVisible, MONITORINFOF_PRIMARY,
@@ -2217,6 +2550,9 @@ mod platform {
                 return Err(CaptureIssue::Unavailable);
             }
             let foreground = GetForegroundWindow();
+            if foreground.is_null() {
+                return Err(CaptureIssue::Unavailable);
+            }
             let mut above = GetWindow(hwnd, GW_HWNDPREV);
             let mut occluders = Vec::new();
             for _ in 0..MAX_START_WINDOWS {
@@ -2423,6 +2759,43 @@ mod platform {
             }
             result
         }
+    }
+
+    pub(super) fn source_owned(window: Window) -> bool {
+        let mut pid = 0;
+        unsafe {
+            GetWindowThreadProcessId(window.handle as HWND, &mut pid) != 0
+                && pid != 0
+                && pid == window.pid
+        }
+    }
+
+    pub(super) fn source_candidates() -> Vec<StartCandidate> {
+        let Some(_dpi) = DpiScope::enter() else {
+            return Vec::new();
+        };
+        let foreground = unsafe { GetForegroundWindow() };
+        if foreground.is_null() {
+            return Vec::new();
+        }
+        let mut current = unsafe { GetWindow(foreground, GW_HWNDFIRST) };
+        let mut choices = Vec::new();
+        for _ in 0..MAX_START_WINDOWS {
+            if current.is_null() {
+                break;
+            }
+            if start_bounds(current).is_some()
+                && let Some(candidate) = start_candidate(current, current == foreground)
+                && candidate
+                    .title
+                    .as_ref()
+                    .is_some_and(|title| !title.trim().is_empty())
+            {
+                choices.push(candidate);
+            }
+            current = unsafe { GetWindow(current, GW_HWNDNEXT) };
+        }
+        choices
     }
 
     fn start_candidates_at_dpi() -> Vec<StartCandidate> {
@@ -2968,6 +3341,12 @@ mod platform {
     pub(super) fn start_candidates() -> Vec<StartCandidate> {
         Vec::new()
     }
+    pub(super) fn source_candidates() -> Vec<StartCandidate> {
+        Vec::new()
+    }
+    pub(super) fn source_owned(_: Window) -> bool {
+        false
+    }
     pub(super) fn title(_: Window) -> Option<String> {
         None
     }
@@ -3000,6 +3379,97 @@ mod platform {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn pinned_fixture() -> PinnedSource {
+        PinnedSource {
+            choice: SourceChoice {
+                label: "Explicit game source".into(),
+                executable: "game.exe".into(),
+                window: Window {
+                    handle: 10,
+                    pid: 42,
+                },
+                identity: ProcessIdentity {
+                    pid: 42,
+                    parent: 1,
+                    started: 123,
+                    executable: PathBuf::from("/games/game.exe"),
+                },
+            },
+            monitor: "main".into(),
+        }
+    }
+
+    #[test]
+    fn native_pin_identity_rejects_reused_pids_and_window_ownership() {
+        let source = pinned_fixture().choice;
+        let original = source.identity.clone();
+        assert!(source.identity_matches(Some(&original), true));
+        assert!(!source.identity_matches(Some(&original), false));
+        assert!(!source.identity_matches(None, true));
+        let mut replacement = original.clone();
+        replacement.started += 1;
+        assert!(!source.identity_matches(Some(&replacement), true));
+        replacement = original.clone();
+        replacement.pid += 1;
+        assert!(!source.identity_matches(Some(&replacement), true));
+        replacement = original;
+        replacement.executable = PathBuf::from("/other/game.exe");
+        assert!(!source.identity_matches(Some(&replacement), true));
+    }
+
+    #[test]
+    fn pin_survives_session_pause_but_monitor_selection_clears_it() {
+        let mut sensor = GameSensor {
+            pinned_source: Some(pinned_fixture()),
+            ..Default::default()
+        };
+        sensor.set_session_active(false);
+        assert!(sensor.has_pinned_source());
+        assert_eq!(sensor.pinned_source_name(), Some("Explicit game source"));
+        assert!(sensor.poll(true, TargetMode::Any, &[], true).is_none());
+        assert!(sensor.sampled_window().is_none());
+        assert_eq!(sensor.capture_status().issue, CaptureIssue::SessionInactive);
+        sensor.set_session_active(true);
+        assert!(sensor.has_pinned_source());
+        sensor.set_monitor(Some("another-display".into()));
+        assert!(!sensor.has_pinned_source());
+    }
+
+    #[test]
+    fn lost_pin_never_silently_follows_another_window() {
+        let mut sensor = GameSensor {
+            pinned_source: Some(pinned_fixture()),
+            ..Default::default()
+        };
+        sensor.lose_pinned_source(CaptureIssue::SourceClosed);
+        assert!(sensor.has_pinned_source());
+        assert!(sensor.pinned_source_name().is_none());
+        for _ in 0..3 {
+            sensor.last_poll = None;
+            assert!(sensor.poll(true, TargetMode::Any, &[], true).is_none());
+            assert!(sensor.sampled_window().is_none());
+            assert_eq!(sensor.capture_status().issue, CaptureIssue::SourceClosed);
+        }
+        sensor.clear_pinned_source();
+        assert!(!sensor.has_pinned_source());
+        assert_eq!(sensor.capture_status(), CaptureStatus::default());
+    }
+
+    #[test]
+    fn disabled_screen_reading_keeps_the_explicit_pin_without_keeping_pixels() {
+        let mut sensor = GameSensor {
+            pinned_source: Some(pinned_fixture()),
+            last_poll: Some(Instant::now()),
+            visual_sample: Some(RgbImage::new(64, 36)),
+            ..Default::default()
+        };
+        assert!(sensor.poll(false, TargetMode::Any, &[], true).is_none());
+        assert!(sensor.has_pinned_source());
+        assert!(sensor.take_visual_sample().is_none());
+        assert!(sensor.sampled_window().is_none());
+        assert_eq!(sensor.capture_status().issue, CaptureIssue::Disabled);
+    }
 
     #[test]
     fn capture_defaults_to_primary_but_never_substitutes_a_disconnected_choice() {
