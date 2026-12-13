@@ -1,4 +1,4 @@
-//! Bardwidth v0.16.0 | Responsive screen context, playback and automatic queues.
+//! Bardwidth v0.17.0 | Responsive screen context, playback and saved appearance.
 #[cfg(test)]
 use crate::installed_games::DetectedGame;
 use crate::{
@@ -284,6 +284,7 @@ pub enum Command {
     AutoQueue(bool),
     AutoQueueMode(AutoQueueMode),
     PlaybackPreferences(PlaybackPreferences),
+    Appearance(crate::appearance::Preferences),
     Variety(bool),
     ReplayRecent,
     RetryPlayback,
@@ -2881,6 +2882,13 @@ impl Session {
                 }
                 return;
             }
+            Appearance(preferences) => {
+                if self.view.db.appearance != preferences {
+                    Arc::make_mut(&mut self.view.db).appearance = preferences;
+                    self.save_after = Some(Instant::now() + Duration::from_millis(350));
+                }
+                return;
+            }
             PlaybackPreferences(mut preferences) => {
                 preferences.normalize();
                 self.sensor
@@ -3550,7 +3558,9 @@ impl Session {
             | ExportLibrary(_)
             | ImportLibrary(_)
             | RestoreLibrary => return,
-            PlaybackPreferences(_) | Variety(_) | ReplayRecent | RetryPlayback => return,
+            Appearance(_) | PlaybackPreferences(_) | Variety(_) | ReplayRecent | RetryPlayback => {
+                return;
+            }
         }
         self.changed();
     }
@@ -4128,6 +4138,60 @@ mod resources;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn appearance_saves_without_reselecting_music_or_resetting_capture() {
+        use crate::appearance::{Mode, Preferences, Theme};
+
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("library.json");
+        let mut session = Session::load(&path);
+        let song = Track {
+            id: "current-song".into(),
+            ..Track::default()
+        };
+        Arc::make_mut(&mut session.view.db).merge(vec![song]);
+        Arc::make_mut(&mut session.view.db).queue("current-song".into(), false);
+        session.view.current = Some("current-song".into());
+        session.view.paused = true;
+        session.view.elapsed = 73.;
+        session.view.auto_queue = vec!["current-song".into()];
+        session.view.message = "Existing playback message".into();
+        session.scene_content_epoch = 19;
+        session.music_scene = Some(Situation::Exploration);
+        session.history.push_back("previous-song".into());
+        session.reselect = false;
+        session.tried_level = true;
+        let level_since = session.level_since;
+        let songs = session.view.db.songs.clone();
+        let preferences = Preferences {
+            mode: Mode::Dark,
+            theme: Theme::Navy,
+            custom_accent: Some([220, 150, 40]),
+        };
+
+        session.handle(Command::Appearance(preferences));
+
+        assert_eq!(session.view.db.appearance, preferences);
+        assert_eq!(session.view.current.as_deref(), Some("current-song"));
+        assert!(session.view.paused);
+        assert_eq!(session.view.elapsed, 73.);
+        assert_eq!(session.view.auto_queue, ["current-song"]);
+        assert_eq!(session.view.message, "Existing playback message");
+        assert_eq!(session.scene_content_epoch, 19);
+        assert_eq!(session.music_scene, Some(Situation::Exploration));
+        assert_eq!(session.history, ["previous-song"]);
+        assert_eq!(session.level_since, level_since);
+        assert!(!session.reselect && session.tried_level);
+        assert!(Arc::ptr_eq(&songs, &session.view.db.songs));
+        assert_eq!(session.view.db.requests.len(), 1);
+        assert!(session.save_after.is_some());
+
+        session.save(&path);
+        let reopened = Session::load(&path);
+        assert_eq!(reopened.view.db.appearance, preferences);
+    }
+
     #[test]
     fn automatic_is_default_and_fixed_energy_is_specific_to_one_game() {
         let path =

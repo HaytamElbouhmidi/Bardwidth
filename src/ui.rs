@@ -1,5 +1,9 @@
-//! Bardwidth v0.16.0 | Native player, selection reasons and live game readings.
+//! Bardwidth v0.17.0 | Native player, appearance and live game readings.
 use crate::{
+    appearance::{
+        self, Mode as AppearanceMode, Preferences as AppearancePreferences,
+        Theme as AppearanceTheme,
+    },
     catalog::{AutoQueueMode, Catalog, ENERGY, MusicCategory, PlaylistAction, SourceMode, genres},
     covers::Covers,
     engine::{AwayMode, Command, Engine, LibraryAction, PlaylistPlacement, View},
@@ -11,20 +15,6 @@ use crate::{
 };
 use eframe::egui::{self, *};
 use std::{collections::HashSet, path::PathBuf, sync::Arc, time::Duration};
-
-const GREEN: Color32 = Color32::from_rgb(0, 132, 61);
-const HOVER: Color32 = Color32::from_rgb(0, 107, 53);
-const PALE: Color32 = Color32::from_rgb(230, 244, 236);
-const DARK: Color32 = Color32::from_rgb(32, 37, 34);
-const CANVAS: Color32 = Color32::from_rgb(250, 251, 250);
-const SUBTLE: Color32 = Color32::from_rgb(244, 247, 246);
-const RULE: Color32 = Color32::from_rgb(229, 229, 229);
-const MUTED: Color32 = Color32::from_rgb(146, 146, 146);
-const NAVY: Color32 = Color32::from_rgb(18, 52, 71);
-const TEAL: Color32 = Color32::from_rgb(22, 124, 128);
-const RED: Color32 = Color32::from_rgb(180, 35, 24);
-const WHITE: Color32 = Color32::WHITE;
-const HEADER: Color32 = Color32::from_rgb(23, 27, 25);
 
 const BARS: [i32; 5] = [16, 30, 20, 38, 24];
 pub fn icon() -> IconData {
@@ -41,9 +31,9 @@ pub fn icon() -> IconData {
             let color = if corner {
                 Color32::TRANSPARENT
             } else if bar {
-                WHITE
+                Color32::WHITE
             } else {
-                GREEN
+                Color32::from_rgb(0, 132, 61)
             };
             rgba.extend_from_slice(&color.to_array());
         }
@@ -90,52 +80,37 @@ fn style(ctx: &Context) {
             .insert(0, family);
     }
     ctx.set_fonts(fonts);
-    ctx.style_mut(|s| {
-        s.visuals = Visuals::light();
-        s.visuals.panel_fill = CANVAS;
-        s.visuals.window_fill = WHITE;
-        s.visuals.extreme_bg_color = WHITE;
-        s.visuals.override_text_color = Some(DARK);
-        s.visuals.selection = egui::style::Selection {
-            bg_fill: GREEN,
-            stroke: Stroke::new(1_f32, WHITE),
-        };
-        s.visuals.hyperlink_color = HOVER;
-        s.visuals.widgets.noninteractive.bg_stroke = Stroke::new(1_f32, RULE);
-        s.visuals.widgets.inactive.weak_bg_fill = SUBTLE;
-        s.visuals.widgets.inactive.bg_fill = RULE;
-        s.visuals.widgets.inactive.bg_stroke = Stroke::new(1_f32, RULE);
-
-        s.visuals.widgets.inactive.fg_stroke.color = DARK;
-        s.visuals.widgets.hovered.weak_bg_fill = PALE;
-        s.visuals.widgets.hovered.bg_stroke = Stroke::new(1_f32, GREEN);
-        s.visuals.widgets.hovered.fg_stroke.color = HOVER;
-        s.visuals.widgets.active.weak_bg_fill = PALE;
-        s.visuals.widgets.active.bg_stroke.color = GREEN;
-        s.visuals.widgets.active.fg_stroke.color = HOVER;
-        s.spacing.item_spacing = vec2(8., 8.);
-        s.spacing.button_padding = vec2(10., 7.);
-        s.spacing.interact_size.y = 28.;
-        s.text_styles
-            .insert(TextStyle::Body, FontId::proportional(15.));
-        s.text_styles
-            .insert(TextStyle::Button, FontId::proportional(14.));
-    });
+    for theme in [egui::Theme::Light, egui::Theme::Dark] {
+        ctx.style_mut_of(theme, |s| {
+            s.spacing.item_spacing = vec2(8., 8.);
+            s.spacing.button_padding = vec2(10., 7.);
+            s.spacing.interact_size.y = 28.;
+            s.text_styles
+                .insert(TextStyle::Body, FontId::proportional(15.));
+            s.text_styles
+                .insert(TextStyle::Button, FontId::proportional(14.));
+        });
+    }
+    appearance::apply(ctx, AppearancePreferences::default());
 }
 
-fn primary(text: &str) -> Button<'_> {
-    Button::new(RichText::new(text).strong().color(WHITE))
-        .fill(GREEN)
+fn primary<'a>(ui: &Ui, text: &'a str) -> Button<'a> {
+    let p = appearance::palette(ui);
+    Button::new(RichText::new(text).strong().color(p.on_accent))
+        .fill(p.accent)
+        .stroke(Stroke::new(1., p.on_accent))
         .corner_radius(5)
 }
-fn action(text: &str) -> Button<'_> {
-    Button::new(RichText::new(text).color(DARK))
-        .fill(WHITE)
-        .stroke(Stroke::new(1_f32, RULE))
+fn action<'a>(ui: &Ui, text: &'a str) -> Button<'a> {
+    let p = appearance::palette(ui);
+    Button::new(RichText::new(text).color(p.text))
+        .fill(p.surface)
+        .stroke(Stroke::new(1_f32, p.rule))
         .corner_radius(5)
 }
-fn caption(text: &str) -> RichText {
-    RichText::new(text).size(12.).color(NAVY).strong()
+fn caption(ui: &Ui, text: &str) -> RichText {
+    let p = appearance::palette(ui);
+    RichText::new(text).size(12.).color(p.navy).strong()
 }
 fn line(ui: &mut Ui, text: RichText) {
     ui.add(Label::new(text).truncate());
@@ -173,15 +148,16 @@ fn queue_reason<'a>(view: &'a View, id: &str) -> &'a str {
         })
 }
 fn live_mood(ui: &mut Ui, reading: &crate::engine::LiveReading) {
+    let p = appearance::palette(ui);
     Frame::new()
-        .fill(PALE)
-        .stroke(Stroke::new(1_f32, RULE))
+        .fill(p.pale)
+        .stroke(Stroke::new(1_f32, p.rule))
         .corner_radius(5)
         .inner_margin(10)
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.spacing_mut().item_spacing.y = 4.;
-            ui.label(caption("Current mood"));
+            ui.label(caption(ui, "Current mood"));
             let mood = reading
                 .mood
                 .filter(|mood| *mood != Mood::Any)
@@ -192,22 +168,27 @@ fn live_mood(ui: &mut Ui, reading: &crate::engine::LiveReading) {
                         .and_then(|level| ENERGY.get(level as usize).copied())
                 })
                 .unwrap_or("Reading the screen");
-            ui.label(RichText::new(mood).size(16.).strong().color(HOVER));
+            ui.label(RichText::new(mood).size(16.).strong().color(p.accent_text));
             if !reading.status.is_empty() {
-                ui.label(RichText::new(reading.status).size(12.).color(NAVY));
+                ui.label(RichText::new(reading.status).size(12.).color(p.navy));
             }
             if let Some(energy) = reading.energy.and_then(|level| ENERGY.get(level as usize)) {
                 ui.label(
                     RichText::new(format!("Energy  ·  {energy}"))
                         .size(13.)
-                        .color(NAVY),
+                        .color(p.navy),
                 );
             }
             if !reading.activity.is_empty() {
-                compact_text(ui, &format!("Situation  ·  {}", reading.activity), NAVY, 2);
+                compact_text(
+                    ui,
+                    &format!("Situation  ·  {}", reading.activity),
+                    p.navy,
+                    2,
+                );
             }
             if !reading.source.trim().is_empty() {
-                compact_text(ui, &format!("From {}", reading.source), NAVY, 2);
+                compact_text(ui, &format!("From {}", reading.source), p.navy, 2);
             }
         });
 }
@@ -311,6 +292,10 @@ pub struct App {
     seek: Option<f32>,
     last_id: Option<String>,
     draft: Option<Vec<PathBuf>>,
+    appearance_pending: Option<AppearancePreferences>,
+    appearance_hex: String,
+    appearance_hex_source: Option<[u8; 3]>,
+    appearance_hex_error: bool,
 }
 
 impl App {
@@ -334,6 +319,10 @@ impl App {
             seek: None,
             last_id: None,
             draft: None,
+            appearance_pending: None,
+            appearance_hex: String::new(),
+            appearance_hex_source: None,
+            appearance_hex_error: false,
         }
     }
     fn send(&self, cmd: Command) {
@@ -368,10 +357,11 @@ impl App {
     }
 
     fn header(&mut self, ctx: &Context, v: &View) {
+        let p = appearance::current(ctx);
         TopBottomPanel::top("brand")
             .frame(
                 Frame::new()
-                    .fill(HEADER)
+                    .fill(p.header)
                     .inner_margin(Margin::symmetric(24, 14)),
             )
             .show(ctx, |ui| {
@@ -383,18 +373,23 @@ impl App {
                         let y = rect.center().y;
                         ui.painter().line_segment(
                             [pos2(x, y - height), pos2(x, y + height)],
-                            Stroke::new(4_f32, GREEN),
+                            Stroke::new(4_f32, p.header_accent_text),
                         );
                     }
-                    ui.label(RichText::new("Bardwidth").size(26.).strong().color(WHITE));
+                    ui.label(
+                        RichText::new("Bardwidth")
+                            .size(26.)
+                            .strong()
+                            .color(p.header_text),
+                    );
                     ui.add_space(4.);
                     ui.label(
                         RichText::new(concat!("v", env!("CARGO_PKG_VERSION")))
-                            .color(MUTED)
+                            .color(p.header_muted)
                             .size(13.),
                     );
                     ui.add_space(14.);
-                    ui.label(RichText::new("Source").color(RULE).size(13.));
+                    ui.label(RichText::new("Source").color(p.header_muted).size(13.));
                     for (mode, name, help) in [
                         (SourceMode::Personal, "Personal", "Use local music only"),
                         (
@@ -409,14 +404,18 @@ impl App {
                         ),
                     ] {
                         let selected = mode == v.db.mode;
-                        let button = Button::new(RichText::new(name).color(WHITE))
-                            .fill(if selected { GREEN } else { DARK })
-                            .stroke(if selected {
-                                Stroke::NONE
-                            } else {
-                                Stroke::new(1_f32, MUTED)
-                            })
-                            .corner_radius(5);
+                        let button = Button::new(RichText::new(name).color(if selected {
+                            p.on_accent
+                        } else {
+                            p.header_text
+                        }))
+                        .fill(if selected { p.accent } else { p.header_surface })
+                        .stroke(if selected {
+                            Stroke::new(1., p.on_accent)
+                        } else {
+                            Stroke::new(1_f32, p.header_muted)
+                        })
+                        .corner_radius(5);
                         if ui.add(button).on_hover_text(help).clicked() && !selected {
                             self.search = Search::default();
                             self.send(Command::Mode(mode));
@@ -426,26 +425,30 @@ impl App {
                         if ui
                             .add_enabled(
                                 !v.scanning,
-                                primary(if v.scanning {
-                                    "Scanning…"
-                                } else {
-                                    "+  Add music"
-                                }),
+                                primary(
+                                    ui,
+                                    if v.scanning {
+                                        "Scanning…"
+                                    } else {
+                                        "+  Add music"
+                                    },
+                                ),
                             )
                             .clicked()
                         {
                             self.draft = None;
                             self.dialog = Some(Dialog::Add);
                         }
-                        let list = Button::new(RichText::new("+  Playlist").color(WHITE))
-                            .fill(DARK)
-                            .stroke(Stroke::new(1_f32, MUTED));
+                        let list = Button::new(RichText::new("+  Playlist").color(p.header_text))
+                            .fill(p.header_surface)
+                            .stroke(Stroke::new(1_f32, p.header_muted));
                         if ui.add_enabled(!v.importing_playlist, list).clicked() {
                             self.playlist_dialog();
                         }
-                        let link = Button::new(RichText::new("+  YouTube link").color(WHITE))
-                            .fill(DARK)
-                            .stroke(Stroke::new(1_f32, MUTED));
+                        let link =
+                            Button::new(RichText::new("+  YouTube link").color(p.header_text))
+                                .fill(p.header_surface)
+                                .stroke(Stroke::new(1_f32, p.header_muted));
                         if ui.add(link).clicked() {
                             self.link_dialog();
                         }
@@ -455,10 +458,11 @@ impl App {
     }
 
     fn sidebar(&mut self, ctx: &Context, v: &View) {
+        let p = appearance::current(ctx);
         SidePanel::right("game")
             .resizable(false)
             .exact_width(280.)
-            .frame(Frame::new().fill(SUBTLE).inner_margin(20))
+            .frame(Frame::new().fill(p.subtle).inner_margin(20))
             .show(ctx, |ui| {
                 ScrollArea::vertical().id_salt("settings").show(ui, |ui| {
                     ui.horizontal(|ui| {
@@ -474,7 +478,7 @@ impl App {
                     ui.horizontal(|ui| {
                         for (idx, name) in ENERGY.iter().enumerate() {
                             let active = v.energy as usize == idx;
-                            let b = if active { primary(name) } else { action(name) };
+                            let b = if active { primary(ui, name) } else { action(ui, name) };
                             if ui
                                 .add_sized([71., 32.], b)
                                 .on_hover_text("Set a fixed energy level")
@@ -489,7 +493,7 @@ impl App {
                         ui.add_space(4.);
                         ui.add(
                             ProgressBar::new(activity)
-                                .fill(GREEN)
+                                .fill(p.accent)
                                 .desired_height(6.)
                                 .corner_radius(4),
                         );
@@ -504,9 +508,9 @@ impl App {
                             (_, Some(name)) => name.clone(),
                             _ => v.live_reading.activity.to_owned(),
                         };
-                        line(ui, RichText::new(label).size(14.).color(NAVY));
+                        line(ui, RichText::new(label).size(14.).color(p.navy));
                         if v.league_signal_ready == Some(false) {
-                            ui.label(RichText::new("League health feed unavailable").size(13.).color(NAVY))
+                            ui.label(RichText::new("League health feed unavailable").size(13.).color(p.navy))
                                 .on_hover_text("Check that you are in an active match. Trained visual cues still apply.");
                         }
                         let scope = match v.db.target_mode.unwrap_or_default() {
@@ -515,7 +519,7 @@ impl App {
                             TargetMode::Fullscreen => "Fullscreen and borderless apps".to_owned(),
                             TargetMode::Any => "Any window".to_owned(),
                         };
-                        ui.label(RichText::new(scope).color(NAVY).size(13.));
+                        ui.label(RichText::new(scope).color(p.navy).size(13.));
                         let behavior = match v.db.away {
                             AwayMode::Pause => "Fade and pause",
                             AwayMode::Continue => "Keep playing",
@@ -523,7 +527,7 @@ impl App {
                         };
                         ui.label(
                             RichText::new(format!("Alt+Tab  ·  {behavior}"))
-                                .color(NAVY)
+                                .color(p.navy)
                                 .size(13.),
                         );
                     } else {
@@ -531,23 +535,23 @@ impl App {
                             RichText::new(
                                 "Enable Auto to match music to game situations and activity.",
                             )
-                            .color(NAVY)
+                            .color(p.navy)
                             .size(14.),
                         );
                     }
                     live_mood(ui, &v.live_reading);
                     if !v.playback_response.label().is_empty() {
-                        ui.label(RichText::new(v.playback_response.label()).color(NAVY).size(13.));
+                        ui.label(RichText::new(v.playback_response.label()).color(p.navy).size(13.));
                     }
                     if v.db.adaptive {
-                        ui.label(RichText::new(v.capture_status.label()).color(NAVY).size(12.))
+                        ui.label(RichText::new(v.capture_status.label()).color(p.navy).size(12.))
                             .on_hover_text(v.capture_status.detail());
                     }
                     ui.horizontal(|ui| {
-                        if ui.add(action("Game settings")).clicked() {
+                        if ui.add(action(ui, "Game settings")).clicked() {
                             self.tab = Tab::Games;
                         }
-                        if ui.add(action("Profiles")).clicked() {
+                        if ui.add(action(ui, "Profiles")).clicked() {
                             self.tab = Tab::Profiles;
                         }
                     });
@@ -557,7 +561,7 @@ impl App {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new("Crossfade").strong());
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            ui.label(RichText::new(format!("{:.1} s", v.db.fade)).color(HOVER));
+                            ui.label(RichText::new(format!("{:.1} s", v.db.fade)).color(p.accent_text));
                         });
                     });
                     ui.spacing_mut().slider_width = ui.available_width() - 6.;
@@ -576,7 +580,7 @@ impl App {
                     ui.label(
                         RichText::new("Sudden action uses a 0.75 s fade.")
                             .size(13.)
-                            .color(NAVY),
+                            .color(p.navy),
                     );
                     ui.add_space(8.);
                     ui.separator();
@@ -588,7 +592,7 @@ impl App {
                             ui.vertical(|ui| {
                                 ui.spacing_mut().item_spacing.y = 2.;
                                 line(ui, RichText::new(&next.title).strong().size(15.));
-                                line(ui, RichText::new(details(next)).color(NAVY).size(13.));
+                                line(ui, RichText::new(details(next)).color(p.navy).size(13.));
                             });
                         });
                         let source = if next.video_id().is_some() {
@@ -601,10 +605,10 @@ impl App {
                                 "{source}{}",
                                 ENERGY[next.energy as usize]
                             ))
-                            .color(HOVER)
+                            .color(p.accent_text)
                             .size(13.),
                         );
-                        selection_reason(ui, queue_reason(v, &next.id), HOVER);
+                        selection_reason(ui, queue_reason(v, &next.id), p.accent_text);
                     } else {
                         ui.label(
                             RichText::new(if v.db.auto_queue {
@@ -612,7 +616,7 @@ impl App {
                             } else {
                                 "Your queued songs will appear here."
                             })
-                                .color(NAVY)
+                                .color(p.navy)
                                 .size(14.),
                         );
                     }
@@ -621,6 +625,7 @@ impl App {
     }
 
     fn tabs(&mut self, ui: &mut Ui, v: &View) {
+        let p = appearance::palette(ui);
         ui.horizontal_wrapped(|ui| {
             let tabs = [
                 (Tab::Library, format!("Library  {}", v.db.visible.len())),
@@ -641,12 +646,12 @@ impl App {
             for (tab, label) in tabs {
                 let selected = self.tab == tab;
                 let text = RichText::new(label).strong().size(16.).color(if selected {
-                    HOVER
+                    p.accent_text
                 } else {
-                    DARK
+                    p.text
                 });
                 let btn = Button::new(text)
-                    .fill(if selected { PALE } else { CANVAS })
+                    .fill(if selected { p.pale } else { p.canvas })
                     .corner_radius(6);
                 if ui.add(btn).clicked() {
                     if tab == Tab::Settings && !selected {
@@ -674,8 +679,8 @@ impl App {
         {
             let notice = format!("Bardwidth v{} is available.", release.version);
             ui.horizontal_wrapped(|ui| {
-                ui.colored_label(HOVER, notice);
-                if ui.add(action("View update")).clicked() {
+                ui.colored_label(p.accent_text, notice);
+                if ui.add(action(ui, "View update")).clicked() {
                     self.tab = Tab::Settings;
                     self.send(Command::RefreshOutputDevices);
                 }
@@ -685,17 +690,17 @@ impl App {
             ui.horizontal(|ui| {
                 ui.spinner();
                 ui.label("Importing YouTube playlist");
-                if ui.add(action("Cancel")).clicked() {
+                if ui.add(action(ui, "Cancel")).clicked() {
                     self.send(Command::CancelPlaylistImport);
                 }
             });
         }
         if !v.storage_error.is_empty() {
-            ui.colored_label(RED, &v.storage_error);
+            ui.colored_label(p.error, &v.storage_error);
         }
         if !v.message.is_empty() {
             Frame::new()
-                .fill(PALE)
+                .fill(p.pale)
                 .corner_radius(4)
                 .inner_margin(Margin::symmetric(8, 4))
                 .show(ui, |ui| {
@@ -704,7 +709,7 @@ impl App {
                         if ui.small_button("Dismiss").clicked() {
                             self.send(Command::ClearNotice);
                         }
-                        ui.label(RichText::new(&v.message).size(13.).color(HOVER));
+                        ui.label(RichText::new(&v.message).size(13.).color(p.accent_text));
                     });
                 });
         }
@@ -728,6 +733,7 @@ impl App {
         }
     }
     fn library(&mut self, ui: &mut Ui, v: &View) {
+        let p = appearance::palette(ui);
         self.search.update(&v.db, false);
         if self.search.matches.is_empty() {
             let empty = !v.db.songs.iter().any(|song| v.db.in_source(song));
@@ -746,7 +752,7 @@ impl App {
                     ui.painter().rect_filled(
                         Rect::from_center_size(pos2(x, r.center().y), vec2(5., 2. * h)),
                         3,
-                        if (5..16).contains(&i) { GREEN } else { TEAL },
+                        if (5..16).contains(&i) { p.accent } else { p.teal },
                     );
                 }
                 ui.add_space(10.);
@@ -766,33 +772,33 @@ impl App {
                     ("No matches", "Try another artist, title or genre.")
                 };
                 ui.label(RichText::new(title).size(24.).strong());
-                ui.label(RichText::new(detail).color(NAVY).size(15.));
+                ui.label(RichText::new(detail).color(p.navy).size(15.));
                 ui.add_space(8.);
                 if empty && online {
                     if ui
-                        .add_enabled(!v.discovering && v.loading.is_none(), primary("Play"))
+                        .add_enabled(!v.discovering && v.loading.is_none(), primary(ui, "Play"))
                         .clicked()
                     {
                         self.send(Command::Toggle);
                     }
                     ui.label(
                         RichText::new("You can also add a favorite song or playlist above.")
-                            .color(NAVY)
+                            .color(p.navy)
                             .size(13.),
                     );
                 } else if empty {
                     if ui
-                        .add_enabled(!v.scanning, primary("Choose music"))
+                        .add_enabled(!v.scanning, primary(ui, "Choose music"))
                         .clicked()
                     {
                         self.draft = None;
                         self.dialog = Some(Dialog::Add);
                     }
                 } else if v.db.visible.is_empty() {
-                    if ui.add(action("Review filters")).clicked() {
+                    if ui.add(action(ui, "Review filters")).clicked() {
                         self.tab = Tab::Filters;
                     }
-                } else if ui.add(action("Clear search")).clicked() {
+                } else if ui.add(action(ui, "Clear search")).clicked() {
                     self.search = Search::default();
                 }
             });
@@ -813,8 +819,9 @@ impl App {
     }
 
     fn library_row(&mut self, ui: &mut Ui, song: &Track, v: &View) {
+        let p = appearance::palette(ui);
         let playing = v.current.as_ref() == Some(&song.id);
-        let bg = if playing { PALE } else { WHITE };
+        let bg = if playing { p.pale } else { p.surface };
         let pending = v.db.requests.iter().find(|r| r.id == song.id);
         Frame::new()
             .fill(bg)
@@ -851,24 +858,24 @@ impl App {
                                 ui.spacing_mut().item_spacing.y = 2.;
                                 line(
                                     ui,
-                                    RichText::new(&song.title).color(DARK).strong().size(16.),
+                                    RichText::new(&song.title).color(p.text).strong().size(16.),
                                 );
-                                line(ui, RichText::new(credit(song)).size(13.).color(NAVY));
+                                line(ui, RichText::new(credit(song)).size(13.).color(p.navy));
                             },
                         );
                         ui.add_sized(
                             [64., 28.],
                             Label::new(
                                 RichText::new(ENERGY[song.energy as usize])
-                                    .color(TEAL)
+                                    .color(p.teal)
                                     .size(13.),
                             )
                             .truncate(),
                         );
                         let next = if pending.is_some_and(|r| r.next) {
-                            primary("Play next")
+                            primary(ui, "Play next")
                         } else {
-                            action("Play next")
+                            action(ui, "Play next")
                         };
                         if ui
                             .add_sized([82., 32.], next)
@@ -878,9 +885,9 @@ impl App {
                             self.send(Command::Queue(song.id.clone(), true));
                         }
                         let fit = if pending.is_some_and(|r| !r.next) {
-                            primary("When it fits")
+                            primary(ui, "When it fits")
                         } else {
-                            action("When it fits")
+                            action(ui, "When it fits")
                         };
                         if ui
                             .add_sized([100., 32.], fit)
@@ -933,6 +940,7 @@ impl App {
     }
 
     fn thumbnail(&mut self, ui: &mut Ui, song: &Track, size: f32, in_list: bool) {
+        let p = appearance::palette(ui);
         let video = song.video_id().is_some();
         let box_size = if video || (in_list && ui.available_width() >= 720.) {
             vec2(size * 16. / 9., size)
@@ -956,25 +964,25 @@ impl App {
         }
         let painter = ui.painter();
         if video {
-            painter.rect_filled(rect, 4, NAVY);
+            painter.rect_filled(rect, 4, p.navy);
             painter.text(
                 rect.center(),
                 Align2::CENTER_CENTER,
                 "YouTube",
                 FontId::proportional(12.),
-                WHITE,
+                p.surface,
             );
             return;
         }
         let rect = Rect::from_center_size(rect.center(), Vec2::splat(size));
-        let tone = [TEAL, NAVY, GREEN][song.energy.min(2) as usize];
+        let tone = [p.teal, p.navy, p.accent][song.energy.min(2) as usize];
         painter.rect_filled(rect, 5, tone);
         let c = rect.center();
-        painter.circle_filled(c, size * 0.37, HEADER);
+        painter.circle_filled(c, size * 0.37, p.header);
         for radius in [0.24, 0.30] {
             painter.circle_stroke(c, size * radius, Stroke::new(0.75_f32, tone));
         }
-        painter.circle_filled(c, size * 0.16, PALE);
+        painter.circle_filled(c, size * 0.16, p.pale);
         painter.circle_filled(c, size * 0.055, tone);
     }
 
@@ -1003,7 +1011,7 @@ impl App {
                     });
             }
             if ui
-                .add_enabled(!v.importing_playlist, action("Import playlist"))
+                .add_enabled(!v.importing_playlist, action(ui, "Import playlist"))
                 .clicked()
             {
                 self.playlist_dialog();
@@ -1039,14 +1047,17 @@ impl App {
             if ui
                 .add_enabled(
                     selection_available && self.playlist.tracks.len() < selectable.len(),
-                    primary("Select all"),
+                    primary(ui, "Select all"),
                 )
                 .clicked()
             {
                 self.playlist.tracks = selectable.iter().map(|id| (*id).to_owned()).collect();
             }
             if ui
-                .add_enabled(!self.playlist.tracks.is_empty(), action("Clear selection"))
+                .add_enabled(
+                    !self.playlist.tracks.is_empty(),
+                    action(ui, "Clear selection"),
+                )
                 .clicked()
             {
                 self.playlist.tracks.clear();
@@ -1081,7 +1092,7 @@ impl App {
                 ),
             ] {
                 if ui
-                    .add_enabled(!self.playlist.tracks.is_empty(), action(label))
+                    .add_enabled(!self.playlist.tracks.is_empty(), action(ui, label))
                     .on_hover_text(hint)
                     .clicked()
                 {
@@ -1116,9 +1127,10 @@ impl App {
     }
 
     fn playlist_row(&mut self, ui: &mut Ui, song: &Track, liked: bool, importing: bool) {
+        let p = appearance::palette(ui);
         let mut marked = self.playlist.tracks.contains(&song.id);
         Frame::new()
-            .fill(if marked { PALE } else { WHITE })
+            .fill(if marked { p.pale } else { p.surface })
             .inner_margin(Margin::symmetric(8, 6))
             .corner_radius(5)
             .show(ui, |ui| {
@@ -1161,11 +1173,16 @@ impl App {
                                 } else {
                                     format!("{}  ·  {details}", song.artist)
                                 };
-                                line(ui, RichText::new(summary).color(NAVY).size(13.));
+                                line(ui, RichText::new(summary).color(p.navy).size(13.));
                             },
                         );
                         if liked {
-                            ui.label(RichText::new("Liked").color(HOVER).size(13.).strong());
+                            ui.label(
+                                RichText::new("Liked")
+                                    .color(p.accent_text)
+                                    .size(13.)
+                                    .strong(),
+                            );
                         }
                     },
                 );
@@ -1173,19 +1190,20 @@ impl App {
     }
 
     fn queue(&mut self, ui: &mut Ui, v: &View) {
+        let p = appearance::palette(ui);
         self.auto_queue_controls(ui, v);
         ui.horizontal_wrapped(|ui| {
             if ui
                 .add_enabled(
                     v.db.auto_queue || !v.db.requests.is_empty() || !v.auto_queue.is_empty(),
-                    action("Clear queue"),
+                    action(ui, "Clear queue"),
                 )
                 .on_hover_text("Remove every upcoming song and turn off Auto queue. The current song keeps playing.")
                 .clicked()
             {
                 self.send(Command::ClearQueue);
             }
-            ui.label(RichText::new("Clear upcoming songs and stop automatic refilling.").size(14.).color(NAVY));
+            ui.label(RichText::new("Clear upcoming songs and stop automatic refilling.").size(14.).color(p.navy));
         });
         ui.add_space(4.);
         ui.separator();
@@ -1193,7 +1211,7 @@ impl App {
         let hidden = v.db.requests.len() - active.len();
         ScrollArea::vertical().id_salt("requests").show(ui, |ui| {
             ui.label(RichText::new("Your requests").size(19.).strong());
-            ui.label(RichText::new("Play next takes priority. When it fits requests wait for matching energy or three selections.").color(NAVY).size(14.));
+            ui.label(RichText::new("Play next takes priority. When it fits requests wait for matching energy or three selections.").color(p.navy).size(14.));
             if hidden > 0 {
                 ui.label(format!("Requests on hold while their source is off  ·  {hidden}"));
             }
@@ -1210,13 +1228,14 @@ impl App {
     }
 
     fn request_row(&mut self, ui: &mut Ui, v: &View, req: &crate::catalog::Request) {
+        let p = appearance::palette(ui);
         let Some(song) = v.db.playable(&req.id) else {
             return;
         };
         let fill = if v.next.as_ref() == Some(&req.id) {
-            PALE
+            p.pale
         } else {
-            WHITE
+            p.surface
         };
         Frame::new()
             .fill(fill)
@@ -1239,7 +1258,7 @@ impl App {
                                 ui.set_width(width);
                                 ui.spacing_mut().item_spacing.y = 2.;
                                 line(ui, RichText::new(&song.title).size(16.).strong());
-                                line(ui, RichText::new(credit(song)).color(NAVY).size(13.));
+                                line(ui, RichText::new(credit(song)).color(p.navy).size(13.));
                             },
                         );
                         if show_energy {
@@ -1247,7 +1266,7 @@ impl App {
                                 [64., 28.],
                                 Label::new(
                                     RichText::new(ENERGY[song.energy as usize])
-                                        .color(TEAL)
+                                        .color(p.teal)
                                         .size(13.),
                                 )
                                 .truncate(),
@@ -1264,22 +1283,31 @@ impl App {
                                 } else {
                                     format!("When it fits  ·  {}/3", req.waited.min(3))
                                 };
-                                line(ui, RichText::new(status).color(HOVER).strong().size(14.));
-                                line(ui, RichText::new(details(song)).color(NAVY).size(13.));
+                                line(
+                                    ui,
+                                    RichText::new(status)
+                                        .color(p.accent_text)
+                                        .strong()
+                                        .size(14.),
+                                );
+                                line(ui, RichText::new(details(song)).color(p.navy).size(13.));
                             },
                         );
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if ui.add(action("Remove")).clicked() {
+                            if ui.add(action(ui, "Remove")).clicked() {
                                 self.send(Command::Unqueue(req.id.clone()));
                             }
                             if ui
                                 .add_sized(
                                     [100., 32.],
-                                    action(if req.next {
-                                        "When it fits"
-                                    } else {
-                                        "Play next"
-                                    }),
+                                    action(
+                                        ui,
+                                        if req.next {
+                                            "When it fits"
+                                        } else {
+                                            "Play next"
+                                        },
+                                    ),
                                 )
                                 .clicked()
                             {
@@ -1288,11 +1316,12 @@ impl App {
                         });
                     },
                 );
-                selection_reason(ui, queue_reason(v, &req.id), HOVER);
+                selection_reason(ui, queue_reason(v, &req.id), p.accent_text);
             });
     }
 
     fn auto_queue_controls(&self, ui: &mut Ui, v: &View) {
+        let p = appearance::palette(ui);
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new("Automatic queue").size(20.).strong());
             let mut enabled = v.db.auto_queue;
@@ -1317,7 +1346,7 @@ impl App {
         } else {
             "Keep finding songs for the recognized game, app and HUD cues. Your playback filters still apply."
         };
-        ui.label(RichText::new(detail).size(14.).color(NAVY));
+        ui.label(RichText::new(detail).size(14.).color(p.navy));
         let mut variety = v.db.variety;
         if ui
             .checkbox(
@@ -1331,7 +1360,7 @@ impl App {
         if v.can_replay_recent {
             ui.horizontal_wrapped(|ui| {
                 ui.label("The matching songs were played recently.");
-                if ui.add(action("Replay least recent song")).clicked() {
+                if ui.add(action(ui, "Replay least recent song")).clicked() {
                     self.send(Command::ReplayRecent);
                 }
             });
@@ -1339,13 +1368,14 @@ impl App {
                 RichText::new(
                     "Replay keeps your filters and repeat history. You can also add more music.",
                 )
-                .color(NAVY)
+                .color(p.navy)
                 .size(13.),
             );
         }
     }
 
     fn automatic_queue_rows(&mut self, ui: &mut Ui, v: &View) {
+        let p = appearance::palette(ui);
         ui.label(RichText::new("Coming up automatically").size(19.).strong());
         if v.buffered_tracks > 0 || v.preparing_tracks > 0 {
             ui.label(
@@ -1354,7 +1384,7 @@ impl App {
                     v.buffered_tracks, v.preparing_tracks
                 ))
                 .size(13.)
-                .color(NAVY),
+                .color(p.navy),
             );
         }
         if !v.db.auto_queue {
@@ -1369,7 +1399,7 @@ impl App {
             } else {
                 "Press Play to start. Bardwidth will keep the music going."
             };
-            ui.label(RichText::new(detail).color(NAVY));
+            ui.label(RichText::new(detail).color(p.navy));
             return;
         }
         for id in &v.auto_queue {
@@ -1378,9 +1408,9 @@ impl App {
             };
             Frame::new()
                 .fill(if v.next.as_ref() == Some(id) {
-                    PALE
+                    p.pale
                 } else {
-                    WHITE
+                    p.surface
                 })
                 .corner_radius(5)
                 .inner_margin(Margin::symmetric(10, 6))
@@ -1404,7 +1434,7 @@ impl App {
                                         details(song)
                                     ))
                                     .size(13.)
-                                    .color(NAVY),
+                                    .color(p.navy),
                                 );
                             },
                         );
@@ -1412,12 +1442,12 @@ impl App {
                             if reaction(ui, false, false).clicked() {
                                 self.send(Command::Dislike(id.clone(), true));
                             }
-                            if ui.add(action("Play next")).clicked() {
+                            if ui.add(action(ui, "Play next")).clicked() {
                                 self.send(Command::Queue(id.clone(), true));
                             }
                         });
                     });
-                    selection_reason(ui, queue_reason(v, id), HOVER);
+                    selection_reason(ui, queue_reason(v, id), p.accent_text);
                 });
         }
     }
@@ -1431,6 +1461,10 @@ impl App {
         ScrollArea::vertical()
             .id_salt("bardwidth-settings")
             .show(ui, |ui| {
+                self.appearance_settings(ui, v);
+                ui.add_space(8.);
+                ui.separator();
+                ui.add_space(8.);
                 self.auto_queue_controls(ui, v);
                 ui.add_space(8.);
                 ui.separator();
@@ -1443,7 +1477,123 @@ impl App {
             });
     }
 
+    fn appearance_settings(&mut self, ui: &mut Ui, v: &View) {
+        let p = appearance::palette(ui);
+        let mut preferences = self.appearance_pending.unwrap_or(v.db.appearance);
+        let previous = preferences;
+        ui.label(RichText::new("Appearance").size(20.).strong());
+        ui.label("Choose the look of Bardwidth. Changes apply immediately and save automatically.");
+        ui.add_space(4.);
+        ui.horizontal_wrapped(|ui| {
+            ui.label(caption(ui, "Mode"));
+            for mode in AppearanceMode::ALL {
+                ui.selectable_value(&mut preferences.mode, mode, mode.label());
+            }
+        });
+        if preferences.mode == AppearanceMode::System {
+            ui.label(RichText::new("Follows your desktop appearance. Uses Light when the desktop does not report a preference.").size(13.).color(p.navy));
+        }
+        ui.horizontal_wrapped(|ui| {
+            ui.label(caption(ui, "Theme"));
+            for theme in AppearanceTheme::ALL {
+                let selected = preferences.theme == theme && preferences.custom_accent.is_none();
+                if ui.selectable_label(selected, theme.label()).clicked() {
+                    preferences.theme = theme;
+                    preferences.custom_accent = None;
+                    self.appearance_hex_error = false;
+                }
+            }
+        });
+        let mut custom = preferences.custom_accent.is_some();
+        if ui.checkbox(&mut custom, "Custom accent color").changed() {
+            preferences.custom_accent = custom.then(|| preferences.accent());
+            self.appearance_hex_error = false;
+        }
+        if let Some(mut rgb) = preferences.custom_accent {
+            if self.appearance_hex_source != Some(rgb) {
+                self.appearance_hex = appearance::hex(rgb);
+                self.appearance_hex_source = Some(rgb);
+                self.appearance_hex_error = false;
+            }
+            ui.horizontal_wrapped(|ui| {
+                ui.label(caption(ui, "Accent"));
+                if ui.color_edit_button_srgb(&mut rgb).changed() {
+                    preferences.custom_accent = Some(rgb);
+                    self.appearance_hex = appearance::hex(rgb);
+                    self.appearance_hex_source = Some(rgb);
+                    self.appearance_hex_error = false;
+                }
+                ui.label("Hex");
+                let edit = ui.add(
+                    TextEdit::singleline(&mut self.appearance_hex)
+                        .id_salt("appearance-accent-hex")
+                        .desired_width(100.)
+                        .char_limit(7)
+                        .hint_text("#00843D"),
+                );
+                let enter = edit.lost_focus() && ui.input(|input| input.key_pressed(Key::Enter));
+                if ui.add(action(ui, "Apply color")).clicked() || enter {
+                    if let Some(value) = appearance::parse_hex(&self.appearance_hex) {
+                        preferences.custom_accent = Some(value);
+                        self.appearance_hex = appearance::hex(value);
+                        self.appearance_hex_source = Some(value);
+                        self.appearance_hex_error = false;
+                    } else {
+                        self.appearance_hex_error = true;
+                    }
+                }
+            });
+            if self.appearance_hex_error {
+                ui.colored_label(p.error, "Enter a hex color such as #00843D or #F80.");
+            }
+            ui.label(
+                RichText::new(
+                    "The accent keeps your chosen color. Text and icons adjust to stay readable.",
+                )
+                .size(13.)
+                .color(p.navy),
+            );
+        } else {
+            self.appearance_hex_source = None;
+        }
+        ui.add_space(4.);
+        Frame::new()
+            .fill(p.subtle)
+            .stroke(Stroke::new(1_f32, p.rule))
+            .corner_radius(5)
+            .inner_margin(10)
+            .show(ui, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(caption(ui, "Preview"));
+                    let _ = ui.add(primary(ui, "Primary button"));
+                    let _ = ui.add(action(ui, "Secondary button"));
+                    let _ = ui.selectable_label(true, "Selected item");
+                    ui.label(RichText::new("Accent text").color(p.accent_text));
+                });
+            });
+        ui.horizontal_wrapped(|ui| {
+            if ui.add(action(ui, "Reset appearance")).clicked() {
+                preferences = AppearancePreferences::default();
+                self.appearance_hex.clear();
+                self.appearance_hex_source = None;
+                self.appearance_hex_error = false;
+            }
+            ui.label(
+                RichText::new("Restores Light mode and the Green theme.")
+                    .size(13.)
+                    .color(p.navy),
+            );
+        });
+        if preferences != previous {
+            self.appearance_pending = Some(preferences);
+            appearance::apply(ui.ctx(), preferences);
+            self.send(Command::Appearance(preferences));
+            ui.ctx().request_repaint();
+        }
+    }
+
     fn playback_settings(&self, ui: &mut Ui, v: &View) {
+        let p = appearance::palette(ui);
         ui.add_space(12.);
         ui.separator();
         ui.add_space(8.);
@@ -1453,14 +1603,14 @@ impl App {
                 .strong(),
         );
         if !v.db.adaptive {
-            ui.label(RichText::new("Other-app audio handling requires Auto game sync to separate game audio. Call and session handling still use available system signals.").size(13.).color(NAVY));
+            ui.label(RichText::new("Other-app audio handling requires Auto game sync to separate game audio. Call and session handling still use available system signals.").size(13.).color(p.navy));
         }
         let mut preferences = v.db.playback.clone();
         ui.checkbox(
             &mut preferences.consistent_volume,
             "Keep track volumes more consistent",
         );
-        ui.label(RichText::new("Uses a measured level for each song. Your volume and the song's dynamics stay under your control.").size(13.).color(NAVY));
+        ui.label(RichText::new("Uses a measured level for each song. Your volume and the song's dynamics stay under your control.").size(13.).color(p.navy));
         ui.horizontal_wrapped(|ui| {
             ui.label("Watch other audio on");
             ComboBox::from_id_salt("observed_audio_scope")
@@ -1471,7 +1621,7 @@ impl App {
                     }
                 });
         });
-        ui.label(RichText::new("Use the selected output for separate game, chat and virtual audio routes. Recognized calls remain a separate signal.").size(13.).color(NAVY));
+        ui.label(RichText::new("Use the selected output for separate game, chat and virtual audio routes. Recognized calls remain a separate signal.").size(13.).color(p.navy));
         for (id, label, value) in [
             (
                 "speech-response",
@@ -1500,7 +1650,7 @@ impl App {
                 .text("Volume while lowered")
                 .custom_formatter(|value, _| format!("{:.0}%", value * 100.0)),
         );
-        ui.label(RichText::new("Lowering is relative to your normal volume. The volume slider stays where you set it.").size(13.).color(NAVY));
+        ui.label(RichText::new("Lowering is relative to your normal volume. The volume slider stays where you set it.").size(13.).color(p.navy));
         ui.checkbox(
             &mut preferences.pause_on_lock,
             "Pause when the computer locks",
@@ -1519,9 +1669,9 @@ impl App {
         if idle {
             ui.add(Slider::new(&mut preferences.idle_after_minutes, 1..=120).text("minutes"));
             if !v.controller_status.is_empty() {
-                ui.label(RichText::new(&v.controller_status).size(13.).color(NAVY));
+                ui.label(RichText::new(&v.controller_status).size(13.).color(p.navy));
             }
-            ui.label(RichText::new("Supported controller input also resets the timer. Leave this off when watching without input. A still picture alone never means you are away.").size(13.).color(NAVY));
+            ui.label(RichText::new("Supported controller input also resets the timer. Leave this off when watching without input. A still picture alone never means you are away.").size(13.).color(p.navy));
         }
         ui.add_space(8.);
         ui.label(RichText::new("Audio device changes").strong());
@@ -1533,23 +1683,24 @@ impl App {
             &mut preferences.resume_when_device_returns,
             "Resume when the selected audio device returns",
         );
-        ui.label(RichText::new("With switching off, playback waits for the chosen device. You can select another output above.").size(13.).color(NAVY));
+        ui.label(RichText::new("With switching off, playback waits for the chosen device. You can select another output above.").size(13.).color(p.navy));
         ui.add_space(8.);
         ui.checkbox(
             &mut preferences.context_continuity,
             "Keep a visible game in context for brief app or monitor switches",
         );
-        ui.label(RichText::new("The game must remain visible on the selected monitor. This lasts up to 5 seconds, then your Alt+Tab setting applies.").size(13.).color(NAVY));
+        ui.label(RichText::new("The game must remain visible on the selected monitor. This lasts up to 5 seconds, then your Alt+Tab setting applies.").size(13.).color(p.navy));
         if !v.system_status.is_empty() {
             ui.add_space(4.);
-            ui.label(RichText::new(&v.system_status).size(13.).color(NAVY));
+            ui.label(RichText::new(&v.system_status).size(13.).color(p.navy));
         }
         if preferences != v.db.playback {
             self.send(Command::PlaybackPreferences(preferences));
         }
     }
 
-    fn recovery_settings(&self, ui: &mut Ui, v: &View) {
+    fn recovery_settings(&mut self, ui: &mut Ui, v: &View) {
+        let p = appearance::palette(ui);
         ui.add_space(12.);
         ui.separator();
         ui.label(
@@ -1557,14 +1708,14 @@ impl App {
                 .size(20.)
                 .strong(),
         );
-        ui.label(RichText::new("Backups include music locations, playlists, likes, preferences and recent history. Restoring replaces the active library and preserves the previous file.").size(13.).color(NAVY));
+        ui.label(RichText::new("Backups include music locations, playlists, likes, preferences and recent history. Restoring replaces the active library and preserves the previous file.").size(13.).color(p.navy));
         let ready = v.library_writable
             && !v.scanning
             && !v.scanning_games
             && !v.importing_playlist
             && !v.teaching;
         ui.horizontal_wrapped(|ui| {
-            if ui.add(action("Export library backup")).clicked()
+            if ui.add(action(ui, "Export library backup")).clicked()
                 && let Some(path) = rfd::FileDialog::new()
                     .add_filter("Library backup", &["json"])
                     .set_file_name("Bardwidth-library-backup.json")
@@ -1573,21 +1724,23 @@ impl App {
                 self.send(Command::ExportLibrary(path));
             }
             if ui
-                .add_enabled(ready, action("Import library backup"))
+                .add_enabled(ready, action(ui, "Import library backup"))
                 .clicked()
                 && let Some(path) = rfd::FileDialog::new()
                     .add_filter("Library backup", &["json"])
                     .pick_file()
             {
+                self.appearance_pending = None;
                 self.send(Command::ImportLibrary(path));
             }
             if ui
                 .add_enabled(
                     ready && v.backup.is_some(),
-                    action("Restore last saved backup"),
+                    action(ui, "Restore last saved backup"),
                 )
                 .clicked()
             {
+                self.appearance_pending = None;
                 self.send(Command::RestoreLibrary);
             }
         });
@@ -1598,27 +1751,30 @@ impl App {
                     backup.bytes as f64 / 1024.
                 ))
                 .size(13.)
-                .color(HOVER),
+                .color(p.accent_text),
             );
         } else {
             ui.label(
                 RichText::new("A backup is created after the library saves successfully.")
                     .size(13.)
-                    .color(NAVY),
+                    .color(p.navy),
             );
         }
         if !v.library_writable {
-            ui.colored_label(RED, "Close the other Bardwidth window before restoring.");
+            ui.colored_label(
+                p.error,
+                "Close the other Bardwidth window before restoring.",
+            );
         }
         ui.add_space(8.);
         ui.label(RichText::new("Troubleshooting").strong());
-        ui.label(RichText::new("Copy a diagnostic report with playback, filters, capture status and recent state changes. Screen contents, document titles, song identities, device names and personal paths are omitted.").size(13.).color(NAVY));
-        if ui.add(action("Copy diagnostic report")).clicked() {
+        ui.label(RichText::new("Copy a diagnostic report with playback, filters, capture status and recent state changes. Screen contents, document titles, song identities, device names and personal paths are omitted.").size(13.).color(p.navy));
+        if ui.add(action(ui, "Copy diagnostic report")).clicked() {
             ui.ctx().copy_text(crate::diagnostics::report(v));
         }
         if !v.retry_message.is_empty() {
             ui.label(&v.retry_message);
-            if ui.add(action("Retry playback now")).clicked() {
+            if ui.add(action(ui, "Retry playback now")).clicked() {
                 self.send(Command::RetryPlayback);
             }
         }
@@ -1626,6 +1782,7 @@ impl App {
 
     #[cfg(any(windows, test))]
     fn update_settings(&mut self, ui: &mut Ui, v: &View) {
+        let p = appearance::palette(ui);
         use crate::update::Status;
         ui.add_space(12.);
         ui.separator();
@@ -1638,7 +1795,7 @@ impl App {
         ui.horizontal_wrapped(|ui| {
             ui.label(concat!("Installed version  ", env!("CARGO_PKG_VERSION")));
             if ui
-                .add_enabled(!self.updates.busy(), action("Check for updates"))
+                .add_enabled(!self.updates.busy(), action(ui, "Check for updates"))
                 .clicked()
             {
                 self.updates.check(ui.ctx());
@@ -1651,10 +1808,10 @@ impl App {
         {
             self.updates.set_automatic(automatic);
         }
-        ui.label(RichText::new("Bardwidth only downloads and installs an update when you choose Update and restart.").size(14.).color(NAVY));
+        ui.label(RichText::new("Bardwidth only downloads and installs an update when you choose Update and restart.").size(14.).color(p.navy));
         if self.updates.preference_error {
             ui.colored_label(
-                RED,
+                p.error,
                 "Could not save your choice. The previous setting still applies.",
             );
         }
@@ -1665,17 +1822,20 @@ impl App {
                 ui.label("Checking GitHub for updates…");
             }
             Status::Current => {
-                ui.colored_label(HOVER, "Bardwidth is up to date.");
+                ui.colored_label(p.accent_text, "Bardwidth is up to date.");
             }
             Status::Available(release) => {
-                ui.colored_label(HOVER, format!("Version {} is available.", release.version));
+                ui.colored_label(
+                    p.accent_text,
+                    format!("Version {} is available.", release.version),
+                );
                 ui.label("Playback will stop when the update is ready. Your library and settings will be kept.");
                 let ready = !v.scanning
                     && !v.importing_playlist
                     && !v.teaching
                     && v.storage_error.is_empty();
                 if ui
-                    .add_enabled(ready, primary("Update and restart"))
+                    .add_enabled(ready, primary(ui, "Update and restart"))
                     .clicked()
                 {
                     self.updates.install(ui.ctx());
@@ -1691,12 +1851,13 @@ impl App {
                 ui.label("Restarting Bardwidth…");
             }
             Status::Error(error) => {
-                ui.colored_label(RED, error);
+                ui.colored_label(p.error, error);
             }
         }
     }
 
     fn output_settings(&self, ui: &mut Ui, v: &View) {
+        let p = appearance::palette(ui);
         ui.label(RichText::new("Playback device").size(20.).strong());
         let preferred = v.db.output_device.as_deref();
         let preferred_device = v.audio_devices.iter().find(|device| {
@@ -1727,12 +1888,12 @@ impl App {
                         }
                     }
                 });
-            if ui.add(action("Refresh devices")).clicked() {
+            if ui.add(action(ui, "Refresh devices")).clicked() {
                 self.send(Command::RefreshOutputDevices);
             }
         });
         if !v.audio_device_error.is_empty() {
-            ui.colored_label(RED, &v.audio_device_error);
+            ui.colored_label(p.error, &v.audio_device_error);
         } else if preferred.is_some() && preferred_device.is_none() {
             ui.label("Connect the saved device, then refresh.");
         }
@@ -1740,12 +1901,13 @@ impl App {
             ui.label(
                 RichText::new(format!("Current output  ·  {}", v.output_device_name))
                     .size(13.)
-                    .color(NAVY),
+                    .color(p.navy),
             );
         }
     }
 
     fn game_controls(&mut self, ui: &mut Ui, v: &View) {
+        let p = appearance::palette(ui);
         self.monitor_controls(ui, v);
         ui.add_space(8.);
         ui.separator();
@@ -1772,9 +1934,9 @@ impl App {
                 (TargetMode::Any, "Any active window"),
             ] {
                 let button = if mode == selected {
-                    primary(label)
+                    primary(ui, label)
                 } else {
-                    action(label)
+                    action(ui, label)
                 };
                 if ui.add(button).clicked() && selected != mode {
                     self.send(Command::Target(mode, normalize_targets(&v.db.game)));
@@ -1805,7 +1967,7 @@ impl App {
         ui.add_space(4.);
         ui.label(RichText::new("When I Alt+Tab away").strong().size(19.));
         if v.screen_share.active || v.screen_share.pending {
-            ui.label(RichText::new("Screen sharing stays on your selected source when you Alt+Tab. These controls apply to automatic foreground capture after sharing stops.").size(14.).color(NAVY));
+            ui.label(RichText::new("Screen sharing stays on your selected source when you Alt+Tab. These controls apply to automatic foreground capture after sharing stops.").size(14.).color(p.navy));
         }
         for (mode, label, detail) in [
             (
@@ -1825,7 +1987,7 @@ impl App {
             ),
         ] {
             let active = v.db.away == mode;
-            let fill = if active { PALE } else { WHITE };
+            let fill = if active { p.pale } else { p.surface };
             Frame::new()
                 .fill(fill)
                 .corner_radius(5)
@@ -1839,7 +2001,7 @@ impl App {
                         {
                             self.send(Command::Away(mode));
                         }
-                        ui.label(RichText::new(detail).size(14.).color(NAVY));
+                        ui.label(RichText::new(detail).size(14.).color(p.navy));
                     });
                 });
         }
@@ -1847,10 +2009,11 @@ impl App {
     }
 
     fn installed_games(&self, ui: &mut Ui, v: &View) {
+        let p = appearance::palette(ui);
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new("Installed games").strong().size(19.));
             if ui
-                .add_enabled(!v.scanning_games, action("Scan installed games"))
+                .add_enabled(!v.scanning_games, action(ui, "Scan installed games"))
                 .clicked()
             {
                 self.send(Command::ScanGames);
@@ -1860,9 +2023,13 @@ impl App {
                 ui.label("Scanning…");
             }
         });
-        ui.label(RichText::new("Find games in supported launcher libraries. Remove any game you do not want Bardwidth to follow.").size(14.).color(NAVY));
+        ui.label(RichText::new("Find games in supported launcher libraries. Remove any game you do not want Bardwidth to follow.").size(14.).color(p.navy));
         if !v.game_scan_message.is_empty() {
-            ui.label(RichText::new(&v.game_scan_message).color(HOVER).size(14.));
+            ui.label(
+                RichText::new(&v.game_scan_message)
+                    .color(p.accent_text)
+                    .size(14.),
+            );
         }
         if !v.game_scan_report.launchers.is_empty() {
             CollapsingHeader::new("Launcher scan details")
@@ -1873,7 +2040,7 @@ impl App {
                             RichText::new(format!("{} · {}", launcher.name, launcher.status()))
                                 .strong(),
                         );
-                        ui.label(RichText::new(launcher.detail()).size(13.).color(NAVY));
+                        ui.label(RichText::new(launcher.detail()).size(13.).color(p.navy));
                     }
                 });
         }
@@ -1884,7 +2051,7 @@ impl App {
             }
             added += 1;
             Frame::new()
-                .fill(WHITE)
+                .fill(p.surface)
                 .corner_radius(5)
                 .inner_margin(Margin::symmetric(10, 6))
                 .show(ui, |ui| {
@@ -1898,13 +2065,13 @@ impl App {
                                 ui.set_width(width);
                                 line(ui, RichText::new(&game.name).strong().size(15.));
                                 if let Some(status) = v.saved_game_status.get(&game.id) {
-                                    line(ui, RichText::new(status.label()).size(12.).color(NAVY));
+                                    line(ui, RichText::new(status.label()).size(12.).color(p.navy));
                                 }
                             },
                         );
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             if ui
-                                .add(action("Remove"))
+                                .add(action(ui, "Remove"))
                                 .on_hover_text("Keep this game out of future scans until restored")
                                 .clicked()
                             {
@@ -1915,7 +2082,7 @@ impl App {
                 });
         }
         if added == 0 && !v.scanning_games {
-            ui.label(RichText::new("Scan to add installed games, or use Selected games to add an executable yourself.").size(14.).color(NAVY));
+            ui.label(RichText::new("Scan to add installed games, or use Selected games to add an executable yourself.").size(14.).color(p.navy));
         }
         if !v.db.excluded_games.is_empty() {
             CollapsingHeader::new(format!("Removed games  {}", v.db.excluded_games.len()))
@@ -1924,7 +2091,7 @@ impl App {
                     ui.label(
                         RichText::new("Removed games stay excluded when you scan again.")
                             .size(14.)
-                            .color(NAVY),
+                            .color(p.navy),
                     );
                     for id in &v.db.excluded_games {
                         let name =
@@ -1933,7 +2100,7 @@ impl App {
                                 .find(|game| &game.id == id)
                                 .map_or("Unavailable game", |game| game.name.as_str());
                         ui.horizontal(|ui| {
-                            if ui.add(action("Restore")).clicked() {
+                            if ui.add(action(ui, "Restore")).clicked() {
                                 self.send(Command::RestoreDetectedGame(id.clone()));
                             }
                             line(ui, RichText::new(name).size(15.));
@@ -1944,6 +2111,7 @@ impl App {
     }
 
     fn monitor_controls(&self, ui: &mut Ui, v: &View) {
+        let p = appearance::palette(ui);
         ui.label(RichText::new("Monitor to follow").strong().size(20.));
         let preferred = v.db.capture_monitor.as_deref();
         let selected = preferred.and_then(|id| v.monitors.iter().find(|monitor| monitor.id == id));
@@ -1976,7 +2144,7 @@ impl App {
                             }
                         }
                     });
-                if ui.add(action("Refresh monitors")).clicked() {
+                if ui.add(action(ui, "Refresh monitors")).clicked() {
                     self.send(Command::RefreshMonitors);
                 }
             });
@@ -1988,15 +2156,15 @@ impl App {
         } else {
             "Windows on this monitor can drive the music. The default follows the main display in your system settings."
         };
-        ui.label(RichText::new(detail).size(14.).color(NAVY));
+        ui.label(RichText::new(detail).size(14.).color(p.navy));
         if !v.screen_share.active && !v.screen_share.pending {
             ui.add_space(8.);
             ui.label(RichText::new("Window to follow").strong());
             ui.horizontal_wrapped(|ui| {
-                if ui.add(action("Find open windows")).clicked() {
+                if ui.add(action(ui, "Find open windows")).clicked() {
                     self.send(Command::RefreshSources);
                 }
-                if v.following_pin && ui.add(action("Follow foreground again")).clicked() {
+                if v.following_pin && ui.add(action(ui, "Follow foreground again")).clicked() {
                     self.send(Command::FollowForeground);
                 }
             });
@@ -2023,12 +2191,13 @@ impl App {
                         }
                     });
             }
-            ui.label(RichText::new("A selected window stays in context while you use another app. New readings require it to be visible on the chosen monitor. Changing monitors clears the selection.").size(13.).color(NAVY));
+            ui.label(RichText::new("A selected window stays in context while you use another app. New readings require it to be visible on the chosen monitor. Changing monitors clears the selection.").size(13.).color(p.navy));
         }
     }
 
     #[cfg(any(target_os = "linux", test))]
     fn screen_sharing(&self, ui: &mut Ui, v: &View) {
+        let p = appearance::palette(ui);
         use crate::profile::GameGenre;
         ui.add_space(8.);
         ui.separator();
@@ -2038,10 +2207,13 @@ impl App {
                 .strong()
                 .size(19.),
         );
-        ui.label(RichText::new("Use your desktop sharing picker for Wayland games. The selected source stays active until you stop sharing, even when you switch apps.").size(14.).color(NAVY));
+        ui.label(RichText::new("Use your desktop sharing picker for Wayland games. The selected source stays active until you stop sharing, even when you switch apps.").size(14.).color(p.navy));
         ui.horizontal_wrapped(|ui| {
             if ui
-                .add_enabled(!v.screen_share.pending, action("Choose window or screen"))
+                .add_enabled(
+                    !v.screen_share.pending,
+                    action(ui, "Choose window or screen"),
+                )
                 .clicked()
             {
                 self.send(Command::ShareScreen(false));
@@ -2049,13 +2221,16 @@ impl App {
             if !v.screen_share.active
                 && v.db.screen_share_token.is_some()
                 && ui
-                    .add_enabled(!v.screen_share.pending, action("Reconnect previous source"))
+                    .add_enabled(
+                        !v.screen_share.pending,
+                        action(ui, "Reconnect previous source"),
+                    )
                     .clicked()
             {
                 self.send(Command::ShareScreen(true));
             }
             if (v.screen_share.active || v.screen_share.pending)
-                && ui.add(action("Stop sharing")).clicked()
+                && ui.add(action(ui, "Stop sharing")).clicked()
             {
                 self.send(Command::StopScreenShare);
             }
@@ -2064,7 +2239,11 @@ impl App {
             }
         });
         if !v.screen_share.message.is_empty() {
-            ui.label(RichText::new(&v.screen_share.message).size(14.).color(NAVY));
+            ui.label(
+                RichText::new(&v.screen_share.message)
+                    .size(14.)
+                    .color(p.navy),
+            );
         }
         let mut reconnect = v.db.screen_share_on_play;
         if ui
@@ -2081,7 +2260,7 @@ impl App {
                 "Your desktop may ask you to choose again. Images are analyzed on this computer.",
             )
             .size(14.)
-            .color(NAVY),
+            .color(p.navy),
         );
         let current =
             v.db.profiles
@@ -2101,10 +2280,11 @@ impl App {
         if genre != current {
             self.send(Command::GameGenre("desktop-portal".into(), genre));
         }
-        ui.label(RichText::new("Choose the game type if the shared window does not provide enough information. This explicit source overrides the automatic game list.").size(14.).color(NAVY));
+        ui.label(RichText::new("Choose the game type if the shared window does not provide enough information. This explicit source overrides the automatic game list.").size(14.).color(p.navy));
     }
 
     fn selected_games(&mut self, ui: &mut Ui, v: &View) {
+        let p = appearance::palette(ui);
         let manual_targets = normalize_targets(&v.db.game);
         let (instructions, placeholder, browse) = if cfg!(windows) {
             (
@@ -2119,7 +2299,7 @@ impl App {
                 "Browse executables",
             )
         };
-        ui.label(caption("Manually added games"));
+        ui.label(caption(ui, "Manually added games"));
         ui.label(instructions);
         ui.horizontal(|ui| {
             let response = ui.add_sized(
@@ -2128,7 +2308,7 @@ impl App {
                     .font(TextStyle::Body)
                     .hint_text(placeholder),
             );
-            if ui.add(action("Add")).clicked()
+            if ui.add(action(ui, "Add")).clicked()
                 || (response.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)))
             {
                 let extra = normalize_targets(&self.target);
@@ -2139,7 +2319,7 @@ impl App {
                     self.target.clear();
                 }
             }
-            if cfg!(any(windows, target_os = "linux")) && ui.add(action(browse)).clicked() {
+            if cfg!(any(windows, target_os = "linux")) && ui.add(action(ui, browse)).clicked() {
                 let extra = choose_game_executables(true);
                 if !extra.is_empty() {
                     let mut targets = manual_targets.clone();
@@ -2151,7 +2331,7 @@ impl App {
         ui.horizontal_wrapped(|ui| {
             for name in &manual_targets {
                 if ui
-                    .add(action(&format!("{name}   ×")))
+                    .add(action(ui, &format!("{name}   ×")))
                     .on_hover_text("Remove this manual entry")
                     .clicked()
                 {
@@ -2164,7 +2344,7 @@ impl App {
         ui.label(
             RichText::new("Manage scanned games in Installed games below.")
                 .size(13.)
-                .color(NAVY),
+                .color(p.navy),
         );
         if manual_targets.is_empty()
             && !v
@@ -2176,17 +2356,18 @@ impl App {
             ui.label(
                 RichText::new("Scan installed games or add an executable to begin.")
                     .size(14.)
-                    .color(HOVER),
+                    .color(p.accent_text),
             );
         }
     }
 
     fn folders(&mut self, ui: &mut Ui, v: &View) {
+        let p = appearance::palette(ui);
         ui.horizontal(|ui| {
             ui.label(RichText::new("Personal music").size(20.).strong());
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if ui
-                    .add_enabled(!v.scanning, primary("+  Link folders"))
+                    .add_enabled(!v.scanning, primary(ui, "+  Link folders"))
                     .clicked()
                 {
                     #[cfg(any(windows, target_os = "linux"))]
@@ -2200,7 +2381,7 @@ impl App {
                 }
                 let has_paths = !v.db.folders.is_empty() || !v.db.singles.is_empty();
                 if ui
-                    .add_enabled(has_paths && !v.scanning, action("Rescan"))
+                    .add_enabled(has_paths && !v.scanning, action(ui, "Rescan"))
                     .clicked()
                 {
                     self.send(Command::Library(LibraryAction::Refresh));
@@ -2212,12 +2393,12 @@ impl App {
                 "Choose music you own or have permission to play and mix. Subfolders are included.",
             )
             .size(14.)
-            .color(NAVY),
+            .color(p.navy),
         );
         if v.db.mode == SourceMode::YouTube {
             ui.label(
                 RichText::new("Switch the source to Personal or Both to include these songs.")
-                    .color(HOVER),
+                    .color(p.accent_text),
             );
         }
         ui.add_space(4.);
@@ -2227,16 +2408,13 @@ impl App {
     }
 
     fn linked_folders(&mut self, ui: &mut Ui, v: &View) {
+        let p = appearance::palette(ui);
         if v.db.folders.is_empty() {
             ui.label("Drop a folder here or select Link folders to get started.");
         }
         for root in &v.db.folders {
             let offline = v.unavailable_paths.iter().any(|path| path == root);
-            let fill = if offline {
-                Color32::from_rgb(255, 244, 214)
-            } else {
-                WHITE
-            };
+            let fill = if offline { p.warning_bg } else { p.surface };
             Frame::new()
                 .fill(fill)
                 .corner_radius(5)
@@ -2261,17 +2439,19 @@ impl App {
                                 } else {
                                     display.to_owned()
                                 };
-                                line(ui, RichText::new(title).size(17.).color(DARK).strong());
+                                line(ui, RichText::new(title).size(17.).color(p.text).strong());
                                 ui.add(
-                                    Label::new(RichText::new(path.as_ref()).size(14.).color(NAVY))
-                                        .truncate(),
+                                    Label::new(
+                                        RichText::new(path.as_ref()).size(14.).color(p.navy),
+                                    )
+                                    .truncate(),
                                 )
                                 .on_hover_text(path.as_ref());
                             },
                         );
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             if ui
-                                .add_enabled(!v.scanning, action("Unlink"))
+                                .add_enabled(!v.scanning, action(ui, "Unlink"))
                                 .on_hover_text(
                                     "Remove the folder from Bardwidth and keep the files on disk",
                                 )
@@ -2284,20 +2464,21 @@ impl App {
                 });
         }
         ui.add_space(8.);
-        ui.label(RichText::new("Bardwidth checks linked folders at startup. Use Rescan to pick up new songs during a session. Unlinking keeps the files on disk.").size(14.).color(NAVY));
+        ui.label(RichText::new("Bardwidth checks linked folders at startup. Use Rescan to pick up new songs during a session. Unlinking keeps the files on disk.").size(14.).color(p.navy));
         ui.add_space(4.);
         ui.label(RichText::new("Song energy").size(17.).strong());
         ui.label("Mood, tempo and genre tags set each song’s energy. Use More > Edit song details to adjust it.");
     }
 
     fn filters(&mut self, ui: &mut Ui, v: &View) {
+        let p = appearance::palette(ui);
         ScrollArea::vertical().show(ui, |ui| {
             self.music_filters(ui, v);
             if !v.filter_explanation.is_empty() {
-                ui.colored_label(RED, &v.filter_explanation);
+                ui.colored_label(p.error, &v.filter_explanation);
             }
             CollapsingHeader::new("Why songs are excluded").default_open(v.db.visible.is_empty()).show(ui, |ui| {
-                ui.label(RichText::new("Each stored song is counted once under the first filter that excludes it. Search results may add more eligible songs.").size(13.).color(NAVY));
+                ui.label(RichText::new("Each stored song is counted once under the first filter that excludes it. Search results may add more eligible songs.").size(13.).color(p.navy));
                 Grid::new("filter_counts").num_columns(2).spacing([20., 4.]).show(ui, |ui| {
                     for (reason, count) in v.filter_counts.iter() {
                         ui.label(reason); ui.label(count.to_string()); ui.end_row();
@@ -2309,7 +2490,7 @@ impl App {
             ui.label(RichText::new("Excluded genres").size(19.).strong());
             ui.label(
                 RichText::new("Block any genre tag. Use commas to enter several at once.")
-                    .color(NAVY)
+                    .color(p.navy)
                     .size(14.),
             );
             ui.horizontal(|ui| {
@@ -2319,7 +2500,7 @@ impl App {
                         .font(TextStyle::Body)
                         .hint_text("Genre names"),
                 );
-                if (ui.add(primary("Exclude")).clicked()
+                if (ui.add(primary(ui, "Exclude")).clicked()
                     || (field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter))))
                     && !self.block.trim().is_empty()
                 {
@@ -2330,7 +2511,7 @@ impl App {
             ui.horizontal_wrapped(|ui| {
                 for label in &v.db.genres {
                     if ui
-                        .add(action(&format!("{label}   ×")))
+                        .add(action(ui, &format!("{label}   ×")))
                         .on_hover_text("Allow this genre")
                         .clicked()
                     {
@@ -2354,7 +2535,7 @@ impl App {
                     |song| format!("{}  ·  {}", song.title, subtitle(song)),
                 );
                 ui.horizontal(|ui| {
-                    if ui.add(action("Restore")).clicked() {
+                    if ui.add(action(ui, "Restore")).clicked() {
                         self.send(Command::Dislike(id.clone(), false));
                     }
                     line(ui, RichText::new(label));
@@ -2367,7 +2548,7 @@ impl App {
                     !v.db.is_disliked(s) && genres(&s.genre).any(|g| v.db.genres.contains(&g))
                 }) {
                     ui.horizontal(|ui| {
-                        if ui.add(action("Edit tags")).clicked() {
+                        if ui.add(action(ui, "Edit tags")).clicked() {
                             self.dialog = Some(Dialog::Edit(song.clone()));
                         }
                         line(
@@ -2381,6 +2562,7 @@ impl App {
     }
 
     fn music_filters(&self, ui: &mut Ui, v: &View) {
+        let p = appearance::palette(ui);
         ui.label(RichText::new("Playback filters").size(19.).strong());
         ui.horizontal_wrapped(|ui| {
             let mut liked_only = v.db.liked_only;
@@ -2398,7 +2580,7 @@ impl App {
         });
         let mut categories = v.db.music_categories.clone();
         ui.add_space(4.);
-        ui.label(caption("Music categories"));
+        ui.label(caption(ui, "Music categories"));
         ui.add_enabled_ui(!v.db.surprise_me, |ui| {
             ui.horizontal_wrapped(|ui| {
                 for &category in MusicCategory::ALL.iter() {
@@ -2433,7 +2615,7 @@ impl App {
         ui.label(
             RichText::new("Use music with verified creator permission for streaming. Check and include the displayed credit.")
                 .size(14.)
-                .color(NAVY),
+                .color(p.navy),
         );
         let mut game_music_only = v.db.youtube_game_music_only;
         if ui
@@ -2447,11 +2629,12 @@ impl App {
                 "This applies to YouTube songs. Personal music keeps its other playback filters.",
             )
             .size(14.)
-            .color(NAVY),
+            .color(p.navy),
         );
     }
 
     fn player(&mut self, ctx: &Context, v: &View) {
+        let p = appearance::current(ctx);
         if v.current != self.last_id {
             self.last_id = v.current.clone();
             self.seek = None;
@@ -2459,7 +2642,7 @@ impl App {
         TopBottomPanel::bottom("player")
             .frame(
                 Frame::new()
-                    .fill(DARK)
+                    .fill(p.header_surface)
                     .inner_margin(Margin::symmetric(24, 16)),
             )
             .show(ctx, |ui| {
@@ -2502,7 +2685,12 @@ impl App {
                             } else {
                                 "PLAYER"
                             };
-                            ui.label(RichText::new(state).color(MUTED).size(11.).strong());
+                            ui.label(
+                                RichText::new(state)
+                                    .color(p.header_muted)
+                                    .size(11.)
+                                    .strong(),
+                            );
                             line(
                                 ui,
                                 RichText::new(active.map_or_else(
@@ -2524,15 +2712,23 @@ impl App {
                                 ))
                                 .size(18.)
                                 .strong()
-                                .color(WHITE),
+                                .color(p.header_text),
                             );
                             if let Some(s) = active {
-                                line(ui, RichText::new(subtitle(s)).color(RULE).size(13.));
+                                line(
+                                    ui,
+                                    RichText::new(subtitle(s)).color(p.header_muted).size(13.),
+                                );
                             } else if v.loading.is_none()
                                 && !v.discovering
                                 && !v.playback_error.is_empty()
                             {
-                                line(ui, RichText::new(&v.playback_error).color(RULE).size(13.));
+                                line(
+                                    ui,
+                                    RichText::new(&v.playback_error)
+                                        .color(p.header_muted)
+                                        .size(13.),
+                                );
                             }
                         },
                     );
@@ -2587,7 +2783,7 @@ impl App {
                             |ui| {
                                 ui.spacing_mut().item_spacing.y = 1.;
                                 ui.spacing_mut().slider_width = available;
-                                ui.visuals_mut().widgets.inactive.bg_fill = MUTED;
+                                ui.visuals_mut().widgets.inactive.bg_fill = p.header_muted;
                                 let mut pos = self.seek.unwrap_or(v.elapsed);
                                 let seek = ui.add_enabled(
                                     v.length > 0. && v.seekable,
@@ -2604,10 +2800,14 @@ impl App {
                                     self.send(Command::Seek(secs));
                                 }
                                 ui.horizontal(|ui| {
-                                    ui.label(RichText::new(time(pos)).size(12.).color(RULE));
+                                    ui.label(
+                                        RichText::new(time(pos)).size(12.).color(p.header_muted),
+                                    );
                                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                         ui.label(
-                                            RichText::new(time(v.length)).size(12.).color(RULE),
+                                            RichText::new(time(v.length))
+                                                .size(12.)
+                                                .color(p.header_muted),
                                         );
                                     });
                                 });
@@ -2623,7 +2823,7 @@ impl App {
                         {
                             let mut vol = v.db.volume;
                             ui.spacing_mut().slider_width = 96.;
-                            ui.visuals_mut().widgets.inactive.bg_fill = MUTED;
+                            ui.visuals_mut().widgets.inactive.bg_fill = p.header_muted;
                             if ui
                                 .add(
                                     Slider::new(&mut vol, 0.0..=1.)
@@ -2637,7 +2837,7 @@ impl App {
                             }
                             ui.label(
                                 RichText::new(format!("{:.0}%", vol * 100.))
-                                    .color(WHITE)
+                                    .color(p.header_text)
                                     .size(13.),
                             );
                         }
@@ -2647,18 +2847,18 @@ impl App {
                     line(
                         ui,
                         RichText::new(v.playback_response.label())
-                            .color(PALE)
+                            .color(p.header_accent_text)
                             .size(13.),
                     );
                 }
                 if v.can_replay_recent
                     && active.is_none()
-                    && ui.add(action("Replay least recent song")).clicked()
+                    && ui.add(action(ui, "Replay least recent song")).clicked()
                 {
                     self.send(Command::ReplayRecent);
                 }
                 if active.is_some() {
-                    selection_reason(ui, &v.current_selection_reason, PALE);
+                    selection_reason(ui, &v.current_selection_reason, p.header_accent_text);
                     if !v.stream_credit.trim().is_empty() {
                         ui.horizontal(|ui| {
                             let width = (ui.available_width() - 116.).max(100.);
@@ -2670,13 +2870,13 @@ impl App {
                                     compact_text(
                                         ui,
                                         &format!("Stream credit  ·  {}", v.stream_credit),
-                                        RULE,
+                                        p.header_muted,
                                         2,
                                     );
                                 },
                             );
                             if ui
-                                .add(action("Copy credit"))
+                                .add(action(ui, "Copy credit"))
                                 .on_hover_text("Copy the full streaming credit")
                                 .clicked()
                             {
@@ -2689,6 +2889,7 @@ impl App {
     }
 
     fn dialogs(&mut self, ctx: &Context) {
+        let p = appearance::current(ctx);
         let Some(mut dialog) = self.dialog.take() else {
             return;
         };
@@ -2708,8 +2909,8 @@ impl App {
             .open(&mut open);
         window.show(ctx, |ui| {
             ui.set_width(420.);
-            ui.visuals_mut().extreme_bg_color = SUBTLE;
-            ui.visuals_mut().widgets.inactive.bg_stroke = Stroke::new(1_f32, MUTED);
+            ui.visuals_mut().extreme_bg_color = p.subtle;
+            ui.visuals_mut().widgets.inactive.bg_stroke = Stroke::new(1_f32, p.muted);
             ui.add_space(4.);
             done = match &mut dialog {
                 Dialog::Add => self.choose_music(ui),
@@ -2728,20 +2929,20 @@ impl App {
                     ui.radio_value(placement, PlaylistPlacement::Next, "Play playlist next");
                     ui.label(
                         RichText::new("Play its songs in order after the current track.")
-                            .color(NAVY)
+                            .color(p.navy)
                             .size(13.),
                     );
                     ui.radio_value(placement, PlaylistPlacement::Adaptive, "Mix by situation");
                     ui.label(
                         RichText::new("Add its songs to adaptive playback.")
-                            .color(NAVY)
+                            .color(p.navy)
                             .size(13.),
                     );
                     ui.add_space(4.);
                     if *invalid {
-                        ui.colored_label(RED, "Paste a valid YouTube playlist link.");
+                        ui.colored_label(p.error, "Paste a valid YouTube playlist link.");
                     }
-                    let submit = ui.add(primary("Import playlist")).clicked();
+                    let submit = ui.add(primary(ui, "Import playlist")).clicked();
                     if submit && let Some(id) = crate::youtube_playlist::playlist_id(url) {
                         self.send(Command::ImportPlaylist(url.trim().to_owned(), *placement));
                         self.playlist.choose(&id);
@@ -2763,11 +2964,11 @@ impl App {
                             ui,
                             RichText::new(track.path.to_string_lossy())
                                 .size(13.)
-                                .color(NAVY),
+                                .color(p.navy),
                         );
                     }
                     tags(ui, track);
-                    let save = ui.add(primary("Save changes")).clicked();
+                    let save = ui.add(primary(ui, "Save changes")).clicked();
                     if save {
                         self.send(Command::Edit(
                             track.id.clone(),
@@ -2789,16 +2990,20 @@ impl App {
     }
 
     fn choose_music(&mut self, ui: &mut Ui) -> bool {
+        let p = appearance::palette(ui);
         ui.label("Choose music you own or have permission to play and mix. Files stay on your PC.");
         ui.label(
             RichText::new("MP3, FLAC, WAV, Ogg Vorbis, M4A and AAC")
                 .size(13.)
-                .color(NAVY),
+                .color(p.navy),
         );
         ui.add_space(8.);
         if let Some(paths) = self.draft.as_ref() {
             if ui
-                .add(primary(&format!("Import {} dropped items", paths.len())))
+                .add(primary(
+                    ui,
+                    &format!("Import {} dropped items", paths.len()),
+                ))
                 .clicked()
             {
                 let paths = self.draft.take().unwrap_or_default();
@@ -2811,7 +3016,7 @@ impl App {
         {
             let selection = ui
                 .horizontal(|ui| {
-                    if ui.add(primary("Choose files")).clicked() {
+                    if ui.add(primary(ui, "Choose files")).clicked() {
                         return rfd::FileDialog::new()
                             .add_filter(
                                 "Audio",
@@ -2819,7 +3024,7 @@ impl App {
                             )
                             .pick_files();
                     }
-                    if ui.add(action("Link folders")).clicked() {
+                    if ui.add(action(ui, "Link folders")).clicked() {
                         return rfd::FileDialog::new().pick_folders();
                     }
                     None
@@ -2841,15 +3046,16 @@ impl App {
         track: &mut Track,
         invalid: &mut bool,
     ) -> bool {
+        let p = appearance::palette(ui);
         ui.label("Paste a song link to play in Bardwidth. First playback prepares YouTube automatically.");
         field(ui, "Song URL", url);
         field(ui, "Title", &mut track.title);
         field(ui, "Artist", &mut track.artist);
         tags(ui, track);
         if *invalid {
-            ui.colored_label(RED, "Enter a title and a valid YouTube song link.");
+            ui.colored_label(p.error, "Enter a title and a valid YouTube song link.");
         }
-        if !ui.add(primary("Save link")).clicked() {
+        if !ui.add(primary(ui, "Save link")).clicked() {
             return false;
         }
         let Some(mut link) =
@@ -2871,6 +3077,10 @@ impl App {
     }
 
     fn paint(&mut self, ctx: &Context, v: &View) {
+        if self.appearance_pending == Some(v.db.appearance) {
+            self.appearance_pending = None;
+        }
+        let p = appearance::apply(ctx, self.appearance_pending.unwrap_or(v.db.appearance));
         if v.db.mode == SourceMode::Personal {
             self.covers.stop_video_requests();
         }
@@ -2895,7 +3105,7 @@ impl App {
         self.player(ctx, v);
         self.sidebar(ctx, v);
         CentralPanel::default()
-            .frame(Frame::new().fill(CANVAS).inner_margin(20))
+            .frame(Frame::new().fill(p.canvas).inner_margin(20))
             .show(ctx, |ui| self.tabs(ui, v));
         self.dialogs(ctx);
     }
@@ -2926,7 +3136,7 @@ impl eframe::App for App {
 }
 
 fn field(ui: &mut Ui, label: &str, value: &mut String) {
-    ui.label(caption(label));
+    ui.label(caption(ui, label));
     ui.add_sized(
         [ui.available_width(), 30.],
         TextEdit::singleline(value).font(TextStyle::Body),
@@ -2935,7 +3145,7 @@ fn field(ui: &mut Ui, label: &str, value: &mut String) {
 fn tags(ui: &mut Ui, track: &mut Track) {
     field(ui, "Genres, separated by commas", &mut track.genre);
     ui.horizontal(|ui| {
-        ui.label(caption("Tempo"));
+        ui.label(caption(ui, "Tempo"));
         if let Some(bpm) = &mut track.bpm {
             ui.add(
                 DragValue::new(bpm)
@@ -2944,20 +3154,20 @@ fn tags(ui: &mut Ui, track: &mut Track) {
                     .max_decimals(2)
                     .suffix(" BPM"),
             );
-            if ui.add(action("Clear")).clicked() {
+            if ui.add(action(ui, "Clear")).clicked() {
                 track.bpm = None;
             }
-        } else if ui.add(action("Add BPM")).clicked() {
+        } else if ui.add(action(ui, "Add BPM")).clicked() {
             track.bpm = Some(120.0);
         }
     });
-    ui.label(caption("Energy"));
+    ui.label(caption(ui, "Energy"));
     ui.horizontal(|ui| {
         for (i, &name) in ENERGY.iter().enumerate() {
             let b = if i == track.energy as usize {
-                primary(name)
+                primary(ui, name)
             } else {
-                action(name)
+                action(ui, name)
             };
             if ui.add(b).clicked() {
                 track.energy = i as u8;
@@ -2965,7 +3175,7 @@ fn tags(ui: &mut Ui, track: &mut Track) {
         }
     });
     ui.horizontal(|ui| {
-        ui.label(caption("Mood"));
+        ui.label(caption(ui, "Mood"));
         let mut chosen = track.mood_override;
         ComboBox::from_id_salt("song_mood")
             .selected_text(chosen.map_or("Use song tags", Mood::label))
@@ -3056,6 +3266,7 @@ fn song_reactions(ui: &mut Ui, song: &Track, db: &Catalog) -> Option<Command> {
 }
 
 fn reaction(ui: &mut Ui, up: bool, selected: bool) -> Response {
+    let p = appearance::palette(ui);
     let label = match (up, selected) {
         (true, false) => "Like this song",
         (true, true) => "Remove like",
@@ -3065,8 +3276,11 @@ fn reaction(ui: &mut Ui, up: bool, selected: bool) -> Response {
     let response = ui.add_sized(
         [36., 32.],
         Button::new("")
-            .fill(if selected { GREEN } else { HEADER })
-            .stroke(Stroke::new(1_f32, if selected { GREEN } else { MUTED })),
+            .fill(if selected { p.accent } else { p.header })
+            .stroke(Stroke::new(
+                1_f32,
+                if selected { p.on_accent } else { p.muted },
+            )),
     );
     response.widget_info(|| WidgetInfo::selected(WidgetType::Button, true, selected, label));
     let center = response.rect.center();
@@ -3090,7 +3304,7 @@ fn reaction(ui: &mut Ui, up: bool, selected: bool) -> Response {
     ];
     ui.painter().add(Shape::line(
         outline.into_iter().map(point).collect(),
-        Stroke::new(1.5_f32, WHITE),
+        Stroke::new(1.5_f32, if selected { p.on_accent } else { p.header_text }),
     ));
     response
         .on_hover_text(label)
@@ -3098,22 +3312,33 @@ fn reaction(ui: &mut Ui, up: bool, selected: bool) -> Response {
 }
 
 fn transport(ui: &mut Ui, glyph: Glyph, size: f32, dark: bool) -> Response {
+    let p = appearance::palette(ui);
     let (rect, response) = ui.allocate_exact_size(Vec2::splat(size), Sense::click());
     let c = rect.center();
     let r = size * 0.5;
     let paint = ui.painter();
     let primary = matches!(glyph, Glyph::Play | Glyph::Pause | Glyph::Cancel);
-    let ink = if dark { WHITE } else { HOVER };
+    let hovered = response.hovered();
+    let ink = if (dark && primary) || (!primary && hovered) {
+        p.on_accent
+    } else if dark {
+        p.header_text
+    } else {
+        p.accent_text
+    };
     if primary {
-        let bg = match (dark, response.hovered()) {
-            (true, true) => HOVER,
-            (true, false) => GREEN,
-            (false, true) => RULE,
-            (false, false) => PALE,
+        let bg = match (dark, hovered) {
+            (true, true) => p.hover,
+            (true, false) => p.accent,
+            (false, true) => p.subtle,
+            (false, false) => p.pale,
         };
         paint.circle_filled(c, r, bg);
-    } else if response.hovered() {
-        paint.circle_filled(c, r, GREEN);
+        if dark {
+            paint.circle_stroke(c, r - 0.5, Stroke::new(1., p.header_accent_text));
+        }
+    } else if hovered {
+        paint.circle_filled(c, r, p.accent);
     }
     match glyph {
         Glyph::Play | Glyph::Next => {

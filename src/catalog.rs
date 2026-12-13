@@ -1,4 +1,4 @@
-//! Bardwidth v0.16.0 | Library, playback history and automatic queue preferences.
+//! Bardwidth v0.17.0 | Library, playback history and saved appearance preferences.
 mod recording;
 pub use crate::music_match::MusicCategory;
 use crate::{
@@ -137,6 +137,7 @@ pub struct Catalog {
     pub auto_queue: bool,
     pub auto_queue_mode: AutoQueueMode,
     pub playback: crate::playback_policy::Preferences,
+    pub appearance: crate::appearance::Preferences,
     pub variety: bool,
     pub stream_safe: bool,
     pub youtube_game_music_only: bool,
@@ -196,6 +197,7 @@ impl Default for Catalog {
             auto_queue: true,
             auto_queue_mode: AutoQueueMode::default(),
             playback: crate::playback_policy::Preferences::default(),
+            appearance: crate::appearance::Preferences::default(),
             variety: true,
             stream_safe: false,
             youtube_game_music_only: false,
@@ -2071,6 +2073,33 @@ mod tests {
         assert_eq!(loaded.visible.len(), 1);
         assert_eq!(loaded.folders, db.folders);
         assert_eq!(loaded.singles, db.singles);
+    }
+
+    #[test]
+    fn older_library_keeps_light_green_and_roundtrips_custom_appearance() {
+        use crate::appearance::{Mode, Preferences, Theme};
+
+        let mut db: Catalog = serde_json::from_value(serde_json::json!({
+            "songs": [local("one", "D:/Audio/one.wav")],
+            "volume": 0.42,
+            "auto_queue": false
+        }))
+        .unwrap();
+        assert_eq!(db.appearance, Preferences::default());
+        assert_eq!(db.appearance.mode, Mode::Light);
+        assert_eq!(db.appearance.theme, Theme::Green);
+        assert_eq!(db.appearance.custom_accent, None);
+
+        db.appearance = Preferences {
+            mode: Mode::Dark,
+            theme: Theme::Teal,
+            custom_accent: Some([23, 183, 220]),
+        };
+        let loaded: Catalog = serde_json::from_slice(&serde_json::to_vec(&db).unwrap()).unwrap();
+        assert_eq!(loaded.appearance, db.appearance);
+        assert_eq!(loaded.songs[0].id, "one");
+        assert_eq!(loaded.volume, 0.42);
+        assert!(!loaded.auto_queue);
     }
 
     #[test]

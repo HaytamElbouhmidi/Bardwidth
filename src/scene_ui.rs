@@ -1,6 +1,7 @@
-//! Bardwidth 0.15.0 | Optional lifecycle soundtrack rules and visual cue tuning.
+//! Bardwidth v0.17.0 | Theme-aware soundtrack rules and visual cue tuning.
 
 use crate::{
+    appearance::palette,
     catalog::ENERGY,
     cue::{CueRegion, MAX_EXAMPLES},
     engine::{Command, SceneSettings, View},
@@ -9,19 +10,12 @@ use crate::{
     scenes::{profile_exe, profile_key, profile_title},
 };
 use eframe::egui::{
-    self, Align, Button, Color32, ComboBox, DragValue, Grid, Key, Label, Layout, Margin, Rect,
-    RichText, ScrollArea, Sense, Stroke, StrokeKind, TextEdit, Ui, pos2, vec2,
+    self, Align, Button, ComboBox, DragValue, Grid, Key, Label, Layout, Margin, Rect, RichText,
+    ScrollArea, Sense, Stroke, StrokeKind, TextEdit, Ui, pos2, vec2,
 };
 use std::{collections::BTreeSet, path::PathBuf};
 
 const LEAGUE_EXE: &str = "league of legends.exe";
-const GREEN: Color32 = Color32::from_rgb(0, 132, 61);
-const PALE: Color32 = Color32::from_rgb(230, 244, 236);
-const DARK: Color32 = Color32::from_rgb(32, 37, 34);
-const NAVY: Color32 = Color32::from_rgb(18, 52, 71);
-const SUBTLE: Color32 = Color32::from_rgb(244, 247, 246);
-const RULE: Color32 = Color32::from_rgb(229, 229, 229);
-const WHITE: Color32 = Color32::WHITE;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Page {
@@ -71,6 +65,7 @@ impl ProfileEditor {
     fn show_profile(&mut self, ui: &mut Ui, view: &View) -> Option<Command> {
         ui.label(RichText::new("Game profiles").strong().size(20.));
         ui.label(small(
+            ui,
             "Bardwidth chooses soundtrack rules automatically. You can adjust them for each game.",
         ));
         let exe = self.choose_game(ui, view)?;
@@ -80,7 +75,7 @@ impl ProfileEditor {
         if view.db.target_mode == Some(TargetMode::Selected)
             && !view.targets.iter().any(|target| target == base_exe)
             && ui
-                .add(action("Watch this game"))
+                .add(action(ui, "Watch this game"))
                 .on_hover_text("Add this game to your watched list")
                 .clicked()
         {
@@ -102,9 +97,9 @@ impl ProfileEditor {
                 (Page::Cues, "Visual cue tuning"),
             ] {
                 let button = if self.page == page {
-                    primary(label)
+                    primary(ui, label)
                 } else {
-                    action(label)
+                    action(ui, label)
                 };
                 if ui.add(button).clicked() {
                     self.page = page;
@@ -202,11 +197,11 @@ impl ProfileEditor {
                 );
                 let enter = (exe_field.lost_focus() || title_field.lost_focus())
                     && ui.input(|input| input.key_pressed(Key::Enter));
-                if enter || ui.add(action("Select profile")).clicked() {
+                if enter || ui.add(action(ui, "Select profile")).clicked() {
                     self.select_profile(&current);
                 }
                 if cfg!(any(windows, target_os = "linux"))
-                    && ui.add(action(browse)).clicked()
+                    && ui.add(action(ui, browse)).clicked()
                     && let Some(name) = choose_game_executables(false).pop()
                 {
                     self.typed_exe = name;
@@ -214,10 +209,14 @@ impl ProfileEditor {
                 }
             });
             ui.label(small(
+                ui,
                 "Use part of the window title for games that share an executable, such as an emulator.",
             ));
             if self.invalid_game {
-                ui.label(small("Enter one executable name and an optional title fragment."));
+                ui.label(small(
+                    ui,
+                    "Enter one executable name and an optional title fragment.",
+                ));
             }
         });
         if self.selected.is_empty() {
@@ -270,7 +269,7 @@ impl ProfileEditor {
                 } else {
                     format!("Using {} rules", inferred.label())
                 };
-                ui.label(small(detail));
+                ui.label(small(ui, detail));
             }
         });
         (genre != settings.profile.genre).then(|| Command::GameGenre(exe.to_owned(), genre))
@@ -303,7 +302,7 @@ impl ProfileEditor {
             .spacing([10., 5.])
             .show(ui, |ui| {
                 for label in ["Situation", "Energy", "Music mood", ""] {
-                    ui.label(small(label).strong());
+                    ui.label(small(ui, label).strong());
                 }
                 ui.end_row();
                 for situation in Situation::ALL {
@@ -331,7 +330,7 @@ impl ProfileEditor {
                     }
                     if settings.profile.rules.contains_key(&situation)
                         && ui
-                            .add(action("Reset"))
+                            .add(action(ui, "Reset"))
                             .on_hover_text("Use the genre default")
                             .clicked()
                     {
@@ -340,7 +339,8 @@ impl ProfileEditor {
                     ui.end_row();
                 }
             });
-        if !settings.profile.rules.is_empty() && ui.add(action("Restore genre defaults")).clicked()
+        if !settings.profile.rules.is_empty()
+            && ui.add(action(ui, "Restore genre defaults")).clicked()
         {
             command = Some(Command::ResetSceneRules(exe.to_owned()));
         }
@@ -355,6 +355,7 @@ impl ProfileEditor {
         teaching: bool,
     ) -> Option<Command> {
         ui.label(small(
+            ui,
             "Automatic cues work without examples. Add examples only to tune a specific cue.",
         ));
 
@@ -394,21 +395,25 @@ impl ProfileEditor {
             && settings.cues.len() < MAX_EXAMPLES
             && cfg!(any(windows, target_os = "linux"));
         if settings.cues.len() >= MAX_EXAMPLES {
-            ui.label(small("Remove an example before adding more."));
+            ui.label(small(ui, "Remove an example before adding more."));
         }
         if !self.region.is_valid() {
             ui.label(small(
+                ui,
                 "Keep the region inside the screen and large enough to show the cue.",
             ));
         }
         if ui
             .add_enabled(
                 can_import,
-                primary(if teaching {
-                    "Reading screenshots…"
-                } else {
-                    "Add screenshots"
-                }),
+                primary(
+                    ui,
+                    if teaching {
+                        "Reading screenshots…"
+                    } else {
+                        "Add screenshots"
+                    },
+                ),
             )
             .on_hover_text("Choose full game-window screenshots. A normal view in the same region can help prevent false matches.")
             .clicked()
@@ -426,7 +431,7 @@ impl ProfileEditor {
 
         if settings.cues.is_empty() {
             self.clear_confirmation = false;
-            ui.label(small("No examples saved for this game."));
+            ui.label(small(ui, "No examples saved for this game."));
             return None;
         }
 
@@ -459,17 +464,17 @@ impl ProfileEditor {
             ui.label(RichText::new(format!("Saved examples ({})", samples.len())).strong());
             if self.clear_confirmation {
                 if ui
-                    .add_enabled(!teaching, action("Remove all examples"))
+                    .add_enabled(!teaching, action(ui, "Remove all examples"))
                     .clicked()
                 {
                     command = Some(Command::ClearCues(exe.to_owned()));
                     self.clear_confirmation = false;
                 }
-                if ui.add(action("Cancel")).clicked() {
+                if ui.add(action(ui, "Cancel")).clicked() {
                     self.clear_confirmation = false;
                 }
             } else if ui
-                .add_enabled(!teaching, action("Clear examples"))
+                .add_enabled(!teaching, action(ui, "Clear examples"))
                 .clicked()
             {
                 self.clear_confirmation = true;
@@ -484,15 +489,18 @@ impl ProfileEditor {
                     ui.push_id(index, |ui| {
                         ui.horizontal(|ui| {
                             ui.add(
-                                Label::new(small(format!(
-                                    "{}  ·  {}",
-                                    scenario_name(sample.situation),
-                                    sample.region.name()
-                                )))
+                                Label::new(small(
+                                    ui,
+                                    format!(
+                                        "{}  ·  {}",
+                                        scenario_name(sample.situation),
+                                        sample.region.name()
+                                    ),
+                                ))
                                 .truncate(),
                             );
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                if ui.add_enabled(!teaching, action("Remove")).clicked() {
+                                if ui.add_enabled(!teaching, action(ui, "Remove")).clicked() {
                                     command = Some(Command::RemoveCue(exe.to_owned(), index));
                                 }
                             });
@@ -526,27 +534,29 @@ fn scenario_name(situation: Option<Situation>) -> &'static str {
     situation.map_or("Normal view", Situation::label)
 }
 
-fn small(text: impl Into<String>) -> RichText {
-    RichText::new(text).size(13.).color(NAVY)
+fn small(ui: &Ui, text: impl Into<String>) -> RichText {
+    RichText::new(text).size(13.).color(palette(ui).navy)
 }
 
-fn action(text: &str) -> Button<'_> {
-    Button::new(RichText::new(text).color(DARK))
-        .fill(WHITE)
-        .stroke(Stroke::new(1_f32, RULE))
+fn action<'a>(ui: &Ui, text: &'a str) -> Button<'a> {
+    let colors = palette(ui);
+    Button::new(RichText::new(text).color(colors.text))
+        .fill(colors.surface)
+        .stroke(Stroke::new(1_f32, colors.rule))
         .corner_radius(5)
 }
 
-fn primary(text: &str) -> Button<'_> {
-    Button::new(RichText::new(text).strong().color(WHITE))
-        .fill(GREEN)
+fn primary<'a>(ui: &Ui, text: &'a str) -> Button<'a> {
+    let colors = palette(ui);
+    Button::new(RichText::new(text).strong().color(colors.on_accent))
+        .fill(colors.accent)
         .corner_radius(5)
 }
 
 fn percent(ui: &mut Ui, label: &str, thousandths: &mut u16) {
     let mut value = f32::from(*thousandths) * 0.1;
     ui.horizontal(|ui| {
-        ui.label(small(label));
+        ui.label(small(ui, label));
         if ui
             .add(
                 DragValue::new(&mut value)
@@ -563,25 +573,36 @@ fn percent(ui: &mut Ui, label: &str, thousandths: &mut u16) {
 }
 
 fn draw_region(ui: &mut Ui, region: CueRegion) {
+    let colors = palette(ui);
     egui::Frame::new()
         .inner_margin(Margin::same(4))
         .show(ui, |ui| {
             let (screen, response) = ui.allocate_exact_size(vec2(144., 81.), Sense::hover());
             response.on_hover_text(
-                "The green box shows the part of the game window Bardwidth will compare.",
+                "The highlighted box shows the part of the game window Bardwidth will compare.",
             );
             let paint = ui.painter().with_clip_rect(screen);
-            paint.rect_filled(screen, 4, SUBTLE);
+            paint.rect_filled(screen, 4, colors.subtle);
             if region.is_valid() {
                 let x = screen.left() + screen.width() * (f32::from(region.x) * 0.001);
                 let y = screen.top() + screen.height() * (f32::from(region.y) * 0.001);
                 let width = screen.width() * (f32::from(region.width) * 0.001);
                 let height = screen.height() * (f32::from(region.height) * 0.001);
                 let cue = Rect::from_min_size(pos2(x, y), vec2(width, height));
-                paint.rect_filled(cue, 4, PALE);
-                paint.rect_stroke(cue, 4, Stroke::new(2_f32, GREEN), StrokeKind::Inside);
+                paint.rect_filled(cue, 4, colors.pale);
+                paint.rect_stroke(
+                    cue,
+                    4,
+                    Stroke::new(2_f32, colors.accent_text),
+                    StrokeKind::Inside,
+                );
             } else {
-                paint.rect_stroke(screen, 4, Stroke::new(1_f32, RULE), StrokeKind::Inside);
+                paint.rect_stroke(
+                    screen,
+                    4,
+                    Stroke::new(1_f32, colors.rule),
+                    StrokeKind::Inside,
+                );
             }
         });
 }

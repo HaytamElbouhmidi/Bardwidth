@@ -1,12 +1,12 @@
 # Bardwidth
 
-**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip)** · **[Linux setup](#linux-setup)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.16.0
+**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip)** · **[Linux setup](#linux-setup)** · **[Appearance](#appearance)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.17.0
 
 Bardwidth is a Rust music player that follows the pace of your game. A quiet stretch of exploration can bring in a slower song. When the action picks up, Bardwidth can crossfade to something faster.
 
-![Bardwidth queue, song selection reasons and current mood](docs/queue-and-mood-v0.16.0.png)
+![Bardwidth in dark mode with a queue, song selection reasons and current mood](docs/queue-dark-v0.17.0.png)
 
-*The v0.16.0 screenshots render the production interface with explicitly labeled sample data. Older feature illustrations are labeled with their version.*
+*The v0.17.0 appearance screenshots render the production interface with explicitly labeled sample data. Earlier feature illustrations retain their version labels.*
 
 ## Windows setup
 
@@ -37,7 +37,7 @@ On a 64-bit Intel or AMD PC, extract the [portable Linux x64 archive](https://gi
 
 The portable build requires glibc 2.35 or newer, OpenSSL 3, desktop graphics libraries, PipeWire, the PulseAudio client library and ALSA output support. PipeWire's PulseAudio compatibility service can provide audio activity information. The archive includes the recognition models. Linux obtains and verifies its music helpers on first YouTube use.
 
-**System update feeds are currently blocked.** The original Linux package-signing key is unavailable. Updates require either recovery of that key or a reviewed replacement identity with a one-time trust migration for existing installations. The replacement path is documented but has not been executed. Existing feed configuration does not deliver v0.16.0 through your package manager. Use the portable archive for this release. Maintainer recovery steps are in [release maintenance](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/release-maintenance.md).
+**System update feeds are currently blocked.** The original Linux package-signing key is unavailable. Updates require either recovery of that key or a reviewed replacement identity with a one-time trust migration for existing installations. The replacement path is documented but has not been executed. Existing feed configuration does not deliver v0.17.0 through your package manager. Use the portable archive for this release. Maintainer recovery steps are in [release maintenance](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/release-maintenance.md).
 
 ### Screen recognition on Linux
 
@@ -48,6 +48,26 @@ The portable build requires glibc 2.35 or newer, OpenSSL 3, desktop graphics lib
 Games running through Xwayland also use this explicit sharing path on a Wayland desktop. Xwayland cannot reliably establish whether a native Wayland window covers the game. Its known window identity can still provide a provisional activity estimate. Bardwidth does not treat that estimate as a fresh captured frame.
 
 Playback, playlists and the player window work in both desktop sessions. If capture is unavailable, choose a fixed music intensity while continuing to use the player.
+
+## Appearance
+
+Open **Settings → Appearance** to change how Bardwidth looks. Changes apply immediately and are saved for the next launch.
+
+| Mode | Appearance |
+| --- | --- |
+| **Light** | Light panels and dark text. This remains the default for existing libraries. |
+| **Dark** | Dark charcoal panels and light text throughout the player, settings, lists and dialogs. |
+| **Follow system** | Follows the light or dark appearance reported by your desktop. You can select Light or Dark directly when the desktop does not report its preference. |
+
+Choose **Green**, **Navy**, **Teal**, **Slate** or **Amber** as a preset theme. Each preset works with either light or dark mode. Green keeps Bardwidth's original accent.
+
+![Bardwidth appearance controls in dark mode](docs/appearance-dark-v0.17.0.png)
+
+Enable **Custom accent color** to choose a different color with the color picker or enter a hex color such as `#167C80`. The accent is used for primary controls, selected items and highlights. Text and hover colors adjust to remain readable with very light or very dark accents. Warning and error indicators keep their status colors.
+
+![Bardwidth with a custom accent color](docs/appearance-custom-v0.17.0.png)
+
+Use **Reset appearance** to restore the original light mode and green accent. Appearance changes do not interrupt playback or change your music preferences.
 
 ## Start playing
 

@@ -1,0 +1,576 @@
+//! Bardwidth v0.17.0 | Saved appearance, native theme selection and readable custom accents.
+use eframe::egui::{
+    self, Color32, Context, CornerRadius, FontId, Id, Stroke, TextStyle, ThemePreference, Ui,
+    Visuals,
+};
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Mode {
+    System,
+    #[default]
+    #[serde(other)]
+    Light,
+    Dark,
+}
+
+impl Mode {
+    pub const ALL: [Self; 3] = [Self::Light, Self::Dark, Self::System];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::System => "Follow system",
+            Self::Light => "Light",
+            Self::Dark => "Dark",
+        }
+    }
+
+    fn preference(self) -> ThemePreference {
+        match self {
+            Self::System => ThemePreference::System,
+            Self::Light => ThemePreference::Light,
+            Self::Dark => ThemePreference::Dark,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Theme {
+    #[default]
+    #[serde(other)]
+    Green,
+    Navy,
+    Teal,
+    Slate,
+    Amber,
+}
+
+impl Theme {
+    pub const ALL: [Self; 5] = [
+        Self::Green,
+        Self::Navy,
+        Self::Teal,
+        Self::Slate,
+        Self::Amber,
+    ];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Green => "Green",
+            Self::Navy => "Navy",
+            Self::Teal => "Teal",
+            Self::Slate => "Slate",
+            Self::Amber => "Amber",
+        }
+    }
+
+    pub fn accent(self) -> [u8; 3] {
+        match self {
+            Self::Green => [0, 132, 61],
+            Self::Navy => [18, 52, 71],
+            Self::Teal => [22, 124, 128],
+            Self::Slate => [146, 146, 146],
+            Self::Amber => [200, 138, 0],
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(default)]
+pub struct Preferences {
+    pub mode: Mode,
+    pub theme: Theme,
+    pub custom_accent: Option<[u8; 3]>,
+}
+
+impl Preferences {
+    pub fn accent(self) -> [u8; 3] {
+        self.custom_accent.unwrap_or_else(|| self.theme.accent())
+    }
+}
+
+const TEXT: Color32 = Color32::from_rgb(32, 37, 34);
+const LIGHT: Color32 = Color32::from_rgb(250, 251, 250);
+const DARK: Color32 = Color32::from_rgb(23, 27, 25);
+const WHITE: Color32 = Color32::WHITE;
+// A very dark foreground closes the contrast gap on medium custom colors.
+const DEEP_INK: Color32 = Color32::from_rgb(4, 6, 5);
+const TEXT_CONTRAST: f32 = 4.5;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Palette {
+    pub dark: bool,
+    pub accent: Color32,
+    pub hover: Color32,
+    pub pale: Color32,
+    pub accent_text: Color32,
+    pub on_accent: Color32,
+    pub text: Color32,
+    pub canvas: Color32,
+    pub surface: Color32,
+    pub subtle: Color32,
+    pub rule: Color32,
+    pub muted: Color32,
+    pub navy: Color32,
+    pub teal: Color32,
+    pub error: Color32,
+    pub error_bg: Color32,
+    pub warning: Color32,
+    pub warning_bg: Color32,
+    pub header: Color32,
+    pub header_surface: Color32,
+    pub header_text: Color32,
+    pub header_muted: Color32,
+    pub header_accent_text: Color32,
+}
+
+impl Palette {
+    pub fn new(preferences: Preferences, dark: bool) -> Self {
+        let [r, g, b] = preferences.accent();
+        let accent = Color32::from_rgb(r, g, b);
+        let text = if dark { LIGHT } else { TEXT };
+        let canvas = if dark { DARK } else { LIGHT };
+        let surface = if dark { TEXT } else { WHITE };
+        let subtle = if dark {
+            Color32::from_rgb(41, 48, 44)
+        } else {
+            Color32::from_rgb(244, 247, 246)
+        };
+        let rule = if dark {
+            Color32::from_rgb(62, 72, 66)
+        } else {
+            Color32::from_rgb(229, 229, 229)
+        };
+        let pale = if !dark && preferences.accent() == Theme::Green.accent() {
+            Color32::from_rgb(230, 244, 236)
+        } else {
+            blend(surface, accent, if dark { 0.18 } else { 0.10 })
+        };
+        let on_accent = contrasting_text(accent);
+        let candidate_hover = if preferences.accent() == Theme::Green.accent() {
+            Color32::from_rgb(0, 107, 53)
+        } else {
+            blend(
+                accent,
+                if luminance(on_accent) > 0.5 {
+                    DARK
+                } else {
+                    WHITE
+                },
+                0.18,
+            )
+        };
+        let hover = if contrast(on_accent, candidate_hover) >= TEXT_CONTRAST {
+            candidate_hover
+        } else {
+            accent
+        };
+        let error_bg = if dark {
+            Color32::from_rgb(60, 36, 36)
+        } else {
+            Color32::from_rgb(253, 236, 236)
+        };
+        let warning_bg = if dark {
+            Color32::from_rgb(60, 50, 29)
+        } else {
+            Color32::from_rgb(255, 244, 214)
+        };
+        let backgrounds = [canvas, surface, subtle, pale, error_bg, warning_bg];
+        Self {
+            dark,
+            accent,
+            hover,
+            pale,
+            accent_text: legible(accent, &backgrounds, text),
+            on_accent,
+            text,
+            canvas,
+            surface,
+            subtle,
+            rule,
+            muted: legible(Color32::from_rgb(146, 146, 146), &backgrounds, text),
+            navy: legible(Color32::from_rgb(18, 52, 71), &backgrounds, text),
+            teal: legible(Color32::from_rgb(22, 124, 128), &backgrounds, text),
+            error: legible(Color32::from_rgb(180, 35, 24), &backgrounds, text),
+            error_bg,
+            warning: legible(Color32::from_rgb(200, 138, 0), &backgrounds, text),
+            warning_bg,
+            header: DARK,
+            header_surface: TEXT,
+            header_text: LIGHT,
+            header_muted: Color32::from_rgb(168, 179, 173),
+            header_accent_text: legible(accent, &[DARK, TEXT], LIGHT),
+        }
+    }
+
+    fn visuals(self) -> Visuals {
+        let mut visuals = if self.dark {
+            Visuals::dark()
+        } else {
+            Visuals::light()
+        };
+        visuals.override_text_color = None;
+        visuals.panel_fill = self.canvas;
+        visuals.window_fill = self.surface;
+        visuals.extreme_bg_color = self.surface;
+        visuals.faint_bg_color = self.subtle;
+        visuals.code_bg_color = self.subtle;
+        visuals.hyperlink_color = self.accent_text;
+        visuals.warn_fg_color = self.warning;
+        visuals.error_fg_color = self.error;
+        visuals.window_stroke = Stroke::new(1., self.rule);
+        visuals.window_corner_radius = CornerRadius::same(6);
+        visuals.menu_corner_radius = CornerRadius::same(5);
+        visuals.window_shadow.color =
+            Color32::from_rgba_unmultiplied(23, 27, 25, if self.dark { 96 } else { 25 });
+        visuals.popup_shadow.color = visuals.window_shadow.color;
+        visuals.selection.bg_fill = self.accent;
+        visuals.selection.stroke = Stroke::new(1., self.on_accent);
+        visuals.text_cursor.stroke = Stroke::new(2., self.accent_text);
+        for widget in [
+            &mut visuals.widgets.noninteractive,
+            &mut visuals.widgets.inactive,
+            &mut visuals.widgets.hovered,
+            &mut visuals.widgets.active,
+            &mut visuals.widgets.open,
+        ] {
+            widget.corner_radius = CornerRadius::same(5);
+            widget.expansion = 0.;
+            widget.bg_stroke = Stroke::new(1., self.rule);
+            widget.fg_stroke = Stroke::new(1., self.text);
+        }
+        visuals.widgets.noninteractive.bg_fill = self.surface;
+        visuals.widgets.noninteractive.weak_bg_fill = self.surface;
+        visuals.widgets.inactive.bg_fill = self.subtle;
+        visuals.widgets.inactive.weak_bg_fill = self.subtle;
+        for widget in [
+            &mut visuals.widgets.hovered,
+            &mut visuals.widgets.active,
+            &mut visuals.widgets.open,
+        ] {
+            widget.bg_fill = self.pale;
+            widget.weak_bg_fill = self.pale;
+            widget.bg_stroke = Stroke::new(1., self.accent_text);
+            widget.fg_stroke = Stroke::new(1.5, self.accent_text);
+        }
+        visuals
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Applied {
+    preferences: Preferences,
+    light: Palette,
+    dark: Palette,
+}
+
+fn cache_id() -> Id {
+    Id::new("bardwidth-appearance-v1")
+}
+
+/// Apply saved choices to both native styles so an OS theme change is immediate.
+pub fn apply(ctx: &Context, preferences: Preferences) -> Palette {
+    ctx.set_theme(preferences.mode.preference());
+    ctx.options_mut(|options| options.fallback_theme = egui::Theme::Light);
+    let previous = ctx.data(|data| data.get_temp::<Applied>(cache_id()));
+    let applied = if let Some(previous) = previous.filter(|value| value.preferences == preferences)
+    {
+        previous
+    } else {
+        let applied = Applied {
+            preferences,
+            light: Palette::new(preferences, false),
+            dark: Palette::new(preferences, true),
+        };
+        for (theme, palette) in [
+            (egui::Theme::Light, applied.light),
+            (egui::Theme::Dark, applied.dark),
+        ] {
+            ctx.style_mut_of(theme, |style| {
+                style.visuals = palette.visuals();
+                style.spacing.item_spacing = egui::vec2(8., 8.);
+                style.spacing.button_padding = egui::vec2(10., 7.);
+                style.spacing.interact_size.y = 28.;
+                style
+                    .text_styles
+                    .insert(TextStyle::Body, FontId::proportional(15.));
+                style
+                    .text_styles
+                    .insert(TextStyle::Button, FontId::proportional(14.));
+            });
+        }
+        ctx.data_mut(|data| data.insert_temp(cache_id(), applied));
+        ctx.request_repaint();
+        applied
+    };
+    if ctx.theme() == egui::Theme::Dark {
+        applied.dark
+    } else {
+        applied.light
+    }
+}
+
+pub fn current(ctx: &Context) -> Palette {
+    let saved = ctx.data(|data| data.get_temp::<Applied>(cache_id()));
+    let dark = ctx.theme() == egui::Theme::Dark;
+    saved.map_or_else(
+        || Palette::new(Preferences::default(), dark),
+        |saved| if dark { saved.dark } else { saved.light },
+    )
+}
+
+pub fn palette(ui: &Ui) -> Palette {
+    current(ui.ctx())
+}
+
+pub fn parse_hex(value: &str) -> Option<[u8; 3]> {
+    let value = value.trim();
+    let value = value.strip_prefix('#').unwrap_or(value);
+    let nibble = |byte: u8| match byte {
+        b'0'..=b'9' => Some(byte - b'0'),
+        b'a'..=b'f' => Some(byte - b'a' + 10),
+        b'A'..=b'F' => Some(byte - b'A' + 10),
+        _ => None,
+    };
+    match value.as_bytes() {
+        [r, g, b] => Some([nibble(*r)? * 17, nibble(*g)? * 17, nibble(*b)? * 17]),
+        [r1, r2, g1, g2, b1, b2] => Some([
+            nibble(*r1)? * 16 + nibble(*r2)?,
+            nibble(*g1)? * 16 + nibble(*g2)?,
+            nibble(*b1)? * 16 + nibble(*b2)?,
+        ]),
+        _ => None,
+    }
+}
+
+pub fn hex([r, g, b]: [u8; 3]) -> String {
+    format!("#{r:02X}{g:02X}{b:02X}")
+}
+
+fn blend(a: Color32, b: Color32, amount: f32) -> Color32 {
+    let channel = |a: u8, b: u8| (a as f32 + (b as f32 - a as f32) * amount).round() as u8;
+    Color32::from_rgb(
+        channel(a.r(), b.r()),
+        channel(a.g(), b.g()),
+        channel(a.b(), b.b()),
+    )
+}
+
+fn luminance(color: Color32) -> f32 {
+    let linear = |channel: u8| {
+        let value = channel as f32 / 255.;
+        if value <= 0.04045 {
+            value / 12.92
+        } else {
+            ((value + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * linear(color.r()) + 0.7152 * linear(color.g()) + 0.0722 * linear(color.b())
+}
+
+fn contrast(a: Color32, b: Color32) -> f32 {
+    let (a, b) = (luminance(a), luminance(b));
+    (a.max(b) + 0.05) / (a.min(b) + 0.05)
+}
+
+fn contrasting_text(background: Color32) -> Color32 {
+    [TEXT, WHITE, DEEP_INK]
+        .into_iter()
+        .find(|&color| contrast(color, background) >= TEXT_CONTRAST)
+        .unwrap_or(WHITE)
+}
+
+fn legible(color: Color32, backgrounds: &[Color32], target: Color32) -> Color32 {
+    for step in 0..=255 {
+        let candidate = blend(color, target, step as f32 / 255.);
+        if backgrounds
+            .iter()
+            .all(|&background| contrast(candidate, background) >= TEXT_CONTRAST)
+        {
+            return candidate;
+        }
+    }
+    target
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hex_entry_accepts_short_and_full_rgb_without_changing_the_requested_color() {
+        assert_eq!(parse_hex("  #00843d  "), Some([0, 132, 61]));
+        assert_eq!(parse_hex("123447"), Some([18, 52, 71]));
+        assert_eq!(parse_hex("#aBc"), Some([170, 187, 204]));
+        assert_eq!(parse_hex("000"), Some([0, 0, 0]));
+        for invalid in [
+            "",
+            "#",
+            "0x00843D",
+            "#ABCD",
+            "#12345",
+            "#12345678",
+            "#GG0000",
+            "１２３",
+            "#1 2345",
+        ] {
+            assert_eq!(parse_hex(invalid), None, "{invalid}");
+        }
+        assert_eq!(hex([0, 132, 61]), "#00843D");
+        assert_eq!(hex([0, 0, 0]), "#000000");
+    }
+
+    #[test]
+    fn saved_preferences_default_to_existing_appearance_and_round_trip() {
+        assert_eq!(
+            serde_json::from_str::<Preferences>("{}").unwrap(),
+            Preferences::default()
+        );
+        assert_eq!(Preferences::default().mode, Mode::Light);
+        assert_eq!(Preferences::default().theme, Theme::Green);
+        let custom = Preferences {
+            mode: Mode::System,
+            theme: Theme::Teal,
+            custom_accent: Some([3, 146, 254]),
+        };
+        let encoded = serde_json::to_string(&custom).unwrap();
+        assert_eq!(
+            serde_json::from_str::<Preferences>(&encoded).unwrap(),
+            custom
+        );
+        assert_eq!(custom.accent(), [3, 146, 254]);
+        let future =
+            serde_json::from_str::<Preferences>(r#"{"mode":"future","theme":"future"}"#).unwrap();
+        assert_eq!(future, Preferences::default());
+    }
+
+    fn assert_readable(palette: Palette) {
+        let backgrounds = [
+            palette.canvas,
+            palette.surface,
+            palette.subtle,
+            palette.pale,
+            palette.error_bg,
+            palette.warning_bg,
+        ];
+        for foreground in [
+            palette.text,
+            palette.accent_text,
+            palette.muted,
+            palette.navy,
+            palette.teal,
+            palette.error,
+            palette.warning,
+        ] {
+            for background in backgrounds {
+                assert!(
+                    contrast(foreground, background) >= TEXT_CONTRAST,
+                    "{foreground:?} on {background:?}"
+                );
+            }
+        }
+        assert!(contrast(palette.on_accent, palette.accent) >= TEXT_CONTRAST);
+        assert!(contrast(palette.on_accent, palette.hover) >= TEXT_CONTRAST);
+        assert!(contrast(palette.error, palette.error_bg) >= TEXT_CONTRAST);
+        assert!(contrast(palette.warning, palette.warning_bg) >= TEXT_CONTRAST);
+        assert!(contrast(palette.header_text, palette.header) >= TEXT_CONTRAST);
+        for background in [palette.header, palette.header_surface] {
+            assert!(contrast(palette.header_text, background) >= TEXT_CONTRAST);
+            assert!(contrast(palette.header_muted, background) >= TEXT_CONTRAST);
+            assert!(contrast(palette.header_accent_text, background) >= TEXT_CONTRAST);
+        }
+    }
+
+    #[test]
+    fn preset_and_extreme_custom_accents_keep_text_readable_in_both_modes() {
+        for dark in [false, true] {
+            for theme in Theme::ALL {
+                assert_readable(Palette::new(
+                    Preferences {
+                        theme,
+                        ..Preferences::default()
+                    },
+                    dark,
+                ));
+            }
+            for r in [0, 51, 102, 119, 153, 204, 255] {
+                for g in [0, 51, 102, 119, 153, 204, 255] {
+                    for b in [0, 51, 102, 119, 153, 204, 255] {
+                        let palette = Palette::new(
+                            Preferences {
+                                custom_accent: Some([r, g, b]),
+                                ..Preferences::default()
+                            },
+                            dark,
+                        );
+                        assert_eq!(palette.accent, Color32::from_rgb(r, g, b));
+                        assert_readable(palette);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn follow_system_switches_native_styles_and_custom_palette_without_a_restart() {
+        let ctx = Context::default();
+        let preferences = Preferences {
+            mode: Mode::System,
+            custom_accent: Some([240, 190, 15]),
+            ..Preferences::default()
+        };
+        for theme in [egui::Theme::Dark, egui::Theme::Light, egui::Theme::Dark] {
+            let _ = ctx.run(
+                egui::RawInput {
+                    system_theme: Some(theme),
+                    ..Default::default()
+                },
+                |ctx| {
+                    let palette = apply(ctx, preferences);
+                    assert_eq!(palette.dark, theme == egui::Theme::Dark);
+                    assert_eq!(current(ctx), palette);
+                    assert_eq!(ctx.style().visuals.dark_mode, palette.dark);
+                    assert_eq!(ctx.style().visuals.window_fill, palette.surface);
+                    assert_eq!(ctx.style().visuals.selection.bg_fill, palette.accent);
+                    assert_eq!(
+                        ctx.style().visuals.selection.stroke.color,
+                        palette.on_accent
+                    );
+                },
+            );
+        }
+        let _ = ctx.run(
+            egui::RawInput {
+                system_theme: Some(egui::Theme::Dark),
+                ..Default::default()
+            },
+            |ctx| {
+                assert!(!apply(ctx, Preferences::default()).dark);
+            },
+        );
+        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+            assert!(
+                !apply(
+                    ctx,
+                    Preferences {
+                        mode: Mode::System,
+                        ..Preferences::default()
+                    }
+                )
+                .dark
+            );
+            assert!(
+                apply(
+                    ctx,
+                    Preferences {
+                        mode: Mode::Dark,
+                        ..Preferences::default()
+                    }
+                )
+                .dark
+            );
+        });
+    }
+}
