@@ -1,0 +1,5 @@
+# Bardwidth v0.19.0
+# Preserve exact upstream bytes used by embedded recognition integrity checks.
+assets/models/*.onnx -text
+src/game_text/en_ppocrv5_dictionary.txt -text
+src/game_text/ppocrv6_dictionary.txt -text
