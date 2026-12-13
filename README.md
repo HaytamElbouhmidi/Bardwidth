@@ -35,7 +35,7 @@ On a 64-bit Intel or AMD PC, extract the [portable Linux x64 archive](https://gi
 
 The portable build requires glibc 2.35 or newer, OpenSSL 3, desktop graphics libraries, PipeWire and ALSA output support. It includes the recognition models. Linux obtains and verifies its music helpers on first YouTube use.
 
-**System update feeds are currently blocked.** The original Linux package-signing key is unavailable to the release workflow. New APT, DNF and pacman updates cannot be published to the existing trusted feeds until that key is restored. Existing feed configuration does not guarantee that v0.14 is available through your package manager. Use the portable archive for this release. Maintainer recovery steps are in [release maintenance](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/release-maintenance.md).
+**System update feeds are currently blocked.** The original Linux package-signing key is unavailable. Updates require either recovery of that key or a reviewed replacement identity with a one-time trust migration for existing installations. The replacement path is documented but has not been executed. Existing feed configuration does not guarantee that v0.14 is available through your package manager. Use the portable archive for this release. Maintainer recovery steps are in [release maintenance](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/release-maintenance.md).
 
 ### Screen recognition on Linux
 
@@ -273,7 +273,7 @@ The current production-size OCR fixture set contains **54 frames**. Only **2 of 
 
 The metadata coverage audit is also incomplete. Verified Steam Store metadata and partial public SteamDB observations are recorded separately in the [coverage audit](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/data/coverage/AUDIT.md). This release does not claim complete current rankings or complete gameplay recognition across Steam tags.
 
-Windows signing and Store distribution still require the maintainer account setup described above. Linux system feed publication remains blocked until the original signing key is restored. These are release requirements that local unit tests cannot resolve.
+Windows signing and Store distribution still require the maintainer account setup described above. Linux system feed updates remain blocked pending recovery of the original signing key or a verified replacement-key migration. These are release requirements that local unit tests cannot resolve.
 
 ## Build from source
 

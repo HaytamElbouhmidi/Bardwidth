@@ -125,6 +125,18 @@ A user updating through v0.13 receives the compatibility build once and can use 
 
 ## Prepare the Microsoft Store package
 
+### Create an individual Store developer account
+
+For a new publisher account under my own name, I start at [Microsoft Store developer registration](https://storedeveloper.microsoft.com). Microsoft's [individual developer onboarding guide](https://learn.microsoft.com/en-us/windows/apps/publish/whats-new-individual-developer) documents the free registration flow through this entry point.
+
+1. Select **Get started for free**, choose **Individual developer**, and sign in with the Microsoft account I will use to manage the publisher account.
+2. Complete the account-owner identity verification directly in the registration flow using an original government-issued ID and the requested mobile selfie. The repository scripts do not perform this step.
+3. Review the verified profile details, finish account setup, and select **Go to Partner Center dashboard**. Use the same Microsoft account when prompted to sign in again.
+4. Once the developer account is active, create the application in Partner Center and reserve **Bardwidth**, subject to name availability.
+5. Open the reserved product's identity details and copy the four values in the next table into the `windows-store` GitHub environment.
+
+Account verification and name reservation prepare the publisher identity. The application still needs the packaging, testing, submission and Microsoft certification steps described below.
+
 ### Supply the actual reserved identity
 
 Create or select the product in Partner Center and copy the identity values from that product. Configure these variables in the `windows-store` GitHub environment:
