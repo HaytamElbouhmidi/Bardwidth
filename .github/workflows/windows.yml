@@ -130,6 +130,8 @@ jobs:
         run: cargo clippy --locked --all-targets -- -D warnings
       - name: Test
         run: cargo test --locked
+      - name: Verify native PipeWire compatibility
+        run: cargo test --locked -p libspa --lib bardwidth_native
       - name: Verify foreground capture on X11
         run: xvfb-run -a -s '-screen 0 960x540x24' cargo test --locked linux_can_capture_an_active_x11_window -- --ignored
       - name: Verify automatic YouTube setup on Linux

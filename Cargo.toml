@@ -59,3 +59,7 @@ panic = "abort"
 
 [profile.dev]
 debug = 0
+
+# Keep the native Ubuntu 22.04 SPA layout while retaining the current capture API.
+[patch.crates-io]
+libspa = { path = "vendor/libspa" }

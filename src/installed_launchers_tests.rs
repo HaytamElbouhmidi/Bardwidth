@@ -44,6 +44,24 @@ fn games(sources: Sources) -> Vec<DetectedGame> {
     scanner.games.into_values().collect()
 }
 
+fn install_roots(game: &DetectedGame) -> BTreeSet<PathBuf> {
+    game.install_paths
+        .iter()
+        .map(|path| path.canonicalize().unwrap())
+        .collect()
+}
+
+fn assert_install_root(game: &DetectedGame, expected: &Path) {
+    let canonical = expected.canonicalize().unwrap();
+    assert!(game.install_paths.contains(&canonical));
+    assert!(
+        game.install_paths
+            .iter()
+            .any(|path| comparable(path) == comparable(expected))
+    );
+    assert_eq!(install_roots(game), BTreeSet::from([canonical]));
+}
+
 #[test]
 fn riot_metadata_finds_real_league_and_valorant_games_outside_default_folders() {
     let temp = tempfile::tempdir().unwrap();
@@ -77,7 +95,7 @@ fn riot_metadata_finds_real_league_and_valorant_games_outside_default_folders() 
         .find(|game| game.id == "riot:league_of_legends")
         .unwrap();
     assert_eq!(league_found.executables, ["league of legends.exe"]);
-    assert_eq!(league_found.install_paths, [league.canonicalize().unwrap()]);
+    assert_install_root(league_found, &league);
     assert_eq!(
         found
             .iter()
@@ -134,12 +152,27 @@ fn minecraft_java_instances_keep_stable_separate_paths_with_a_shared_runtime() {
     assert_ne!(found[0].id, found[1].id);
     for game in &found {
         assert_eq!(game.executables, ["javaw.exe"]);
-        assert_eq!(game.install_paths.len(), 1);
-        assert!(
-            game.install_paths[0] == vanilla.canonicalize().unwrap()
-                || game.install_paths[0] == pack.canonicalize().unwrap()
-        );
-        assert_ne!(game.install_paths[0], java.parent().unwrap());
+        let roots = install_roots(game);
+        assert_eq!(roots.len(), 1);
+        assert!(!roots.contains(&java.parent().unwrap().canonicalize().unwrap()));
+    }
+    assert_eq!(
+        found
+            .iter()
+            .flat_map(install_roots)
+            .collect::<BTreeSet<_>>(),
+        BTreeSet::from([
+            vanilla.canonicalize().unwrap(),
+            pack.canonicalize().unwrap()
+        ])
+    );
+    for expected in [&vanilla, &pack] {
+        let canonical = expected.canonicalize().unwrap();
+        let game = found
+            .iter()
+            .find(|game| install_roots(game).contains(&canonical))
+            .unwrap();
+        assert_install_root(game, expected);
     }
     assert!(is_shared_runtime("JavaW.exe"));
     assert!(!is_shared_runtime("minecraft.windows.exe"));
@@ -232,10 +265,7 @@ fn curseforge_uses_configured_roots_and_skips_downloading_instances() {
     });
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].name, "Minecraft: Complete pack (CurseForge)");
-    assert_eq!(
-        found[0].install_paths,
-        [root.join("Instances/Complete pack").canonicalize().unwrap()]
-    );
+    assert_install_root(&found[0], &root.join("Instances/Complete pack"));
 }
 
 #[test]
@@ -265,10 +295,7 @@ fn prism_reads_custom_instance_directory_and_the_shared_downloaded_client() {
     });
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].name, "Minecraft: RND Pack (Prism)");
-    assert_eq!(
-        found[0].install_paths,
-        [instance.join(".minecraft").canonicalize().unwrap()]
-    );
+    assert_install_root(&found[0], &instance.join(".minecraft"));
 }
 
 fn protobuf(field: u8, value: &[u8]) -> Vec<u8> {
@@ -353,7 +380,7 @@ fn epic_configured_metadata_recovers_a_moved_library_and_rejects_engine_software
     });
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].id, "epic:adventure");
-    assert_eq!(found[0].install_paths, [game.canonicalize().unwrap()]);
+    assert_install_root(&found[0], &game);
 }
 
 #[test]

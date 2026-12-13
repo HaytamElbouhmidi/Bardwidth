@@ -1,0 +1,67 @@
+{
+  "version": "0.14.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "upstream_crate": "libspa 0.10.1",
+  "upstream_crate_sha256": "882f7427e7989dcc9d388b7f05c4630390a1d7696f9ffa469cd4a7a48f0b4c40",
+  "ubuntu_packages": [
+    {
+      "file": "libpipewire-0.3-0_0.3.48-1ubuntu3.2_amd64.deb",
+      "source": "https://archive.ubuntu.com/ubuntu/pool/main/p/pipewire/libpipewire-0.3-0_0.3.48-1ubuntu3.2_amd64.deb",
+      "sha256": "e0e1b8d194994c0859a9131284344fc30101a0b00aaa823576f2096fa24bdfe5"
+    },
+    {
+      "file": "libpipewire-0.3-dev_0.3.48-1ubuntu3.2_amd64.deb",
+      "source": "https://archive.ubuntu.com/ubuntu/pool/main/p/pipewire/libpipewire-0.3-dev_0.3.48-1ubuntu3.2_amd64.deb",
+      "sha256": "fe0d3c5a5a058d62940bdf74184066b8b72fc57c07f5d83ac695bfac5b8b97d7"
+    },
+    {
+      "file": "libspa-0.2-dev_0.3.48-1ubuntu3.2_amd64.deb",
+      "source": "https://archive.ubuntu.com/ubuntu/pool/main/p/pipewire/libspa-0.2-dev_0.3.48-1ubuntu3.2_amd64.deb",
+      "sha256": "0de7aefcae02f630b6ee8a9be32f825b6a08668a4a2dcca554fa49b7bd5d23bc"
+    }
+  ],
+  "ubuntu_native_version": "0.3.48",
+  "current_native_version": "1.4.2",
+  "old_native_tests": {
+    "passed": 2,
+    "failed": 0
+  },
+  "current_native_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "application_tests_with_ubuntu_runtime": {
+    "passed": 322,
+    "failed": 0,
+    "ignored": 9
+  },
+  "flags_api_on_old_headers": false,
+  "flags_api_on_current_headers": true,
+  "application_source_changes": false,
+  "limits": "Compiled and linked against exact old/current PipeWire libraries on this host. This is not a complete Ubuntu22.04 VM or live desktop portal session. CI still needs to run real X11 capture and package checks.",
+  "modified_upstream_files": [
+    {
+      "file": "Cargo.toml",
+      "added_lines": 0,
+      "removed_lines": 4
+    },
+    {
+      "file": "build.rs",
+      "added_lines": 25,
+      "removed_lines": 1
+    },
+    {
+      "file": "src/buffer/meta.rs",
+      "added_lines": 54,
+      "removed_lines": 2
+    },
+    {
+      "file": "src/param/video/raw.rs",
+      "added_lines": 51,
+      "removed_lines": 7
+    }
+  ],
+  "old_strict_clippy": "passed, --locked --all-targets -- -D warnings",
+  "current_strict_clippy": "passed, --locked --all-targets -- -D warnings",
+  "project_format_check": "passed"
+}
