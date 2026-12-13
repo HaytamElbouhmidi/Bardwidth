@@ -8,7 +8,11 @@ pub(super) fn visible_controls(genre: GameGenre, lines: &[HudLine]) -> bool {
     {
         return true;
     }
-    help_browser(lines) || collection_browser(genre, lines) || configurator(genre, lines)
+    help_browser(lines)
+        || collection_browser(genre, lines)
+        || configurator(genre, lines)
+        || opposed_choice_menu(lines)
+        || inventory_browser(lines)
 }
 
 fn heading(line: &HudLine) -> bool {
@@ -248,6 +252,146 @@ fn amount_label(text: &str, label: &str) -> bool {
                     .split_whitespace()
                     .all(|group| group.bytes().all(|byte| byte.is_ascii_digit()))
         })
+}
+
+fn choice_label(text: &str, label: &str) -> bool {
+    if text == label {
+        return true;
+    }
+    text.strip_prefix(label)
+        .and_then(|tail| tail.strip_prefix(' '))
+        .is_some_and(|detail| {
+            let mut words = detail.split_whitespace();
+            matches!(words.next(), Some("receive" | "gain" | "lose"))
+                && (1..=12).contains(&words.count())
+                && detail.bytes().any(|byte| byte.is_ascii_digit())
+        })
+}
+
+fn opposed_choice_menu(lines: &[HudLine]) -> bool {
+    let choice = |line: &HudLine| {
+        control(line)
+            && (20..=70).contains(&line.line_height)
+            && (550..=930).contains(&line.center_y())
+            && (160..=800).contains(&line.left)
+            && line.right <= 950
+            && (35..=600).contains(&(line.right - line.left))
+    };
+    for accept in lines
+        .iter()
+        .filter(|line| choice(line) && choice_label(&line.text, "accept"))
+    {
+        for refuse in lines
+            .iter()
+            .filter(|line| choice(line) && choice_label(&line.text, "refuse"))
+        {
+            let (upper, lower) = if accept.top < refuse.top {
+                (accept, refuse)
+            } else {
+                (refuse, accept)
+            };
+            if accept.text != "accept" && refuse.text != "refuse"
+                || (upper.left - lower.left).abs() > 30
+                || !(12..=140).contains(&(lower.top - upper.bottom))
+                || upper.line_height.min(lower.line_height) * 3
+                    < upper.line_height.max(lower.line_height) * 2
+            {
+                continue;
+            }
+            let narrative = |line: &HudLine| {
+                control(line)
+                    && line.text.split_whitespace().count() >= 5
+                    && (160..=650).contains(&(line.right - line.left))
+                    && (line.left - upper.left).abs() <= 100
+                    && line.bottom <= upper.top - 40
+            };
+            if lines.iter().filter(|line| narrative(line)).any(|first| {
+                lines.iter().any(|second| {
+                    narrative(second)
+                        && second.top >= first.bottom - 8
+                        && lines.iter().any(|title| {
+                            control(title)
+                                && (20..=80).contains(&title.line_height)
+                                && (100..=300).contains(&title.center_y())
+                                && title.centered()
+                                && (60..=500).contains(&(title.right - title.left))
+                                && (2..=4).contains(&title.text.split_whitespace().count())
+                                && title.text.len() <= 60
+                                && title.bottom <= first.top - 30
+                        })
+                })
+            }) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+fn inventory_field(text: &str) -> u8 {
+    match text {
+        "rarity" => 1,
+        "type" => 2,
+        "cost" => 4,
+        "name" => 8,
+        "weight" => 16,
+        "value" => 32,
+        _ => 0,
+    }
+}
+
+fn inventory_browser(lines: &[HudLine]) -> bool {
+    // An exact footer may occupy the same corner as a chat overlay. It only
+    // counts together with three independent inventory fields above it.
+    if !lines.iter().any(|line| {
+        matches!(line.text.as_str(), "return" | "back")
+            && (22..=70).contains(&line.line_height)
+            && (600..=950).contains(&line.center_y())
+            && (25..=160).contains(&(line.right - line.left))
+    }) {
+        return false;
+    }
+    let fields: Vec<_> = lines
+        .iter()
+        .filter(|line| {
+            inventory_field(&line.text) != 0
+                && (16..=60).contains(&line.line_height)
+                && (80..=350).contains(&line.center_y())
+                && (150..=850).contains(&line.center_x())
+                && (24..=180).contains(&(line.right - line.left))
+        })
+        .collect();
+    let same_row = |a: &HudLine, b: &HudLine| {
+        let small_height = a.line_height.min(b.line_height);
+        let large_height = a.line_height.max(b.line_height);
+        (a.center_y() - b.center_y()).abs() <= small_height / 2
+            && small_height * 3 >= large_height * 2
+            && (a.right + 12 <= b.left || b.right + 12 <= a.left)
+    };
+    for (index, first) in fields.iter().enumerate() {
+        for (offset, second) in fields[index + 1..].iter().enumerate() {
+            if !same_row(first, second) {
+                continue;
+            }
+            for third in &fields[index + offset + 2..] {
+                let mask = inventory_field(&first.text)
+                    | inventory_field(&second.text)
+                    | inventory_field(&third.text);
+                let inventory_labels = mask & 0b010001 != 0 || mask & 0b000110 == 0b000110;
+                let span = first.right.max(second.right).max(third.right)
+                    - first.left.min(second.left).min(third.left);
+                if mask.count_ones() == 3
+                    && inventory_labels
+                    && span >= 180
+                    && same_row(first, third)
+                    && same_row(second, third)
+                {
+                    return true;
+                }
+            }
+        }
+    }
+    false
 }
 
 #[cfg(test)]
@@ -548,5 +692,255 @@ mod tests {
                 "{text}"
             );
         }
+    }
+
+    fn recorded_choices() -> Vec<HudLine> {
+        vec![
+            line("council of ghosts", [226, 225, 367, 255]),
+            line(
+                "continue your ascent thick black smoke",
+                [473, 330, 734, 366],
+            ),
+            line("another puppet of neow i think", [429, 469, 648, 508]),
+            line(
+                "accept receive 5 apparition lose 50% max hp",
+                [446, 750, 762, 788],
+            ),
+            line("refuse", [443, 827, 501, 861]),
+        ]
+    }
+
+    #[test]
+    fn recorded_opposed_choices_need_title_narrative_and_both_actions() {
+        for genre in [
+            GameGenre::TurnBased,
+            GameGenre::ActionAdventure,
+            GameGenre::Auto,
+        ] {
+            assert_eq!(
+                classify(genre, recorded_choices()),
+                HudText::Scene(Situation::Menu),
+            );
+        }
+        for missing in 0..5 {
+            let mut incomplete = recorded_choices();
+            incomplete.remove(missing);
+            assert_eq!(
+                classify(GameGenre::TurnBased, incomplete),
+                HudText::Unknown,
+                "missing row {missing}",
+            );
+        }
+        let mut generic = recorded_choices();
+        generic[0] = line("A New Offer", [220, 180, 380, 215]);
+        generic[1] = line("A traveller offers to trade supplies", [440, 330, 800, 366]);
+        generic[2] = line("You can decide whether to trade", [440, 430, 780, 466]);
+        generic[3] = line("Accept", [446, 750, 520, 788]);
+        assert_eq!(
+            classify(GameGenre::ActionRpg, generic),
+            HudText::Scene(Situation::Menu),
+        );
+    }
+
+    #[test]
+    fn opposed_choices_require_separate_aligned_compact_rows() {
+        for bounds in [
+            [603, 827, 661, 861],
+            [443, 770, 501, 804],
+            [443, 790, 501, 824],
+            [443, 940, 501, 974],
+            [443, 400, 501, 434],
+            [443, 827, 501, 839],
+            [443, 817, 501, 887],
+            [43, 827, 101, 861],
+        ] {
+            let mut misplaced = recorded_choices();
+            misplaced[4] = line("refuse", bounds);
+            assert_eq!(
+                classify(GameGenre::TurnBased, misplaced),
+                HudText::Unknown,
+                "{bounds:?}",
+            );
+        }
+        for bounds in [[700, 330, 990, 366], [473, 745, 734, 781]] {
+            let mut misplaced = recorded_choices();
+            misplaced[1] = line("continue your ascent thick black smoke", bounds);
+            assert_eq!(
+                classify(GameGenre::TurnBased, misplaced),
+                HudText::Unknown,
+                "narrative {bounds:?}",
+            );
+        }
+    }
+
+    #[test]
+    fn dialogue_mentions_and_unreadable_actions_do_not_become_choice_controls() {
+        for text in [
+            "we accept your offer",
+            "accept your fate",
+            "acceptable rewards",
+            "accept receive rewards",
+            "accept 5 rewards",
+            "accepl receive 5 rewards",
+        ] {
+            let mut dialogue = recorded_choices();
+            dialogue[3] = line(text, [446, 750, 762, 788]);
+            assert_eq!(
+                classify(GameGenre::TurnBased, dialogue),
+                HudText::Unknown,
+                "{text}",
+            );
+        }
+        for text in ["they refuse", "refused", "refuse the offer", "refusc"] {
+            let mut dialogue = recorded_choices();
+            dialogue[4] = line(text, [443, 827, 601, 861]);
+            assert_eq!(
+                classify(GameGenre::TurnBased, dialogue),
+                HudText::Unknown,
+                "{text}",
+            );
+        }
+        let mut descriptive_pair = recorded_choices();
+        descriptive_pair[4] = line("refuse lose 5 supplies", [443, 827, 651, 861]);
+        assert_eq!(
+            classify(GameGenre::TurnBased, descriptive_pair),
+            HudText::Unknown,
+        );
+        let mut dialogue = recorded_choices();
+        dialogue[3] = line("You may accept the offer", [446, 750, 762, 788]);
+        dialogue[4] = line("They will refuse", [443, 827, 601, 861]);
+        dialogue.push(line("Skip dialogue", [600, 900, 780, 940]));
+        assert_eq!(
+            classify(GameGenre::TurnBased, dialogue),
+            HudText::Scene(Situation::Dialogue),
+        );
+    }
+
+    fn recorded_inventory() -> Vec<HudLine> {
+        vec![
+            line("rarity", [201, 150, 245, 188]),
+            line("type", [323, 158, 359, 194]),
+            line("cost", [560, 158, 592, 186]),
+            line("return", [32, 811, 90, 852]),
+        ]
+    }
+
+    #[test]
+    fn recorded_inventory_needs_three_distinct_fields_and_an_independent_footer() {
+        for genre in [GameGenre::TurnBased, GameGenre::ActionRpg, GameGenre::Auto] {
+            assert_eq!(
+                classify(genre, recorded_inventory()),
+                HudText::Scene(Situation::Menu),
+            );
+        }
+        for missing in 0..4 {
+            let mut incomplete = recorded_inventory();
+            incomplete.remove(missing);
+            assert_eq!(
+                classify(GameGenre::TurnBased, incomplete),
+                HudText::Unknown,
+                "missing row {missing}",
+            );
+        }
+        let mut duplicate = recorded_inventory();
+        duplicate[1] = line("rarity", [323, 158, 389, 194]);
+        assert_eq!(classify(GameGenre::TurnBased, duplicate), HudText::Unknown);
+        for text in ["return cards", "back to battle", "returned", "refurn"] {
+            let mut ambiguous = recorded_inventory();
+            ambiguous[3] = line(text, [32, 811, 190, 852]);
+            assert_eq!(
+                classify(GameGenre::TurnBased, ambiguous),
+                HudText::Unknown,
+                "{text}",
+            );
+        }
+        assert_eq!(
+            classify(
+                GameGenre::ActionRpg,
+                [
+                    line("Name", [190, 150, 255, 185]),
+                    line("Type", [330, 150, 385, 185]),
+                    line("Weight", [500, 150, 585, 185]),
+                    line("Back", [700, 850, 775, 890]),
+                ],
+            ),
+            HudText::Scene(Situation::Menu),
+        );
+    }
+
+    #[test]
+    fn inventory_fields_require_one_separate_upper_row_at_a_consistent_scale() {
+        for bounds in [
+            [323, 258, 359, 294],
+            [223, 158, 259, 194],
+            [323, 158, 359, 174],
+            [323, 158, 359, 228],
+            [40, 158, 76, 194],
+            [323, 658, 359, 694],
+        ] {
+            let mut scattered = recorded_inventory();
+            scattered[1] = line("type", bounds);
+            assert_eq!(
+                classify(GameGenre::TurnBased, scattered),
+                HudText::Unknown,
+                "{bounds:?}",
+            );
+        }
+        let mut stacked = recorded_inventory();
+        stacked[1] = line("type", [201, 215, 245, 251]);
+        stacked[2] = line("cost", [201, 280, 245, 308]);
+        assert_eq!(classify(GameGenre::TurnBased, stacked), HudText::Unknown);
+        let mut inline_footer = recorded_inventory();
+        inline_footer[3] = line("return", [700, 150, 780, 190]);
+        assert_eq!(
+            classify(GameGenre::TurnBased, inline_footer),
+            HudText::Unknown
+        );
+        let mut garbled = recorded_inventory();
+        garbled[0] = line("rarify", [201, 150, 245, 188]);
+        assert_eq!(classify(GameGenre::TurnBased, garbled), HudText::Unknown);
+        assert_eq!(
+            classify(
+                GameGenre::TurnBased,
+                [
+                    line("Rarity Type Cost", [201, 150, 592, 188]),
+                    line("Return", [32, 811, 90, 852]),
+                ],
+            ),
+            HudText::Unknown,
+        );
+    }
+
+    #[test]
+    fn shop_fragments_and_combat_card_costs_do_not_establish_a_menu() {
+        assert_eq!(
+            classify(
+                GameGenre::TurnBased,
+                [
+                    line("cord removal", [765, 594, 851, 619]),
+                    line("service", [778, 616, 831, 652]),
+                    line("157", [525, 675, 550, 705]),
+                    line("258", [603, 680, 628, 702]),
+                    line("leave", [40, 813, 84, 841]),
+                ],
+            ),
+            HudText::Unknown,
+        );
+        assert_eq!(
+            classify(
+                GameGenre::TurnBased,
+                [
+                    line("Attack", [400, 610, 470, 645]),
+                    line("Items", [520, 610, 580, 645]),
+                    line("Flee", [640, 610, 700, 645]),
+                    line("Rarity", [201, 750, 265, 788]),
+                    line("Type", [323, 758, 359, 794]),
+                    line("Cost", [560, 758, 612, 786]),
+                    line("2", [300, 710, 330, 740]),
+                    line("Return", [32, 811, 90, 852]),
+                ],
+            ),
+            HudText::Scene(Situation::Combat),
+        );
     }
 }
