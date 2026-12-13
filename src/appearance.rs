@@ -1,4 +1,4 @@
-//! Bardwidth v0.17.0 | Saved appearance, native theme selection and readable custom accents.
+//! Bardwidth v0.17.1 | Saved appearance, native theme selection and readable custom accents.
 use eframe::egui::{
     self, Color32, Context, CornerRadius, FontId, Id, Stroke, TextStyle, ThemePreference, Ui,
     Visuals,
@@ -270,10 +270,38 @@ fn cache_id() -> Id {
     Id::new("bardwidth-appearance-v1")
 }
 
-/// Apply saved choices to both native styles so an OS theme change is immediate.
+#[derive(Clone, Copy, PartialEq)]
+struct NativeThemeChoice {
+    mode: Mode,
+    system_theme: Option<egui::Theme>,
+}
+
+fn sync_window_theme(ctx: &Context, mode: Mode) {
+    let choice = NativeThemeChoice {
+        mode,
+        system_theme: ctx.system_theme(),
+    };
+    let id = Id::new("bardwidth-native-window-theme-v1");
+    if ctx.data(|data| data.get_temp::<NativeThemeChoice>(id)) == Some(choice) {
+        return;
+    }
+    let theme = match mode {
+        Mode::Light => egui::SystemTheme::Light,
+        Mode::Dark => egui::SystemTheme::Dark,
+        Mode::System => egui::SystemTheme::SystemDefault,
+    };
+    ctx.send_viewport_cmd_to(
+        egui::ViewportId::ROOT,
+        egui::ViewportCommand::SetTheme(theme),
+    );
+    ctx.data_mut(|data| data.insert_temp(id, choice));
+}
+
+/// Apply saved UI styles and request the matching native window appearance.
 pub fn apply(ctx: &Context, preferences: Preferences) -> Palette {
     ctx.set_theme(preferences.mode.preference());
     ctx.options_mut(|options| options.fallback_theme = egui::Theme::Light);
+    sync_window_theme(ctx, preferences.mode);
     let previous = ctx.data(|data| data.get_temp::<Applied>(cache_id()));
     let applied = if let Some(previous) = previous.filter(|value| value.preferences == preferences)
     {
@@ -398,6 +426,83 @@ fn legible(color: Color32, backgrounds: &[Color32], target: Color32) -> Color32 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn window_theme_commands(
+        ctx: &Context,
+        preferences: Preferences,
+        system_theme: Option<egui::Theme>,
+    ) -> Vec<egui::SystemTheme> {
+        let output = ctx.run(
+            egui::RawInput {
+                system_theme,
+                ..Default::default()
+            },
+            |ctx| {
+                apply(ctx, preferences);
+            },
+        );
+        output.viewport_output[&egui::ViewportId::ROOT]
+            .commands
+            .iter()
+            .filter_map(|command| match command {
+                egui::ViewportCommand::SetTheme(theme) => Some(*theme),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn native_title_bar_follows_saved_mode_and_returns_to_system_default() {
+        let ctx = Context::default();
+        let mut preferences = Preferences::default();
+        assert_eq!(
+            window_theme_commands(&ctx, preferences, Some(egui::Theme::Dark)),
+            vec![egui::SystemTheme::Light]
+        );
+        preferences.mode = Mode::Dark;
+        assert_eq!(
+            window_theme_commands(&ctx, preferences, Some(egui::Theme::Dark)),
+            vec![egui::SystemTheme::Dark]
+        );
+        preferences.mode = Mode::System;
+        assert_eq!(
+            window_theme_commands(&ctx, preferences, Some(egui::Theme::Dark)),
+            vec![egui::SystemTheme::SystemDefault]
+        );
+        assert_eq!(
+            window_theme_commands(&ctx, preferences, Some(egui::Theme::Light)),
+            vec![egui::SystemTheme::SystemDefault]
+        );
+        assert!(window_theme_commands(&ctx, preferences, Some(egui::Theme::Light)).is_empty());
+    }
+
+    #[test]
+    fn explicit_native_mode_reapplies_after_os_changes_without_redundant_commands() {
+        let ctx = Context::default();
+        let mut preferences = Preferences {
+            mode: Mode::Dark,
+            ..Preferences::default()
+        };
+        assert_eq!(
+            window_theme_commands(&ctx, preferences, Some(egui::Theme::Light)),
+            vec![egui::SystemTheme::Dark]
+        );
+        for _ in 0..3 {
+            assert!(window_theme_commands(&ctx, preferences, Some(egui::Theme::Light)).is_empty());
+        }
+        preferences.theme = Theme::Amber;
+        preferences.custom_accent = Some([4, 117, 219]);
+        assert!(window_theme_commands(&ctx, preferences, Some(egui::Theme::Light)).is_empty());
+        assert_eq!(
+            window_theme_commands(&ctx, preferences, Some(egui::Theme::Dark)),
+            vec![egui::SystemTheme::Dark]
+        );
+        assert_eq!(
+            window_theme_commands(&ctx, preferences, None),
+            vec![egui::SystemTheme::Dark]
+        );
+        assert!(window_theme_commands(&ctx, preferences, None).is_empty());
+    }
 
     #[test]
     fn hex_entry_accepts_short_and_full_rgb_without_changing_the_requested_color() {

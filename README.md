@@ -1,12 +1,12 @@
 # Bardwidth
 
-**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip)** · **[Linux setup](#linux-setup)** · **[Appearance](#appearance)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.17.0
+**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip)** · **[Linux setup](#linux-setup)** · **[Appearance](#appearance)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.17.1
 
 Bardwidth is a Rust music player that follows the pace of your game. A quiet stretch of exploration can bring in a slower song. When the action picks up, Bardwidth can crossfade to something faster.
 
 ![Bardwidth in dark mode with a queue, song selection reasons and current mood](docs/queue-dark-v0.17.0.png)
 
-*The v0.17.0 appearance screenshots render the production interface with explicitly labeled sample data. Earlier feature illustrations retain their version labels.*
+*The reviewed v0.17.0 appearance screenshots show the production interface with explicitly labeled sample data. Version 0.17.1 also synchronizes the native window frame with the selected mode. Earlier feature illustrations retain their version labels.*
 
 ## Windows setup
 
@@ -37,7 +37,7 @@ On a 64-bit Intel or AMD PC, extract the [portable Linux x64 archive](https://gi
 
 The portable build requires glibc 2.35 or newer, OpenSSL 3, desktop graphics libraries, PipeWire, the PulseAudio client library and ALSA output support. PipeWire's PulseAudio compatibility service can provide audio activity information. The archive includes the recognition models. Linux obtains and verifies its music helpers on first YouTube use.
 
-**System update feeds are currently blocked.** The original Linux package-signing key is unavailable. Updates require either recovery of that key or a reviewed replacement identity with a one-time trust migration for existing installations. The replacement path is documented but has not been executed. Existing feed configuration does not deliver v0.17.0 through your package manager. Use the portable archive for this release. Maintainer recovery steps are in [release maintenance](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/release-maintenance.md).
+**System update feeds are currently blocked.** The original Linux package-signing key is unavailable. Updates require either recovery of that key or a reviewed replacement identity with a one-time trust migration for existing installations. The replacement path is documented but has not been executed. Existing feed configuration does not deliver v0.17.1 through your package manager. Use the portable archive for this release. Maintainer recovery steps are in [release maintenance](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/release-maintenance.md).
 
 ### Screen recognition on Linux
 
@@ -52,6 +52,8 @@ Playback, playlists and the player window work in both desktop sessions. If capt
 ## Appearance
 
 Open **Settings → Appearance** to change how Bardwidth looks. Changes apply immediately and are saved for the next launch.
+
+The native window frame follows the selected mode on desktops that support application theme requests.
 
 | Mode | Appearance |
 | --- | --- |
