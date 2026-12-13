@@ -1,11 +1,13 @@
-//! Bardwidth 0.14.0 | Foreground sensing and consented desktop screen context.
+//! Bardwidth 0.14.1 | Foreground sensing and focused matchmaking text capture.
 
 use crate::{
+    desktop_context::{self, ContextKind, DesktopContext},
     game_emulators, game_media,
     game_stores::{StoreLookup, StoreSource},
     game_titles,
     installed_games::DetectedGame,
     profile::{GameGenre, Situation},
+    scenes::CaptureState,
     steam_catalog,
     steam_games::SteamLibrary,
     steam_tags::TagProfile,
@@ -18,7 +20,7 @@ use std::{
 };
 
 const INTERVAL: Duration = Duration::from_millis(250);
-const TEXT_INTERVAL: Duration = Duration::from_millis(1_250);
+const TEXT_INTERVAL: Duration = Duration::from_millis(750);
 const TITLE_INTERVAL: Duration = Duration::from_secs(1);
 const BRIEF_CAPTURE_GAP: Duration = Duration::from_millis(1_500);
 const WIDTH: usize = 64;
@@ -26,6 +28,44 @@ const HEIGHT: usize = 36;
 const MAX_START_WINDOWS: usize = 64;
 const MONITOR_REFRESH: Duration = Duration::from_secs(2);
 type Frame = [u8; WIDTH * HEIGHT];
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum TextRegion {
+    #[default]
+    Full,
+    QueueBottom,
+    QueueTop,
+}
+
+impl TextRegion {
+    pub(crate) fn viewport(self) -> [u16; 4] {
+        match self {
+            Self::Full => [0, 0, 1_000, 1_000],
+            Self::QueueBottom => [500, 780, 1_000, 1_000],
+            Self::QueueTop => [500, 0, 1_000, 220],
+        }
+    }
+
+    pub(crate) fn next(self) -> Self {
+        match self {
+            Self::Full => Self::QueueBottom,
+            Self::QueueBottom => Self::QueueTop,
+            Self::QueueTop => Self::Full,
+        }
+    }
+}
+
+pub(crate) struct TextFrame {
+    pub(crate) image: RgbImage,
+    pub(crate) captured: Instant,
+    pub(crate) viewport: [u16; 4],
+}
+
+pub(crate) enum TextCapture {
+    Deferred,
+    Unavailable,
+    Frame(TextFrame),
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Monitor {
@@ -81,6 +121,7 @@ pub(crate) struct StartContext {
     pub(crate) tags: Option<TagProfile>,
     pub(crate) scene: Option<Situation>,
     pub(crate) name: String,
+    pub(crate) desktop: Option<DesktopContext>,
 }
 
 struct StartCandidate {
@@ -169,6 +210,13 @@ fn minecraft_title(title: &str) -> bool {
             .is_some_and(|ch| ch.is_ascii_digit())
 }
 
+fn league_matchmaking_client(name: &str) -> bool {
+    matches!(
+        name.strip_suffix(".exe").unwrap_or(name),
+        "leagueclient" | "leagueclientux" | "leagueclientuxrender"
+    )
+}
+
 #[cfg(windows)]
 fn normalized_install_path(path: &std::path::Path) -> PathBuf {
     let path = path.to_string_lossy().replace('/', "\\").to_lowercase();
@@ -247,6 +295,31 @@ pub(crate) fn text_sample_size(width: u32, height: u32) -> [u16; 2] {
     } else {
         [384, 216]
     }
+}
+
+/// Read small matchmaking labels from the original client pixels.
+/// Resizing a previously reduced full-screen sample cannot recover these glyphs.
+#[cfg(any(windows, target_os = "linux", test))]
+pub(crate) fn text_sample_geometry(
+    width: u32,
+    height: u32,
+    region: TextRegion,
+) -> ([u32; 4], [u16; 2]) {
+    if region == TextRegion::Full {
+        return ([0, 0, width, height], text_sample_size(width, height));
+    }
+    let viewport = region.viewport();
+    let left = u64::from(width) * u64::from(viewport[0]) / 1_000;
+    let top = u64::from(height) * u64::from(viewport[1]) / 1_000;
+    let right = (u64::from(width) * u64::from(viewport[2]) / 1_000).max(left + 1);
+    let bottom = (u64::from(height) * u64::from(viewport[3]) / 1_000).max(top + 1);
+    let [w, h] = [right - left, bottom - top];
+    let scale = (640.0 / w as f64).min(216.0 / h as f64).min(1.0);
+    let size = [
+        (w as f64 * scale).round().max(1.0) as u16,
+        (h as f64 * scale).round().max(1.0) as u16,
+    ];
+    ([left as u32, top as u32, w as u32, h as u32], size)
 }
 
 /// Reject empty captures and sparse bright artifacts from unavailable surfaces.
@@ -444,6 +517,8 @@ pub struct GameSensor {
     title: Option<String>,
     title_genre: GameGenre,
     last_title_poll: Option<Instant>,
+    desktop_title: Option<String>,
+    last_desktop_title_poll: Option<Instant>,
     on_target: bool,
     sampling_allowed: bool,
     last_poll: Option<Instant>,
@@ -452,6 +527,7 @@ pub struct GameSensor {
     capture: platform::Capture,
     visual_sampling: bool,
     visual_sample: Option<RgbImage>,
+    capture_state: CaptureState,
 }
 
 impl GameSensor {
@@ -463,6 +539,8 @@ impl GameSensor {
             self.motion = Motion::default();
             self.visual_sample = None;
             self.last_poll = None;
+            self.desktop_title = None;
+            self.last_desktop_title_poll = None;
             self.content_changed();
         }
     }
@@ -548,6 +626,8 @@ impl GameSensor {
             self.sampling_allowed = false;
             self.visual_sample = None;
             self.motion = Motion::default();
+            self.desktop_title = None;
+            self.last_desktop_title_poll = None;
         }
     }
 
@@ -640,6 +720,7 @@ impl GameSensor {
                 tags: None,
                 scene: crate::auto_cues::detect(GameGenre::Auto, &image),
                 name: frame.label.to_owned(),
+                desktop: None,
             });
         }
         self.monitors(false);
@@ -666,6 +747,7 @@ impl GameSensor {
         };
         probe.steam.poll();
         let mut result = None;
+        let mut desktop_fallback = None;
         for candidate in candidates.into_iter().take(MAX_START_WINDOWS) {
             if candidate.window.pid == std::process::id() {
                 continue;
@@ -688,14 +770,42 @@ impl GameSensor {
             );
             probe.steam_tags = probe.steam_id.and_then(steam_catalog::bundled_profile);
             probe.refresh_store();
+            if probe.excluded() {
+                continue;
+            }
+            let listed = probe.name_key.as_ref().is_some_and(|name| {
+                targets
+                    .iter()
+                    .any(|target| name.eq_ignore_ascii_case(target))
+            });
+            let desktop = probe.classify_desktop_context(probe.title.as_deref(), None);
+            if desktop.kind == ContextKind::Desktop && !listed {
+                if mode != TargetMode::Selected
+                    && (mode != TargetMode::Fullscreen || candidate.fullscreen)
+                {
+                    let context = StartContext {
+                        genre: GameGenre::Auto,
+                        tags: None,
+                        scene: None,
+                        name: desktop.activity.to_owned(),
+                        desktop: Some(desktop),
+                    };
+                    if candidate.foreground || mode == TargetMode::Any {
+                        result = Some(context);
+                        break;
+                    }
+                    // Keep the existing visible-game priority behind the player.
+                    if desktop_fallback.is_none() {
+                        desktop_fallback = Some(context);
+                    }
+                }
+                continue;
+            }
             let identified = probe.steam_id.is_some()
                 || probe.installed_game.is_some()
                 || probe.active_title.is_some()
                 || probe.executable_genre != GameGenre::Auto
-                || probe
-                    .name_key
-                    .as_ref()
-                    .is_some_and(|name| targets.contains(name));
+                || listed;
             if !candidate.foreground && mode != TargetMode::Any && !identified {
                 continue;
             }
@@ -732,13 +842,14 @@ impl GameSensor {
                 tags,
                 scene,
                 name: probe.display_name().unwrap_or("Visible game").to_owned(),
+                desktop: None,
             });
             break;
         }
         self.steam = probe.steam;
         self.stores = probe.stores;
         self.java = probe.java;
-        result
+        result.or(desktop_fallback)
     }
 
     /// The base selection applies even when the display blocks pixel capture.
@@ -748,6 +859,75 @@ impl GameSensor {
 
     pub fn executable(&self) -> Option<&str> {
         self.name.as_deref()
+    }
+
+    /// Expose a local activity estimate without widening the selected capture target.
+    pub(crate) fn desktop_context(&self) -> DesktopContext {
+        self.desktop_context_at(Instant::now())
+    }
+
+    fn desktop_context_at(&self, now: Instant) -> DesktopContext {
+        if self
+            .last_poll
+            .is_none_or(|last| now.saturating_duration_since(last) > Duration::from_secs(2))
+        {
+            return DesktopContext::unavailable();
+        }
+        if self.excluded() {
+            return DesktopContext::excluded();
+        }
+        let pixels =
+            self.motion
+                .previous
+                .as_ref()
+                .filter(|_| {
+                    self.sampling_allowed
+                        && self.capture_state != CaptureState::Missing
+                        && self.motion.last_frame.is_some_and(|last| {
+                            now.saturating_duration_since(last) < BRIEF_CAPTURE_GAP
+                        })
+                })
+                .map(|frame| frame.as_slice());
+        #[cfg(target_os = "linux")]
+        if self.window == Some(SHARED_WINDOW) {
+            return if self.capture_state == CaptureState::Missing {
+                DesktopContext::unavailable()
+            } else {
+                DesktopContext::shared(pixels)
+            };
+        }
+        if self.window.is_none() {
+            return if self.monitors.is_empty() {
+                DesktopContext::unavailable()
+            } else {
+                DesktopContext::idle()
+            };
+        }
+        self.classify_desktop_context(self.desktop_title.as_deref(), pixels)
+    }
+
+    fn classify_desktop_context(
+        &self,
+        title: Option<&str>,
+        pixels: Option<&[u8]>,
+    ) -> DesktopContext {
+        let recognized_game = self.steam_id.is_some()
+            || self.installed_game.is_some()
+            || self.executable_genre != GameGenre::Auto
+            || self.active_title.as_ref().is_some_and(|context| {
+                context.genre != GameGenre::Auto || !context.name.is_empty()
+            });
+        let mut context =
+            desktop_context::classify(self.name.as_deref(), title, recognized_game, pixels);
+        // A generic stream can still become gameplay when its own HUD is recognized.
+        if context.kind == ContextKind::Desktop
+            && self.active_title.as_ref().is_some_and(|host| {
+                host.requires_gameplay_cue && host.genre == GameGenre::Auto && host.name.is_empty()
+            })
+        {
+            context.kind = ContextKind::Unknown;
+        }
+        context
     }
 
     pub fn display_name(&self) -> Option<&str> {
@@ -826,28 +1006,72 @@ impl GameSensor {
         self.visual_sample.take()
     }
 
-    /// Capture a larger client-area sample for text recognition after an eligible poll.
-    pub fn capture_text_sample(&mut self) -> Option<RgbImage> {
-        if !self.sampling_allowed {
-            return None;
+    pub(crate) fn capture_state(&self) -> CaptureState {
+        self.capture_state
+    }
+
+    pub(crate) fn initial_text_region(&self) -> TextRegion {
+        if self
+            .name_key
+            .as_deref()
+            .is_some_and(league_matchmaking_client)
+        {
+            TextRegion::QueueTop
+        } else {
+            TextRegion::Full
         }
-        let window = self.window?;
+    }
+
+    /// Capture a larger client-area sample for text recognition after an eligible poll.
+    pub(crate) fn capture_text_region(&mut self, region: TextRegion) -> TextCapture {
+        if !self.sampling_allowed {
+            return TextCapture::Unavailable;
+        }
+        let Some(window) = self.window else {
+            return TextCapture::Unavailable;
+        };
         let now = Instant::now();
         if self
             .last_text_capture
             .is_some_and(|last| now.saturating_duration_since(last) < TEXT_INTERVAL)
         {
-            return None;
+            return TextCapture::Deferred;
         }
         self.last_text_capture = Some(now);
         #[cfg(target_os = "linux")]
         if window == SHARED_WINDOW {
-            return self.wayland.frame().map(|frame| (*frame.image).clone());
+            return self
+                .wayland
+                .frame()
+                .and_then(|frame| {
+                    Some(TextFrame {
+                        image: frame.text_image(region)?.as_ref().clone(),
+                        captured: frame.captured,
+                        viewport: region.viewport(),
+                    })
+                })
+                .map_or(TextCapture::Unavailable, TextCapture::Frame);
         }
         if !self.window_on_monitor(window) {
-            return None;
+            return TextCapture::Unavailable;
         }
-        self.capture.text_sample(window)
+        self.capture
+            .text_sample(window, region)
+            .map_or(TextCapture::Unavailable, |image| {
+                TextCapture::Frame(TextFrame {
+                    image,
+                    captured: now,
+                    viewport: region.viewport(),
+                })
+            })
+    }
+
+    #[cfg(test)]
+    fn capture_text_sample(&mut self) -> Option<RgbImage> {
+        match self.capture_text_region(TextRegion::Full) {
+            TextCapture::Frame(frame) => Some(frame.image),
+            TextCapture::Deferred | TextCapture::Unavailable => None,
+        }
     }
 
     fn focus(&mut self, window: Option<Window>, lookup: impl FnOnce(u32) -> Option<Executable>) {
@@ -889,6 +1113,8 @@ impl GameSensor {
         self.title = None;
         self.title_genre = GameGenre::Auto;
         self.last_title_poll = None;
+        self.desktop_title = None;
+        self.last_desktop_title_poll = None;
         self.last_text_capture = None;
         self.motion = Motion::default();
     }
@@ -898,6 +1124,7 @@ impl GameSensor {
             game_emulators::is_emulator(name)
                 || game_media::title_candidate(name)
                 || crate::installed_games::is_shared_runtime(name)
+                || league_matchmaking_client(name)
         })
     }
 
@@ -909,7 +1136,15 @@ impl GameSensor {
         let text = self.title.as_deref().unwrap_or_default();
         self.title_genre = GameGenre::infer_title(text);
         let name = self.name_key.as_deref().unwrap_or_default();
-        let context = if crate::installed_games::is_shared_runtime(name) && minecraft_title(text) {
+        let context = if league_matchmaking_client(name)
+            && text.trim().eq_ignore_ascii_case("League of Legends")
+        {
+            let mut context =
+                GameContext::new("League of Legends", "League client", GameGenre::Moba, None);
+            // An animated client background is not evidence of an active match.
+            context.requires_gameplay_cue = true;
+            Some(context)
+        } else if crate::installed_games::is_shared_runtime(name) && minecraft_title(text) {
             Some(GameContext::new(
                 "Minecraft: Java Edition",
                 "Minecraft",
@@ -964,6 +1199,34 @@ impl GameSensor {
             .foreground_title()
             .filter(|title| !title.trim().is_empty());
         self.observe_title(title)
+    }
+
+    fn refresh_desktop_title(
+        &mut self,
+        now: Instant,
+        read_title: impl FnOnce(Window) -> Option<String>,
+    ) {
+        let Some(window) = self.window.filter(|_| !self.excluded()) else {
+            self.desktop_title = None;
+            self.last_desktop_title_poll = None;
+            return;
+        };
+        if self
+            .last_desktop_title_poll
+            .is_some_and(|last| now.saturating_duration_since(last) < TITLE_INTERVAL)
+        {
+            return;
+        }
+        self.last_desktop_title_poll = Some(now);
+        // Keep general desktop metadata separate from game-title inference.
+        let title = if self.last_title_poll == Some(now) {
+            self.title.clone()
+        } else {
+            read_title(window)
+        };
+        self.desktop_title = title
+            .filter(|title| !title.trim().is_empty())
+            .map(|title| title.chars().take(512).collect());
     }
 
     fn refresh_store(&mut self) {
@@ -1092,6 +1355,14 @@ impl GameSensor {
                 targets
                     .iter()
                     .any(|target| name.eq_ignore_ascii_case(target))
+                    || (league_matchmaking_client(name)
+                        && self.active_title.as_ref().is_some_and(|context| {
+                            context.name == "League of Legends" && context.requires_gameplay_cue
+                        })
+                        && targets.iter().any(|target| {
+                            target.eq_ignore_ascii_case("league of legends.exe")
+                                || target.eq_ignore_ascii_case("league of legends")
+                        }))
             })
         };
         let allowed = self.window.is_some() && !self.excluded();
@@ -1125,6 +1396,7 @@ impl GameSensor {
         follow: bool,
     ) -> Option<Intensity> {
         self.visual_sample = None;
+        self.capture_state = CaptureState::Missing;
         if !enabled {
             if self.last_poll.is_some() {
                 *self = Self {
@@ -1148,6 +1420,7 @@ impl GameSensor {
         if let Some(last) = self.last_poll {
             let gap = now.duration_since(last);
             if gap < INTERVAL {
+                self.capture_state = CaptureState::Throttled;
                 return self.motion.previous.as_ref().map(|_| self.motion.level);
             }
             if gap > Duration::from_secs(2) {
@@ -1187,6 +1460,7 @@ impl GameSensor {
             && self.window.is_some_and(platform::fullscreen);
         self.refresh_steam(changed, fullscreen, now);
         self.refresh_store();
+        self.refresh_desktop_title(now, platform::title);
         if !self.select(mode, targets, fullscreen, follow) {
             return None;
         }
@@ -1194,6 +1468,9 @@ impl GameSensor {
             self.refresh_title_genre(now);
         }
         let (frame, visual) = self.capture.sample(self.window?, self.visual_sampling);
+        if frame.is_some() || visual.is_some() {
+            self.capture_state = CaptureState::Fresh;
+        }
         self.visual_sample = visual;
         self.motion.sample(now, frame)
     }
@@ -1212,8 +1489,10 @@ impl GameSensor {
         self.sampling_allowed = true;
         let sequence = (frame.generation, frame.sequence);
         if self.shared_sequence == Some(sequence) {
+            self.capture_state = CaptureState::Throttled;
             return self.motion.previous.as_ref().map(|_| self.motion.level);
         }
+        self.capture_state = CaptureState::Fresh;
         self.shared_sequence = Some(sequence);
         let small = image::imageops::resize(
             &*frame.image,
@@ -1243,7 +1522,8 @@ impl GameSensor {
 mod platform {
     use super::{
         Executable, Frame, HEIGHT, MAX_START_WINDOWS, Monitor, PathBuf, RgbImage, StartCandidate,
-        WIDTH, Window, covers_monitor, exposed_start_area, has_visible_pixels, text_sample_size,
+        TextRegion, WIDTH, Window, covers_monitor, exposed_start_area, has_visible_pixels,
+        text_sample_geometry,
     };
     use crate::cue::{FRAME_HEIGHT, FRAME_WIDTH};
     use std::{mem, ptr, ptr::NonNull};
@@ -1780,7 +2060,7 @@ mod platform {
                     src.handle,
                     FRAME_WIDTH,
                     FRAME_HEIGHT,
-                    [client_width, client_height],
+                    [0, 0, client_width, client_height],
                 )
             } else {
                 None
@@ -1792,18 +2072,23 @@ mod platform {
             (motion, visual)
         }
 
-        pub(super) fn text_sample(&mut self, window: Window) -> Option<RgbImage> {
+        pub(super) fn text_sample(
+            &mut self,
+            window: Window,
+            region: TextRegion,
+        ) -> Option<RgbImage> {
             let hwnd = window.handle as HWND;
             self.focus(window);
             let bounds = Self::client_size(window)?;
-            let [width, height] = text_sample_size(bounds[0] as u32, bounds[1] as u32);
+            let (area, [width, height]) =
+                text_sample_geometry(bounds[0] as u32, bounds[1] as u32, region);
             let src = ClientDc::open(hwnd)?;
             let image = Self::rgb(
                 &mut self.text,
                 src.handle,
                 width.into(),
                 height.into(),
-                bounds,
+                area.map(|value| value as i32),
             )?;
             (Self::client_size(window) == Some(bounds)).then_some(image)
         }
@@ -1840,10 +2125,8 @@ mod platform {
             src: HDC,
             width: u32,
             height: u32,
-            client_size: [i32; 2],
+            bounds: [i32; 4],
         ) -> Option<RgbImage> {
-            let [client_width, client_height] = client_size;
-            let bounds = [0, 0, client_width, client_height];
             let pixels = Self::pixels(surface, src, width, height, true, bounds)
                 .filter(|pixels| Self::has_content(pixels))?;
             let mut rgb = Vec::with_capacity(pixels.len() * 3);
@@ -1889,7 +2172,7 @@ mod platform;
 
 #[cfg(not(any(windows, target_os = "linux")))]
 mod platform {
-    use super::{Executable, Frame, Monitor, RgbImage, StartCandidate, Window};
+    use super::{Executable, Frame, Monitor, RgbImage, StartCandidate, TextRegion, Window};
 
     #[derive(Default)]
     pub(super) struct Capture {}
@@ -1925,7 +2208,7 @@ mod platform {
             (None, None)
         }
 
-        pub(super) fn text_sample(&mut self, _: Window) -> Option<RgbImage> {
+        pub(super) fn text_sample(&mut self, _: Window, _: TextRegion) -> Option<RgbImage> {
             None
         }
     }
@@ -2003,6 +2286,122 @@ mod tests {
     }
 
     #[test]
+    fn desktop_context_reads_non_target_metadata_without_changing_game_selection() {
+        let now = Instant::now();
+        let mut sensor = GameSensor::default();
+        sensor.focus(Some(Window { handle: 1, pid: 2 }), |_| {
+            Some("WINWORD.EXE".into())
+        });
+        sensor.last_poll = Some(now);
+        let epoch = sensor.content_epoch();
+        sensor.refresh_desktop_title(now, |_| Some("League of Legends.docx - Word".into()));
+        assert!(!sensor.select(TargetMode::Automatic, &[], false, false));
+        let context = sensor.desktop_context_at(now);
+        assert_eq!(context.activity, "Document work");
+        assert_eq!(context.energy, 0);
+        assert!(context.provisional);
+        assert_eq!(sensor.title_genre(), GameGenre::Auto);
+        assert_eq!(sensor.content_epoch(), epoch);
+        assert!(sensor.title.is_none());
+        assert!(sensor.active_title.is_none());
+        assert!(sensor.sampled_window().is_none());
+    }
+
+    #[test]
+    fn desktop_titles_are_bounded_throttled_and_cleared_on_focus_change() {
+        let now = Instant::now();
+        let mut sensor = GameSensor::default();
+        sensor.focus(Some(Window { handle: 1, pid: 2 }), |_| {
+            Some("notepad.exe".into())
+        });
+        sensor.last_poll = Some(now);
+        sensor.refresh_desktop_title(now, |_| Some("a".repeat(2_000)));
+        assert_eq!(sensor.desktop_title.as_ref().unwrap().chars().count(), 512);
+        sensor.refresh_desktop_title(now + Duration::from_millis(900), |_| {
+            panic!("Desktop metadata must not poll faster than once a second")
+        });
+        sensor.refresh_desktop_title(now + TITLE_INTERVAL, |_| Some("Notes.txt".into()));
+        assert_eq!(sensor.desktop_title.as_deref(), Some("Notes.txt"));
+        sensor.focus(Some(Window { handle: 2, pid: 3 }), |_| {
+            Some("firefox".into())
+        });
+        assert!(sensor.desktop_title.is_none());
+        assert!(sensor.last_desktop_title_poll.is_none());
+        assert_eq!(sensor.desktop_context_at(now).activity, "Browsing");
+    }
+
+    #[test]
+    fn desktop_context_never_inspects_excluded_or_old_screen_pixels() {
+        let now = Instant::now();
+        let mut sensor = GameSensor::default();
+        sensor.focus(Some(Window { handle: 1, pid: 2 }), |_| {
+            Some("racer.exe".into())
+        });
+        sensor.last_poll = Some(now);
+        sensor.set_excluded_targets(vec!["racer.exe".into()]);
+        sensor.refresh_desktop_title(now, |_| {
+            panic!("An excluded game supplies no desktop title")
+        });
+        assert!(sensor.desktop_title.is_none());
+        assert_eq!(
+            sensor.desktop_context_at(now).activity,
+            "Game excluded from sync"
+        );
+        sensor.set_excluded_targets(Vec::new());
+        sensor.focus(Some(Window { handle: 2, pid: 3 }), |_| {
+            Some("notepad".into())
+        });
+        sensor.sampling_allowed = true;
+        sensor.capture_state = CaptureState::Fresh;
+        sensor.motion.sample(now, Some(solid(245)));
+        assert_eq!(
+            sensor.desktop_context_at(now).activity,
+            "Blank or minimal screen"
+        );
+        sensor.capture_state = CaptureState::Missing;
+        assert_eq!(sensor.desktop_context_at(now).activity, "Text editing");
+        sensor.capture_state = CaptureState::Throttled;
+        assert_eq!(
+            sensor.desktop_context_at(now + BRIEF_CAPTURE_GAP).activity,
+            "Text editing"
+        );
+        assert_eq!(
+            sensor
+                .desktop_context_at(now + Duration::from_secs(3))
+                .source,
+            "Screen details unavailable"
+        );
+        sensor.set_monitor(Some("second".into()));
+        assert_eq!(
+            sensor.desktop_context_at(now).source,
+            "Screen details unavailable"
+        );
+    }
+
+    #[test]
+    fn desktop_context_does_not_equate_fullscreen_apps_with_games() {
+        let now = Instant::now();
+        let mut sensor = GameSensor::default();
+        sensor.focus(Some(Window { handle: 1, pid: 2 }), |_| {
+            Some("firefox".into())
+        });
+        sensor.last_poll = Some(now);
+        sensor.refresh_desktop_title(now, |_| {
+            Some("Notes - Google Docs - Mozilla Firefox".into())
+        });
+        assert!(sensor.select(TargetMode::Automatic, &[], true, false));
+        assert_eq!(sensor.desktop_context_at(now).activity, "Document work");
+        sensor.focus(Some(Window { handle: 2, pid: 3 }), |_| {
+            Some("dota2.exe".into())
+        });
+        sensor.last_poll = Some(now);
+        assert_eq!(
+            sensor.desktop_context_at(now).activity,
+            "Gameplay · reading cues"
+        );
+    }
+
+    #[test]
     fn windowed_and_borderless_league_are_eligible_without_visual_cues() {
         let mut sensor = GameSensor::default();
         for fullscreen in [false, true] {
@@ -2038,6 +2437,12 @@ mod tests {
         assert_eq!(sensor.title_genre(), GameGenre::Auto);
         assert!(sensor.tag_profile().is_none());
         assert_eq!(sensor.display_name(), Some("Twitch stream"));
+        assert_eq!(
+            sensor
+                .classify_desktop_context(sensor.title.as_deref(), None)
+                .kind,
+            ContextKind::Unknown
+        );
         sensor.focus(Some(Window { handle: 2, pid: 56 }), |_| {
             Some("League of Legends.exe".into())
         });
@@ -2123,6 +2528,99 @@ mod tests {
         assert!(!exposed_start_area(game, &[[0, 0, 1850, 1080]]));
         assert!(!exposed_start_area([0, 0, 200, 100], &[]));
         assert!(exposed_start_area(game, &[[1920, 0, 2500, 1080]]));
+    }
+
+    #[test]
+    fn startup_desktop_context_does_not_infer_a_game_from_a_document_title() {
+        let mut sensor = GameSensor::default();
+        for fullscreen in [false, true] {
+            let context = sensor
+                .start_context_from(
+                    TargetMode::Automatic,
+                    &[],
+                    vec![StartCandidate {
+                        window: Window { handle: 1, pid: 2 },
+                        image: Some("winword.exe".into()),
+                        title: Some("League of Legends.docx - Word".into()),
+                        steam_id: None,
+                        fullscreen,
+                        foreground: true,
+                    }],
+                )
+                .unwrap();
+            let desktop = context.desktop.unwrap();
+            assert_eq!(desktop.kind, ContextKind::Desktop);
+            assert_eq!(desktop.activity, "Document work");
+            assert_eq!(context.genre, GameGenre::Auto);
+            assert!(context.scene.is_none());
+            assert!(context.tags.is_none());
+        }
+    }
+
+    #[test]
+    fn startup_desktop_fallback_preserves_visible_game_priority_behind_the_player() {
+        let mut sensor = GameSensor::default();
+        let document = || StartCandidate {
+            window: Window { handle: 1, pid: 2 },
+            image: Some("notepad.exe".into()),
+            title: Some("Notes.txt - Notepad".into()),
+            steam_id: None,
+            fullscreen: false,
+            foreground: false,
+        };
+        let game = || StartCandidate {
+            window: Window { handle: 2, pid: 3 },
+            image: Some("dota2.exe".into()),
+            title: Some("Dota 2".into()),
+            steam_id: None,
+            fullscreen: false,
+            foreground: false,
+        };
+        let context = sensor
+            .start_context_from(TargetMode::Automatic, &[], vec![document(), game()])
+            .unwrap();
+        assert!(context.desktop.is_none());
+        assert_eq!(context.genre, GameGenre::Moba);
+        let context = sensor
+            .start_context_from(TargetMode::Automatic, &[], vec![document()])
+            .unwrap();
+        assert_eq!(context.desktop.unwrap().activity, "Text editing");
+        let context = sensor
+            .start_context_from(TargetMode::Any, &[], vec![document(), game()])
+            .unwrap();
+        assert_eq!(context.desktop.unwrap().activity, "Text editing");
+    }
+
+    #[test]
+    fn startup_desktop_estimates_preserve_explicit_targets_and_exclusions() {
+        let mut sensor = GameSensor::default();
+        let document = || StartCandidate {
+            window: Window { handle: 1, pid: 2 },
+            image: Some("notepad.exe".into()),
+            title: Some("Notes.txt - Notepad".into()),
+            steam_id: None,
+            fullscreen: true,
+            foreground: false,
+        };
+        assert!(
+            sensor
+                .start_context_from(TargetMode::Selected, &[], vec![document()])
+                .is_none()
+        );
+        let context = sensor
+            .start_context_from(
+                TargetMode::Selected,
+                &["notepad.exe".into()],
+                vec![document()],
+            )
+            .unwrap();
+        assert!(context.desktop.is_none());
+        sensor.set_excluded_targets(vec!["notepad.exe".into()]);
+        assert!(
+            sensor
+                .start_context_from(TargetMode::Automatic, &[], vec![document()])
+                .is_none()
+        );
     }
 
     #[test]
@@ -2327,6 +2825,26 @@ mod tests {
     }
 
     #[test]
+    fn focused_text_capture_reads_original_corners_with_a_bounded_pixel_budget() {
+        assert_eq!(
+            text_sample_geometry(1440, 900, TextRegion::QueueBottom),
+            ([720, 702, 720, 198], [640, 176]),
+        );
+        for (width, height) in [(640, 360), (1920, 1080), (3840, 2160), (1080, 1920)] {
+            for region in [TextRegion::QueueBottom, TextRegion::QueueTop] {
+                let ([left, top, w, h], [sample_w, sample_h]) =
+                    text_sample_geometry(width, height, region);
+                assert!(left + w <= width && top + h <= height);
+                assert!(sample_w <= 640 && sample_h <= 216);
+                assert!(u32::from(sample_w) <= w && u32::from(sample_h) <= h);
+                let aspect = w as f32 / h as f32;
+                let sampled = f32::from(sample_w) / f32::from(sample_h);
+                assert!((1. - sampled / aspect).abs() < 0.02);
+            }
+        }
+    }
+
+    #[test]
     fn capture_gate_rejects_sparse_pixel_artifacts_and_keeps_a_dim_hud() {
         let mut pixels = [1; WIDTH * HEIGHT];
         pixels[5] = 255;
@@ -2474,6 +2992,115 @@ mod tests {
         assert!(!sensor.select(mode, &[], false, false));
         assert!(sensor.select(mode, &["ryujinx.exe".to_owned()], false, false));
         assert!(sensor.select(mode, &[], true, false));
+    }
+
+    #[test]
+    fn league_client_is_followed_for_queue_text_without_treating_animation_as_gameplay() {
+        let mut sensor = GameSensor::default();
+        let client = Window {
+            handle: 11,
+            pid: 91,
+        };
+        sensor.focus(Some(client), |_| Some("LeagueClientUx.exe".into()));
+        assert!(sensor.is_title_host());
+        assert!(!sensor.select(TargetMode::Automatic, &[], false, false));
+        sensor.observe_title(Some("League of Legends".into()));
+        assert!(sensor.select(TargetMode::Automatic, &[], false, false));
+        assert_eq!(sensor.title_genre(), GameGenre::Moba);
+        assert!(sensor.requires_gameplay_cue());
+        assert_eq!(sensor.display_name(), Some("League of Legends"));
+
+        sensor.focus(
+            Some(Window {
+                handle: 12,
+                pid: 92,
+            }),
+            |_| Some("League of Legends.exe".into()),
+        );
+        assert!(!sensor.requires_gameplay_cue());
+        assert!(sensor.select(TargetMode::Automatic, &[], false, false));
+
+        sensor.focus(
+            Some(Window {
+                handle: 13,
+                pid: 93,
+            }),
+            |_| Some("RiotClientUx.exe".into()),
+        );
+        sensor.observe_title(Some("League of Legends".into()));
+        assert!(!sensor.select(TargetMode::Automatic, &[], false, false));
+    }
+
+    #[test]
+    fn selected_league_game_includes_recognized_matchmaking_clients_without_follow() {
+        let targets =
+            normalize_targets(r#""C:\Riot Games\League of Legends\Game\League of Legends.exe""#);
+        let mut sensor = GameSensor::default();
+        for (index, executable) in [
+            "LeagueClient.exe",
+            "LeagueClientUx.exe",
+            "LeagueClientUxRender.exe",
+            "leagueclientux",
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            sensor.focus(
+                Some(Window {
+                    handle: index + 1,
+                    pid: index as u32 + 51,
+                }),
+                |_| Some(executable.into()),
+            );
+            assert!(!sensor.select(TargetMode::Selected, &targets, false, false));
+            sensor.observe_title(Some("League of Legends".into()));
+            assert!(sensor.select(TargetMode::Selected, &targets, false, false));
+            assert!(sensor.on_target());
+            assert!(sensor.requires_gameplay_cue());
+            assert_eq!(sensor.initial_text_region(), TextRegion::QueueTop);
+            assert!(!sensor.select(TargetMode::Selected, &["racer.exe".into()], false, false));
+            assert!(!sensor.select(TargetMode::Fullscreen, &targets, false, false));
+            sensor.observe_title(Some("League of Legends settings".into()));
+            assert!(!sensor.select(TargetMode::Selected, &targets, false, false));
+        }
+        sensor.focus(Some(Window { handle: 9, pid: 61 }), |_| {
+            Some("RiotClientUx.exe".into())
+        });
+        sensor.observe_title(Some("League of Legends".into()));
+        assert!(!sensor.select(TargetMode::Selected, &targets, false, false));
+    }
+
+    #[test]
+    fn selected_scanned_league_client_keeps_installation_exclusions() {
+        let root = std::env::temp_dir().join("bardwidth-selected-league-fixture");
+        let game = DetectedGame {
+            id: "riot:league_of_legends".into(),
+            name: "League of Legends".into(),
+            executables: vec!["league of legends.exe".into()],
+            install_paths: vec![root.clone()],
+        };
+        let targets = game.executables.clone();
+        let mut sensor = GameSensor::default();
+        sensor.set_detected_games(vec![game.clone()]);
+        sensor.focus(Some(Window { handle: 1, pid: 41 }), |_| {
+            Some(Executable {
+                name: "LeagueClientUx.exe".into(),
+                path: Some(root.join("LeagueClientUx.exe")),
+                launch_directory: Some(root.clone()),
+            })
+        });
+        sensor.observe_title(Some("League of Legends".into()));
+        sensor.refresh_store();
+        assert!(sensor.select(TargetMode::Selected, &targets, false, false));
+        sensor.set_excluded_games(vec![game.clone()]);
+        assert!(!sensor.select(TargetMode::Selected, &targets, false, false));
+        assert!(!sensor.select(TargetMode::Selected, &targets, false, true));
+        assert!(!sensor.on_target());
+
+        let mut other_installation = game;
+        other_installation.install_paths = vec![root.join("Other installation")];
+        sensor.set_excluded_games(vec![other_installation]);
+        assert!(sensor.select(TargetMode::Selected, &targets, false, false));
     }
 
     #[test]

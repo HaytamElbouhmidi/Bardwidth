@@ -1,0 +1,89 @@
+{
+  "version": "0.14.1",
+  "author": "Haytam Elbouhmidi",
+  "date": "2026-12-12",
+  "method": "Actual Reader worker with cached OCR models, one inference thread and optimized OCR dependencies. Input pixels come from a verified original Dota 2 screenshot. Live window capture and playback are outside the timed test.",
+  "fixture": "dota2-queue-2023",
+  "fixture_sha256": "d75c0eeaad08642f3656dfc14681a47e9c7863567a1d79ad86afbe41c053d97f",
+  "runs": [
+    {
+      "source_log": "reader-discovery-0.14.1.log",
+      "source_log_sha256": "b6535889797b38fa0d9d3548f723a20bbc1c9b764e33d2cdc6cd5a95fb6eb986",
+      "measurement": {
+        "capture_ms": [
+          0.675898,
+          1761.276047
+        ],
+        "first_reading_ms": 1259.9858290000002,
+        "first_waiting_ms": 3263.04801,
+        "fixture": "original dota2-queue-2023 production Full to QueueBottom discovery",
+        "model_load_ms": 228.917762,
+        "observation_ms": [
+          1260.661727,
+          3263.7239080000004
+        ],
+        "one_in_flight": true,
+        "second_reading_ms": 3263.04801,
+        "steps": [
+          {
+            "expected": "Unknown",
+            "ocr_size": [
+              384,
+              216
+            ],
+            "viewport": [
+              0,
+              0,
+              1000,
+              1000
+            ]
+          },
+          {
+            "expected": "Scene(Waiting)",
+            "ocr_size": [
+              640,
+              176
+            ],
+            "viewport": [
+              500,
+              780,
+              1000,
+              1000
+            ]
+          }
+        ],
+        "version": "0.14.1"
+      }
+    },
+    {
+      "source_log": "reader-latency-0.14.1-mapped.log",
+      "source_log_sha256": "7340b893ab5f8c8a5b3bce157928fb7324f7771c4d757d35959b46de62eadabc",
+      "measurement": {
+        "capture_ms": [
+          0.012115,
+          2002.737411
+        ],
+        "first_reading_ms": 1377.063656,
+        "fixture": "original dota2-queue-2023 bottom-right region with production geometry",
+        "model_load_ms": 201.331167,
+        "observation_ms": [
+          1377.0757709999998,
+          3379.6752859999997
+        ],
+        "ocr_size": [
+          640,
+          176
+        ],
+        "one_in_flight": true,
+        "second_reading_ms": 3379.6631709999997,
+        "version": "0.14.1",
+        "viewport": [
+          500,
+          780,
+          1000,
+          1000
+        ]
+      }
+    }
+  ]
+}

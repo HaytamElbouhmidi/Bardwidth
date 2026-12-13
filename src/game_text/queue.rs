@@ -1,0 +1,515 @@
+//! Bardwidth 0.14.1 | Corroborated matchmaking and pre-match text cues.
+
+use super::{GameGenre, HudLine};
+
+/// A queue status needs its own layout evidence before it can replace gameplay music.
+pub(super) fn waiting(genre: GameGenre, lines: &[HudLine]) -> bool {
+    lines.iter().any(|status| {
+        if waiting_status(genre, status, lines) {
+            return true;
+        }
+        if !matches!(
+            status.text.as_str(),
+            "finding"
+                | "finding a"
+                | "searching"
+                | "searching for"
+                | "looking for"
+                | "waiting"
+                | "waiting for"
+                | "waiting for other"
+                | "in"
+                | "match"
+                | "game"
+                | "matchmaking"
+                | "confirming"
+        ) {
+            return false;
+        }
+        lines.iter().any(|other| {
+            status
+                .joined(other)
+                .is_some_and(|joined| waiting_status(genre, &joined, lines))
+        })
+    })
+}
+
+fn waiting_status(genre: GameGenre, status: &HudLine, lines: &[HudLine]) -> bool {
+    if !status_position(status) {
+        return false;
+    }
+    // Some HUDs place their close control on the same OCR line as the label.
+    let label = status.text.strip_suffix(" x").unwrap_or(&status.text);
+    let phrase = if status.queue_clock {
+        label.trim_end_matches(|character: char| character.is_ascii_digit() || character == ' ')
+    } else {
+        label
+    };
+    let inline_clock = phrase.len() < label.len();
+    let strong = matches!(
+        phrase,
+        "waiting for players"
+            | "waiting for other players"
+            | "waiting for all players"
+            | "waiting for players to join"
+            | "waiting for players to ready up"
+            | "waiting for opponents"
+            | "waiting for opponent"
+            | "waiting for match to start"
+            | "waiting for the match to start"
+            | "waiting for game to start"
+            | "waiting for the game to start"
+            | "matchmaking in progress"
+    );
+    let searching = strong
+        || matches!(
+            phrase,
+            "finding match"
+                | "finding a match"
+                | "searching for match"
+                | "searching for a match"
+                | "looking for match"
+                | "looking for a match"
+                | "finding players"
+                | "searching for players"
+                | "waiting for match"
+                | "waiting for a match"
+                | "in queue"
+                | "matchmaking"
+                | "confirming match"
+                | "confirming game"
+                | "waiting for party leader"
+                | "waiting for party members"
+        );
+    if searching {
+        // A large explicit waiting banner already supplies a full sentence and
+        // a distinct status layout. Compact queue labels require another signal.
+        if inline_clock || strong && status.banner() && status.line_height >= 40 {
+            return true;
+        }
+        return lines.iter().any(|other| {
+            !std::ptr::eq(status, other)
+                && support_position(other)
+                && status.near(other, 330, 220)
+                && (queue_control(&other.text)
+                    || queue_timer(other)
+                    || queue_summary(genre, status, other, lines))
+        });
+    }
+    if phrase == "match found" || phrase == "game found" {
+        let accepted = lines.iter().any(|other| {
+            support_position(other)
+                && status.near(other, 280, 380)
+                && matches!(
+                    other.text.as_str(),
+                    "accept" | "accept match" | "accept game"
+                )
+        });
+        let second = inline_clock
+            || lines.iter().any(|other| {
+                support_position(other)
+                    && status.near(other, 280, 380)
+                    && (matches!(other.text.as_str(), "decline" | "decline match")
+                        || queue_timer(other))
+            });
+        return status.banner() && accepted && second;
+    }
+    if genre == GameGenre::Moba
+        && status.banner()
+        && matches!(
+            phrase,
+            "choose your champion"
+                | "declare your champion"
+                | "pick your champion"
+                | "ban a champion"
+                | "choose your hero"
+        )
+    {
+        let countdown = lines.iter().any(|other| {
+            support_position(other)
+                && status.near(other, 150, 180)
+                && other.text.len() <= 2
+                && other
+                    .text
+                    .parse::<u8>()
+                    .is_ok_and(|seconds| (1..=99).contains(&seconds))
+        });
+        let control = lines.iter().any(|other| {
+            support_position(other)
+                && status.near(other, 280, 650)
+                && matches!(other.text.as_str(), "lock in" | "ban" | "confirm")
+        });
+        return countdown && control;
+    }
+    false
+}
+
+fn status_position(line: &HudLine) -> bool {
+    !line.in_chat()
+        && (14..=160).contains(&line.line_height)
+        && (20..=980).contains(&line.center_y())
+        && line.right - line.left >= 50
+        && line.text.split_whitespace().count() <= 9
+}
+
+fn support_position(line: &HudLine) -> bool {
+    !line.in_chat() && (10..=160).contains(&line.line_height)
+}
+
+fn queue_control(phrase: &str) -> bool {
+    matches!(
+        phrase,
+        "cancel"
+            | "cancel search"
+            | "cancel matchmaking"
+            | "leave queue"
+            | "stop search"
+            | "stop matchmaking"
+    )
+}
+
+fn queue_timer(line: &HudLine) -> bool {
+    if line.queue_clock
+        && line
+            .text
+            .split_whitespace()
+            .all(|word| word.bytes().all(|byte| byte.is_ascii_digit()))
+    {
+        return true;
+    }
+    let phrase = line.text.as_str();
+    [
+        "estimated ",
+        "estimated time ",
+        "estimated wait ",
+        "elapsed ",
+        "time in queue ",
+        "queue time ",
+    ]
+    .iter()
+    .any(|prefix| {
+        phrase.strip_prefix(prefix).is_some_and(|tail| {
+            !tail.is_empty()
+                && tail.len() <= 30
+                && tail.bytes().any(|byte| byte.is_ascii_digit())
+                && tail.split_whitespace().all(|word| {
+                    word.bytes().all(|byte| byte.is_ascii_digit())
+                        || matches!(
+                            word,
+                            "s" | "m" | "h" | "sec" | "min" | "seconds" | "minutes" | "eta"
+                        )
+                })
+        })
+    })
+}
+
+fn queue_summary(genre: GameGenre, status: &HudLine, line: &HudLine, lines: &[HudLine]) -> bool {
+    // Dota's queue timer shares a line with its selected mode and region. The
+    // lower-right placement prevents a profile status from borrowing that timer.
+    genre == GameGenre::Moba
+        && status.center_x() >= 650
+        && status.center_y() >= 850
+        && line.left >= 500
+        && line.center_y() >= 800
+        && status.near(line, 220, 120)
+        && ["normal match ", "ranked match ", "bot match "]
+            .iter()
+            .any(|prefix| line.text.starts_with(prefix))
+        && (line.queue_clock
+            || normalized_clock_tail(&line.text)
+            || lines.iter().any(|clock| {
+                support_position(clock)
+                    && clock.text.split_whitespace().count() == 2
+                    && normalized_clock_tail(&clock.text)
+                    && line
+                        .joined(clock)
+                        .is_some_and(|joined| normalized_clock_tail(&joined.text))
+            }))
+}
+
+fn normalized_clock_tail(text: &str) -> bool {
+    let mut words = text.split_whitespace().rev();
+    let (Some(seconds), Some(minutes)) = (words.next(), words.next()) else {
+        return false;
+    };
+    seconds.len() == 2
+        && seconds.bytes().all(|byte| byte.is_ascii_digit())
+        && seconds.parse::<u8>().is_ok_and(|value| value < 60)
+        && (1..=4).contains(&minutes.len())
+        && minutes.bytes().all(|byte| byte.is_ascii_digit())
+}
+
+pub(super) fn has_clock(text: &str) -> bool {
+    text.split_whitespace().any(|token| {
+        let token = token.trim_matches(|character: char| {
+            !(character.is_ascii_digit() || matches!(character, ':' | '.'))
+        });
+        let parts: Vec<_> = token.split(':').collect();
+        if !(2..=3).contains(&parts.len()) {
+            return false;
+        }
+        parts.iter().enumerate().all(|(index, part)| {
+            let digits = if index + 1 == parts.len() {
+                if let Some((whole, fraction)) = part.split_once('.') {
+                    if !(1..=3).contains(&fraction.len())
+                        || !fraction.bytes().all(|byte| byte.is_ascii_digit())
+                    {
+                        return false;
+                    }
+                    whole
+                } else {
+                    part
+                }
+            } else {
+                part
+            };
+            let max_len = if index == 0 { 4 } else { 2 };
+            !digits.is_empty()
+                && digits.len() <= max_len
+                && digits.bytes().all(|byte| byte.is_ascii_digit())
+                && (index == 0 || digits.len() == 2 && digits.parse::<u8>().is_ok_and(|n| n < 60))
+        })
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{GameGenre, HudLine};
+
+    fn waiting(lines: &[HudLine]) -> bool {
+        super::waiting(GameGenre::Moba, lines)
+    }
+
+    fn line(text: &str, bounds: [i32; 4]) -> HudLine {
+        HudLine::new(text, bounds).unwrap()
+    }
+
+    #[test]
+    fn queue_labels_require_nearby_status_evidence() {
+        for label in [
+            "FINDING MATCH",
+            "Searching for a match...",
+            "IN QUEUE",
+            "MATCHMAKING",
+        ] {
+            let make = || line(label, [720, 120, 950, 156]);
+            assert!(!waiting(&[make()]));
+            assert!(waiting(&[make(), line("0:49", [795, 180, 885, 212])]));
+            assert!(waiting(&[make(), line("CANCEL", [760, 240, 910, 272])]));
+            assert!(!waiting(&[make(), line("0:49", [320, 750, 400, 782])]));
+        }
+    }
+
+    #[test]
+    fn explicit_waiting_banner_is_a_readable_match_status() {
+        for label in ["WAITING FOR PLAYERS", "MATCHMAKING IN PROGRESS"] {
+            assert!(waiting(&[line(label, [280, 220, 720, 275])]));
+            assert!(!waiting(&[line(label, [280, 220, 720, 244])]));
+        }
+    }
+
+    #[test]
+    fn match_found_requires_ready_check_controls() {
+        let make = || line("MATCH FOUND", [330, 240, 670, 300]);
+        assert!(!waiting(&[make()]));
+        assert!(!waiting(&[make(), line("ACCEPT", [330, 550, 470, 595])]));
+        assert!(waiting(&[
+            make(),
+            line("ACCEPT", [330, 550, 470, 595]),
+            line("DECLINE", [530, 550, 670, 595]),
+        ]));
+    }
+
+    #[test]
+    fn menu_buttons_chat_and_prose_do_not_claim_a_queue() {
+        for label in ["PLAY", "FIND MATCH", "QUEUE", "LOBBY", "READY", "NOT READY"] {
+            assert!(!waiting(&[
+                line(label, [330, 720, 670, 780]),
+                line("0:49", [460, 680, 540, 712]),
+                line("CANCEL", [380, 820, 620, 860]),
+            ]));
+        }
+        assert!(!waiting(&[
+            line("finding match", [12, 700, 270, 734]),
+            line("0:49", [120, 750, 200, 780]),
+            line("cancel", [20, 810, 200, 840]),
+        ]));
+        assert!(!waiting(&[
+            line(
+                "we are waiting for players to join us",
+                [250, 220, 750, 275]
+            ),
+            line("0:49", [450, 300, 550, 345]),
+        ]));
+    }
+
+    #[test]
+    fn estimated_queue_time_is_not_arbitrary_help_text() {
+        let status = || line("FINDING MATCH", [690, 100, 970, 140]);
+        assert!(waiting(&[
+            status(),
+            line("Estimated: 1:25", [710, 165, 950, 195]),
+        ]));
+        assert!(!waiting(&[
+            status(),
+            line("Estimated wait depends on your rank", [590, 165, 980, 195]),
+        ]));
+    }
+
+    #[test]
+    fn split_queue_labels_still_need_their_own_control() {
+        let make = || {
+            [
+                line("FINDING", [715, 100, 825, 136]),
+                line("MATCH", [835, 100, 945, 136]),
+            ]
+        };
+        assert!(!waiting(&make()));
+        let mut labels = make().into_iter().collect::<Vec<_>>();
+        labels.push(line("CANCEL", [760, 200, 910, 236]));
+        assert!(waiting(&labels));
+        assert!(!waiting(&[
+            line("FINDING", [200, 100, 320, 136]),
+            line("MATCH", [715, 100, 835, 136]),
+            line("CANCEL", [715, 200, 835, 236]),
+        ]));
+    }
+
+    #[test]
+    fn dota_queue_summary_is_local_to_the_active_search() {
+        let labels = || {
+            [
+                line("FINDING MATCH X", [792, 941, 961, 966]),
+                line(
+                    "NORMAL MATCH / ALL PICK / EUROPE WEST 73:29",
+                    [696, 912, 963, 931],
+                ),
+            ]
+        };
+        assert!(waiting(&labels()));
+        assert!(!super::waiting(GameGenre::Shooter, &labels()));
+        assert!(!waiting(&[
+            line("FINDING A MATCH", [110, 120, 310, 150]),
+            line(
+                "NORMAL MATCH / ALL PICK / EUROPE WEST 73:29",
+                [696, 912, 963, 931]
+            ),
+        ]));
+        assert!(waiting(&[
+            line("FINDING MATCH", [737, 939, 936, 972]),
+            line("BOT MATCH / ALL PICK / REGIONS 0 02", [721, 904, 986, 923]),
+        ]));
+        assert!(!waiting(&[
+            line("FINDING MATCH", [737, 939, 936, 972]),
+            line("BOT MATCH / ALL PICK / REGIONS 3", [721, 904, 986, 923]),
+        ]));
+        assert!(waiting(&[
+            line("FINDING MATCH", [738, 942, 936, 971]),
+            line("BOT MATCH / ALL PICK / REGIONS", [721, 904, 926, 923]),
+            line("0 02", [959, 904, 986, 918]),
+        ]));
+        assert!(!waiting(&[
+            line("FINDING MATCH", [738, 942, 936, 971]),
+            line("BOT MATCH / ALL PICK / REGIONS", [721, 904, 926, 923]),
+            line("0 02", [500, 904, 570, 918]),
+        ]));
+    }
+
+    #[test]
+    fn champion_selection_requires_countdown_and_lock_control() {
+        let status = || line("DECLARE YOUR CHAMPION", [280, 100, 720, 150]);
+        assert!(!waiting(&[status()]));
+        assert!(!waiting(&[status(), line("LOCK IN", [400, 680, 600, 730])]));
+        let labels = [
+            status(),
+            line("15", [470, 180, 530, 220]),
+            line("LOCK IN", [400, 680, 600, 730]),
+        ];
+        assert!(waiting(&labels));
+        assert!(!super::waiting(GameGenre::Auto, &labels));
+    }
+
+    #[test]
+    fn confirmed_queue_is_not_a_paused_scene() {
+        use super::super::{HudText, Situation, classify};
+        assert_eq!(
+            classify(
+                GameGenre::Moba,
+                [
+                    line("FINDING MATCH", [720, 100, 950, 140]),
+                    line("0:49", [780, 165, 890, 200]),
+                    line("PAUSED", [300, 400, 700, 470]),
+                    line("LOW HEALTH", [300, 600, 700, 650]),
+                ]
+            ),
+            HudText::Scene(Situation::Waiting)
+        );
+        assert_eq!(
+            classify(GameGenre::Moba, [line("PAUSED", [300, 400, 700, 470]),]),
+            HudText::Inactive
+        );
+    }
+
+    #[test]
+    fn cropped_regions_keep_original_screen_positions() {
+        let small_caption = line("WAITING FOR PLAYERS", [200, 300, 800, 370])
+            .in_viewport([500, 780, 1000, 1000])
+            .unwrap();
+        assert_eq!(
+            [
+                small_caption.left,
+                small_caption.top,
+                small_caption.right,
+                small_caption.bottom
+            ],
+            [600, 846, 900, 861]
+        );
+        assert!(!small_caption.banner());
+        assert!(!waiting(&[small_caption]));
+        let full = line("WAITING FOR PLAYERS", [200, 300, 800, 370])
+            .in_viewport([0, 0, 1000, 1000])
+            .unwrap();
+        assert!(waiting(&[full]));
+    }
+
+    #[test]
+    fn queue_clocks_reject_scores_and_malformed_numbers() {
+        for label in ["0:49", "1402:54", "01:20:45", "Elapsed: 2:03"] {
+            assert!(super::has_clock(label), "{label}");
+        }
+        for label in ["0 49", "3/5", "5:9", "01:70", "02:15.help", "12:xx"] {
+            assert!(!super::has_clock(label), "{label}");
+        }
+    }
+
+    #[test]
+    fn compact_client_status_still_requires_an_actual_queue_clock() {
+        let status = || line("FINDING MATCH", [815, 115, 950, 134]);
+        assert!(!waiting(&[status()]));
+        assert!(waiting(&[status(), line("0:49", [850, 140, 920, 154])]));
+        assert!(!waiting(&[status(), line("49", [850, 140, 920, 154])]));
+        assert!(waiting(&[line(
+            "Finding Match - 0:49",
+            [700, 120, 950, 150]
+        )]));
+        assert!(!waiting(&[line("Find Match - 0:49", [700, 120, 950, 150])]));
+        assert!(!waiting(&[line(
+            "Finding Match 0 49",
+            [700, 120, 950, 150]
+        )]));
+    }
+
+    #[test]
+    fn focused_ocr_does_not_promote_an_unrelated_gameplay_caption() {
+        use super::super::{HudText, Situation, classify_region};
+        let make = || vec![line("LOW HEALTH", [300, 600, 700, 650])];
+        assert_eq!(
+            classify_region(GameGenre::Moba, make(), [0, 0, 1000, 1000]),
+            HudText::Scene(Situation::LowHealth)
+        );
+        assert_eq!(
+            classify_region(GameGenre::Moba, make(), [500, 780, 1000, 1000]),
+            HudText::Unknown
+        );
+    }
+}

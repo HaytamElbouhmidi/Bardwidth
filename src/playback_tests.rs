@@ -1,4 +1,4 @@
-//! Bardwidth v0.14.0 | Regression checks for playback setup and automatic queues.
+//! Bardwidth v0.14.1 | Regression checks for playback setup and current screen readings.
 
 use super::*;
 
@@ -33,6 +33,118 @@ fn online(id: &str) -> Track {
     .unwrap()
 }
 
+fn pending_song(song: &Track) -> (Online, mpsc::Sender<Result<youtube::Clip, String>>) {
+    let (sender, result) = mpsc::channel();
+    (
+        Online {
+            id: song.id.clone(),
+            state: OnlineState::Fetching(result),
+            cancel: Arc::new(AtomicBool::new(false)),
+            start: None,
+        },
+        sender,
+    )
+}
+
+fn current_waiting(session: &mut Session) -> SceneTransition {
+    session.update_scene_focus(Some(Window { handle: 1, pid: 9 }), None);
+    session.view.scene = Some(Situation::Waiting);
+    session.set_scene_music(
+        Some(Situation::Waiting),
+        Situation::Waiting.default_rule(GameGenre::Moba),
+    );
+    let now = Instant::now();
+    session
+        .scene_tracker
+        .observe_text_at(now, now, HudText::Scene(Situation::Waiting));
+    session.scene_tracker.update_after_capture(
+        now,
+        None,
+        Some(None),
+        None,
+        crate::scenes::CaptureState::Fresh,
+    );
+    session.scene_transition().unwrap()
+}
+
+#[test]
+fn restored_online_song_keeps_its_requested_origin_after_preparation() {
+    let (_directory, mut session) = session();
+    let mut song = online("resume00001");
+    song.energy = 2;
+    song.mood_override = Some(Mood::Energetic);
+    let calmer = online("calmer00001");
+    let db = Arc::make_mut(&mut session.view.db);
+    db.set_mode(SourceMode::YouTube);
+    db.merge(vec![song.clone(), calmer.clone()]);
+    db.resume = Some(ResumePlayback {
+        track: song.clone(),
+        position: 0.,
+    });
+    let (task, _sender) = pending_song(&song);
+    session.online = Some(task);
+
+    assert!(session.view.db.requests.is_empty());
+    assert!(session.resume_previous());
+    let start = session.online.as_ref().unwrap().start.unwrap();
+    assert!(start.requested);
+    assert!(!start.automatic);
+    assert!(session.audio.is_none());
+
+    // Exercise the same completion handoff used after the audio device accepts a clip.
+    session.clear_online_start();
+    session.track_started(&song, start);
+    assert!(session.requested);
+    let waiting = current_waiting(&mut session);
+    assert!(!session.scene_start_still_fits(waiting, &calmer));
+    session.requested = false;
+    assert!(session.scene_start_still_fits(waiting, &calmer));
+}
+
+#[test]
+fn manual_online_selection_stays_distinct_from_an_automatic_startup_candidate() {
+    for manual in [true, false] {
+        let (_directory, mut session) = session();
+        let mut song = online("choice00001");
+        song.energy = 2;
+        song.mood_override = Some(Mood::Energetic);
+        let calmer = online("calmer00002");
+        let db = Arc::make_mut(&mut session.view.db);
+        db.set_mode(SourceMode::YouTube);
+        db.merge(vec![song.clone()]);
+        db.set_liked(&song.id, true);
+        db.liked_only = true;
+        db.refresh();
+        let (task, _sender) = pending_song(&song);
+        if manual {
+            // A click can promote the second buffer without losing its origin.
+            session.lookahead = Some(task);
+            session.handle(Command::Play(song.id.clone()));
+        } else {
+            session.online = Some(task);
+            session.start_with_context(None);
+        }
+
+        assert!(session.view.db.requests.is_empty());
+        let pending = session.online.as_ref().unwrap();
+        assert_eq!(pending.id, song.id);
+        let start = pending.start.unwrap();
+        assert_eq!(start.requested, manual);
+        // Pressing Play to start automatic music also preserves explicit startup work.
+        assert!(!start.automatic);
+        assert!(session.audio.is_none());
+        session.clear_online_start();
+        session.track_started(&song, start);
+        assert_eq!(session.requested, manual);
+
+        let db = Arc::make_mut(&mut session.view.db);
+        db.merge(vec![calmer.clone()]);
+        db.set_liked(&calmer.id, true);
+        let waiting = current_waiting(&mut session);
+        assert_eq!(session.scene_start_still_fits(waiting, &calmer), !manual);
+    }
+}
+
 #[test]
 fn fresh_playback_can_discover_music_without_categories_or_saved_links() {
     let (_directory, mut session) = session();
@@ -63,6 +175,7 @@ fn league_starts_buffering_without_a_health_feed_or_hud_cue() {
         start: None,
     });
     session.start_with_context(Some(StartContext {
+        desktop: None,
         genre: GameGenre::Moba,
         tags: None,
         scene: None,
@@ -74,6 +187,35 @@ fn league_starts_buffering_without_a_health_feed_or_hud_cue() {
     assert!(session.scene_window.is_none());
     assert!(session.view.league_signal_ready.is_none());
     assert_eq!(session.view.game.as_deref(), Some("League of Legends"));
+    let startup_music = session.desired_music();
+    assert_eq!(session.resolve_scene(None, CaptureState::Missing), None);
+    assert_eq!(session.desired_music(), startup_music);
+}
+
+#[test]
+fn desktop_play_starts_with_the_reported_calm_context_without_waiting_for_game_cues() {
+    let (_directory, mut session) = session();
+    Arc::make_mut(&mut session.view.db).set_mode(SourceMode::Personal);
+    let desktop = crate::desktop_context::classify(
+        Some("winword.exe"),
+        Some("Design.docx - Word"),
+        false,
+        None,
+    );
+    session.start_with_context(Some(StartContext {
+        desktop: Some(desktop),
+        genre: GameGenre::Auto,
+        tags: None,
+        scene: None,
+        name: "Word".into(),
+    }));
+    assert_eq!(session.view.energy, 0);
+    assert_eq!(session.view.mood, Mood::Ambient);
+    assert_eq!(session.view.live_reading.activity, "Document work");
+    assert_eq!(session.view.live_reading.energy, Some(0));
+    assert!(session.music_scene.is_none());
+    assert!(session.view.game.is_none());
+    assert!(session.discovery.is_none());
 }
 
 #[test]
@@ -87,6 +229,7 @@ fn contextual_start_retries_other_tracks_with_a_finite_budget_and_keeps_the_erro
     session.refill_auto_queue();
     let mut song = session.pick().unwrap().clone();
     let mut start = TrackStart {
+        requested: false,
         fade: 0.,
         startup_retries: MAX_START_RETRIES,
         scene: None,
@@ -110,7 +253,7 @@ fn contextual_start_retries_other_tracks_with_a_finite_budget_and_keeps_the_erro
     assert_eq!(session.view.playback_error, "Could not decode this track");
     assert!(session.view.loading.is_none());
     assert!(session.view.current.is_none());
-    session.track_started(&songs[3], false);
+    session.track_started(&songs[3], TrackStart::default());
     assert!(session.view.playback_error.is_empty());
 }
 
@@ -267,6 +410,9 @@ fn automatic_queue_deduplicates_recordings_and_skips_current_and_recent_uploads(
     session
         .history
         .extend([songs[0].id.clone(), songs[2].id.clone()]);
+    for song in [&songs[0], &songs[2]] {
+        Arc::make_mut(&mut session.view.db).played(&song.id);
+    }
     session.handle(Command::Queue(songs[4].id.clone(), true));
     for _ in 0..5 {
         session.refill_auto_queue();
@@ -286,6 +432,9 @@ fn automatic_queue_deduplicates_recordings_and_skips_current_and_recent_uploads(
     session
         .history
         .extend(songs.iter().step_by(2).map(|song| song.id.clone()));
+    for song in songs.iter().step_by(2) {
+        Arc::make_mut(&mut session.view.db).played(&song.id);
+    }
     Arc::make_mut(&mut session.view.db).requests.clear();
     session.refill_auto_queue();
     assert!(session.view.auto_queue.is_empty());
@@ -313,6 +462,296 @@ fn old_saved_duplicate_requests_are_collapsed_on_reload() {
     let restored = Session::load(&path);
     assert_eq!(restored.view.db.requests.len(), 1);
     assert_eq!(restored.view.db.requests[0].id, first.id);
+}
+
+#[test]
+fn automatic_playback_does_not_loop_after_twelve_songs_or_choose_reuploads() {
+    let (directory, mut session) = session();
+    let mut songs = Vec::new();
+    for number in 0..20 {
+        let mut original = online(&format!("a{number:010}"));
+        original.artist = "Example Band - Topic".into();
+        original.title = format!("Specific recording number {number}");
+        let mut reupload = online(&format!("b{number:010}"));
+        reupload.artist = "Another uploader".into();
+        reupload.title =
+            format!("Example Band - Specific recording number {number} (Official Audio)");
+        songs.extend([original, reupload]);
+    }
+    session.add_discovered(songs.clone());
+    session.refill_auto_queue();
+    let mut played = BTreeSet::new();
+    for _ in 0..20 {
+        let next = session.pick().cloned().expect("A fresh recording remains");
+        assert!(played.insert(crate::catalog::playback_key(&next)));
+        session.track_started(&next, TrackStart::default());
+    }
+    assert_eq!(session.history.len(), 12);
+    assert!(session.view.auto_queue.is_empty());
+    assert!(session.pick().is_none());
+
+    // Saved recency survives the transient search cache and still permits explicit replay.
+    let path = directory.path().join("library.json");
+    session.save(&path);
+    let mut restored = Session::load(&path);
+    restored.add_discovered(songs.clone());
+    restored.refill_auto_queue();
+    assert!(restored.pick().is_none());
+    restored.handle(Command::Queue(songs[0].id.clone(), true));
+    assert_eq!(restored.pick().unwrap().id, songs[0].id);
+    let (task, _sender) = pending_song(&songs[0]);
+    restored.online = Some(task);
+    restored.handle(Command::Play(songs[0].id.clone()));
+    assert!(restored.online.as_ref().unwrap().start.unwrap().requested);
+}
+
+#[test]
+fn skipping_buffering_music_blocks_its_alternate_upload_without_blocking_the_next_song() {
+    let (_directory, mut session) = session();
+    let mut first = online("abcdefghij0");
+    first.artist = "Example Band - Topic".into();
+    first.title = "The first specific song".into();
+    let mut duplicate = online("abcdefghij1");
+    duplicate.artist = "Another uploader".into();
+    duplicate.title = "Example Band - The first specific song [Official Audio]".into();
+    let next = online("abcdefghij2");
+    Arc::make_mut(&mut session.view.db).merge(vec![first.clone(), duplicate.clone(), next.clone()]);
+    let (first_task, _first_sender) = pending_song(&first);
+    let (next_task, _next_sender) = pending_song(&next);
+    session.online = Some(first_task);
+    session.lookahead = Some(next_task);
+    session
+        .start_track(&first, false, TrackStart::default())
+        .unwrap();
+    session.handle(Command::Next);
+    assert_eq!(session.online.as_ref().unwrap().id, next.id);
+    assert!(session.view.db.recently_played(&first));
+    assert!(session.view.db.recently_played(&duplicate));
+    assert!(!session.view.auto_queue.contains(&first.id));
+    assert!(!session.view.auto_queue.contains(&duplicate.id));
+    assert!(!session.view.db.recently_played(&next));
+}
+
+#[test]
+fn prepared_automatic_repeat_is_cancelled_but_explicit_replay_and_resume_are_kept() {
+    for requested in [false, true] {
+        let (_directory, mut session) = session();
+        let song = online("abcdefghij0");
+        let db = Arc::make_mut(&mut session.view.db);
+        db.merge(vec![song.clone()]);
+        db.played(&song.id);
+        let (mut task, _sender) = pending_song(&song);
+        task.start = Some(TrackStart {
+            requested,
+            ..TrackStart::default()
+        });
+        session.online = Some(task);
+        session.collect_online();
+        assert_eq!(session.online.is_some(), requested);
+        if requested {
+            Arc::make_mut(&mut session.view.db).resume = Some(ResumePlayback {
+                track: song.clone(),
+                position: 5.,
+            });
+            assert!(session.resume_previous());
+            assert!(session.online.as_ref().unwrap().start.unwrap().requested);
+        }
+    }
+}
+
+#[test]
+fn fresh_search_filters_recent_and_pending_uploads_before_its_result_limit() {
+    let (_directory, mut session) = session();
+    let mut recent = online("abcdefghij0");
+    recent.artist = "Example Band - Topic".into();
+    recent.title = "A recent specific song".into();
+    let pending = online("abcdefghij1");
+    let db = Arc::make_mut(&mut session.view.db);
+    db.merge(vec![recent.clone(), pending.clone()]);
+    db.played(&recent.id);
+    db.queue(pending.id.clone(), true);
+    let mut rows: Vec<_> = (0..30)
+        .map(|index| {
+            let mut song = online(&format!("r{index:010}"));
+            song.artist = format!("Uploader {index}");
+            song.title = "Example Band - A recent specific song (Official Audio)".into();
+            song
+        })
+        .collect();
+    rows.push(pending);
+    let fresh: Vec<_> = (0..5)
+        .map(|index| online(&format!("f{index:010}")))
+        .collect();
+    rows.extend(fresh.clone());
+    let mut calls = 0;
+    let selected = discover_fresh_music(
+        &["first query".into(), "unused second query".into()],
+        &AtomicBool::new(false),
+        session.discovery_selection(),
+        |_, _, eligible| {
+            calls += 1;
+            Ok(rows
+                .iter()
+                .filter(|song| eligible(song))
+                .take(24)
+                .cloned()
+                .collect())
+        },
+    )
+    .unwrap();
+    assert_eq!(calls, 1);
+    assert_eq!(
+        selected.iter().map(|song| &song.id).collect::<Vec<_>>(),
+        fresh.iter().map(|song| &song.id).collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn depleted_discovery_varies_queries_and_stops_at_a_bounded_fresh_batch() {
+    let (_directory, mut session) = session();
+    Arc::make_mut(&mut session.view.db).music_categories =
+        [MusicCategory::GameSoundtracks, MusicCategory::Anime].into();
+    let queries: Vec<_> = (0..12).map(|_| session.next_discovery_query()).collect();
+    assert_eq!(queries.iter().collect::<BTreeSet<_>>().len(), queries.len());
+    let first_queries: BTreeSet<_> = (0..12)
+        .map(|_| session.discovery_queries(false).remove(0))
+        .collect();
+    assert_eq!(first_queries.len(), 12);
+    assert_eq!(session.startup_searches, 0);
+    Arc::make_mut(&mut session.view.db).music_categories.clear();
+    let mut calls = 0;
+    let selected = discover_fresh_music(
+        &queries,
+        &AtomicBool::new(false),
+        session.discovery_selection(),
+        |_, _, eligible| {
+            calls += 1;
+            let rows: Vec<_> = if calls < 3 {
+                Vec::new()
+            } else {
+                (0..5)
+                    .map(|index| online(&format!("f{index:010}")))
+                    .collect()
+            };
+            Ok(rows.into_iter().filter(eligible).collect())
+        },
+    )
+    .unwrap();
+    assert_eq!(calls, DISCOVERY_BATCH_SEARCHES);
+    assert_eq!(selected.len(), AUTO_QUEUE_LENGTH);
+
+    let mut calls = 0;
+    let empty = discover_fresh_music(
+        &queries,
+        &AtomicBool::new(false),
+        session.discovery_selection(),
+        |_, _, _| {
+            calls += 1;
+            Ok(Vec::new())
+        },
+    )
+    .unwrap();
+    assert_eq!(calls, DISCOVERY_BATCH_SEARCHES);
+    assert!(empty.is_empty());
+}
+
+#[test]
+fn an_unrelated_status_message_cannot_suppress_fresh_discovery_after_queue_exhaustion() {
+    let (_directory, mut session) = session();
+    session.view.message = "Added 24 songs".into();
+    let (_sender, result) = mpsc::channel();
+    session.discovery = Some(Discovery {
+        result,
+        cancel: Arc::new(AtomicBool::new(false)),
+        start_fade: None,
+        automatic: true,
+    });
+    session.advance(0.);
+    assert_eq!(session.discovery.as_ref().unwrap().start_fade, Some(0.));
+    assert!(session.view.message.is_empty());
+    assert!(session.view.playback_error.is_empty());
+    assert_eq!(session.startup_searches, MAX_START_SEARCHES);
+}
+
+#[test]
+fn a_search_batch_keeps_one_upload_per_recording_before_its_result_limit() {
+    let (_directory, session) = session();
+    let rows: Vec<_> = (0..30)
+        .map(|index| {
+            let mut song = online(&format!("a{index:010}"));
+            song.title = "Example Band - One specific recording (Official Audio)".into();
+            song.artist = format!("Uploader {index}");
+            song
+        })
+        .chain((0..4).map(|index| online(&format!("b{index:010}"))))
+        .collect();
+    let selected = discover_fresh_music(
+        &["one query".into()],
+        &AtomicBool::new(false),
+        session.discovery_selection(),
+        |_, _, eligible| {
+            Ok(rows
+                .iter()
+                .filter(|song| eligible(song))
+                .take(24)
+                .cloned()
+                .collect())
+        },
+    )
+    .unwrap();
+    assert_eq!(selected.len(), AUTO_QUEUE_LENGTH);
+    assert_eq!(
+        selected
+            .iter()
+            .map(crate::catalog::playback_key)
+            .collect::<BTreeSet<_>>()
+            .len(),
+        selected.len()
+    );
+}
+
+#[test]
+fn a_recent_personal_pool_reports_replay_instructions_and_expired_history_can_rotate_again() {
+    let (directory, mut session) = session();
+    let first = local("first", "Artist", "Ambient", 0, Mood::Ambient);
+    let second = local("second", "Artist", "Ambient", 0, Mood::Ambient);
+    let db = Arc::make_mut(&mut session.view.db);
+    db.set_mode(SourceMode::Personal);
+    db.merge(vec![first.clone(), second.clone()]);
+    db.played(&first.id);
+    db.played(&second.id);
+    session.advance(0.);
+    assert!(
+        session
+            .view
+            .playback_error
+            .contains("All available songs were recently played")
+    );
+    assert!(session.view.message.contains("Choose a song to replay"));
+    assert!(session.discovery.is_none());
+
+    let mut saved = serde_json::to_value(session.view.db.as_ref()).unwrap();
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    for entry in saved["recent"].as_array_mut().unwrap() {
+        entry["played_at"] = (now - 4 * 60 * 60 - 1).into();
+    }
+    let path = directory.path().join("expired.json");
+    fs::write(&path, serde_json::to_vec(&saved).unwrap()).unwrap();
+    let mut restored = Session::load(&path);
+    restored.refill_auto_queue();
+    assert!(restored.pick().is_some());
+    assert!(!restored.view.db.recently_played(&first));
+    assert!(!restored.view.db.recently_played(&second));
+
+    // A running session also stops using its short ranking history as an expired ban.
+    session.view.db = Arc::new(serde_json::from_value(saved).unwrap());
+    Arc::make_mut(&mut session.view.db).refresh();
+    session.history.extend([first.id, second.id]);
+    session.refill_auto_queue();
+    assert!(session.pick().is_some());
 }
 
 #[test]
@@ -470,6 +909,7 @@ fn pending_online(session: &mut Session, automatic: bool) -> Arc<AtomicBool> {
         state: OnlineState::Fetching(result),
         cancel: cancel.clone(),
         start: Some(TrackStart {
+            requested: false,
             fade: 1.,
             startup_retries: 0,
             scene: None,
@@ -585,6 +1025,7 @@ fn failed_saved_video_clears_resume_attempt_and_stays_excluded_from_fallback() {
         state: OnlineState::Fetching(result),
         cancel: Arc::new(AtomicBool::new(false)),
         start: Some(TrackStart {
+            requested: false,
             fade: 0.,
             startup_retries: 0,
             scene: None,
@@ -743,6 +1184,7 @@ fn clear_queue_cancels_pending_queued_audio_but_keeps_an_explicit_play_request()
             state: OnlineState::Fetching(result),
             cancel: cancel.clone(),
             start: Some(TrackStart {
+                requested: false,
                 fade: 0.,
                 startup_retries: 0,
                 scene: None,
@@ -825,6 +1267,7 @@ fn two_prepared_tracks_survive_reordering_and_promoting_the_second_track() {
         .fetch_online(
             &first,
             Some(TrackStart {
+                requested: false,
                 fade: 0.,
                 startup_retries: 0,
                 scene: None,
@@ -867,6 +1310,7 @@ fn a_second_skip_moves_past_the_pending_song_to_the_next_existing_buffer() {
         state: OnlineState::Fetching(first_result),
         cancel: first_cancel.clone(),
         start: Some(TrackStart {
+            requested: false,
             fade: 0.,
             startup_retries: 0,
             scene: None,
@@ -912,6 +1356,7 @@ fn removing_a_queued_song_cancels_its_pending_start_without_interrupting_current
     session.handle(Command::Queue(queued.id.clone(), true));
     let mut task = prepared(&queued);
     task.start = Some(TrackStart {
+        requested: false,
         fade: 0.,
         startup_retries: 0,
         scene: None,
@@ -927,6 +1372,7 @@ fn removing_a_queued_song_cancels_its_pending_start_without_interrupting_current
 
     let mut task = prepared(&direct);
     task.start = Some(TrackStart {
+        requested: false,
         fade: 0.,
         startup_retries: 0,
         scene: None,
@@ -945,6 +1391,7 @@ fn search_cache_rotation_preserves_both_buffers_and_recent_recording_identity() 
     let second = online("abcdefghij2");
     session.add_discovered(vec![recent.clone(), first.clone(), second.clone()]);
     session.history.push_front(recent.id.clone());
+    Arc::make_mut(&mut session.view.db).played(&recent.id);
     session.online = Some(prepared(&first));
     session.lookahead = Some(prepared(&second));
     session.add_discovered(
@@ -1139,7 +1586,7 @@ fn selection_reasons_follow_the_selection_origin_and_freeze_when_playback_starts
         energy: 0,
         mood: Mood::Ambient,
     });
-    session.track_started(&song, false);
+    session.track_started(&song, TrackStart::default());
     assert_eq!(session.view.current_selection_reason, selected);
     session.handle(Command::Queue(song.id.clone(), true));
     assert_eq!(
@@ -1157,6 +1604,7 @@ fn selection_reasons_follow_the_selection_origin_and_freeze_when_playback_starts
 #[test]
 fn the_live_reading_distinguishes_current_observation_from_a_held_music_decision() {
     let (_directory, mut session) = session();
+    session.update_scene_focus(Some(Window { handle: 1, pid: 5 }), None);
     let now = Instant::now();
     let boss = Detection {
         situation: Situation::Boss,

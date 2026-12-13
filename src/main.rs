@@ -1,10 +1,11 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
-//! Bardwidth 0.14.0 | Haytam Elbouhmidi
+//! Bardwidth 0.14.1 | Haytam Elbouhmidi
 mod audio;
 mod auto_cues;
 mod catalog;
 mod covers;
 mod cue;
+mod desktop_context;
 mod engine;
 mod game;
 mod game_emulators;
@@ -37,6 +38,10 @@ mod ytm_mp4;
 use eframe::egui;
 
 fn main() -> eframe::Result<()> {
+    if std::env::var_os("RTEN_NUM_THREADS").is_none() {
+        // SAFETY: Set the inference default at entry before starting UI or worker threads.
+        unsafe { std::env::set_var("RTEN_NUM_THREADS", "1") };
+    }
     #[cfg(windows)]
     update::finish_restart();
     let options = eframe::NativeOptions {

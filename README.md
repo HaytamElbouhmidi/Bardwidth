@@ -1,6 +1,6 @@
 # Bardwidth
 
-**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip)** · **[Linux setup](#linux-setup)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.14.0
+**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip)** · **[Linux setup](#linux-setup)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.14.1
 
 Bardwidth is a Rust music player that follows the pace of your game. A quiet stretch of exploration can bring in a slower song. When the action picks up, Bardwidth can crossfade to something faster.
 
@@ -136,7 +136,11 @@ When YouTube is enabled, starting playback and the automatic queue can search Yo
 
 You can select **Video game music** and **Anime music** together. A song may match either selected category. When a search lacks usable metadata, startup can try another selected category and reviewed starter songs while keeping your source, likes-only and exclusion settings. Online discovery retains duration, channel details and a short description so category matching has more evidence than a song title alone. Bardwidth applies your filters while selecting results, preserving eligible songs farther down the results. Reviewed starter choices remain available after an unhelpful search.
 
-**Why this song** shows the selection reason beside the playing song and upcoming entries. The reason can identify your own request, a saved session, a relationship to the current track, or the recognized game situation. **Current mood** shows the latest fresh game mood, energy, event and signal source. **No fresh game reading** appears when that context is unavailable. The selection reason stays beside the playing song while current readings change.
+**Why this song** shows the selection reason beside the playing song and upcoming entries. The reason can identify your own request, a saved session, a relationship to the current track, or the recognized game situation. **Current mood** always shows a mood, energy, situation and signal source. It can describe document work, text editing, browsing, an idle or minimal screen, or a game situation. The selection reason stays beside the playing song while current readings change.
+
+A first useful game reading appears promptly with **Estimate · checking fresh cues** until it is confirmed. Motion estimates show Calm, Steady or Intense even when a particular music mood is not yet known. Desktop estimates use the active app and bounded window-title information on the selected monitor. If screen information is unavailable, a labeled calm estimate remains visible. Manual music settings also remain visible when automatic game sync is off. A background estimate does not claim that an old boss fight is still on screen.
+
+Document and text apps keep their activity labels in fullscreen. Their calm estimate guides a new Play request and **Follow screen** selections. **Keep playing** and **Pause** still control what happens to the music when you leave a game.
 
 ![Music categories and liked-only filters in Bardwidth](docs/selection-v0.9.0.png)
 
@@ -169,6 +173,10 @@ Bardwidth uses the game genre, HUD shapes and on-screen text to choose music. De
 | Other genres | Recognized boss, combat, victory and recovery cues |
 
 A visible boss health bar can keep the music intense through slow phases. Ordinary movement in a race or platformer stays steady. When Bardwidth recognizes a pause menu or loading screen, it holds the current mix. If a track finishes loading after the moment that triggered it has passed, the player rechecks the situation before switching. The **Game sync** panel shows the situation and its source.
+
+Matchmaking has its own **Waiting for match** state. Recognized searching, queue timers, match-found prompts and waiting-for-players messages select calm music. The League client can be followed before the separate match window opens, including in windowed mode. Selecting a scanned or manually added League game also includes its recognized matchmaking client. A generic Play button or a message in chat does not establish an active queue. When a full-screen reading is unclear, focused reads inspect small queue labels at the top and bottom right of the original game window.
+
+The text reader prepares its models while automatic game detection is enabled and processes one snapshot at a time. It requests new readings at intervals between 0.75 and 2 seconds, adjusted to the time the last read took. A useful first cue can update Current mood before a song changes. Actual recognition time depends on the CPU, visible text and capture availability. Matching a song and preparing online audio can take longer. Confirmed waiting can begin a calm transition after the current song has played for 5 seconds, with a short confirmation delay and a fade of up to 2 seconds. Your own song requests still take priority.
 
 Games with a hidden HUD, blocked capture, or some localized and custom layouts can still have cues that go unrecognized. You can start without collecting examples or teaching the app a cue. Optional profiles help when the built-in signals are insufficient. For a specific game, open **Profiles** and select its executable. Leave **Intensity** on **Automatic** or override it with **Calm**, **Steady** or **Intense**. Other games retain their own settings.
 
@@ -218,7 +226,11 @@ Switching between two matching apps keeps game sync active. Selecting **Calm**, 
 | **Related to current song** | Choose upcoming music using the current song's available artist, genre, mood and energy details. |
 | **Auto queue off** | Finish the current track and your manual requests, then stop. You can still press Play to choose starting music. |
 
-The **Coming up automatically** list shows the generated selections. Use **Play next** to move a suggestion into your own requests, or its thumbs-down button to exclude it. Your manual requests appear above the automatic list. Changing the automatic queue mode does not remove your manual requests. Bardwidth avoids duplicate recordings in the queue using available artist and title details, and automatic picks skip the current song and recently played tracks.
+The **Coming up automatically** list shows the generated selections. Use **Play next** to move a suggestion into your own requests, or its thumbs-down button to exclude it. Your manual requests appear above the automatic list. Changing the automatic queue mode does not remove your manual requests.
+
+Automatic choices skip the current recording, queued copies and up to **128 recordings played or skipped within the last four hours**. That recent history survives a restart and expires so a small library can become available again. Playback matching ignores common upload labels such as Official Audio when the artist and song can be identified. It keeps distinct performances, remixes and unrelated generic soundtrack titles separate. This uses available metadata, so an upload with misleading or incomplete details can still escape matching.
+
+Music discovery excludes recently played and already queued recordings before selecting its search results. When it needs fresh songs, it tries varied searches within a bounded retry budget. Your categories, likes and permission filters still apply. You can explicitly play or queue a recent song again, and returning to your saved song remains available. If a finite library has no fresh choices, Bardwidth identifies that reason instead of claiming your filters are invalid.
 
 Both modes respect the selected source, music categories, **Liked only**, dislikes and blocked genres. Personal mode uses your local library. YouTube and Both can discover more songs online. Turning Auto queue off clears its generated selections and keeps your manual queue.
 
@@ -269,7 +281,9 @@ Windows stores settings, queue and library entries in `%LOCALAPPDATA%\Bardwidth\
 
 The automated checks cover playback state, saved sessions, queue cancellation, scan exclusions, package validation and update rollback. They do not establish reliable gameplay recognition for every game or scene.
 
-The current production-size OCR fixture set contains **54 frames**. Only **2 of 19 positive gameplay cases** were recognized, with **0 triggers across 35 controls**. That result is a limitation of the current cue coverage. Installed-game identification and genre metadata cover a different problem and do not prove that a boss, victory or low-health moment will be recognized. The [fixture report](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/gameplay/resolution-768-0.14.0.json) records those results.
+The current production-size OCR fixture set contains **54 frames**. Only **2 of 19 positive gameplay cases** were recognized, with **0 triggers across 35 controls**. The v0.14.1 regression preserves those predictions. That result is a limitation of the current cue coverage. Installed-game identification and genre metadata cover a different problem and do not prove that a boss, victory or low-health moment will be recognized. The [fixture report](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/gameplay/results-full-app-0.14.1.json) records those results.
+
+The separate matchmaking set contains four original Dota 2 queue screenshots and five ordinary gameplay controls. Focused capture recognizes **4 of 4 queue examples**, with **0 false waiting readings across the 5 controls**. An actual OCR worker replay reached Waiting in **3.263 seconds** from its first full-frame capture, including the subsequent focused read. These are a small development set and measurements on the evaluation host. Native live capture and current League-client screenshots have not been validated by that replay. The [queue report](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/gameplay/QUEUE-0.14.1.md) records the sources, timing and limits.
 
 The metadata coverage audit is also incomplete. Verified Steam Store metadata and partial public SteamDB observations are recorded separately in the [coverage audit](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/data/coverage/AUDIT.md). This release does not claim complete current rankings or complete gameplay recognition across Steam tags.
 

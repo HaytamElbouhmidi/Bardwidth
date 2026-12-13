@@ -1,8 +1,9 @@
-//! Bardwidth 0.14.0 | Reproducible publisher-frame evaluation by Haytam Elbouhmidi.
+//! Bardwidth 0.14.1 | Reproducible publisher-frame evaluation by Haytam Elbouhmidi.
 
 use super::*;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
+use std::{env, time::Instant};
 
 #[derive(Deserialize)]
 struct Corpus {
@@ -115,11 +116,12 @@ fn publisher_gameplay_corpus() {
         serde_json::json!({"label": label, "cases": cases, "matches": matches, "misses": cases - matches})
     }).collect();
     let report = serde_json::json!({
-        "version": "0.14.0",
+        "version": env!("CARGO_PKG_VERSION"),
         "method": "single-frame visual and OCR detector evaluation",
         "ocr_scale": scale,
         "manifest_sha256": format!("{:x}", Sha256::digest(include_bytes!("corpus.json"))),
         "game_text_sha256": format!("{:x}", Sha256::digest(include_bytes!("../../src/game_text.rs"))),
+        "queue_classifier_sha256": format!("{:x}", Sha256::digest(include_bytes!("../../src/game_text/queue.rs"))),
         "auto_cues_sha256": format!("{:x}", Sha256::digest(include_bytes!("../../src/auto_cues.rs"))),
         "categories": categories,
         "frames": rows.len(),

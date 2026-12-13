@@ -1,4 +1,4 @@
-//! Bardwidth v0.14.0 | Music categories and local metadata matching.
+//! Bardwidth v0.14.1 | Music categories and local metadata matching.
 
 use crate::import::Track;
 use crate::profile::{GameGenre, Mood, Situation, SituationRule};
@@ -263,6 +263,7 @@ const THEME_CUES: &[(Situation, &[&str])] = &[
 // These bits are stored with metadata and remain stable if the Situation enum changes.
 fn theme_bit(situation: Situation) -> u16 {
     match situation {
+        Situation::Waiting => 1 << 10,
         Situation::Exploration => 1,
         Situation::Traversal => 1 << 1,
         Situation::Stealth => 1 << 2,

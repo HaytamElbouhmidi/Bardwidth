@@ -1,4 +1,4 @@
-//! Bardwidth 0.14.0 | Offline recognition for game HUD messages and menus.
+//! Bardwidth 0.14.1 | Offline recognition for game HUD messages, queues and menus.
 
 use crate::{
     auto_cues,
@@ -7,32 +7,14 @@ use crate::{
 use image::RgbImage;
 use ocrs::{ImageSource, OcrEngine, OcrEngineParams, TextItem};
 use rten::Model;
-use std::{
-    env, fs,
-    path::Path,
-    sync::mpsc::{self, Receiver, SyncSender, TryRecvError},
-    thread,
-    time::{Duration, Instant},
-};
+use std::{fs, path::Path};
 
-const MIN_INTERVAL: Duration = Duration::from_millis(1500);
-const MAX_INTERVAL: Duration = Duration::from_secs(8);
-const MAX_RESULT_AGE: Duration = Duration::from_secs(4);
-const MAX_INTERRUPTION_AGE: Duration = Duration::from_millis(2500);
-const MAX_PIXELS: u64 = 640 * 360;
 const DETECTOR: (&str, u64) = ("text-detection.onnx", 2_499_479);
 const RECOGNIZER: (&str, u64) = ("text-recognition.onnx", 9_713_177);
 
 #[cfg(all(test, any(windows, target_os = "linux")))]
 #[path = "../tests/gameplay/evaluator.rs"]
 mod gameplay_evaluation;
-
-struct Job {
-    epoch: u64,
-    captured: Instant,
-    genre: GameGenre,
-    frame: RgbImage,
-}
 
 /// OCR can identify an active scene, a visible interruption, or neither.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -42,153 +24,8 @@ pub(crate) enum HudText {
     Unknown,
 }
 
-struct Reading {
-    epoch: u64,
-    captured: Instant,
-    elapsed: Duration,
-    text: HudText,
-}
-
-struct Worker {
-    jobs: SyncSender<Job>,
-    results: Receiver<Reading>,
-}
-
-/// Runs one queued reading at a time and keeps the playback thread independent.
-#[derive(Default)]
-pub struct Reader {
-    worker: Option<Worker>,
-    epoch: u64,
-    last_submit: Option<Instant>,
-    interval: Option<Duration>,
-    pending: bool,
-    unavailable: bool,
-}
-
-impl Reader {
-    /// Read no frame from the game while OCR is busy, unavailable or cooling down.
-    pub fn wants_sample(&self) -> bool {
-        !self.unavailable
-            && !self.pending
-            && self
-                .last_submit
-                .is_none_or(|previous| previous.elapsed() >= self.interval.unwrap_or(MIN_INTERVAL))
-    }
-
-    pub fn submit(&mut self, genre: GameGenre, frame: RgbImage) {
-        let pixels = u64::from(frame.width()) * u64::from(frame.height());
-        let captured = Instant::now();
-        if !self.wants_sample() || pixels == 0 || pixels > MAX_PIXELS {
-            return;
-        }
-        if self.worker.is_none() {
-            self.worker = Worker::start();
-            self.unavailable = self.worker.is_none();
-        }
-        let Some(worker) = &self.worker else {
-            return;
-        };
-        let submitted = worker.jobs.try_send(Job {
-            epoch: self.epoch,
-            captured,
-            genre,
-            frame,
-        });
-        if submitted.is_ok() {
-            self.pending = true;
-            self.last_submit = Some(captured);
-        }
-    }
-
-    /// Return only a fresh reading from the current foreground game.
-    pub fn take_result(&mut self) -> Option<HudText> {
-        let worker = self.worker.as_ref()?;
-        match worker.results.try_recv() {
-            Ok(result) => {
-                self.pending = false;
-                // Scale back on slower CPUs without blocking the playback or capture threads.
-                self.interval = Some(
-                    result
-                        .elapsed
-                        .saturating_mul(8)
-                        .clamp(MIN_INTERVAL, MAX_INTERVAL),
-                );
-                // A slow reading of a menu must not interrupt play that has already resumed.
-                let max_age = if result.text == HudText::Inactive {
-                    MAX_INTERRUPTION_AGE
-                } else {
-                    MAX_RESULT_AGE
-                };
-                (result.epoch == self.epoch && result.captured.elapsed() <= max_age)
-                    .then_some(result.text)
-            }
-            Err(TryRecvError::Empty) => None,
-            Err(TryRecvError::Disconnected) => {
-                self.worker = None;
-                self.pending = false;
-                self.unavailable = true;
-                None
-            }
-        }
-    }
-
-    /// Ignore any outstanding reading from the previous window or game profile.
-    pub fn reset(&mut self) {
-        self.epoch = self.epoch.wrapping_add(1);
-        self.last_submit = None;
-    }
-}
-
-impl Worker {
-    fn start() -> Option<Self> {
-        let exe = env::current_exe().ok()?;
-        let directory = exe.parent()?.join("vision");
-        if !directory.is_dir() {
-            return None;
-        }
-        let (jobs, incoming) = mpsc::sync_channel::<Job>(1);
-        let (outgoing, results) = mpsc::sync_channel(1);
-        thread::Builder::new()
-            .name("bardwidth-hud-reader".into())
-            .spawn(move || {
-                #[cfg(windows)]
-                unsafe {
-                    use windows_sys::Win32::System::Threading::{
-                        GetCurrentThread, SetThreadPriority, THREAD_MODE_BACKGROUND_BEGIN,
-                    };
-                    // The OCR worker can yield CPU and I/O to the foreground game.
-                    SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN);
-                }
-                // On Windows the process environment can be changed safely.
-                // RTen reads this before starting its inference thread pool.
-                #[cfg(windows)]
-                if env::var_os("RTEN_NUM_THREADS").is_none() {
-                    // SAFETY: Windows serializes process environment access.
-                    unsafe { env::set_var("RTEN_NUM_THREADS", "1") };
-                }
-                let Some(engine) = load_engine(&directory) else {
-                    return;
-                };
-                while let Ok(job) = incoming.recv() {
-                    let started = Instant::now();
-                    let text = read_situation(&engine, job.genre, &job.frame);
-                    if outgoing
-                        .send(Reading {
-                            epoch: job.epoch,
-                            captured: job.captured,
-                            elapsed: started.elapsed(),
-                            text,
-                        })
-                        .is_err()
-                    {
-                        break;
-                    }
-                }
-            })
-            .ok()?;
-        Some(Self { jobs, results })
-    }
-}
+mod reader;
+pub use reader::Reader;
 
 fn load_engine(directory: &Path) -> Option<OcrEngine> {
     fn model(directory: &Path, (name, bytes): (&str, u64)) -> Option<Model> {
@@ -235,15 +72,57 @@ fn load_engine(directory: &Path) -> Option<OcrEngine> {
     .ok()
 }
 
+#[cfg(test)]
 fn read_situation(engine: &OcrEngine, genre: GameGenre, frame: &RgbImage) -> HudText {
     recognize_hud(engine, genre, frame).unwrap_or(HudText::Unknown)
 }
 
+fn read_situation_region(
+    engine: &OcrEngine,
+    genre: GameGenre,
+    frame: &RgbImage,
+    viewport: [u16; 4],
+) -> HudText {
+    recognize_hud_lines_region(engine, frame, viewport).map_or(HudText::Unknown, |lines| {
+        classify_region(genre, lines, viewport)
+    })
+}
+
+fn classify_region(genre: GameGenre, lines: Vec<HudLine>, viewport: [u16; 4]) -> HudText {
+    if viewport == [0, 0, 1000, 1000] {
+        return classify(genre, lines);
+    }
+    // Focused captures omit surrounding menus and gameplay. They can confirm
+    // a queue status but cannot safely establish another kind of scene.
+    if queue::waiting(genre, &lines) {
+        HudText::Scene(Situation::Waiting)
+    } else {
+        HudText::Unknown
+    }
+}
+
+#[cfg(test)]
 fn recognize_hud(engine: &OcrEngine, genre: GameGenre, frame: &RgbImage) -> Option<HudText> {
     Some(classify(genre, recognize_hud_lines(engine, frame)?))
 }
 
+#[cfg(test)]
 fn recognize_hud_lines(engine: &OcrEngine, frame: &RgbImage) -> Option<Vec<HudLine>> {
+    recognize_hud_lines_region(engine, frame, [0, 0, 1000, 1000])
+}
+
+fn recognize_hud_lines_region(
+    engine: &OcrEngine,
+    frame: &RgbImage,
+    viewport: [u16; 4],
+) -> Option<Vec<HudLine>> {
+    if viewport[0] >= viewport[2]
+        || viewport[1] >= viewport[3]
+        || viewport[2] > 1000
+        || viewport[3] > 1000
+    {
+        return None;
+    }
     let input = engine
         .prepare_input(ImageSource::from_bytes(frame.as_raw(), frame.dimensions()).ok()?)
         .ok()?;
@@ -280,6 +159,7 @@ fn recognize_hud_lines(engine: &OcrEngine, frame: &RgbImage) -> Option<Vec<HudLi
                 (top + bounds.height()) * 1000 / height,
             ],
         )
+        .and_then(|line| line.in_viewport(viewport))
     });
     Some(visible_lines.collect())
 }
@@ -293,6 +173,7 @@ struct HudLine {
     bottom: i32,
     line_height: i32,
     race_clock: bool,
+    queue_clock: bool,
 }
 
 // Fold common Latin diacritics consistently with the bundled OCR alphabet.
@@ -384,6 +265,7 @@ impl HudLine {
             return None;
         }
         let race_clock = is_race_clock(text);
+        let queue_clock = queue::has_clock(text);
         let text = normalized_label(text);
         (!text.is_empty()).then_some(Self {
             text,
@@ -393,7 +275,18 @@ impl HudLine {
             bottom,
             line_height: bottom - top,
             race_clock,
+            queue_clock,
         })
+    }
+
+    fn in_viewport(mut self, viewport: [u16; 4]) -> Option<Self> {
+        let [left, top, right, bottom] = viewport.map(i32::from);
+        self.left = left + self.left * (right - left) / 1000;
+        self.right = left + self.right * (right - left) / 1000;
+        self.top = top + self.top * (bottom - top) / 1000;
+        self.bottom = top + self.bottom * (bottom - top) / 1000;
+        self.line_height = self.bottom - self.top;
+        (self.left < self.right && self.top < self.bottom).then_some(self)
     }
 
     fn center_x(&self) -> i32 {
@@ -455,12 +348,23 @@ impl HudLine {
             bottom: self.bottom.max(next.bottom),
             line_height: self.line_height.min(next.line_height),
             race_clock: false,
+            queue_clock: self.queue_clock || next.queue_clock,
         })
     }
 }
 
+#[path = "game_text/queue.rs"]
+mod queue;
+
+#[cfg(test)]
+#[path = "../tests/gameplay/queue_evaluator.rs"]
+mod queue_evaluation;
+
 fn classify(genre: GameGenre, lines: impl IntoIterator<Item = HudLine>) -> HudText {
     let lines: Vec<HudLine> = lines.into_iter().collect();
+    if queue::waiting(genre, &lines) {
+        return HudText::Scene(Situation::Waiting);
+    }
     if lines.iter().any(|line| inactive_banner(genre, line))
         || navigation_menu(&lines)
         || settings_menu(&lines)
@@ -570,8 +474,6 @@ fn inactive_banner(genre: GameGenre, line: &HudLine) -> bool {
                 | "loading match"
                 | "loading next area"
                 | "connecting to server"
-                | "waiting for players"
-                | "matchmaking in progress"
         )
     {
         return true;
@@ -1069,6 +971,7 @@ fn equal_lap_count(count: &str, maximum: u8) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::{env, time::Instant};
 
     fn lines(input: &[&str]) -> impl Iterator<Item = HudLine> {
         input.iter().map(|text| hud(text, [300, 600, 700, 650]))
@@ -1639,39 +1542,6 @@ mod tests {
     }
 
     #[test]
-    fn drops_recognition_when_the_game_changes_during_a_read() {
-        let (jobs, _requests) = mpsc::sync_channel(1);
-        let (reply, results) = mpsc::sync_channel(1);
-        let mut reader = Reader {
-            worker: Some(Worker { jobs, results }),
-            pending: true,
-            ..Default::default()
-        };
-        assert!(!reader.wants_sample());
-        reader.reset();
-        reply
-            .send(Reading {
-                epoch: 0,
-                captured: Instant::now(),
-                elapsed: Duration::from_millis(400),
-                text: HudText::Scene(Situation::Boss),
-            })
-            .unwrap();
-        assert_eq!(reader.take_result(), None);
-        assert_eq!(reader.interval, Some(Duration::from_millis(3200)));
-        assert!(reader.wants_sample());
-        reply
-            .send(Reading {
-                epoch: reader.epoch,
-                captured: Instant::now() - Duration::from_secs(3),
-                elapsed: Duration::from_millis(300),
-                text: HudText::Inactive,
-            })
-            .unwrap();
-        assert_eq!(reader.take_result(), None);
-    }
-
-    #[test]
     #[ignore = "requires the release OCR models"]
     fn bundled_models_read_final_lap() {
         let path = std::path::PathBuf::from(env::var_os("BARDWIDTH_TEST_VISION_DIR").unwrap());
@@ -1698,7 +1568,7 @@ mod tests {
         );
     }
 
-    fn final_lap_frame(width: u32, height: u32, left: u32, top: u32) -> RgbImage {
+    pub(super) fn final_lap_frame(width: u32, height: u32, left: u32, top: u32) -> RgbImage {
         const A: [u8; 7] = [14, 17, 17, 31, 17, 17, 17];
         const F: [u8; 7] = [31, 16, 16, 30, 16, 16, 16];
         const I: [u8; 7] = [31, 4, 4, 4, 4, 4, 31];

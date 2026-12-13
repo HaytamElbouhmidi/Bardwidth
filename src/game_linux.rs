@@ -1,8 +1,8 @@
-//! Bardwidth v0.14.0 | Monitor selection and foreground capture on X11.
+//! Bardwidth v0.14.1 | Monitor selection and focused text capture on X11.
 
 use super::{
-    Executable, Frame, HEIGHT, MAX_START_WINDOWS, Monitor, RgbImage, StartCandidate, WIDTH, Window,
-    covers_monitor, exposed_start_area, has_visible_pixels, text_sample_size,
+    Executable, Frame, HEIGHT, MAX_START_WINDOWS, Monitor, RgbImage, StartCandidate, TextRegion,
+    WIDTH, Window, covers_monitor, exposed_start_area, has_visible_pixels, text_sample_geometry,
 };
 use crate::cue::{FRAME_HEIGHT, FRAME_WIDTH};
 use std::{
@@ -33,7 +33,7 @@ const MAX_PARENT_DEPTH: usize = 16;
 enum Sample {
     Motion,
     Visual,
-    Text,
+    Text(TextRegion),
 }
 
 x11rb::atom_manager! {
@@ -586,7 +586,10 @@ impl Display {
                 )
             }
             Sample::Visual => ([0, 0, w, h], [FRAME_WIDTH as u16, FRAME_HEIGHT as u16]),
-            Sample::Text => ([0, 0, w, h], text_sample_size(w.into(), h.into())),
+            Sample::Text(region) => {
+                let (area, size) = text_sample_geometry(w.into(), h.into(), region);
+                (area.map(|value| value as u16), size)
+            }
         };
         let painter = self.render.as_mut()?;
         let image = painter.copy(&self.conn, self.root, active, area, size)?;
@@ -812,8 +815,10 @@ impl Capture {
         (motion, visual)
     }
 
-    pub(super) fn text_sample(&mut self, window: Window) -> Option<RgbImage> {
-        display(false, |display| display.capture(window, Sample::Text))
+    pub(super) fn text_sample(&mut self, window: Window, region: TextRegion) -> Option<RgbImage> {
+        display(false, |display| {
+            display.capture(window, Sample::Text(region))
+        })
     }
 }
 
@@ -915,6 +920,13 @@ impl Painter {
             .position(|surface| surface.size == size)
         {
             return self.surfaces.get(i);
+        }
+        // Window resizing can produce different focused-text dimensions.
+        // Keep the X server allocation bounded as those sizes change.
+        if self.surfaces.len() >= 10 {
+            let oldest = self.surfaces.remove(0);
+            let _ = conn.render_free_picture(oldest.picture);
+            let _ = conn.free_pixmap(oldest.pixmap);
         }
         let [width, height] = size;
         let pixmap = conn.generate_id().ok()?;
@@ -1285,13 +1297,39 @@ mod tests {
                 .0,
             [18, 183, 103],
         );
-        let text = capture.text_sample(front).unwrap();
+        let text = capture.text_sample(front, TextRegion::Full).unwrap();
         let (w, h) = text.dimensions();
         assert_eq!(
             [w as u16, h as u16],
-            text_sample_size(info.width_in_pixels.into(), info.height_in_pixels.into(),)
+            crate::game::text_sample_size(
+                info.width_in_pixels.into(),
+                info.height_in_pixels.into(),
+            )
         );
         assert_eq!(text.get_pixel(w * 9 / 10, h * 9 / 10).0, [18, 183, 103]);
+        for region in [TextRegion::QueueBottom, TextRegion::QueueTop] {
+            let focused = capture.text_sample(front, region).unwrap();
+            let (_, expected) = text_sample_geometry(
+                info.width_in_pixels.into(),
+                info.height_in_pixels.into(),
+                region,
+            );
+            assert_eq!(
+                focused.dimensions(),
+                (expected[0].into(), expected[1].into())
+            );
+            let sample = focused
+                .get_pixel(focused.width() * 9 / 10, focused.height() * 9 / 10)
+                .0;
+            assert_eq!(
+                sample,
+                if region == TextRegion::QueueBottom {
+                    [18, 183, 103]
+                } else {
+                    [150, 81, 40]
+                }
+            );
+        }
 
         // Clicking Play leaves Bardwidth focused. A visible game below it can
         // provide startup identity without weakening foreground pixel guards.
@@ -1431,14 +1469,20 @@ mod tests {
             .unwrap()
             .check()
             .unwrap();
-        assert_eq!(capture.text_sample(front).unwrap().dimensions(), (332, 248));
+        assert_eq!(
+            capture
+                .text_sample(front, TextRegion::Full)
+                .unwrap()
+                .dimensions(),
+            (332, 248)
+        );
 
         conn.configure_window(handle, &ConfigureWindowAux::new().x(-200))
             .unwrap()
             .check()
             .unwrap();
         assert_eq!(capture.sample(front, true), (None, None));
-        assert!(capture.text_sample(front).is_none());
+        assert!(capture.text_sample(front, TextRegion::Full).is_none());
 
         conn.configure_window(handle, &ConfigureWindowAux::new().x(0))
             .unwrap()
@@ -1456,7 +1500,7 @@ mod tests {
             .check()
             .unwrap();
         assert_eq!(capture.sample(front, true), (None, None));
-        assert!(capture.text_sample(front).is_none());
+        assert!(capture.text_sample(front, TextRegion::Full).is_none());
 
         // Keep an old WM property to simulate a compositor giving focus to another desktop.
         conn.set_input_focus(

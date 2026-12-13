@@ -1,4 +1,4 @@
-//! Bardwidth v0.14.0 | Native player, selection reasons and live game readings.
+//! Bardwidth v0.14.1 | Native player, selection reasons and live game readings.
 use crate::{
     catalog::{AutoQueueMode, Catalog, ENERGY, MusicCategory, PlaylistAction, SourceMode, genres},
     covers::Covers,
@@ -173,7 +173,7 @@ fn queue_reason<'a>(view: &'a View, id: &str) -> &'a str {
 }
 fn live_mood(ui: &mut Ui, reading: &crate::engine::LiveReading) {
     Frame::new()
-        .fill(if reading.active { PALE } else { WHITE })
+        .fill(PALE)
         .stroke(Stroke::new(1_f32, RULE))
         .corner_radius(5)
         .inner_margin(10)
@@ -181,15 +181,20 @@ fn live_mood(ui: &mut Ui, reading: &crate::engine::LiveReading) {
             ui.set_width(ui.available_width());
             ui.spacing_mut().item_spacing.y = 4.;
             ui.label(caption("Current mood"));
-            if !reading.active {
-                ui.label(RichText::new("No fresh game reading").size(14.).color(NAVY));
-                return;
-            }
             let mood = reading
                 .mood
                 .filter(|mood| *mood != Mood::Any)
-                .map_or("Mood not yet identified", Mood::label);
+                .map(Mood::label)
+                .or_else(|| {
+                    reading
+                        .energy
+                        .and_then(|level| ENERGY.get(level as usize).copied())
+                })
+                .unwrap_or("Reading the screen");
             ui.label(RichText::new(mood).size(16.).strong().color(HOVER));
+            if !reading.status.is_empty() {
+                ui.label(RichText::new(reading.status).size(12.).color(NAVY));
+            }
             if let Some(energy) = reading.energy.and_then(|level| ENERGY.get(level as usize)) {
                 ui.label(
                     RichText::new(format!("Energy  ·  {energy}"))
@@ -197,8 +202,8 @@ fn live_mood(ui: &mut Ui, reading: &crate::engine::LiveReading) {
                         .color(NAVY),
                 );
             }
-            if let Some(scene) = reading.scene {
-                compact_text(ui, &format!("Event  ·  {}", scene.label()), NAVY, 2);
+            if !reading.activity.is_empty() {
+                compact_text(ui, &format!("Situation  ·  {}", reading.activity), NAVY, 2);
             }
             if !reading.source.trim().is_empty() {
                 compact_text(ui, &format!("From {}", reading.source), NAVY, 2);

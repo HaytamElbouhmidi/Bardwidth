@@ -1,4 +1,4 @@
-# Bardwidth v0.14.0
+# Bardwidth v0.14.1
 name: Desktop builds
 on:
   push:
@@ -100,6 +100,8 @@ jobs:
           $env:BARDWIDTH_TEST_VISION_DIR = (Resolve-Path dist/vision).Path
           $env:RTEN_NUM_THREADS = '1'
           cargo test --release --locked bundled_models_read_final_lap -- --ignored
+          if ($LASTEXITCODE -ne 0) { throw 'The packaged OCR model check failed.' }
+          cargo test --release --locked warmed_reader_emits_two_real_readings_with_capture_timestamps -- --ignored --nocapture
       - name: Verify full download and v0.13 update compatibility
         shell: pwsh
         run: ./windows/test-portable-package.ps1 -Directory dist
@@ -153,6 +155,7 @@ jobs:
           echo "a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe  $folder/vision/text-detection.onnx" | sha256sum --check
           echo "86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5  $folder/vision/text-recognition.onnx" | sha256sum --check
           RTEN_NUM_THREADS=1 BARDWIDTH_TEST_VISION_DIR="$PWD/$folder/vision" cargo test --release --locked bundled_models_read_final_lap -- --ignored
+          RTEN_NUM_THREADS=1 BARDWIDTH_TEST_VISION_DIR="$PWD/$folder/vision" cargo test --release --locked warmed_reader_emits_two_real_readings_with_capture_timestamps -- --ignored --nocapture
           tar -czf "$folder.tar.gz" "$folder"
       - uses: actions/upload-artifact@v4
         with:
@@ -299,6 +302,8 @@ jobs:
           else
             if [[ "$SUBJECT" == "project creep" ]]; then
               notes=(--notes "")
+            elif [[ -f "../docs/release-$tag.md" ]]; then
+              notes=(--notes-file "../docs/release-$tag.md")
             else
               notes=(--generate-notes --notes "For a new Windows installation, download Bardwidth-Windows-x64-full.zip and extract it before opening Bardwidth.exe. The full download includes verified music helpers and recognition models. Existing v0.13 installations can update using Settings through the smaller compatibility ZIP. Publisher signature status is recorded in the build summary. Windows may still show a reputation warning for a direct download. See the README for current Linux update-feed status. The source archive for this tag provides the corresponding GPLv3 source.")
             fi

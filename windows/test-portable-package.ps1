@@ -1,10 +1,14 @@
-# Bardwidth v0.14.0
+# Bardwidth v0.14.1
 # Exercise both current and legacy staging with the actual portable payload.
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Directory)
 
 . (Join-Path $PSScriptRoot 'publishing-common.ps1')
 $root = Split-Path -Parent $PSScriptRoot
+$metadata = & cargo metadata --locked --no-deps --format-version 1 --manifest-path (Join-Path $root 'Cargo.toml') | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0) { throw 'Could not read the application version.' }
+$app = @($metadata.packages | Where-Object { $_.name -eq 'bardwidth' })
+if ($app.Count -ne 1) { throw 'Expected one Bardwidth application package.' }
 $payload = (Get-Item -LiteralPath $Directory).FullName
 $stage = Join-Path ([IO.Path]::GetTempPath()) ('Bardwidth-package-check-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $stage | Out-Null
@@ -25,7 +29,7 @@ try {
     & cargo run --locked --manifest-path (Join-Path $PSScriptRoot 'legacy-update/Cargo.toml') -- $legacy
     if ($LASTEXITCODE -ne 0) { throw 'The frozen v0.13 updater rejected the compatibility package.' }
     [ordered]@{
-        version = '0.14.0'
+        version = $app[0].version
         application_sha256 = (Get-FileHash -LiteralPath (Join-Path $payload 'Bardwidth.exe') -Algorithm SHA256).Hash.ToLowerInvariant()
         legacy_zip_bytes = (Get-Item -LiteralPath $legacy).Length
         full_zip_bytes = (Get-Item -LiteralPath $full).Length

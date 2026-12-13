@@ -1,6 +1,6 @@
-//! Bardwidth 0.14.0 | Consented desktop portal capture for Wayland game sync.
+//! Bardwidth 0.14.1 | Consented desktop capture with focused matchmaking previews.
 
-use super::{ScreenShareStatus, has_visible_pixels, text_sample_size};
+use super::{ScreenShareStatus, TextRegion, has_visible_pixels, text_sample_geometry};
 use ashpd::desktop::{
     PersistMode, ResponseError,
     screencast::{CursorMode, Screencast, SelectSourcesOptions, SourceType},
@@ -29,10 +29,21 @@ const MAX_BUFFER_BYTES: usize = 512 * 1024 * 1024;
 #[derive(Clone)]
 pub(super) struct SharedFrame {
     pub(super) image: Arc<RgbImage>,
+    queue_images: [Option<Arc<RgbImage>>; 2],
     pub(super) sequence: u64,
     pub(super) generation: u64,
     pub(super) label: &'static str,
-    captured: Instant,
+    pub(super) captured: Instant,
+}
+
+impl SharedFrame {
+    pub(super) fn text_image(&self, region: TextRegion) -> Option<&Arc<RgbImage>> {
+        match region {
+            TextRegion::Full => Some(&self.image),
+            TextRegion::QueueBottom => self.queue_images[0].as_ref(),
+            TextRegion::QueueTop => self.queue_images[1].as_ref(),
+        }
+    }
 }
 
 #[derive(Default)]
@@ -423,15 +434,16 @@ impl PixelFormat {
 }
 
 /// Read only the bounded preview pixels from a validated mapped video buffer.
-fn preview(
+fn preview_region(
     bytes: &[u8],
     offset: usize,
     size: usize,
     stride: i32,
-    width: u32,
-    height: u32,
+    dimensions: [u32; 2],
     format: PixelFormat,
+    region: TextRegion,
 ) -> Option<RgbImage> {
+    let [width, height] = dimensions;
     if width == 0
         || height == 0
         || width > MAX_DIMENSION
@@ -459,11 +471,16 @@ fn preview(
     if required > size || end > bytes.len() {
         return None;
     }
-    let [sample_width, sample_height] = text_sample_size(width, height);
+    let ([left, top, area_width, area_height], [sample_width, sample_height]) =
+        text_sample_geometry(width, height, region);
     let mut result = RgbImage::new(u32::from(sample_width), u32::from(sample_height));
     for (x, y, pixel) in result.enumerate_pixels_mut() {
-        let source_x = ((u64::from(x) * u64::from(width)) / u64::from(sample_width)) as usize;
-        let source_y = ((u64::from(y) * u64::from(height)) / u64::from(sample_height)) as usize;
+        let source_x = (u64::from(left)
+            + (u64::from(x) * u64::from(area_width)) / u64::from(sample_width))
+            as usize;
+        let source_y = (u64::from(top)
+            + (u64::from(y) * u64::from(area_height)) / u64::from(sample_height))
+            as usize;
         let index = offset + source_y * stride + source_x * format.bytes;
         *pixel = Rgb(format.rgb.map(|channel| bytes[index + channel]));
     }
@@ -474,6 +491,27 @@ fn preview(
             .map(|pixel| *pixel.0.iter().max().unwrap_or(&0)),
     )
     .then_some(result)
+}
+
+#[cfg(test)]
+fn preview(
+    bytes: &[u8],
+    offset: usize,
+    size: usize,
+    stride: i32,
+    width: u32,
+    height: u32,
+    format: PixelFormat,
+) -> Option<RgbImage> {
+    preview_region(
+        bytes,
+        offset,
+        size,
+        stride,
+        [width, height],
+        format,
+        TextRegion::Full,
+    )
 }
 
 struct PipewireData {
@@ -698,12 +736,18 @@ fn capture_pipewire(
                 return;
             }
             let (offset, size, stride) = (plane.chunk().offset() as usize, plane.chunk().size() as usize, plane.chunk().stride());
-            let image = plane.data().and_then(|bytes| preview(bytes, offset, size, stride,
-                data.info.size().width, data.info.size().height, format));
+            let images = plane.data().and_then(|bytes| {
+                let dimensions = [data.info.size().width, data.info.size().height];
+                let full = preview_region(bytes, offset, size, stride, dimensions, format, TextRegion::Full)?;
+                let focused = [TextRegion::QueueBottom, TextRegion::QueueTop].map(|region| {
+                    preview_region(bytes, offset, size, stride, dimensions, format, region).map(Arc::new)
+                });
+                Some((full, focused))
+            });
             data.shared.change(data.generation, |state| {
-                if let Some(image) = image {
+                if let Some((image, queue_images)) = images {
                     state.sequence = state.sequence.wrapping_add(1);
-                    state.frame = Some(SharedFrame { image: Arc::new(image), sequence: state.sequence,
+                    state.frame = Some(SharedFrame { image: Arc::new(image), queue_images, sequence: state.sequence,
                         generation: data.generation, label: data.label, captured: now });
                     state.status.message = format!("{} connected. Game sync follows this source until sharing stops.", data.label);
                 } else {
@@ -837,6 +881,31 @@ mod tests {
     }
 
     #[test]
+    fn focused_previews_use_native_pixels_and_keep_their_screen_coordinates() {
+        let original = RgbImage::from_fn(640, 360, |x, y| Rgb([(x / 3) as u8, (y / 2) as u8, 90]));
+        let format = PixelFormat::from_spa(spa::param::video::VideoFormat::RGB).unwrap();
+        for region in [TextRegion::QueueBottom, TextRegion::QueueTop] {
+            let image = preview_region(
+                original.as_raw(),
+                0,
+                original.len(),
+                640 * 3,
+                [640, 360],
+                format,
+                region,
+            )
+            .unwrap();
+            let ([left, top, width, height], expected) = text_sample_geometry(640, 360, region);
+            assert_eq!(image.dimensions(), (expected[0].into(), expected[1].into()));
+            assert_eq!(image.get_pixel(0, 0), original.get_pixel(left, top));
+            assert_eq!(
+                image.get_pixel(image.width() - 1, image.height() - 1),
+                original.get_pixel(left + width - 1, top + height - 1)
+            );
+        }
+    }
+
+    #[test]
     fn stop_and_new_selection_reject_late_worker_frames() {
         let mut capture = WaylandCapture::default();
         let old = capture.shared.0.lock().unwrap().begin();
@@ -880,6 +949,7 @@ mod tests {
             state.status.active = true;
             state.frame = Some(SharedFrame {
                 image: Arc::new(RgbImage::new(2, 2)),
+                queue_images: [None, None],
                 sequence: 1,
                 generation: 1,
                 label: "Shared screen",
@@ -897,16 +967,18 @@ mod tests {
         use super::super::{GameSensor, SHARED_WINDOW, TargetMode};
         let mut sensor = GameSensor::default();
         sensor.set_visual_sampling(true);
+        let captured = Instant::now() - Duration::from_millis(800);
         {
             let mut state = sensor.wayland.shared.0.lock().unwrap();
             state.status.active = true;
             state.status.restore_token = Some("next session".into());
             state.frame = Some(SharedFrame {
                 image: Arc::new(RgbImage::from_pixel(384, 216, Rgb([70, 120, 90]))),
+                queue_images: [None, None],
                 sequence: 1,
                 generation: 1,
                 label: "Shared game window",
-                captured: Instant::now(),
+                captured,
             });
         }
         assert!(
@@ -927,10 +999,13 @@ mod tests {
             (192, 108)
         );
         assert!(sensor.take_visual_sample().is_none());
-        assert_eq!(
-            sensor.capture_text_sample().unwrap().dimensions(),
-            (384, 216)
-        );
+        let super::super::TextCapture::Frame(text) = sensor.capture_text_region(TextRegion::Full)
+        else {
+            panic!("the selected shared frame should be captured")
+        };
+        assert_eq!(text.image.dimensions(), (384, 216));
+        assert_eq!(text.captured, captured);
+        assert_eq!(text.viewport, [0, 0, 1_000, 1_000]);
         assert!(sensor.capture_text_sample().is_none());
         assert!(
             sensor

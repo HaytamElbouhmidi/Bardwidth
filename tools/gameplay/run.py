@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bardwidth 0.14.0 | Run publisher-frame evaluation by Haytam Elbouhmidi."""
+"""Bardwidth 0.14.1 | Run publisher-frame evaluation by Haytam Elbouhmidi."""
 
 import argparse
 import os
@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 
 
-VERSION = "0.14.0"
+VERSION = "0.14.1"
 ROOT = Path(__file__).resolve().parents[2]
 OPTIMIZED = (
     "rten", "rten-tensor", "rten-gemm", "rten-simd", "rten-vecmath",

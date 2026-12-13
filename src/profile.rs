@@ -1,4 +1,4 @@
-//! Bardwidth 0.12.0 | Game profiles and music preferences by situation.
+//! Bardwidth 0.14.1 | Game profiles and music preferences by situation.
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -351,6 +351,7 @@ fn contains_words(title: &str, needle: &str) -> bool {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum Situation {
+    Waiting,
     Exploration,
     Traversal,
     Stealth,
@@ -364,7 +365,8 @@ pub enum Situation {
 }
 
 impl Situation {
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 11] = [
+        Self::Waiting,
         Self::Exploration,
         Self::Traversal,
         Self::Stealth,
@@ -379,6 +381,7 @@ impl Situation {
 
     pub fn label(self) -> &'static str {
         match self {
+            Self::Waiting => "Waiting for match",
             Self::Exploration => "Exploration",
             Self::Traversal => "Traversal",
             Self::Stealth => "Stealth",
@@ -395,6 +398,7 @@ impl Situation {
     pub fn default_rule(self, genre: GameGenre) -> SituationRule {
         use Mood::*;
         let (energy, mood) = match (self, genre) {
+            (Self::Waiting, _) => (0, Ambient),
             (
                 Self::Exploration,
                 GameGenre::Racing | GameGenre::Platformer | GameGenre::Sports | GameGenre::Fighting,

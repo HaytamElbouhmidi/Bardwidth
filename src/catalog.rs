@@ -1,4 +1,5 @@
-//! Bardwidth v0.14.0 | Library, session recovery and automatic queue preferences.
+//! Bardwidth v0.14.1 | Library, playback history and automatic queue preferences.
+mod recording;
 pub use crate::music_match::MusicCategory;
 use crate::{
     engine::SceneSettings,
@@ -6,18 +7,45 @@ use crate::{
     music_match::MusicMatch,
     profile::{Mood, Situation, SituationRule},
 };
+pub(crate) use recording::playback_key;
 use serde::{Deserialize, Serialize};
 use std::{
     borrow::Cow,
     collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque},
     path::{Path, PathBuf},
     sync::Arc,
+    time::{SystemTime, UNIX_EPOCH},
 };
 use url::Url;
 
 pub const ENERGY: [&str; 3] = ["Calm", "Steady", "Intense"];
 const MAX_WAIT: u8 = 3;
 const MAX_DISCOVERED: usize = 48;
+const RECENT_RECORDINGS: usize = 128;
+const RECENT_SECONDS: u64 = 4 * 60 * 60;
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+struct RecentRecording {
+    id: String,
+    key: String,
+    #[serde(default)]
+    played_at: u64,
+}
+
+impl RecentRecording {
+    fn fresh(&self, now: u64) -> bool {
+        self.played_at > 0
+            && now
+                .checked_sub(self.played_at)
+                .is_some_and(|age| age < RECENT_SECONDS)
+    }
+}
+
+fn playback_time() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |time| time.as_secs())
+}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SourceMode {
@@ -86,6 +114,7 @@ pub struct Catalog {
     pub stream_safe: bool,
     pub youtube_game_music_only: bool,
     pub resume: Option<ResumePlayback>,
+    recent: Arc<VecDeque<RecentRecording>>,
     pub detected_games: Vec<crate::installed_games::DetectedGame>,
     pub excluded_games: BTreeSet<String>,
     pub screen_share_token: Option<String>,
@@ -115,6 +144,8 @@ pub struct Catalog {
     #[serde(skip)]
     disliked_recordings: Arc<BTreeSet<String>>,
     #[serde(skip)]
+    disliked_playback: Arc<BTreeSet<String>>,
+    #[serde(skip)]
     liked_recordings: Arc<BTreeSet<String>>,
     #[serde(skip)]
     discovered: Arc<VecDeque<String>>,
@@ -138,6 +169,7 @@ impl Default for Catalog {
             stream_safe: false,
             youtube_game_music_only: false,
             resume: None,
+            recent: Arc::default(),
             detected_games: Vec::new(),
             excluded_games: BTreeSet::new(),
             screen_share_token: None,
@@ -162,6 +194,7 @@ impl Default for Catalog {
             visible: Arc::default(),
             by_id: Arc::default(),
             disliked_recordings: Arc::default(),
+            disliked_playback: Arc::default(),
             liked_recordings: Arc::default(),
             discovered: Arc::default(),
             music: Arc::default(),
@@ -362,6 +395,42 @@ impl Catalog {
             .map(String::as_str)
     }
 
+    pub fn recently_played(&self, song: &Track) -> bool {
+        self.recently_played_at(song, playback_time())
+    }
+
+    fn recently_played_at(&self, song: &Track, now: u64) -> bool {
+        let key = self
+            .recording_key(&song.id)
+            .map(Cow::Borrowed)
+            .unwrap_or_else(|| Cow::Owned(playback_key(song)));
+        self.recent
+            .iter()
+            .any(|entry| entry.fresh(now) && (entry.id == song.id || entry.key == key))
+    }
+
+    fn refresh_recent(&mut self) {
+        let mut ids = BTreeSet::new();
+        let mut keys = BTreeSet::new();
+        let now = playback_time();
+        let recent = Arc::make_mut(&mut self.recent);
+        recent.retain(|entry| {
+            !entry.id.is_empty()
+                && entry.id.len() <= 512
+                && !entry.key.is_empty()
+                && entry.key.len() <= 512
+                && entry.fresh(now)
+                && keys.len() < RECENT_RECORDINGS
+                && !ids.contains(&entry.id)
+                && !keys.contains(&entry.key)
+                && {
+                    ids.insert(entry.id.clone());
+                    keys.insert(entry.key.clone());
+                    true
+                }
+        });
+    }
+
     pub fn block_matching_recordings(&self, blocked: &mut BTreeSet<String>) {
         let recordings: HashSet<_> = blocked
             .iter()
@@ -455,6 +524,12 @@ impl Catalog {
             && (!self.youtube_game_music_only || crate::music_policy::youtube_game_music(song))
     }
 
+    pub fn automatic_eligible(&self, song: &Track) -> bool {
+        self.eligible(song)
+            && crate::youtube_playlist::automatic_candidate(song)
+            && !self.disliked_playback.contains(&playback_key(song))
+    }
+
     fn category_allows(&self, song: &Track) -> bool {
         if self.surprise_me || self.music_categories.is_empty() {
             return true;
@@ -471,6 +546,7 @@ impl Catalog {
     }
 
     pub fn refresh(&mut self) {
+        self.refresh_recent();
         self.by_id = Arc::new(
             self.songs
                 .iter()
@@ -488,6 +564,7 @@ impl Catalog {
                         id: id.clone(),
                         title: song.title.clone(),
                         artist: song.artist.clone(),
+                        album: song.album.clone(),
                         genre: song.genre.clone(),
                         ..Track::default()
                     };
@@ -502,13 +579,9 @@ impl Catalog {
                 .filter_map(|song| tagged_id(&song.artist, &song.title))
                 .collect(),
         );
+        self.disliked_playback = Arc::new(self.dislike_labels.values().map(playback_key).collect());
         self.liked_recordings = Arc::new(self.liked.values().filter_map(Clone::clone).collect());
-        self.recordings = Arc::new(
-            self.songs
-                .iter()
-                .map(|song| tagged_id(&song.artist, &song.title).unwrap_or_else(|| song.id.clone()))
-                .collect(),
-        );
+        self.recordings = Arc::new(self.songs.iter().map(playback_key).collect());
         self.music = if self.surprise_me || !self.music_categories.is_empty() {
             Arc::new(self.songs.iter().map(MusicMatch::classify).collect())
         } else {
@@ -767,6 +840,17 @@ impl Catalog {
 
     pub fn played(&mut self, id: &str) {
         let key = self.recording_key(id).map(str::to_owned);
+        if let Some(key) = &key {
+            let recent = Arc::make_mut(&mut self.recent);
+            recent.retain(|entry| entry.id != id && entry.key != *key);
+            recent.push_front(RecentRecording {
+                id: id.into(),
+                key: key.clone(),
+                played_at: playback_time(),
+            });
+            recent.truncate(RECENT_RECORDINGS);
+            self.refresh_recent();
+        }
         let mut requests = std::mem::take(&mut self.requests);
         requests.retain(|r| self.recording_key(&r.id) != key.as_deref());
         self.requests = requests;
@@ -910,9 +994,17 @@ impl Catalog {
         let mut best = None;
         let mut score = None;
         let requested: HashSet<_> = self.requests.iter().map(|item| item.id.as_str()).collect();
+        let now = playback_time();
+        let recent: Vec<_> = self
+            .recent
+            .iter()
+            .filter(|entry| entry.fresh(now))
+            .collect();
+        let recent_ids: HashSet<_> = recent.iter().map(|entry| entry.id.as_str()).collect();
         let recent_recordings: HashSet<_> = history
             .iter()
             .filter_map(|id| self.recording_key(id))
+            .chain(recent.iter().map(|entry| entry.key.as_str()))
             .collect();
         let start = history
             .front()
@@ -922,9 +1014,10 @@ impl Catalog {
         for &i in self.visible[split..].iter().chain(&self.visible[..split]) {
             let song = &self.songs[i];
             if unavailable.contains(&song.id)
+                || recent_ids.contains(song.id.as_str())
                 || requested.contains(song.id.as_str())
                 || recent_recordings.contains(self.recordings[i].as_str())
-                || !crate::youtube_playlist::automatic_candidate(song)
+                || !self.automatic_eligible(song)
             {
                 continue;
             }
@@ -1389,6 +1482,11 @@ mod tests {
     #[test]
     fn smart_wait_is_bounded_and_next_wins() {
         let mut c = library();
+        c.merge(vec![Track {
+            id: "d".into(),
+            energy: 0,
+            ..Track::default()
+        }]);
         let history = VecDeque::new();
         let bad = BTreeSet::new();
         c.queue("a".into(), false);
@@ -1401,6 +1499,77 @@ mod tests {
         assert_eq!(c.pick(0, &history, &bad).unwrap().id, "a");
         c.queue("c".into(), true);
         assert_eq!(c.pick(2, &history, &bad).unwrap().id, "c");
+    }
+
+    #[test]
+    fn recent_recordings_survive_cache_eviction_and_expire_after_four_hours() {
+        let mut db = Catalog::default();
+        let mut last = Track::default();
+        for number in 0..140 {
+            let song = Track::from_link(
+                &format!("https://youtu.be/a{number:010}"),
+                &format!("Specific song {number}"),
+                "Band",
+                "",
+                1,
+            )
+            .unwrap();
+            db.add_discovered(vec![song.clone()], None);
+            db.played(&song.id);
+            last = song;
+        }
+        assert_eq!(db.recent.len(), RECENT_RECORDINGS);
+        assert!(db.songs.len() <= MAX_DISCOVERED);
+        let now = playback_time();
+        let mut alias = last.clone();
+        alias.id = "yt:abcdefghij0".into();
+        alias.artist = "Different uploader".into();
+        alias.title = format!("Band - {} (Official Audio)", last.title);
+        assert!(db.recently_played_at(&alias, now));
+        let played = db.recent.front().unwrap().played_at;
+        assert!(db.recently_played_at(&alias, played + RECENT_SECONDS - 1));
+        assert!(!db.recently_played_at(&alias, played + RECENT_SECONDS));
+        assert!(!db.recently_played_at(&alias, played.saturating_sub(1)));
+        let saved = serde_json::to_vec(db.snapshot_for_storage().as_ref()).unwrap();
+        let mut restored: Catalog = serde_json::from_slice(&saved).unwrap();
+        restored.refresh();
+        assert!(restored.songs.is_empty());
+        assert!(restored.recently_played(&alias));
+        let mut changed = last;
+        changed.title = "Metadata changed for the same video".into();
+        assert!(restored.recently_played(&changed));
+    }
+
+    #[test]
+    fn disliking_an_upload_blocks_recognized_alternatives_from_automatic_selection() {
+        let mut db = Catalog::default();
+        let original = Track::from_link(
+            "https://youtu.be/abcdefghij0",
+            "A specific song",
+            "Band - Topic",
+            "",
+            1,
+        )
+        .unwrap();
+        let alias = Track::from_link(
+            "https://youtu.be/abcdefghij1",
+            "Band - A specific song (Official Audio)",
+            "Another uploader",
+            "",
+            1,
+        )
+        .unwrap();
+        db.merge(vec![original.clone(), alias.clone()]);
+        db.set_disliked(&original.id, true);
+        assert!(!db.automatic_eligible(&alias));
+        assert!(db.pick(1, &VecDeque::new(), &BTreeSet::new()).is_none());
+        let saved = serde_json::to_vec(&db).unwrap();
+        let mut restored: Catalog = serde_json::from_slice(&saved).unwrap();
+        restored.refresh();
+        assert!(!restored.automatic_eligible(&alias));
+        assert!(restored.disliked.contains(&original.id));
+        restored.set_disliked(&original.id, false);
+        assert!(restored.automatic_eligible(&alias));
     }
     #[test]
     fn bans_survive_reimport_and_reload() {

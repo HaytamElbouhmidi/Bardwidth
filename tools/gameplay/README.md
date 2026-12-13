@@ -1,6 +1,7 @@
 # Gameplay recognition evaluation
 
-Version 0.14.0  
+Version 0.14.1
+
 Haytam Elbouhmidi, Mechanical Engineer
 
 I use this corpus to measure what the built-in detector reads from real publisher screenshots and to retain its misses as visible engineering work. These results do not establish reliable scene recognition across the supported game catalog.
@@ -30,6 +31,24 @@ python tools/gameplay/run.py --cache-dir ../bardwidth-gameplay-cache --report te
 
 The default evaluation test succeeds when it can load the verified inputs and generate a report. It does **not** claim every scene was recognized. `--strict` additionally fails on every positive miss or false trigger. The checked-in corpus currently contains known positive misses, so strict mode is expected to fail.
 
+## Matchmaking queue evaluation
+
+The separate [queue manifest](../../tests/gameplay/queue-corpus.json) contains four original player screenshots attached to Valve's public Dota 2 issue tracker and five publisher gameplay controls from the existing corpus. The four queue images are development examples used to refine OCR handling. The manifest distinguishes those player images from publisher screenshots and retains the original source page, asset URL and SHA-256 for every image.
+
+Use the same release OCR models as the main corpus. The queue helper can retrieve its public source images with `--fetch`. It uses the existing bounded, hash-verified downloader and stores the images outside the repository.
+
+```sh
+python tools/gameplay/queue.py --fetch --frames-dir ../bardwidth-gameplay-cache/queue-frames --models-dir ../bardwidth-gameplay-cache/vision --region full --report tests/gameplay/local-queue-full.json
+python tools/gameplay/queue.py --frames-dir ../bardwidth-gameplay-cache/queue-frames --models-dir ../bardwidth-gameplay-cache/vision --region bottom --report tests/gameplay/local-queue-bottom.json
+python tools/gameplay/queue.py --frames-dir ../bardwidth-gameplay-cache/queue-frames --models-dir ../bardwidth-gameplay-cache/vision --region top --report tests/gameplay/local-queue-top.json
+```
+
+Each mode uses production `text_sample_geometry` and the same region-aware OCR classifier as the application. A focused pass samples the original screenshot before resizing. Coordinates are restored to the original viewport before applying the queue rules. The bottom region spans 50 to 100 percent of the width and 78 to 100 percent of the height. The top region spans 50 to 100 percent of the width and 0 to 22 percent of the height. Focused samples preserve aspect ratio, stay within 640 by 216 pixels, and do not upscale.
+
+Partial regions can return `Waiting` or `Unknown`. They cannot establish another gameplay situation from an isolated caption. Full frames retain the normal scene classifier. The queue evaluator fails if any of its five ordinary gameplay controls produces a false `Waiting` result. Positive misses remain visible in the report's `positive_matches` and individual rows.
+
+The [queue findings](../../tests/gameplay/QUEUE-0.14.1.md) separate screenshot inference from measured Reader scheduling. These fixtures do not provide current League of Legends screenshot coverage. Supplied-text tests cover its queue, ready-check and champion-selection phrases, while original client screenshots remain a separate validation need.
+
 ## What is measured
 
 The evaluator calls the production `game::text_sample_size` function, which currently selects 384 by 216 pixels for a 16:9 frame. It resizes each verified screenshot with a triangle filter and runs the production OCR normalization and classifier. It also runs the visual HUD detector at its production resolution. An explicit inactive menu takes precedence over visual event cues. Otherwise, recognized text takes precedence over the visual detector, with `Abstain` recorded when neither supplies a cue.
@@ -54,6 +73,13 @@ The six-locale file is a separate text regression corpus. Its exact strings come
 | `tests/gameplay/resolution-768-0.14.0.json` | Twice-size observations from the same comparison |
 | `tests/gameplay/results-0.14.0.json` | Earlier stand-alone harness results after the bounded category correction |
 | `tests/gameplay/results-full-app-0.14.0.json` | Full application crate confirmation with all 54 observations and unchanged predictions |
+| [results-full-app-0.14.1.json](../../tests/gameplay/results-full-app-0.14.1.json) | Current 54-frame full application regression |
+| [queue-corpus.json](../../tests/gameplay/queue-corpus.json) | Queue source URLs, hashes, labels and provenance |
+| [queue-full-v0.14.1.json](../../tests/gameplay/queue-full-v0.14.1.json) | Full-frame observations on four queues and five gameplay controls |
+| [queue-bottom-v0.14.1.json](../../tests/gameplay/queue-bottom-v0.14.1.json) | Production bottom-region observations |
+| [queue-top-v0.14.1.json](../../tests/gameplay/queue-top-v0.14.1.json) | Production top-region observations |
+| [queue-reader-v0.14.1.json](../../tests/gameplay/queue-reader-v0.14.1.json) | Actual Reader discovery and focused-input timing |
+| [QUEUE-0.14.1.md](../../tests/gameplay/QUEUE-0.14.1.md) | Queue findings, timing method and remaining coverage limits |
 | `tests/gameplay/full-app-execution-0.14.0.json` | Exact full-application test command, binary, toolchain, source and model hashes |
 | `tests/gameplay/REPORT-0.14.0.md` | Findings, coverage, and remaining limits |
 | `tests/gameplay/MEDIA-0.14.0.md` | Media source evidence API and integration rules |
