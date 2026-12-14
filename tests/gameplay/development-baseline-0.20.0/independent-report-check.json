@@ -1,0 +1,165 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "workflow_run_id": 49182812725,
+  "job_id": 151299483654,
+  "commit": "03f29e5f2f6085765fe4bc769e3b9a7530a0a97a",
+  "production_source_commit": "3f60fe59620aa52f8c3f19fe04adea21319d2e9c",
+  "scope": "Independent metadata cross-check of the exposed development CI reports. No model inference or sealed independent data access.",
+  "datasets": [
+    {
+      "report": "development-main-0.20.0.json",
+      "report_sha256": "253c80e185e87cdb57b19e0e0eb9189b094ce6697fd151cb266f2eb6540db13e",
+      "manifest": "layout-development-corpus-0.20.0.json",
+      "manifest_sha256": "f7a56da03913ea9804422384e7c8e7db9588cded83cf7a8b39ab05b492860fd1",
+      "selected_rows": 211,
+      "verified_rows": 211,
+      "id_hash_label_split_match": true
+    },
+    {
+      "report": "development-supplement-0.20.0.json",
+      "report_sha256": "ca7c6dd6f0e409240d36d19d91dcf3216c1a3773939010ac10efbd1ea37a95bc",
+      "manifest": "layout-development-supplement-0.20.0.json",
+      "manifest_sha256": "cd30f73b763bf0099f84ca80e9d598297557010475b7b142cab891782ede5b3e",
+      "selected_rows": 36,
+      "verified_rows": 36,
+      "id_hash_label_split_match": true
+    },
+    {
+      "report": "application-controls-0.20.0.json",
+      "report_sha256": "33d8e6d082c256e9f314498d417cce9e7e3463f312b8f3d5035797c4045f3013",
+      "manifest": "application-controls-0.20.0.json",
+      "manifest_sha256": "e8cfb14544adcf146e897abd2a64bb5d916a40f2e0d10424efbb78becbfcef2a",
+      "selected_rows": 18,
+      "verified_rows": 18,
+      "id_hash_label_split_match": true
+    }
+  ],
+  "selected_rows": 265,
+  "categories": [
+    {
+      "label": "Abstain",
+      "cases": 91,
+      "exact_matches": 90
+    },
+    {
+      "label": "Boss",
+      "cases": 1,
+      "exact_matches": 0
+    },
+    {
+      "label": "Combat",
+      "cases": 19,
+      "exact_matches": 0
+    },
+    {
+      "label": "Defeat",
+      "cases": 2,
+      "exact_matches": 1
+    },
+    {
+      "label": "Dialogue",
+      "cases": 3,
+      "exact_matches": 0
+    },
+    {
+      "label": "LowHealth",
+      "cases": 2,
+      "exact_matches": 0
+    },
+    {
+      "label": "Menu",
+      "cases": 103,
+      "exact_matches": 6
+    },
+    {
+      "label": "Planning",
+      "cases": 41,
+      "exact_matches": 7
+    },
+    {
+      "label": "Victory",
+      "cases": 3,
+      "exact_matches": 1
+    }
+  ],
+  "menu_planning": {
+    "cases": 144,
+    "exact_matches": 13,
+    "false_menu_planning_triggers": 1,
+    "non_menu_planning_cases": 121
+  },
+  "positive_layout_families": [
+    {
+      "family": "card_hand",
+      "cases": 39,
+      "exact_matches": 7
+    },
+    {
+      "family": "choice",
+      "cases": 25,
+      "exact_matches": 4
+    },
+    {
+      "family": "collection_inventory",
+      "cases": 23,
+      "exact_matches": 2
+    },
+    {
+      "family": "navigation_map",
+      "cases": 20,
+      "exact_matches": 0
+    },
+    {
+      "family": "other_menu",
+      "cases": 9,
+      "exact_matches": 0
+    },
+    {
+      "family": "settings_configuration",
+      "cases": 14,
+      "exact_matches": 0
+    },
+    {
+      "family": "shop",
+      "cases": 14,
+      "exact_matches": 0
+    },
+    {
+      "family": "tactical_board",
+      "cases": 8,
+      "exact_matches": 2
+    }
+  ],
+  "layout_count_note": "Rows with more than one frozen layout family appear in each applicable family, so these family counts are not a partition.",
+  "incorrect_positive_predictions": [
+    {
+      "id": "212680-8",
+      "game": "FTL: Faster Than Light",
+      "expected": "Abstain",
+      "predicted": "Menu",
+      "source_sha256": "b2a966aad2de42230cad0af3fb26a199125653dfac70a96460d131cec5b08044",
+      "label_reason": "A paused event narration presents only one Continue prompt over an encounter view. There are no alternative actions, open configuration choices, route destinations or current result. The narration describes danger rather than a demonstrated critical player state."
+    },
+    {
+      "id": "1385380-8",
+      "game": "Across the Obelisk",
+      "expected": "Menu",
+      "predicted": "Boss",
+      "source_sha256": "cfd399d3cdf0085d4599c0e1c71554518d41ae13f5020879da282e2ee2818475",
+      "label_reason": "Open event book presents several selectable actions including combat, rest and ambush."
+    }
+  ],
+  "all_stop_reasons": {
+    "cycle_complete": 249,
+    "scene": 16
+  },
+  "all_region_failures": 0,
+  "sample_count_with_region_failures": 0,
+  "diagnostic_elapsed_ms": {
+    "median": 742.4993119999999,
+    "p95_nearest_rank": 1034.216128,
+    "maximum": 1217.8307180000002,
+    "scope": "Sequential still-image discovery including diagnostic reporting. No native capture or asynchronous Reader freshness assertion."
+  }
+}
