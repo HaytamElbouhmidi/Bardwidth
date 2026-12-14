@@ -1,0 +1,9 @@
+{
+  "name": "game_text::menus::tests::recorded_reward_variants_need_distinct_boxes_and_an_independent_skip",
+  "exit_code": 0,
+  "timed_out": false,
+  "passed": true,
+  "elapsed_seconds": 0.007526344000041263,
+  "log": "focused-test-01.txt",
+  "log_sha256": "b2fea5602fc02e99957f10b97a4ea89679849a6bcf1a5d7d2789cd3937f05f02"
+}

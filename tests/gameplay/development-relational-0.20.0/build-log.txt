@@ -1,0 +1,23 @@
+   Compiling x11-dl v2.21.0
+   Compiling openssl-sys v0.9.118
+   Compiling libspa-sys v0.10.1
+   Compiling alsa-sys v0.3.1
+   Compiling openssl v0.10.82
+   Compiling libspa v0.10.1 (/home/runner/work/Bardwidth/Bardwidth/vendor/libspa)
+   Compiling native-tls v0.2.18
+   Compiling libpulse-sys v1.23.0
+   Compiling winit v0.30.13
+   Compiling glutin_glx_sys v0.6.1
+   Compiling glutin v0.32.3
+   Compiling alsa v0.9.1
+   Compiling egui-winit v0.31.1
+   Compiling glutin-winit v0.5.0
+   Compiling cpal v0.16.0
+   Compiling ureq v3.6.0
+   Compiling eframe v0.31.1
+   Compiling rodio v0.21.1
+   Compiling libpulse-binding v2.30.1
+   Compiling pipewire-sys v0.10.1
+   Compiling pipewire v0.10.1
+   Compiling bardwidth v0.20.0 (/home/runner/work/Bardwidth/Bardwidth)
+    Finished `release` profile [optimized] target(s) in 1m 30s

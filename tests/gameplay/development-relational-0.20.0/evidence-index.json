@@ -1,0 +1,287 @@
+{
+  "version": "0.20.0",
+  "evidence_revision": 1,
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "workflow_run": 49220409339,
+  "workflow_attempt": 1,
+  "evaluated_commit": "57734fd1d6b36bf948e83370bdf11475a96f63e3",
+  "native_artifact_id": 16721610517,
+  "native_artifact_sha256": "1bb4ca46dd25c3d1662fa519a1e84ec496670c011fbf239ddb1ddcb7e2b4b4df",
+  "retained_files": [
+    {
+      "file": "REPORT.md",
+      "bytes": 8332,
+      "sha256": "2b7e9cc2af6fd441e2ef5bcea845444dee23b9ee2f0bf713558295ae88d63a4d",
+      "origin": "Result narrative derived from the retained native records"
+    },
+    {
+      "file": "acquisition.json",
+      "bytes": 6730,
+      "sha256": "77eeddbf8dc82e248eb34107d1f7ece362a841d5a999398203ecb0227c0eeee6",
+      "origin": "Native artifact 16721610517/acquisition.json"
+    },
+    {
+      "file": "application-controls-0.20.0.json",
+      "bytes": 260399,
+      "sha256": "922ee6c7773a28548067a7f909d08cae594629ff2d5e18f30ae0407bc4b94a45",
+      "origin": "Native artifact 16721610517/application-controls-0.20.0.json"
+    },
+    {
+      "file": "artifact-verification.json",
+      "bytes": 6444,
+      "sha256": "2c9dc03665ba0294079c8d79afc2b1fe508b9b68ed02f71d9ac000909e0d3fb4",
+      "origin": "Verified run 49220409339 evidence/artifact-verification.json"
+    },
+    {
+      "file": "build-artifacts.jsonl",
+      "bytes": 426219,
+      "sha256": "fee5098c144919e33e3bd8269b2964368c221fed4b8bdf28974d363f5b904a14",
+      "origin": "Native artifact 16721610517/build-artifacts.jsonl"
+    },
+    {
+      "file": "build-log.txt",
+      "bytes": 824,
+      "sha256": "928952f90f77f6d1f15b4a9fe419da0b382e82f49df647e537a29b2fdeaf5d71",
+      "origin": "Native artifact 16721610517/build-log.txt"
+    },
+    {
+      "file": "comparison-with-c24.json",
+      "bytes": 95563,
+      "sha256": "9d25f65707897e56f48c665f74e04d85b46e211076612bf262f9d9f18834b4cc",
+      "origin": "Native artifact 16721610517/comparison-with-c24.json"
+    },
+    {
+      "file": "development-main-0.20.0.json",
+      "bytes": 2571990,
+      "sha256": "7a4d89946f9f429e4cf6ee0afb405fef2ec036ae20c15cf9a4779ce9a1f4dbb2",
+      "origin": "Native artifact 16721610517/development-main-0.20.0.json"
+    },
+    {
+      "file": "development-supplement-0.20.0.json",
+      "bytes": 445610,
+      "sha256": "935c26b9cc2cef922df4c13c2ca819d404c24ca9a6c7ff73c812a5e22d5d2d64",
+      "origin": "Native artifact 16721610517/development-supplement-0.20.0.json"
+    },
+    {
+      "file": "execution.json",
+      "bytes": 10787,
+      "sha256": "ba489830aec11fb573b3725e25d7ab28870ae65a482c4f86f20ec8393759cc83",
+      "origin": "Native artifact 16721610517/execution.json"
+    },
+    {
+      "file": "fetch-application-controls.txt",
+      "bytes": 557,
+      "sha256": "adf0f039acabd428e3e405b99cfc5719ff17cf468a7c3adf55d4141d23a15f8e",
+      "origin": "Native artifact 16721610517/fetch-application-controls.txt"
+    },
+    {
+      "file": "fetch-development-main.txt",
+      "bytes": 5064,
+      "sha256": "c31c95ebf8659ae9a877629d1291319cfa29d2d41b96e9f04d6e5742cf91631e",
+      "origin": "Native artifact 16721610517/fetch-development-main.txt"
+    },
+    {
+      "file": "fetch-development-supplement.txt",
+      "bytes": 916,
+      "sha256": "a6c82fd03e5253e1a8705ece9089ee45a9a19e023bb1d31642963ed30f60c238",
+      "origin": "Native artifact 16721610517/fetch-development-supplement.txt"
+    },
+    {
+      "file": "focused-test-01.json",
+      "bytes": 327,
+      "sha256": "9ae8adbae7a1e8d25f1a83ba14efb2d12aa9508cb0b271bf2e575e5aae19dbbe",
+      "origin": "Native artifact 16721610517/focused-test-01.json"
+    },
+    {
+      "file": "focused-test-01.txt",
+      "bytes": 220,
+      "sha256": "b2fea5602fc02e99957f10b97a4ea89679849a6bcf1a5d7d2789cd3937f05f02",
+      "origin": "Native artifact 16721610517/focused-test-01.txt"
+    },
+    {
+      "file": "focused-test-02.json",
+      "bytes": 326,
+      "sha256": "dd279d080d3abf8dfc39bba767e57cf6debe64cf4f4bd014c6e9c63d4f3aeea2",
+      "origin": "Native artifact 16721610517/focused-test-02.json"
+    },
+    {
+      "file": "focused-test-02.txt",
+      "bytes": 219,
+      "sha256": "a6a2d2ae92c7bc4d56cd6300c17d038ad6e0a45710c9fb526f41340970b76a5a",
+      "origin": "Native artifact 16721610517/focused-test-02.txt"
+    },
+    {
+      "file": "focused-test-03.json",
+      "bytes": 327,
+      "sha256": "20b7f8d1153c58618e2d1648c2cec4125ba385c92e322e8b8dd96c73a3df90ae",
+      "origin": "Native artifact 16721610517/focused-test-03.json"
+    },
+    {
+      "file": "focused-test-03.txt",
+      "bytes": 220,
+      "sha256": "53fbc72eacb626b1cf858c699ba9f8fdae4c43a6ca43bf3c8252a4e3949b962c",
+      "origin": "Native artifact 16721610517/focused-test-03.txt"
+    },
+    {
+      "file": "focused-test-04.json",
+      "bytes": 322,
+      "sha256": "92e540a7a57148d328b83ee0820ad9d36e0011a8b76172c38c1180d87c2d301c",
+      "origin": "Native artifact 16721610517/focused-test-04.json"
+    },
+    {
+      "file": "focused-test-04.txt",
+      "bytes": 215,
+      "sha256": "906552dac393d0d739ca17f329689a7502eb6aef6ec3d9b9cd53ebe105c7207e",
+      "origin": "Native artifact 16721610517/focused-test-04.txt"
+    },
+    {
+      "file": "focused-test-05.json",
+      "bytes": 315,
+      "sha256": "c76acfde9c5c4e13410c29c5f24a06bc12607f7b798298cb8d34655dbddea47a",
+      "origin": "Native artifact 16721610517/focused-test-05.json"
+    },
+    {
+      "file": "focused-test-05.txt",
+      "bytes": 208,
+      "sha256": "ac8741b03bc5ce5240c32ec0cc89830a0c3bea4cc339618cbeaa4923b85771e6",
+      "origin": "Native artifact 16721610517/focused-test-05.txt"
+    },
+    {
+      "file": "focused-test-06.json",
+      "bytes": 317,
+      "sha256": "644d057ddd2494911ed18ceb6c78885c8358f85e6962522ecc68d8a93e9654c2",
+      "origin": "Native artifact 16721610517/focused-test-06.json"
+    },
+    {
+      "file": "focused-test-06.txt",
+      "bytes": 210,
+      "sha256": "b8d0d0b951c59b066aae6b57ae48ecec2283119dea968f0d1091b3bd1e88ea95",
+      "origin": "Native artifact 16721610517/focused-test-06.txt"
+    },
+    {
+      "file": "focused-test-07.json",
+      "bytes": 334,
+      "sha256": "46bb155061a9a69dfbe7bcb17e08713649cca4dac6cac2b03f36c67080646644",
+      "origin": "Native artifact 16721610517/focused-test-07.json"
+    },
+    {
+      "file": "focused-test-07.txt",
+      "bytes": 227,
+      "sha256": "433a946c451815b6700be2183c4b8c5316510f82e7e7f24e6562babd00dbcfe2",
+      "origin": "Native artifact 16721610517/focused-test-07.txt"
+    },
+    {
+      "file": "focused-test-08.json",
+      "bytes": 334,
+      "sha256": "814a15489efc1e790be64c7e49815f0fe4d864bf007ed80c93fde96793977c6a",
+      "origin": "Native artifact 16721610517/focused-test-08.json"
+    },
+    {
+      "file": "focused-test-08.txt",
+      "bytes": 226,
+      "sha256": "37f1b45bc377094b6ce953c7187aa6601cbba0adc01538e6b90f03bd6550fbe7",
+      "origin": "Native artifact 16721610517/focused-test-08.txt"
+    },
+    {
+      "file": "focused-test-09.json",
+      "bytes": 315,
+      "sha256": "bc003c33479e520a9910686bd3bdfecf864ced754b0c00fbe86f480c62b69539",
+      "origin": "Native artifact 16721610517/focused-test-09.json"
+    },
+    {
+      "file": "focused-test-09.txt",
+      "bytes": 208,
+      "sha256": "bbb816372894e27f925570d31ddd9818c7a54dac7ba9f563c097910fc62ee09c",
+      "origin": "Native artifact 16721610517/focused-test-09.txt"
+    },
+    {
+      "file": "focused-test-10.json",
+      "bytes": 320,
+      "sha256": "5cc81447714d64c81e3678c53039e2ef157bc3814de8949245dd0b52f84c1324",
+      "origin": "Native artifact 16721610517/focused-test-10.json"
+    },
+    {
+      "file": "focused-test-10.txt",
+      "bytes": 214,
+      "sha256": "5bfc3f95b08d8d8d7591b05b2850785360c5b0a60232a461a5c0bb676a5e9013",
+      "origin": "Native artifact 16721610517/focused-test-10.txt"
+    },
+    {
+      "file": "focused-test-11.json",
+      "bytes": 334,
+      "sha256": "fec2d5fefd6c8a80dede3e277ba55ac1f31812997a3bcb989752b9b0f17fde35",
+      "origin": "Native artifact 16721610517/focused-test-11.json"
+    },
+    {
+      "file": "focused-test-11.txt",
+      "bytes": 227,
+      "sha256": "bda8180831ddf91f79c3e9fb3dc8738aac2a789c06151cb19ba68c449d007170",
+      "origin": "Native artifact 16721610517/focused-test-11.txt"
+    },
+    {
+      "file": "focused-test-list.txt",
+      "bytes": 72047,
+      "sha256": "3e0eae67cf0d7c117031f7bb71afe7ad254b1d251ff9c1586958f0cfc5d740a9",
+      "origin": "Native artifact 16721610517/focused-test-list.txt"
+    },
+    {
+      "file": "focused-test-plan.json",
+      "bytes": 6738,
+      "sha256": "c06cbdb3c77495cedf8671a635d0ced2603f171066a403f878d26756ff3276d7",
+      "origin": "Native artifact 16721610517/focused-test-plan.json"
+    },
+    {
+      "file": "focused-tests.json",
+      "bytes": 10784,
+      "sha256": "8ff4a5ec17612dce4646ee361ebe11b3ecde5f1f297edb5822f1ed5c19d3d8d5",
+      "origin": "Native artifact 16721610517/focused-tests.json"
+    },
+    {
+      "file": "independent-verification.json",
+      "bytes": 5778,
+      "sha256": "29bf845b596ab29da6a065c75d226e146c6e7d8f0a6a27f1def384eda072158d",
+      "origin": "Verified run 49220409339 evidence/independent-verification.json"
+    },
+    {
+      "file": "native-ci.json",
+      "bytes": 2650,
+      "sha256": "7d4da588f3826ff3cbadc3de31634d633bb76863da7e9a65b58f67dc3b163fca",
+      "origin": "Verified run 49220409339 evidence/native-ci.json"
+    },
+    {
+      "file": "publication-verification.json",
+      "bytes": 5311,
+      "sha256": "a3352ecc000cd2b4c086e4209690c7eb9b6e64cfdca4878f4caebbd7d4bc30d3",
+      "origin": "Recomputed from the pinned native reports, manifests, baseline and focused test logs"
+    },
+    {
+      "file": "source-publication.json",
+      "bytes": 28563,
+      "sha256": "70baf8d425db2b664dc2f87bf839743ee2e54d45fa390cd3128339efc7959e05",
+      "origin": "Verified source publication for commit 57734fd1d6b36bf948e83370bdf11475a96f63e3"
+    }
+  ],
+  "omitted_redundant_artifact_files": [
+    {
+      "file": "replay-application-controls.txt",
+      "bytes": 262148,
+      "sha256": "f10e3326a9b5aa995f5f3286b9652db3d1710e02432e52430a1922be6dc345fc",
+      "reason": "Redundant console transcript, complete raw JSON report retained"
+    },
+    {
+      "file": "replay-development-main.txt",
+      "bytes": 2584153,
+      "sha256": "8e0582a2d36bab2ac96fab6bccf35aa59fa1c08239d2a5ec10528ba6c9a04cdd",
+      "reason": "Redundant console transcript, complete raw JSON report retained"
+    },
+    {
+      "file": "replay-development-supplement.txt",
+      "bytes": 447810,
+      "sha256": "4a3289191b830608601489ebbe6dff7618bd31559c78af694ead88df30431d93",
+      "reason": "Redundant console transcript, complete raw JSON report retained"
+    }
+  ],
+  "index_does_not_hash_itself": true,
+  "contains_images_weights_or_application_binaries": false,
+  "contains_private_user_diagnostics": false
+}

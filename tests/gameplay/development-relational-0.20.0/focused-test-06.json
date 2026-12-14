@@ -1,0 +1,9 @@
+{
+  "name": "game_text::shop_grid::tests::shop_grid_keeps_outcome_and_sticky_opponent_precedence",
+  "exit_code": 0,
+  "timed_out": false,
+  "passed": true,
+  "elapsed_seconds": 0.007501999999988129,
+  "log": "focused-test-06.txt",
+  "log_sha256": "b8d0d0b951c59b066aae6b57ae48ecec2283119dea968f0d1091b3bd1e88ea95"
+}

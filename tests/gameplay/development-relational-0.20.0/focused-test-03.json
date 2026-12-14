@@ -1,0 +1,9 @@
+{
+  "name": "game_text::menus::tests::reward_extensions_keep_recorded_outcomes_and_all_non_target_controls",
+  "exit_code": 0,
+  "timed_out": false,
+  "passed": true,
+  "elapsed_seconds": 0.007490646999997352,
+  "log": "focused-test-03.txt",
+  "log_sha256": "53fbc72eacb626b1cf858c699ba9f8fdae4c43a6ca43bf3c8252a4e3949b962c"
+}

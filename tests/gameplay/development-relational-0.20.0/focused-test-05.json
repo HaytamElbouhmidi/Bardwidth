@@ -1,0 +1,9 @@
+{
+  "name": "game_text::shop_grid::tests::all_recorded_non_target_passes_reject_the_shop_proof",
+  "exit_code": 0,
+  "timed_out": false,
+  "passed": true,
+  "elapsed_seconds": 0.007515632000036021,
+  "log": "focused-test-05.txt",
+  "log_sha256": "ac8741b03bc5ce5240c32ec0cc89830a0c3bea4cc339618cbeaa4923b85771e6"
+}

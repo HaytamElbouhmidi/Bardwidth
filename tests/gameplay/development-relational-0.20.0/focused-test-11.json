@@ -1,0 +1,9 @@
+{
+  "name": "game_text::hand_layout::tests::current_baseline_hand_recoveries_are_retained_without_new_gain_claims",
+  "exit_code": 0,
+  "timed_out": false,
+  "passed": true,
+  "elapsed_seconds": 0.007510120999995706,
+  "log": "focused-test-11.txt",
+  "log_sha256": "bda8180831ddf91f79c3e9fb3dc8738aac2a789c06151cb19ba68c449d007170"
+}

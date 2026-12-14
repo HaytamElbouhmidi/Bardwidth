@@ -1,0 +1,9 @@
+{
+  "name": "game_text::menus::tests::exact_functional_reward_actions_do_not_accept_instruction_fragments",
+  "exit_code": 0,
+  "timed_out": false,
+  "passed": true,
+  "elapsed_seconds": 0.003429955000001428,
+  "log": "focused-test-02.txt",
+  "log_sha256": "a6a2d2ae92c7bc4d56cd6300c17d038ad6e0a45710c9fb526f41340970b76a5a"
+}

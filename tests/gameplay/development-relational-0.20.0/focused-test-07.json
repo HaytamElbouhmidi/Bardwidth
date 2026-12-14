@@ -1,0 +1,9 @@
+{
+  "name": "game_text::hand_layout::tests::recorded_rows_and_rails_keep_their_exact_turn_and_independent_support",
+  "exit_code": 0,
+  "timed_out": false,
+  "passed": true,
+  "elapsed_seconds": 0.007510244999991755,
+  "log": "focused-test-07.txt",
+  "log_sha256": "433a946c451815b6700be2183c4b8c5316510f82e7e7f24e6562babd00dbcfe2"
+}

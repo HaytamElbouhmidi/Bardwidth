@@ -1,0 +1,9 @@
+{
+  "name": "game_text::hand_layout::tests::physical_cells_cannot_reuse_one_cost_or_resource_as_two_observations",
+  "exit_code": 0,
+  "timed_out": false,
+  "passed": true,
+  "elapsed_seconds": 0.0034410949999710283,
+  "log": "focused-test-08.txt",
+  "log_sha256": "37f1b45bc377094b6ce953c7187aa6601cbba0adc01538e6b90f03bd6550fbe7"
+}

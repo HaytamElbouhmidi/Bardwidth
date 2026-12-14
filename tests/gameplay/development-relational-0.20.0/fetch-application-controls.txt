@@ -1,0 +1,19 @@
+Verified dolphin-01.png
+Verified dolphin-02.png
+Verified gnome-files-01.png
+Verified gnome-files-02.png
+Verified gnome-web-01.png
+Verified vscode-01.png
+Verified kate-01.png
+Verified vscode-02.png
+Verified kate-02.png
+Verified okular-02.png
+Verified okular-01.png
+Verified libreoffice-02.png
+Verified libreoffice-01.png
+Verified gnome-software-01.png
+Verified gnome-software-02.png
+Verified systemsettings-01.png
+Verified vlc-01.jpg
+Verified vlc-02.jpg
+BARDWIDTH_GAMEPLAY_DIR=/home/runner/work/_temp/bardwidth-development-inputs/application-controls/frames

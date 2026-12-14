@@ -1,0 +1,9 @@
+{
+  "name": "game_text::shop_grid::tests::recorded_shop_requires_exit_distinct_prices_and_named_cells",
+  "exit_code": 0,
+  "timed_out": false,
+  "passed": true,
+  "elapsed_seconds": 0.007542408999995587,
+  "log": "focused-test-04.txt",
+  "log_sha256": "906552dac393d0d739ca17f329689a7502eb6aef6ec3d9b9cd53ebe105c7207e"
+}

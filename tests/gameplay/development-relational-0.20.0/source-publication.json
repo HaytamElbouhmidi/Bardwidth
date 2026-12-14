@@ -1,0 +1,557 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "repository": "HaytamElbouhmidi/Bardwidth",
+  "branch": "evaluation-relational-v0.20.0-r3",
+  "commit": "57734fd1d6b36bf948e83370bdf11475a96f63e3",
+  "tree": "c552500a7f4e99131f23f33adfebf3693a3b1bfd",
+  "parent": "90100a5e54eecfc9cf948e2d894c6ce6e825df23",
+  "commit_url": "https://github.com/HaytamElbouhmidi/Bardwidth/commit/57734fd1d6b36bf948e83370bdf11475a96f63e3",
+  "plan_sha256": "c69810bf88096c5c2bfc878df364e6cf0a2ec332170cf468a25baddcf7f87193",
+  "full_tree_verified": true,
+  "leaf_count": 444,
+  "unchanged_base_leaves": 386,
+  "added": 53,
+  "modified": 5,
+  "deleted": 0,
+  "accuracy_only": true,
+  "source_baseline": "c24cda8cea3c299fc6b1befa10b1892171dd001a",
+  "candidate_freeze_sha256": "952ebf7c8e1d9900e20d4f321653c6a8ef8eb2e8c0c49a1dea2ca8be3306dcd5",
+  "production_worker_deadline_ms": 2400,
+  "live_reader_freshness_applied": false,
+  "independent_data_access": false,
+  "files": [
+    {
+      "path": ".github/workflows/recognition-evaluation.yml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "40716ab03b7d7487e2c03c16db6b987f9753660a",
+      "sha256": "1a5e2bc9877a2b5730d46c1ace0f858d47edeb8278027dfd23c35c791c5a6c5f",
+      "bytes": 3226,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/.github/workflows/recognition-evaluation.yml"
+    },
+    {
+      "path": "src/game_text/hand_layout.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d29ea2a917e90fc2afe69de7ceb589760873ce65",
+      "sha256": "95af242250185e3ad8e82b05a78d19208078b3f11d76a58879adc0fd9d43dcee",
+      "bytes": 15835,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/src/game_text/hand_layout.rs"
+    },
+    {
+      "path": "src/game_text/menu_panels.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8374bd912e38ee3131859ecc65e789625983cbd7",
+      "sha256": "eebf142abd08c3644dcc22a499e9417d8fffbed2e427fc4db6021820d20691af",
+      "bytes": 23749,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/src/game_text/menu_panels.rs"
+    },
+    {
+      "path": "src/game_text/menus.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "85f0256bab220578e9b26381cf775de9d0d1ef38",
+      "sha256": "5e976ea183c04abef56d350723d6eef06571309808cdb7c9d61515b05e5a7a52",
+      "bytes": 54482,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/src/game_text/menus.rs"
+    },
+    {
+      "path": "src/game_text/planning.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "516793dce7816bd9158e102c05f1da3f017c8146",
+      "sha256": "e54b38ed0c39c45dc40c5ee8fd055197ae30efbb288b06c3e51057cb48c816d0",
+      "bytes": 22332,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/src/game_text/planning.rs"
+    },
+    {
+      "path": "src/game_text/relational_test_support.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7ccd5a3f5b485fe1718af6332f6880097da37fc0",
+      "sha256": "9368be483d962e406170e5c2686db5d77198d59c4108b36cf346980104676947",
+      "bytes": 1796,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/src/game_text/relational_test_support.rs"
+    },
+    {
+      "path": "src/game_text/shop_grid.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a6c00285ed724f5fd8f9784ab01fb1853d9bf4a9",
+      "sha256": "2a7a9ad250c06306af76b0667087d9f51baf5ce3ffad05624740df0680a597b7",
+      "bytes": 9879,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/src/game_text/shop_grid.rs"
+    },
+    {
+      "path": "src/game_text.rs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b2fdbfea854a5763c10c978e319a7260c9ab7883",
+      "sha256": "6de75677cb46cd3dbb00a20f4fdc6010a84a49ac500c90f6077869cef9d7d44b",
+      "bytes": 75362,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/src/game_text.rs"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "66fab2bc05339d10563a59d1783adc600610fe81",
+      "sha256": "75757fde680752ebfe6498bfa547e2ddb8355918029a332b76e16c320347e16a",
+      "bytes": 7640,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/README.md"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/amendments/v2-marker-independence.patch",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5568b6068bd2c3389a4d73b6c3d13f7aba9cccae",
+      "sha256": "d0c041f6dc89253fadece79ce499597f6157e31fee8d740168ca7e507a7ecc77",
+      "bytes": 3357,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/amendments/v2-marker-independence.patch"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/amendments/v3-test-oracle-rationale.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c3094c468dba2d7a000bbedff1a2ad38d67bf804",
+      "sha256": "d10baab31edd0bc7348f3b76d11d6b81c54b62eb357d50125a99bc468e2b2a95",
+      "bytes": 2224,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/amendments/v3-test-oracle-rationale.json"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/amendments/v3-test-oracle-repair.patch",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ae9aa67acc343ebbb8df821d1fbbf612d2326337",
+      "sha256": "d21746b80d61639064d45535b4479269141eb5a0252d83066ebf155c1e33ec4c",
+      "bytes": 2647,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/amendments/v3-test-oracle-repair.patch"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/candidate.patch",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5e98c842c73455a0aded819b8e9018db6ab96a54",
+      "sha256": "deebd83d69d79db6d63ea179b47c50977be4ef0b91c4cfd83b9b7819ab6eefcb",
+      "bytes": 1290240,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/candidate.patch"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/history/v1/candidate.patch",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4201c2cf995ce962722953243941fac97e48847c",
+      "sha256": "4d7c4c15f4c7d22db6c27b6c15582e2b3fb7906a6d134adabccb7bcbd59b335b",
+      "bytes": 1288093,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/history/v1/candidate.patch"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/history/v2/candidate.patch",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1a88dfeb63387be836712b957aee266697228dd5",
+      "sha256": "161caef3e55008560b97b69072d213e8afb87da72f30a81bd2d85d55a7143f28",
+      "bytes": 1289037,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/history/v2/candidate.patch"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/native-replay-protocol-v1.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7ddd39e24d956d2902f65ea26ea1ffa857cf7298",
+      "sha256": "d85a69736953f6c8b1a7cc952b60112d6629f4f3f0ff3c76d0a7d297ec6a92d3",
+      "bytes": 7923,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/native-replay-protocol-v1.md"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/patches/00-recorded-evidence.patch",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1dfd65a97286d1b820ac0bbbb705a14e0e3b10b0",
+      "sha256": "cfabf698742fac54f49e62ac83582dcc7b7adc26ced668dae25baf23546b699a",
+      "bytes": 1254596,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/patches/00-recorded-evidence.patch"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/patches/01-reward-choices.patch",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "36834ebbcd26f3f961b63c0b918fa43f17eb66e2",
+      "sha256": "bac9c3212a1083ab5370ddb52cd5aac88d2843ce57059580c511866ea616285b",
+      "bytes": 7997,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/patches/01-reward-choices.patch"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/patches/02-shop-grid.patch",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "95635e7f2b25bf07cc7994195c3271cdaa1fb87f",
+      "sha256": "e4ab9670d4b65207fde086a28050604e21ddf2961bf378f08b939fa5cc020123",
+      "bytes": 10734,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/patches/02-shop-grid.patch"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/patches/03-relational-hand.patch",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "cc3f169d05577870919ae485050adc7d5c5eb2f9",
+      "sha256": "309f3bc5099846fd25f2e49d9143f0057aa592000dac5fd11a46502b8fc85509",
+      "bytes": 17180,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/patches/03-relational-hand.patch"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/run-focused-validation-v3.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2aaaae4d25f982645bf84aa891d33259ddd38eb1",
+      "sha256": "61de2632ca007a30fd99d18dec5a69a0450914596b8c963f1aac24167e5c8637",
+      "bytes": 6314,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/run-focused-validation-v3.py"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/source-freeze-v1.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c9c694fef91b9ad0cbf967f5323a6a998504b601",
+      "sha256": "2af4396908d64967b491724e2eb35420391f7799bc9a7b0cd166c6ff411b4142",
+      "bytes": 3116,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/source-freeze-v1.json"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/source-freeze-v2.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b7c53d28cf3bc0ca58a64be281d4d97f2897f59e",
+      "sha256": "6eaa334bcdd0194b8d10dd79462c8bbd02eaf90782c1ad1b2680018616b5ae76",
+      "bytes": 3698,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/source-freeze-v2.json"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/source-freeze-v3.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d6d6d17611b1c4deef7ee6b51b030760322f11d5",
+      "sha256": "952ebf7c8e1d9900e20d4f321653c6a8ef8eb2e8c0c49a1dea2ca8be3306dcd5",
+      "bytes": 3825,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/source-freeze-v3.json"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/validation-baseline-pins-v2.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "df5ed69b5a5da795e7971bd5db6593290f862602",
+      "sha256": "e0662310bb5ec09e13b08bf4ef4f490218d34fb7c39a5c5331c8f86205180b8d",
+      "bytes": 34658,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/validation-baseline-pins-v2.json"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/validation-candidate-pins-v3.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "17a848ed9e15b0e8397129746d8872d35d625b3b",
+      "sha256": "1d0517ef0aedc1da7d9275b5e6234d6af7b3a3973bbd5878825b313840fc04f5",
+      "bytes": 1719,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/validation-candidate-pins-v3.json"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/validation-v2-attempt1/build.jsonl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d0f09ca115cc4408b91acccfd920865226c0ae89",
+      "sha256": "0daf2e8a120632bc98698a9602d8a5b9885f506825c34632587cb4e7e9b34410",
+      "bytes": 458036,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/validation-v2-attempt1/build.jsonl"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/validation-v2-attempt1/build.stderr",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c24ae32d6e8e7c16be2f62d7b2f0fbc6fea08464",
+      "sha256": "fbe528de972f143627ba04ff1e6fbfe96d426435471cad15bafa2aca87e7a707",
+      "bytes": 342,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/validation-v2-attempt1/build.stderr"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/validation-v2-attempt1/execution.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9a53fea7593737dfc97cc17a666d77d7d32fcda5",
+      "sha256": "ec34e1b4914b135a8cdc46fcd79d6d3344ccdcc971ef06dfeaa515d7151d64d8",
+      "bytes": 6402,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/validation-v2-attempt1/execution.json"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/validation-v2-attempt1/test-01.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ee53f328edca9761e5473b05a83acbd4a2306caf",
+      "sha256": "2796a1bb34421c84ad337ad6d57e299c6539184e9d58b9a8765ac078131c7a0b",
+      "bytes": 629,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/validation-v2-attempt1/test-01.txt"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/validation-v2-attempt1/test-02.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "25832ba6625a421018aa82ed2f5d9d867d18b85e",
+      "sha256": "a6a2d2ae92c7bc4d56cd6300c17d038ad6e0a45710c9fb526f41340970b76a5a",
+      "bytes": 219,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/validation-v2-attempt1/test-02.txt"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/validation-v2-attempt1/test-03.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2de865e582166e1cea34f6051cabf189227bad1d",
+      "sha256": "97437c13146e0ec658459b0bd7c0fd2ee05f38b8edd719522b2f952c7e231372",
+      "bytes": 652,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/validation-v2-attempt1/test-03.txt"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/validation-v2-attempt1/test-04.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "53c2251775b5151f08db751830f5678b4c60ec58",
+      "sha256": "bc87f1b0517c414b55dea84ab61943aace81ec49bb791e27cfdc1348d3b84ab9",
+      "bytes": 215,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/validation-v2-attempt1/test-04.txt"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/validation-v2-attempt1/test-05.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "51a51d875355dd0435a2da81af41ed86d330d87f",
+      "sha256": "c1ea36ebc697fbb55219796dc3fabd2b2356f560826073b1cea2cd73db977f0b",
+      "bytes": 208,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/validation-v2-attempt1/test-05.txt"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/validation-v2-attempt1/test-06.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f2d193a041c8ef7c683b8a1d457cca120bc95933",
+      "sha256": "b8d0d0b951c59b066aae6b57ae48ecec2283119dea968f0d1091b3bd1e88ea95",
+      "bytes": 210,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/validation-v2-attempt1/test-06.txt"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/validation-v2-attempt1/test-07.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "34c9ebc0223e7d640d00746475f6a975aeff259d",
+      "sha256": "4efe0b33fe25b65feb96ebd9c5994985c6186e285f8fcafac3a5982ff77ab57e",
+      "bytes": 227,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/validation-v2-attempt1/test-07.txt"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/validation-v2-attempt1/test-08.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c1d3073457141666236e579bf9310f3a96a329dd",
+      "sha256": "37f1b45bc377094b6ce953c7187aa6601cbba0adc01538e6b90f03bd6550fbe7",
+      "bytes": 226,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/validation-v2-attempt1/test-08.txt"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/validation-v2-attempt1/test-09.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f3e654897a03cfedc157f26ce0d469b1a71f346b",
+      "sha256": "bbb816372894e27f925570d31ddd9818c7a54dac7ba9f563c097910fc62ee09c",
+      "bytes": 208,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/validation-v2-attempt1/test-09.txt"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/validation-v2-attempt1/test-10.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fab443a2572773171cd5ddc10cac26e4adbac3ae",
+      "sha256": "9b3d88b7140155d5cf1460cba915f7c9e090cfc3f923f776704e2ec589278ddb",
+      "bytes": 214,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/validation-v2-attempt1/test-10.txt"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/validation-v2-attempt1/test-11.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "64cdb1e03272f54a441d6d498ecaabb629a6ad0f",
+      "sha256": "7458edabc31e170806c4a5335efa9b7eabec243f6a8048b8da74aff0ac2a89d9",
+      "bytes": 227,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/validation-v2-attempt1/test-11.txt"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/validation-v2-attempt1/test-list.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "df87655c0b6f55aea372988b964b228a85663d6b",
+      "sha256": "3e0eae67cf0d7c117031f7bb71afe7ad254b1d251ff9c1586958f0cfc5d740a9",
+      "bytes": 72047,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/validation-v2-attempt1/test-list.txt"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/validation-v3-attempt1/build.jsonl",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "08948f1c611846950d9afab23e2843d188f11c8b",
+      "sha256": "d3547d1fc3e1bac7f6dbe3451c63bc6d55d767b79a0e9503b262237a4fa79898",
+      "bytes": 458036,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/validation-v3-attempt1/build.jsonl"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/validation-v3-attempt1/build.stderr",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ef67cb18248766813569544132df28dd0bc32043",
+      "sha256": "c0baca0c166e52a9bf996701499b4c9f4ac1532e2c35ea316eba2b3e86847aa2",
+      "bytes": 342,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/validation-v3-attempt1/build.stderr"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/validation-v3-attempt1/execution.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "830c0929779a599b9359c0364983a4ceb628f2a7",
+      "sha256": "866cd61e2553584dfd2cafb624a63c570d36bc20e56e508b76d5795b7d119ce5",
+      "bytes": 6394,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/validation-v3-attempt1/execution.json"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/validation-v3-attempt1/test-01.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fd813fd4b6435cd471fe1666d5b5fc03c93d4f04",
+      "sha256": "ae0f1e400b5fb83bc56bc95c94fe7574d22c4797b154a2ade790cac46ec74e9a",
+      "bytes": 220,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/validation-v3-attempt1/test-01.txt"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/validation-v3-attempt1/test-02.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "25832ba6625a421018aa82ed2f5d9d867d18b85e",
+      "sha256": "a6a2d2ae92c7bc4d56cd6300c17d038ad6e0a45710c9fb526f41340970b76a5a",
+      "bytes": 219,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/validation-v3-attempt1/test-02.txt"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/validation-v3-attempt1/test-03.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "880d560749e15f9aba2cf0b7bec3db43aa084885",
+      "sha256": "320d7329fd5f6bfe0920886e7ac8ae14dca0191da0e21aa42db978b77d9c10bf",
+      "bytes": 220,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/validation-v3-attempt1/test-03.txt"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/validation-v3-attempt1/test-04.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "53c2251775b5151f08db751830f5678b4c60ec58",
+      "sha256": "bc87f1b0517c414b55dea84ab61943aace81ec49bb791e27cfdc1348d3b84ab9",
+      "bytes": 215,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/validation-v3-attempt1/test-04.txt"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/validation-v3-attempt1/test-05.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "51a51d875355dd0435a2da81af41ed86d330d87f",
+      "sha256": "c1ea36ebc697fbb55219796dc3fabd2b2356f560826073b1cea2cd73db977f0b",
+      "bytes": 208,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/validation-v3-attempt1/test-05.txt"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/validation-v3-attempt1/test-06.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f2d193a041c8ef7c683b8a1d457cca120bc95933",
+      "sha256": "b8d0d0b951c59b066aae6b57ae48ecec2283119dea968f0d1091b3bd1e88ea95",
+      "bytes": 210,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/validation-v3-attempt1/test-06.txt"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/validation-v3-attempt1/test-07.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "34c9ebc0223e7d640d00746475f6a975aeff259d",
+      "sha256": "4efe0b33fe25b65feb96ebd9c5994985c6186e285f8fcafac3a5982ff77ab57e",
+      "bytes": 227,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/validation-v3-attempt1/test-07.txt"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/validation-v3-attempt1/test-08.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c1d3073457141666236e579bf9310f3a96a329dd",
+      "sha256": "37f1b45bc377094b6ce953c7187aa6601cbba0adc01538e6b90f03bd6550fbe7",
+      "bytes": 226,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/validation-v3-attempt1/test-08.txt"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/validation-v3-attempt1/test-09.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f3e654897a03cfedc157f26ce0d469b1a71f346b",
+      "sha256": "bbb816372894e27f925570d31ddd9818c7a54dac7ba9f563c097910fc62ee09c",
+      "bytes": 208,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/validation-v3-attempt1/test-09.txt"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/validation-v3-attempt1/test-10.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b224c6319f1401df2e7d267e9b060f8c54f12dae",
+      "sha256": "ac4896738efd9e029f98811a1e1bf8a398b11699a66d1af005ec4e3dd19b5e9c",
+      "bytes": 214,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/validation-v3-attempt1/test-10.txt"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/validation-v3-attempt1/test-11.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "64cdb1e03272f54a441d6d498ecaabb629a6ad0f",
+      "sha256": "7458edabc31e170806c4a5335efa9b7eabec243f6a8048b8da74aff0ac2a89d9",
+      "bytes": 227,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/validation-v3-attempt1/test-11.txt"
+    },
+    {
+      "path": "tests/gameplay/relational-candidate-v3/validation-v3-attempt1/test-list.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "df87655c0b6f55aea372988b964b228a85663d6b",
+      "sha256": "3e0eae67cf0d7c117031f7bb71afe7ad254b1d251ff9c1586958f0cfc5d740a9",
+      "bytes": 72047,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-candidate-v3/validation-v3-attempt1/test-list.txt"
+    },
+    {
+      "path": "tests/gameplay/relational-layout-fixtures-0.20.0.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "cc90730c1469dc94e46f20258dc91e1f346520bb",
+      "sha256": "09f8aa1cbead33dc85e8786285792ad735cf5482a25e2a72d97d918fdda7354e",
+      "bytes": 1191378,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tests/gameplay/relational-layout-fixtures-0.20.0.json"
+    },
+    {
+      "path": "tools/gameplay/replay_relational.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f454bc9b4aa50f5e61fc4ff9dc13a859a9187fd5",
+      "sha256": "12c4a4a16f93c9eccff55bd9b1638e734de0430e40651ffa63e023c069306286",
+      "bytes": 28706,
+      "source": "/workspace/scratch/4afd4ce4a810/v020-relational-native-replay-publication/files/tools/gameplay/replay_relational.py"
+    }
+  ],
+  "final_ref": {
+    "ref": "refs/heads/evaluation-relational-v0.20.0-r3",
+    "node_id": "REF_kwDOWPFKedoAK3JlZnMvaGVhZHMvZXZhbHVhdGlvbi1yZWxhdGlvbmFsLXYwLjIwLjAtcjM",
+    "url": "https://api.github.com/repos/HaytamElbouhmidi/Bardwidth/git/refs/heads/evaluation-relational-v0.20.0-r3",
+    "object": {
+      "sha": "57734fd1d6b36bf948e83370bdf11475a96f63e3",
+      "type": "commit",
+      "url": "https://api.github.com/repos/HaytamElbouhmidi/Bardwidth/git/commits/57734fd1d6b36bf948e83370bdf11475a96f63e3"
+    }
+  }
+}

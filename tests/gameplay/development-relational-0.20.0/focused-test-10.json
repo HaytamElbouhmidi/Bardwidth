@@ -1,0 +1,9 @@
+{
+  "name": "game_text::hand_layout::tests::all_non_target_frames_keep_empty_hand_and_outcome_guards",
+  "exit_code": 0,
+  "timed_out": false,
+  "passed": true,
+  "elapsed_seconds": 0.01555707599999323,
+  "log": "focused-test-10.txt",
+  "log_sha256": "5bfc3f95b08d8d8d7591b05b2850785360c5b0a60232a461a5c0bb676a5e9013"
+}

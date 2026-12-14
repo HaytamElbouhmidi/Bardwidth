@@ -1,0 +1,9 @@
+{
+  "name": "game_text::hand_layout::tests::shifted_cost_boxes_do_not_create_independent_cells",
+  "exit_code": 0,
+  "timed_out": false,
+  "passed": true,
+  "elapsed_seconds": 0.003430701000013414,
+  "log": "focused-test-09.txt",
+  "log_sha256": "bbb816372894e27f925570d31ddd9818c7a54dac7ba9f563c097910fc62ee09c"
+}

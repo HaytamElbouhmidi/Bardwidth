@@ -1,0 +1,167 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "workflow_run": 49220409339,
+  "workflow_attempt": 1,
+  "commit": "57734fd1d6b36bf948e83370bdf11475a96f63e3",
+  "candidate_revision": 3,
+  "original_rows_verified": 265,
+  "historical_labels_unchanged": true,
+  "metrics": {
+    "Menu": {
+      "cases": 103,
+      "baseline_matches": 13,
+      "candidate_matches": 15
+    },
+    "Planning": {
+      "cases": 41,
+      "baseline_matches": 16,
+      "candidate_matches": 20
+    }
+  },
+  "target_cases": 144,
+  "baseline_target_matches": 29,
+  "candidate_target_matches": 35,
+  "target_misses_remaining": 109,
+  "non_target_controls": 121,
+  "false_target_triggers": 0,
+  "gains": [
+    {
+      "dataset": "development-main",
+      "id": "1385380-0",
+      "source_sha256": "4d5868daf52468e073c6fcb46ff54edcb363554e8b9492486bedfe81690a4d65",
+      "expected": "Planning",
+      "baseline_predicted": "Abstain",
+      "candidate_predicted": "Planning",
+      "baseline_matched": false,
+      "candidate_matched": true
+    },
+    {
+      "dataset": "development-main",
+      "id": "1385380-7",
+      "source_sha256": "9b35408157beb0eeb3fd89c241a42452c8d5801f39573bdcddf7da18e84e6a96",
+      "expected": "Planning",
+      "baseline_predicted": "Abstain",
+      "candidate_predicted": "Planning",
+      "baseline_matched": false,
+      "candidate_matched": true
+    },
+    {
+      "dataset": "development-main",
+      "id": "1076200-1",
+      "source_sha256": "4ad59ab7984f85504b5ec9800d57a6044c56348aac58d2dc9c3d53b1337fbd54",
+      "expected": "Planning",
+      "baseline_predicted": "Abstain",
+      "candidate_predicted": "Planning",
+      "baseline_matched": false,
+      "candidate_matched": true
+    },
+    {
+      "dataset": "development-main",
+      "id": "1076200-5",
+      "source_sha256": "2a07306d2fcd6f9e70ff401b5177d856b383d8c53d29c58bbf890e39204f88fc",
+      "expected": "Menu",
+      "baseline_predicted": "Abstain",
+      "candidate_predicted": "Menu",
+      "baseline_matched": false,
+      "candidate_matched": true
+    },
+    {
+      "dataset": "development-main",
+      "id": "1188930-1",
+      "source_sha256": "8354662990cea32c6126370faabfd25db62dfadfd4a52dcc56d1ab69d34cb1c7",
+      "expected": "Planning",
+      "baseline_predicted": "Abstain",
+      "candidate_predicted": "Planning",
+      "baseline_matched": false,
+      "candidate_matched": true
+    },
+    {
+      "dataset": "development-supplement",
+      "id": "960690-8",
+      "source_sha256": "93ae5f4558865a04017c4c3ccf47b829daa8fb0fd28f60b0829539839d04676c",
+      "expected": "Menu",
+      "baseline_predicted": "Abstain",
+      "candidate_predicted": "Menu",
+      "baseline_matched": false,
+      "candidate_matched": true
+    }
+  ],
+  "losses": [],
+  "all_changed_predictions": [
+    {
+      "dataset": "development-main",
+      "id": "1385380-0",
+      "source_sha256": "4d5868daf52468e073c6fcb46ff54edcb363554e8b9492486bedfe81690a4d65",
+      "expected": "Planning",
+      "baseline_predicted": "Abstain",
+      "candidate_predicted": "Planning",
+      "baseline_matched": false,
+      "candidate_matched": true
+    },
+    {
+      "dataset": "development-main",
+      "id": "1385380-7",
+      "source_sha256": "9b35408157beb0eeb3fd89c241a42452c8d5801f39573bdcddf7da18e84e6a96",
+      "expected": "Planning",
+      "baseline_predicted": "Abstain",
+      "candidate_predicted": "Planning",
+      "baseline_matched": false,
+      "candidate_matched": true
+    },
+    {
+      "dataset": "development-main",
+      "id": "1076200-1",
+      "source_sha256": "4ad59ab7984f85504b5ec9800d57a6044c56348aac58d2dc9c3d53b1337fbd54",
+      "expected": "Planning",
+      "baseline_predicted": "Abstain",
+      "candidate_predicted": "Planning",
+      "baseline_matched": false,
+      "candidate_matched": true
+    },
+    {
+      "dataset": "development-main",
+      "id": "1076200-5",
+      "source_sha256": "2a07306d2fcd6f9e70ff401b5177d856b383d8c53d29c58bbf890e39204f88fc",
+      "expected": "Menu",
+      "baseline_predicted": "Abstain",
+      "candidate_predicted": "Menu",
+      "baseline_matched": false,
+      "candidate_matched": true
+    },
+    {
+      "dataset": "development-main",
+      "id": "1188930-1",
+      "source_sha256": "8354662990cea32c6126370faabfd25db62dfadfd4a52dcc56d1ab69d34cb1c7",
+      "expected": "Planning",
+      "baseline_predicted": "Abstain",
+      "candidate_predicted": "Planning",
+      "baseline_matched": false,
+      "candidate_matched": true
+    },
+    {
+      "dataset": "development-supplement",
+      "id": "960690-8",
+      "source_sha256": "93ae5f4558865a04017c4c3ccf47b829daa8fb0fd28f60b0829539839d04676c",
+      "expected": "Menu",
+      "baseline_predicted": "Abstain",
+      "candidate_predicted": "Menu",
+      "baseline_matched": false,
+      "candidate_matched": true
+    }
+  ],
+  "focused_tests_passed": 11,
+  "focused_tests_failed": 0,
+  "native_test_binary_sha256": "7654946b6fb63c6f74a85613bc164698bf30c052e1be77c278dc1dc01f62b1b4",
+  "execution_sha256": "ba489830aec11fb573b3725e25d7ab28870ae65a482c4f86f20ec8393759cc83",
+  "comparison_sha256": "9d25f65707897e56f48c665f74e04d85b46e211076612bf262f9d9f18834b4cc",
+  "report_sha256": {
+    "development-main": "7a4d89946f9f429e4cf6ee0afb405fef2ec036ae20c15cf9a4779ce9a1f4dbb2",
+    "development-supplement": "935c26b9cc2cef922df4c13c2ca819d404c24ca9a6c7ff73c812a5e22d5d2d64",
+    "application-controls": "922ee6c7773a28548067a7f909d08cae594629ff2d5e18f30ae0407bc4b94a45"
+  },
+  "scope": "Exposed development accuracy replay against separate c24 development baseline. No live Reader, provider pixels or independent-game generalization claim.",
+  "live_reader_freshness_applied": false,
+  "source_under_test_is_released_8ea": false,
+  "independent_data_access": false
+}
