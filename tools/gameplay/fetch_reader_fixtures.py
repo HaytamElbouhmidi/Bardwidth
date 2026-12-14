@@ -13,6 +13,8 @@ from fetch import ROOT, fetch_sample
 
 
 VERSION = "0.20.0"
+MENU_MANIFEST = "reader-menu-corpus-0.20.0-v3.json"
+MENU_MANIFEST_SHA256 = "b617af160769a21c0fa11ff8d9c3d8951ef6219ae01ac3acb14a55361f1ec11f"
 REQUIRED = (
     ("queue-corpus.json", "dota2-queue-2023", 323_455),
     ("league-legacy-corpus-0.16.0.json", "league-legacy-draft4", 831_723),
@@ -27,6 +29,15 @@ REQUIRED = (
     ("followup-corpus-0.19.0.json", "1102190-4", 289_391),
     ("followup-corpus-0.19.0.json", "1102190-5", 476_813),
     ("followup-corpus-0.19.0.json", "1092790-0", 637_184),
+    (MENU_MANIFEST, "212680-2", 228_689),
+    (MENU_MANIFEST, "212680-8", 249_733),
+    (MENU_MANIFEST, "1102190-7", 322_941),
+    (MENU_MANIFEST, "1385380-10", 389_908),
+    (MENU_MANIFEST, "681730-2", 592_516),
+    (MENU_MANIFEST, "1075740-2", 275_376),
+    (MENU_MANIFEST, "1394130-6", 632_666),
+    (MENU_MANIFEST, "646570-1", 308_360),
+    (MENU_MANIFEST, "2742830-2", 621_119),
 )
 GIF_FRAMES = {
     "league-player-2026-frame-0": (
@@ -92,7 +103,10 @@ def main():
     inputs = []
     for manifest_name, sample_id, expected_bytes in REQUIRED:
         manifest = ROOT / "tests/gameplay" / manifest_name
-        data = json.loads(manifest.read_text(encoding="utf-8"))
+        manifest_bytes = manifest.read_bytes()
+        if manifest_name == MENU_MANIFEST and hashlib.sha256(manifest_bytes).hexdigest() != MENU_MANIFEST_SHA256:
+            raise ValueError("The frozen menu Reader selection changed")
+        data = json.loads(manifest_bytes)
         matches = [sample for sample in data["samples"] if sample["id"] == sample_id]
         if len(matches) != 1:
             raise ValueError(f"Expected one pinned fixture: {sample_id}")
@@ -130,10 +144,11 @@ def main():
                 "bytes": (directory / sample["file"]).stat().st_size,
                 "sha256": hashlib.sha256((directory / sample["file"]).read_bytes()).hexdigest(),
                 "source_manifest_label": sample["label"],
+                "genre": sample.get("genre"),
                 "reader_expectation": "Results" if sample["id"] in ("valorant-interface-1", "valorant-interface-2") else "Unknown" if sample["label"] in ("Abstain", "NotQueuePhase") else sample["label"],
                 "extraction": sample.get("extraction"),
                 "source_sha256": sample.get("source_sha256"),
-                "evidence": "Supplementary low-resolution frames from one session, not independent native-client coverage" if sample["id"] in GIF_FRAMES else "Previously evaluated development fixture with unchanged original bytes and frozen follow-up labels" if manifest == "followup-corpus-0.19.0.json" else "Unchanged original image",
+                "evidence": "Frozen development menu regression with unchanged original bytes, source genre and source labels" if manifest == MENU_MANIFEST else "Supplementary low-resolution frames from one session, not independent native-client coverage" if sample["id"] in GIF_FRAMES else "Previously evaluated development fixture with unchanged original bytes and frozen follow-up labels" if manifest == "followup-corpus-0.19.0.json" else "Unchanged original image",
             }
             for manifest, sample, _ in inputs
         ],

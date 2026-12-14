@@ -1,0 +1,672 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "scope": "Development-exposed paused decision-dialog regression. Canonical merged OCR preserved exactly from the existing original-image replay. No new image inference or independent evaluation.",
+  "source_report_sha256": "a7f0ecfa385ca074146b29a9d1a16ce8e90bde4ffaaf56462097c810c2fd6ea1",
+  "cases": [
+    {
+      "id": "212680-2",
+      "source_sha256": "f6612aeb7c3094f9f60d42755172494576c07d68fac17f11e155183f80f6271f",
+      "expected": "Menu",
+      "previous_prediction": "Abstain",
+      "lines": [
+        {
+          "bounds": [
+            429,
+            741,
+            567,
+            791
+          ],
+          "text": "paused"
+        },
+        {
+          "bounds": [
+            217,
+            877,
+            234,
+            922
+          ],
+          "text": "\u4e09"
+        },
+        {
+          "bounds": [
+            879,
+            833,
+            906,
+            877
+          ],
+          "text": "\u56de"
+        },
+        {
+          "bounds": [
+            379,
+            930,
+            465,
+            961
+          ],
+          "text": "autofire"
+        },
+        {
+          "bounds": [
+            804,
+            941,
+            915,
+            969
+          ],
+          "text": "subsyste\u70eds"
+        },
+        {
+          "bounds": [
+            235,
+            922,
+            320,
+            950
+          ],
+          "text": "weapeng"
+        },
+        {
+          "bounds": [
+            275,
+            230,
+            664,
+            266
+          ],
+          "text": "you locate a nearby human mining colony where an unknown"
+        },
+        {
+          "bounds": [
+            270,
+            255,
+            698,
+            294
+          ],
+          "text": "disease has spread virulently they are setting up a quarantine"
+        },
+        {
+          "bounds": [
+            284,
+            502,
+            664,
+            536
+          ],
+          "text": "adv medbay use your hedbay to help synthes/ze a cure"
+        },
+        {
+          "bounds": [
+            284,
+            450,
+            551,
+            494
+          ],
+          "text": "engi crew sand your engl to ca down"
+        },
+        {
+          "bounds": [
+            4,
+            11,
+            47,
+            38
+          ],
+          "text": "hull"
+        },
+        {
+          "bounds": [
+            51,
+            138,
+            72,
+            155
+          ],
+          "text": "20%"
+        },
+        {
+          "bounds": [
+            10,
+            166,
+            73,
+            186
+          ],
+          "text": "o297%"
+        },
+        {
+          "bounds": [
+            13,
+            220,
+            71,
+            250
+          ],
+          "text": "maloney"
+        },
+        {
+          "bounds": [
+            14,
+            262,
+            69,
+            290
+          ],
+          "text": "\u7b2cdengler"
+        },
+        {
+          "bounds": [
+            13,
+            304,
+            63,
+            333
+          ],
+          "text": "gracie"
+        },
+        {
+          "bounds": [
+            10,
+            347,
+            68,
+            372
+          ],
+          "text": "olisandr"
+        },
+        {
+          "bounds": [
+            33,
+            390,
+            57,
+            402
+          ],
+          "text": "layla"
+        },
+        {
+          "bounds": [
+            32,
+            430,
+            54,
+            444
+          ],
+          "text": "emily"
+        },
+        {
+          "bounds": [
+            10,
+            470,
+            72,
+            497
+          ],
+          "text": "rjunpeng"
+        },
+        {
+          "bounds": [
+            427,
+            25,
+            468,
+            37
+          ],
+          "text": "ftl drive"
+        },
+        {
+          "bounds": [
+            425,
+            54,
+            471,
+            79
+          ],
+          "text": "jump"
+        },
+        {
+          "bounds": [
+            432,
+            98,
+            462,
+            112
+          ],
+          "text": "ready"
+        },
+        {
+          "bounds": [
+            349,
+            22,
+            368,
+            51
+          ],
+          "text": "26"
+        },
+        {
+          "bounds": [
+            154,
+            75,
+            194,
+            98
+          ],
+          "text": "d16"
+        },
+        {
+          "bounds": [
+            232,
+            73,
+            246,
+            97
+          ],
+          "text": "4"
+        },
+        {
+          "bounds": [
+            128,
+            75,
+            140,
+            100
+          ],
+          "text": "0"
+        },
+        {
+          "bounds": [
+            273,
+            288,
+            500,
+            312
+          ],
+          "text": "contain it but a riot has broken ou"
+        },
+        {
+          "bounds": [
+            274,
+            370,
+            500,
+            398
+          ],
+          "text": "1 send in your crew to help contri"
+        },
+        {
+          "bounds": [
+            274,
+            416,
+            491,
+            443
+          ],
+          "text": "2 ignore their request and move"
+        },
+        {
+          "bounds": [
+            500,
+            372,
+            589,
+            395
+          ],
+          "text": "ol the crowds"
+        },
+        {
+          "bounds": [
+            500,
+            420,
+            514,
+            443
+          ],
+          "text": "n"
+        },
+        {
+          "bounds": [
+            500,
+            462,
+            636,
+            483
+          ],
+          "text": "im down the infected"
+        }
+      ]
+    },
+    {
+      "id": "212680-8",
+      "source_sha256": "b2a966aad2de42230cad0af3fb26a199125653dfac70a96460d131cec5b08044",
+      "expected": "Abstain",
+      "previous_prediction": "Abstain",
+      "lines": [
+        {
+          "bounds": [
+            431,
+            736,
+            568,
+            794
+          ],
+          "text": "paused"
+        },
+        {
+          "bounds": [
+            878,
+            830,
+            906,
+            877
+          ],
+          "text": "\u56de"
+        },
+        {
+          "bounds": [
+            276,
+            919,
+            362,
+            958
+          ],
+          "text": "weapons"
+        },
+        {
+          "bounds": [
+            804,
+            941,
+            915,
+            969
+          ],
+          "text": "subsyste\u70eds"
+        },
+        {
+          "bounds": [
+            9,
+            894,
+            25,
+            922
+          ],
+          "text": "\u4e09"
+        },
+        {
+          "bounds": [
+            301,
+            883,
+            360,
+            925
+          ],
+          "text": "beon \u65e5"
+        },
+        {
+          "bounds": [
+            506,
+            886,
+            528,
+            913
+          ],
+          "text": "1"
+        },
+        {
+          "bounds": [
+            340,
+            225,
+            584,
+            263
+          ],
+          "text": "you hoped you d never see they use"
+        },
+        {
+          "bounds": [
+            154,
+            252,
+            542,
+            294
+          ],
+          "text": "remote hacking satelite to sabotage your oxygen product"
+        },
+        {
+          "bounds": [
+            154,
+            283,
+            593,
+            319
+          ],
+          "text": "system and then charge fireweapons you re going to suffocate"
+        },
+        {
+          "bounds": [
+            495,
+            925,
+            590,
+            961
+          ],
+          "text": "autofire"
+        },
+        {
+          "bounds": [
+            28,
+            211,
+            67,
+            244
+          ],
+          "text": "aassted"
+        },
+        {
+          "bounds": [
+            154,
+            225,
+            220,
+            263
+          ],
+          "text": "the slugs"
+        },
+        {
+          "bounds": [
+            5,
+            12,
+            46,
+            37
+          ],
+          "text": "hull"
+        },
+        {
+          "bounds": [
+            3,
+            70,
+            20,
+            104
+          ],
+          "text": "g"
+        },
+        {
+          "bounds": [
+            10,
+            163,
+            25,
+            187
+          ],
+          "text": "o\u2082"
+        },
+        {
+          "bounds": [
+            32,
+            222,
+            64,
+            234
+          ],
+          "text": "aasted"
+        },
+        {
+          "bounds": [
+            13,
+            262,
+            63,
+            286
+          ],
+          "text": "3markel"
+        },
+        {
+          "bounds": [
+            12,
+            304,
+            61,
+            326
+          ],
+          "text": "oroper"
+        },
+        {
+          "bounds": [
+            10,
+            345,
+            56,
+            372
+          ],
+          "text": "rtriko"
+        },
+        {
+          "bounds": [
+            13,
+            387,
+            63,
+            416
+          ],
+          "text": "\u912darries"
+        },
+        {
+          "bounds": [
+            426,
+            23,
+            468,
+            41
+          ],
+          "text": "ftl drive"
+        },
+        {
+          "bounds": [
+            425,
+            54,
+            471,
+            79
+          ],
+          "text": "jump"
+        },
+        {
+          "bounds": [
+            431,
+            95,
+            463,
+            113
+          ],
+          "text": "ready"
+        },
+        {
+          "bounds": [
+            345,
+            25,
+            373,
+            50
+          ],
+          "text": "272"
+        },
+        {
+          "bounds": [
+            102,
+            72,
+            193,
+            101
+          ],
+          "text": "13\u67083"
+        },
+        {
+          "bounds": [
+            232,
+            73,
+            248,
+            101
+          ],
+          "text": "13"
+        },
+        {
+          "bounds": [
+            52,
+            137,
+            72,
+            155
+          ],
+          "text": "25%"
+        },
+        {
+          "bounds": [
+            52,
+            169,
+            73,
+            184
+          ],
+          "text": "88%"
+        },
+        {
+          "bounds": [
+            156,
+            372,
+            241,
+            395
+          ],
+          "text": "1 continue"
+        },
+        {
+          "bounds": [
+            692,
+            76,
+            759,
+            100
+          ],
+          "text": "target"
+        },
+        {
+          "bounds": [
+            689,
+            105,
+            713,
+            123
+          ],
+          "text": "hull"
+        },
+        {
+          "bounds": [
+            692,
+            145,
+            722,
+            159
+          ],
+          "text": "shiel\u56des"
+        },
+        {
+          "bounds": [
+            863,
+            112,
+            978,
+            130
+          ],
+          "text": "class slug light cruiser"
+        },
+        {
+          "bounds": [
+            885,
+            136,
+            970,
+            150
+          ],
+          "text": "relationship hosti"
+        },
+        {
+          "bounds": [
+            510,
+            175,
+            569,
+            193
+          ],
+          "text": "dangee"
+        },
+        {
+          "bounds": [
+            500,
+            262,
+            559,
+            280
+          ],
+          "text": "oduction"
+        },
+        {
+          "bounds": [
+            886,
+            294,
+            898,
+            315
+          ],
+          "text": "s"
+        },
+        {
+          "bounds": [
+            750,
+            366,
+            766,
+            388
+          ],
+          "text": "o\u2082"
+        }
+      ]
+    }
+  ]
+}

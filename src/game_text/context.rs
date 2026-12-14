@@ -27,7 +27,7 @@ impl DetailPlan {
                 match planning::hand_counter_sides(lines.iter().chain(details)) {
                     [false, _] => Some([0, 680, 250, 1000]),
                     [true, false] => Some([750, 680, 1000, 1000]),
-                    [true, true] => None,
+                    [true, true] => Some([0, 680, 500, 1000]),
                 }
             }
             Self::Hand => None,
@@ -81,7 +81,7 @@ pub(super) fn read(
         && let Some(plan) = detail_regions(&lines)
     {
         // At most two bounded passes refine one coherent interface band.
-        // A resolved turn control needs one hand read, then only a missing counter.
+        // After the hand read, refine a missing counter or unresolved card labels.
         for pass in 0..2 {
             let Some(viewport) = plan.region(pass, &lines, &hand_details) else {
                 break;
@@ -163,7 +163,7 @@ fn detail_regions(lines: &[HudLine]) -> Option<DetailPlan> {
     if let Some([_, top, _, bottom]) = planning::control_bounds(lines) {
         if (top + bottom) / 2 >= 500 || lower_hand {
             // Keep the full hand row together while excluding the upper board.
-            // The second read is reserved for a counter the first pass still lacks.
+            // Use the second read only while the capture remains unclassified.
             return Some(DetailPlan::Hand);
         }
         return Some(DetailPlan::Pair([[0, 0, 500, 500], [500, 0, 1000, 500]]));
@@ -425,7 +425,7 @@ mod tests {
     }
 
     #[test]
-    fn hand_followup_only_reads_a_counter_that_is_still_missing() {
+    fn hand_followup_prioritizes_missing_counters_then_unresolved_labels() {
         let left = line("2/3", [60, 810, 140, 850]);
         let right = line("7", [900, 880, 930, 920]);
         assert_eq!(DetailPlan::Hand.region(0, &[], &[]), Some(HAND));
@@ -439,10 +439,58 @@ mod tests {
         );
         assert_eq!(
             DetailPlan::Hand.region(1, &[left.clone(), right.clone()], &[]),
-            None
+            Some([0, 680, 500, 1000])
         );
-        assert_eq!(DetailPlan::Hand.region(1, &[left], &[right]), None);
+        assert_eq!(
+            DetailPlan::Hand.region(1, &[left], &[right]),
+            Some([0, 680, 500, 1000])
+        );
         assert_eq!(DetailPlan::Hand.region(2, &[], &[]), None);
+    }
+
+    #[test]
+    fn complete_counters_do_not_end_a_read_with_unresolved_card_labels() {
+        let mut primary = vec![
+            line("end", [890, 808, 925, 847]),
+            line("turn", [887, 844, 928, 883]),
+            line("3", [75, 802, 110, 880]),
+            line("5", [815, 897, 834, 941]),
+            line("spretouch shield steward", [298, 913, 489, 972]),
+            line("upbeat warbler spear", [512, 916, 659, 966]),
+            line("steward", [657, 927, 709, 975]),
+        ];
+        let mut details = vec![
+            line("sporetouch", [300, 930, 365, 967]),
+            line(
+                "shield teward upbeat warbler spar stewar",
+                [403, 915, 706, 973],
+            ),
+        ];
+        let mut veto = false;
+        assert_eq!(
+            classify_capture_with_details(GameGenre::TurnBased, &primary, &details, &mut veto),
+            HudText::Unknown
+        );
+        let region = DetailPlan::Hand.region(1, &primary, &details).unwrap();
+        assert_eq!(region, [0, 680, 500, 1000]);
+        let refined = vec![
+            line("shield steward", [402, 916, 485, 947]),
+            line("sporetouch", [300, 927, 365, 968]),
+        ];
+        details.extend(refined.iter().cloned());
+        replace_region(&mut primary, region, refined);
+        assert_eq!(
+            classify_capture_with_details(GameGenre::TurnBased, &primary, &details, &mut veto),
+            HudText::Scene(Situation::Planning)
+        );
+        let source = RgbImage::from_fn(1280, 720, |x, y| image::Rgb([x as u8, y as u8, 90]));
+        let sampled = sample_region(&source, region).unwrap();
+        assert_eq!(sampled.dimensions(), (640, 231));
+        assert_eq!(
+            sampled,
+            imageops::crop_imm(&source, 0, 489, 640, 231).to_image()
+        );
+        assert!(u64::from(sampled.width()) * u64::from(sampled.height()) <= 640 * 360);
     }
 
     #[test]
