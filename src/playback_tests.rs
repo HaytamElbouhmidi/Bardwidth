@@ -111,6 +111,106 @@ fn fresh_local_scene(session: &mut Session, scene: Situation, baseline: bool) ->
 }
 
 #[test]
+fn verbose_logging_can_follow_a_playing_song_without_resetting_music_or_capture() {
+    let (directory, mut session) = session();
+    let current = local(
+        "current-private",
+        "First composer",
+        "Ambient",
+        0,
+        Mood::Ambient,
+    );
+    let combat = local(
+        "combat-private",
+        "Second composer",
+        "Battle",
+        2,
+        Mood::Tense,
+    );
+    let db = Arc::make_mut(&mut session.view.db);
+    db.set_mode(SourceMode::Personal);
+    db.merge(vec![current.clone(), combat.clone()]);
+    session.update_scene_focus(
+        Some(Window {
+            handle: 51,
+            pid: 501,
+        }),
+        None,
+    );
+    session.view.scene = Some(Situation::Traversal);
+    session.track_started(&current, TrackStart::default());
+    let evidence = fresh_local_scene(&mut session, Situation::Combat, false);
+    sustain_music_reading(&mut session, Situation::Combat, evidence, 1);
+    session.view.elapsed = 12.0;
+    session.view.auto_queue = vec![combat.id.clone()];
+    session.view.message = "Existing playback message".into();
+    session.reselect = false;
+    let capture_epoch = session.scene_content_epoch;
+    let level_since = session.level_since;
+    let songs = session.view.db.songs.clone();
+    let tracks_started = session.view.tracks_started;
+
+    session.handle(Command::VerboseLogging(true));
+    assert!(session.view.db.verbose_logging);
+    assert_eq!(session.view.current.as_deref(), Some(current.id.as_str()));
+    assert_eq!(session.view.elapsed, 12.0);
+    assert_eq!(session.view.auto_queue, [combat.id]);
+    assert_eq!(session.view.message, "Existing playback message");
+    assert_eq!(session.scene_content_epoch, capture_epoch);
+    assert_eq!(session.level_since, level_since);
+    assert_eq!(session.view.tracks_started, tracks_started);
+    assert!(!session.reselect);
+    assert!(Arc::ptr_eq(&songs, &session.view.db.songs));
+    assert!(
+        session
+            .scene_transition_request(Some(evidence), Instant::now())
+            .is_none()
+    );
+    assert_eq!(
+        session.view.adaptive_response,
+        AdaptiveStatus::HoldingPhrase
+    );
+    let detail = session.view.diagnostic_detail.as_ref().unwrap();
+    assert!(detail.evidence_fresh);
+    assert!(detail.current_fit.is_some());
+    assert!(detail.candidate.is_none());
+    assert_eq!(detail.timing.unwrap().minimum_listening_ms, 25_000);
+    assert!(detail.timing.unwrap().confirmed_for_ms >= 1000);
+    session.view.diagnostic_events = session.diagnostics.observe(&session.view);
+    session.view.verbose_diagnostics = session.diagnostics.verbose_snapshot();
+    let report: serde_json::Value =
+        serde_json::from_str(&crate::diagnostics::report(&session.view)).unwrap();
+    assert_eq!(report["verbose_logging"]["retained_events"], 1);
+    assert_eq!(
+        report["verbose_logging"]["events"][0]["status"],
+        "HoldingPhrase"
+    );
+    session.requested = true;
+    assert!(
+        session
+            .scene_transition_request(Some(evidence), Instant::now())
+            .is_none()
+    );
+    assert_eq!(
+        session.view.diagnostic_detail.as_ref().unwrap().reason,
+        AdaptiveStatus::ManualSong.label()
+    );
+    let path = directory.path().join("library.json");
+    session.save(&path);
+    assert!(Session::load(&path).view.db.verbose_logging);
+
+    session.handle(Command::VerboseLogging(false));
+    assert!(session.view.diagnostic_detail.is_none());
+    let report: serde_json::Value =
+        serde_json::from_str(&crate::diagnostics::report(&session.view)).unwrap();
+    assert_eq!(report["verbose_logging"]["enabled"], false);
+    assert_eq!(report["verbose_logging"]["retained_events"], 0);
+    assert_eq!(session.view.current, Some(current.id));
+    assert_eq!(session.view.elapsed, 12.0);
+    assert_eq!(session.view.tracks_started, tracks_started);
+}
+
+#[test]
 fn play_starts_fresh_and_only_explicit_resume_restarts_the_saved_song() {
     let (_directory, mut session) = session();
     let previous = online("previous001");
@@ -793,6 +893,7 @@ fn late_audio_fingerprints_cannot_reintroduce_recent_recordings_during_a_song() 
             None,
         );
         fresh_local_scene(&mut session, Situation::Combat, false);
+        session.handle(Command::VerboseLogging(true));
         let context = session.scene_transition().unwrap();
         assert!(session.scene_start_still_fits(context, &incoming));
         let start = TrackStart {
@@ -836,6 +937,16 @@ fn late_audio_fingerprints_cannot_reintroduce_recent_recordings_during_a_song() 
         assert_eq!(session.view.current, Some(current.id));
         assert_eq!(session.view.tracks_started, 0);
         assert!(session.history.is_empty());
+        session.view.diagnostic_detail = None;
+        session.view.adaptive_response = AdaptiveStatus::HoldingPhrase;
+        session.view.diagnostic_events = session.diagnostics.observe(&session.view);
+        session.view.verbose_diagnostics = session.diagnostics.verbose_snapshot();
+        let report: serde_json::Value =
+            serde_json::from_str(&crate::diagnostics::report(&session.view)).unwrap();
+        let rejection = &report["verbose_logging"]["events"][0]["deferred_rejections"][0];
+        assert_eq!(rejection["candidate_recent_repeat"], true);
+        assert_eq!(rejection["candidate_rejected"], true);
+        assert_eq!(rejection["request_generation"], 0);
     }
 }
 

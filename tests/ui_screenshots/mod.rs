@@ -1,4 +1,4 @@
-//! Bardwidth v0.20.1 | Native queue, settings and diagnostic copy interactions.
+//! Bardwidth v0.20.1 | Native settings, verbose logging and diagnostic copy interactions.
 
 use super::*;
 use crate::{
@@ -15,7 +15,7 @@ use crate::{
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::Path,
-    sync::Mutex,
+    sync::{Mutex, mpsc},
     time::Instant,
 };
 use winit::platform::x11::EventLoopBuilderExtX11;
@@ -162,7 +162,7 @@ const SCREENS: [Screen; 12] = [
         tab: Tab::Settings,
         scroll: -5000.,
         expand: Some("Copy diagnostic report"),
-        description: "The actual diagnostic copy button confirms the report was copied.",
+        description: "Verbose logging is enabled through its actual checkbox before the diagnostic copy button confirms the report was copied.",
         appearance: DARK_GREEN,
         dialog: false,
     },
@@ -444,6 +444,7 @@ struct ResultState {
 struct CaptureApp {
     app: App,
     view: View,
+    commands: mpsc::Receiver<Command>,
     output: PathBuf,
     result: Arc<Mutex<ResultState>>,
     page: usize,
@@ -574,6 +575,12 @@ impl eframe::App for CaptureApp {
         Arc::make_mut(&mut self.view.db).appearance = screen.appearance;
         self.app.tab = screen.tab;
         self.app.paint(ctx, &self.view);
+        for command in self.commands.try_iter() {
+            // Publish the clicked preference as the worker does in a live session.
+            if let Command::VerboseLogging(enabled) = command {
+                Arc::make_mut(&mut self.view.db).verbose_logging = enabled;
+            }
+        }
         self.frames += 1;
         if matches!(self.frames, 3 | 20) && screen.scroll != 0. {
             let anchor = match screen.tab {
@@ -596,9 +603,21 @@ impl eframe::App for CaptureApp {
                 },
             ]);
         }
-        if self.frames == 30
-            && let Some(label) = screen.expand
-        {
+        let click = if self.frames == 26 && screen.file == "diagnostics-copied.png" {
+            Some("Verbose logging")
+        } else if self.frames == 30 {
+            if screen.file == "diagnostics-copied.png" && !self.view.db.verbose_logging {
+                self.fail(
+                    ctx,
+                    "The verbose logging checkbox did not enable logging.".into(),
+                );
+                return;
+            }
+            screen.expand
+        } else {
+            None
+        };
+        if let Some(label) = click {
             let Some(position) = text_position(ctx, label) else {
                 self.fail(
                     ctx,
@@ -793,9 +812,11 @@ fn appearance_controls_apply_custom_colors_and_reset() {
 #[test]
 fn diagnostic_copy_emits_report_and_visible_confirmation_then_expires() {
     let ctx = Context::default();
-    let view = sample_view();
+    let mut view = sample_view();
     let mut app = fixture_app(&ctx, &view);
-    let frame = |app: &mut App, time: f64, events: Vec<Event>| {
+    let (tx, commands) = mpsc::channel();
+    app.engine.tx = tx;
+    let frame = |app: &mut App, view: &View, time: f64, events: Vec<Event>| {
         ctx.run(
             RawInput {
                 screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(800., 200.))),
@@ -805,29 +826,53 @@ fn diagnostic_copy_emits_report_and_visible_confirmation_then_expires() {
                 ..RawInput::default()
             },
             |ctx| {
-                CentralPanel::default().show(ctx, |ui| app.diagnostic_copy_controls(ui, &view));
+                CentralPanel::default().show(ctx, |ui| app.diagnostic_copy_controls(ui, view));
             },
         )
     };
-    let output = frame(&mut app, 1.0, Vec::new());
-    let position = output
-        .shapes
-        .iter()
-        .find_map(|shape| shape_text_position(&shape.shape, "Copy diagnostic report"))
-        .expect("The copy action must be visible.");
-    let _ = frame(&mut app, 1.1, vec![Event::PointerMoved(position)]);
-    let pointer = |pressed| Event::PointerButton {
+    let pointer = |position, pressed| Event::PointerButton {
         pos: position,
         button: PointerButton::Primary,
         pressed,
         modifiers: Modifiers::default(),
     };
-    let _ = frame(&mut app, 1.2, vec![pointer(true)]);
-    let copied = frame(&mut app, 1.3, vec![pointer(false)]);
+    assert!(!view.db.verbose_logging);
+    let output = frame(&mut app, &view, 0.0, Vec::new());
+    let verbose_position = output
+        .shapes
+        .iter()
+        .find_map(|shape| shape_text_position(&shape.shape, "Verbose logging"))
+        .expect("The verbose logging option must be visible.");
+    let _ = frame(
+        &mut app,
+        &view,
+        0.1,
+        vec![Event::PointerMoved(verbose_position)],
+    );
+    let _ = frame(&mut app, &view, 0.2, vec![pointer(verbose_position, true)]);
+    let _ = frame(&mut app, &view, 0.3, vec![pointer(verbose_position, false)]);
+    let Command::VerboseLogging(enabled) = commands
+        .try_recv()
+        .expect("The pointer click must send a logging preference.")
+    else {
+        panic!("The checkbox sent an unrelated command.");
+    };
+    assert!(enabled);
+    // The worker-free fixture publishes the actual command value before copying.
+    Arc::make_mut(&mut view.db).verbose_logging = enabled;
+    let output = frame(&mut app, &view, 1.0, Vec::new());
+    let position = output
+        .shapes
+        .iter()
+        .find_map(|shape| shape_text_position(&shape.shape, "Copy diagnostic report"))
+        .expect("The copy action must be visible.");
+    let _ = frame(&mut app, &view, 1.1, vec![Event::PointerMoved(position)]);
+    let _ = frame(&mut app, &view, 1.2, vec![pointer(position, true)]);
+    let copied = frame(&mut app, &view, 1.3, vec![pointer(position, false)]);
     assert!(copied.platform_output.commands.iter().any(|command| {
         matches!(command, OutputCommand::CopyText(text) if text == &crate::diagnostics::report(&view))
     }));
-    let visible = frame(&mut app, 1.4, Vec::new());
+    let visible = frame(&mut app, &view, 1.4, Vec::new());
     assert!(
         visible
             .shapes
@@ -837,7 +882,7 @@ fn diagnostic_copy_emits_report_and_visible_confirmation_then_expires() {
     assert!(visible.shapes.iter().any(|shape| {
         shape_text_position(&shape.shape, "Diagnostic report copied to clipboard.").is_some()
     }));
-    let expired = frame(&mut app, 5.4, Vec::new());
+    let expired = frame(&mut app, &view, 5.4, Vec::new());
     assert!(
         expired
             .shapes
@@ -847,6 +892,18 @@ fn diagnostic_copy_emits_report_and_visible_confirmation_then_expires() {
     assert!(expired.shapes.iter().all(|shape| {
         shape_text_position(&shape.shape, "Diagnostic report copied to clipboard.").is_none()
     }));
+    let _ = frame(
+        &mut app,
+        &view,
+        5.5,
+        vec![Event::PointerMoved(verbose_position)],
+    );
+    let _ = frame(&mut app, &view, 5.6, vec![pointer(verbose_position, true)]);
+    let _ = frame(&mut app, &view, 5.7, vec![pointer(verbose_position, false)]);
+    assert!(matches!(
+        commands.try_recv(),
+        Ok(Command::VerboseLogging(false))
+    ));
 }
 
 #[test]
@@ -880,10 +937,13 @@ fn native_ui_screenshots() {
         options,
         Box::new(move |creation| {
             let view = sample_view();
-            let app = fixture_app(&creation.egui_ctx, &view);
+            let mut app = fixture_app(&creation.egui_ctx, &view);
+            let (tx, commands) = mpsc::channel();
+            app.engine.tx = tx;
             Ok(Box::new(CaptureApp {
                 app,
                 view,
+                commands,
                 output: destination,
                 result: captured,
                 page: 0,

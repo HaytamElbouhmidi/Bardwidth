@@ -57,6 +57,16 @@ pub struct Response {
     pub fade: f32,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize)]
+pub struct Timing {
+    pub minimum_listening_ms: u64,
+    pub minimum_confirmation_ms: u64,
+    pub confirmed_for_ms: u64,
+    pub quiet_release_remaining_ms: u64,
+    pub phase_entry: bool,
+    pub fade_ms: u64,
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 enum Phase {
     #[default]
@@ -227,27 +237,46 @@ impl Continuity {
         played_seconds: f32,
         now: Instant,
     ) -> Option<Status> {
-        let Detection {
-            situation: scene,
-            evidence,
-        } = reading;
+        let scene = reading.situation;
         if !played_seconds.is_finite() || played_seconds < response.minimum_play {
             return Some(Status::HoldingPhrase);
         }
-        let baseline = matches!(evidence, Evidence::Motion | Evidence::GameBaseline)
-            || !scene.is_lifecycle() && !is_pressure(scene) && !scene.is_preparation();
-        if !self.starts_new_phase(scene)
-            && baseline
-            && self
-                .last_pressure
-                .is_some_and(|last| now.saturating_duration_since(last) < QUIET_RELEASE)
-        {
+        if !self.quiet_remaining(reading, now).is_zero() {
             return Some(Status::WaitingForQuiet);
         }
         if self.candidate_age(scene, rule, now).as_secs_f32() < response.minimum_hold {
             return Some(Status::Confirming);
         }
         None
+    }
+
+    fn quiet_remaining(&self, reading: Detection, now: Instant) -> Duration {
+        let scene = reading.situation;
+        let baseline = matches!(reading.evidence, Evidence::Motion | Evidence::GameBaseline)
+            || !scene.is_lifecycle() && !is_pressure(scene) && !scene.is_preparation();
+        if self.starts_new_phase(scene) || !baseline {
+            return Duration::ZERO;
+        }
+        self.last_pressure.map_or(Duration::ZERO, |last| {
+            QUIET_RELEASE.saturating_sub(now.saturating_duration_since(last))
+        })
+    }
+
+    pub fn diagnostic_timing(
+        &self,
+        reading: Detection,
+        rule: SituationRule,
+        response: Response,
+        now: Instant,
+    ) -> Timing {
+        Timing {
+            minimum_listening_ms: (response.minimum_play * 1000.0) as u64,
+            minimum_confirmation_ms: (response.minimum_hold * 1000.0) as u64,
+            confirmed_for_ms: self.candidate_age(reading.situation, rule, now).as_millis() as u64,
+            quiet_release_remaining_ms: self.quiet_remaining(reading, now).as_millis() as u64,
+            phase_entry: self.starts_new_phase(reading.situation),
+            fade_ms: (response.fade * 1000.0) as u64,
+        }
     }
 }
 

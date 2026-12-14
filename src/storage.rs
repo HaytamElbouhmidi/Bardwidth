@@ -1,4 +1,4 @@
-//! Bardwidth v0.16.0 | Bounded library files and explicit recovery from saved snapshots.
+//! Bardwidth v0.20.1 | Bounded library files and persisted diagnostic preferences.
 
 use crate::catalog::Catalog;
 use std::{
@@ -247,6 +247,28 @@ mod tests {
         let mut db = Catalog::default();
         db.volume = volume;
         db
+    }
+
+    #[test]
+    fn verbose_logging_defaults_off_and_only_the_preference_survives_storage() {
+        assert!(!Catalog::default().verbose_logging);
+        assert!(!decode(br#"{"volume":0.5}"#).unwrap().verbose_logging);
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("library.json");
+        let mut db = Catalog::default();
+        db.verbose_logging = true;
+        save(&db, &path).unwrap();
+        assert!(load(&path).unwrap().verbose_logging);
+        let persisted: serde_json::Value =
+            serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        assert_eq!(persisted["verbose_logging"], true);
+        assert!(persisted.get("verbose_diagnostics").is_none());
+        assert!(persisted.get("diagnostic_detail").is_none());
+        assert!(persisted.get("diagnostic_events").is_none());
+        db.verbose_logging = false;
+        save(&db, &path).unwrap();
+        assert!(!load(&path).unwrap().verbose_logging);
+        assert!(load(&backup_path(&path)).unwrap().verbose_logging);
     }
 
     #[test]

@@ -1,4 +1,4 @@
-//! Bardwidth v0.20.1 | Stable music choices and clear diagnostic copy feedback.
+//! Bardwidth v0.20.1 | Stable music choices and optional detailed diagnostics.
 use crate::{
     appearance::{
         self, Mode as AppearanceMode, Preferences as AppearancePreferences,
@@ -1814,6 +1814,14 @@ impl App {
     }
 
     fn diagnostic_copy_controls(&mut self, ui: &mut Ui, v: &View) {
+        let mut verbose_logging = v.db.verbose_logging;
+        if ui
+            .checkbox(&mut verbose_logging, "Verbose logging")
+            .changed()
+        {
+            self.send(Command::VerboseLogging(verbose_logging));
+        }
+        ui.label(RichText::new("While enabled, keeps a limited local history of detailed song changes and game capture decisions for copied reports. Songs use anonymous labels. Turn this on before reproducing a problem. Turning it off clears this history.").size(13.).color(appearance::palette(ui).navy));
         let now = ui.input(|input| input.time);
         let copied = self
             .diagnostic_copied_until

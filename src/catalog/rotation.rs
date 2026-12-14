@@ -35,6 +35,14 @@ impl Catalog {
         self.recent.len()
     }
 
+    /// Internal keys for anonymous diagnostics, newest first and bounded to the freshness window.
+    pub(crate) fn diagnostic_recent_recordings(&self) -> impl Iterator<Item = (&str, bool)> {
+        self.recent.iter().take(RECENT_WINDOW).map(|entry| {
+            let resolved = self.recording_key(&entry.id);
+            (resolved.unwrap_or(entry.key.as_str()), resolved.is_some())
+        })
+    }
+
     pub fn eligible_recording_count(&self) -> usize {
         self.eligible_recordings(false).len()
     }
@@ -776,6 +784,51 @@ mod tests {
         catalog.played("local-1");
         assert_eq!(catalog.recent.len(), 2);
         assert_eq!(catalog.recent.front().unwrap().sequence, 3);
+    }
+
+    #[test]
+    fn diagnostic_history_resolves_aliases_keeps_evicted_keys_and_stays_bounded() {
+        let mut catalog = library(70);
+        let analysis: crate::audio_analysis::Analysis = serde_json::from_value(serde_json::json!({
+            "level": crate::audio::AudioLevel::default(),
+            "recording": {"version": 1, "words": (0..240_u32).map(|index| index.wrapping_mul(1_234_567)).collect::<Vec<_>>(), "duration": 180.0}
+        })).unwrap();
+        catalog.record_analysis("local-0", analysis.clone());
+        catalog.played("local-0");
+        catalog.played("local-1");
+        assert!(catalog.record_analysis("local-1", analysis));
+        let shared_key = catalog.recording_key("local-0").unwrap().to_owned();
+        assert_eq!(catalog.recording_key("local-1"), Some(shared_key.as_str()));
+        for index in 2..70 {
+            catalog.played(&format!("local-{index}"));
+        }
+        catalog.played("local-1");
+        let evicted_key = catalog.recording_key("local-69").unwrap().to_owned();
+        catalog.remove("local-69");
+        assert_eq!(catalog.recording_key("local-69"), None);
+
+        let history: Vec<_> = catalog
+            .diagnostic_recent_recordings()
+            .map(|(key, resolved)| (key.to_owned(), resolved))
+            .collect();
+        assert_eq!(history.len(), RECENT_WINDOW);
+        assert_eq!(history[0], (shared_key.clone(), true));
+        assert_eq!(history[1], (evicted_key, false));
+        assert_eq!(
+            history.iter().filter(|(key, _)| key == &shared_key).count(),
+            1
+        );
+        assert_eq!(catalog.retained_history_count(), 69);
+
+        let loaded = restored(&catalog);
+        assert_eq!(
+            loaded
+                .diagnostic_recent_recordings()
+                .map(|(key, resolved)| (key.to_owned(), resolved))
+                .collect::<Vec<_>>(),
+            history
+        );
+        assert_eq!(loaded.retained_history_count(), 69);
     }
 
     #[test]

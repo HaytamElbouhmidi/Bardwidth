@@ -293,6 +293,7 @@ pub enum Command {
     AutoQueueMode(AutoQueueMode),
     PlaybackPreferences(PlaybackPreferences),
     Appearance(crate::appearance::Preferences),
+    VerboseLogging(bool),
     Variety(bool),
     ReplayRecent,
     RetryPlayback,
@@ -467,6 +468,8 @@ pub struct View {
     pub filter_counts: Arc<Vec<(String, usize)>>,
     pub filter_explanation: String,
     pub diagnostic_events: Arc<VecDeque<String>>,
+    pub(crate) diagnostic_detail: Option<crate::diagnostics::DecisionDetail>,
+    pub(crate) verbose_diagnostics: crate::diagnostics::VerboseSnapshot,
     pub(crate) screen_share: ScreenShareStatus,
     pub monitors: Arc<Vec<Monitor>>,
     pub unavailable_paths: Arc<Vec<PathBuf>>,
@@ -544,6 +547,7 @@ impl Engine {
                     .filter(|task| matches!(task.state, OnlineState::Fetching(_)))
                     .count();
                 session.view.diagnostic_events = session.diagnostics.observe(&session.view);
+                session.view.verbose_diagnostics = session.diagnostics.verbose_snapshot();
                 if session.reselect {
                     session.refill_auto_queue();
                     session.view.next = session.pick().map(|track| track.id.clone());
@@ -686,6 +690,7 @@ fn scanned_targets(catalog: &Catalog) -> impl Iterator<Item = String> + '_ {
 struct Session {
     storage_path: PathBuf,
     diagnostics: crate::diagnostics::History,
+    diagnostic_previous_age: Option<f32>,
     view: View,
     audio: Option<Player>,
     pending_start: Option<(Track, TrackStart)>,
@@ -802,6 +807,7 @@ impl Session {
         let mut session = Self {
             storage_path: path.to_owned(),
             diagnostics: crate::diagnostics::History::default(),
+            diagnostic_previous_age: None,
             read_only: !view.storage_error.is_empty(),
             view,
             audio: None,
@@ -1603,6 +1609,110 @@ impl Session {
         evidence: Option<Evidence>,
         now: Instant,
     ) -> Option<(Track, TrackStart)> {
+        if self.view.db.verbose_logging {
+            let rule = self.desired_music();
+            self.view.diagnostic_detail = Some(crate::diagnostics::DecisionDetail {
+                current: self.view.current.clone(),
+                track_generation: self.view.tracks_started,
+                current_fit: self
+                    .view
+                    .track()
+                    .map(|song| self.view.db.match_score(song, rule, self.view.scene)),
+                evidence,
+                evidence_fresh: self.scene_tracker.current_observation(now).is_some_and(
+                    |reading| {
+                        Some(reading.evidence) == evidence
+                            && Some(reading.situation) == self.view.scene
+                    },
+                ),
+                stage: "adaptive decision",
+                ..crate::diagnostics::DecisionDetail::default()
+            });
+        } else {
+            self.view.diagnostic_detail = None;
+        }
+        let request = self.evaluate_scene_transition(evidence, now);
+        if let Some(detail) = &mut self.view.diagnostic_detail
+            && detail.reason.is_empty()
+        {
+            detail.reason = self.view.adaptive_response.label();
+        }
+        request
+    }
+
+    fn trace_candidate(
+        &mut self,
+        song: &Track,
+        context: Option<SceneTransition>,
+        stage: &'static str,
+        rejected: bool,
+    ) {
+        if !self.view.db.verbose_logging {
+            return;
+        }
+        let rule = context.map_or_else(|| self.desired_music(), |context| context.rule);
+        let scene = context
+            .and_then(|context| context.situation)
+            .or(self.view.scene);
+        let fresh = self.scene_tracker.current_observation(Instant::now());
+        let recent = self.view.db.recent_scene_repeat(song);
+        let timing = self
+            .view
+            .diagnostic_detail
+            .as_ref()
+            .filter(|detail| {
+                detail.track_generation == self.view.tracks_started
+                    && context.is_some_and(|context| {
+                        context.situation == self.view.scene && context.rule == self.desired_music()
+                    })
+            })
+            .and_then(|detail| detail.timing);
+        self.view.diagnostic_detail = Some(crate::diagnostics::DecisionDetail {
+            current: self.view.current.clone(),
+            candidate: Some(song.id.clone()),
+            track_generation: self.view.tracks_started,
+            request_generation: context.map(|context| context.track_generation),
+            current_fit: self
+                .view
+                .track()
+                .map(|current| self.view.db.match_score(current, rule, scene)),
+            candidate_fit: Some(self.view.db.match_score(song, rule, scene)),
+            candidate_recent_repeat: Some(recent),
+            candidate_rejected: rejected,
+            evidence: fresh.map(|reading| reading.evidence),
+            evidence_fresh: fresh.is_some_and(|reading| Some(reading.situation) == self.view.scene),
+            stage,
+            reason: if rejected && context.is_none() {
+                "The candidate is no longer eligible for automatic playback"
+            } else if rejected && recent {
+                "A recently heard recording cannot interrupt the current song"
+            } else if rejected {
+                "The candidate no longer improves the current scene or its request is stale"
+            } else {
+                ""
+            },
+            timing,
+        });
+    }
+
+    fn trace_rejected_start(
+        &mut self,
+        song: &Track,
+        context: Option<SceneTransition>,
+        stage: &'static str,
+    ) {
+        if !self.view.db.verbose_logging {
+            return;
+        }
+        self.trace_candidate(song, context, stage, true);
+        self.diagnostics.rejected_start(&self.view, Instant::now());
+    }
+
+    fn evaluate_scene_transition(
+        &mut self,
+        evidence: Option<Evidence>,
+        now: Instant,
+    ) -> Option<(Track, TrackStart)> {
         self.observe_music_continuity(evidence, now);
         self.view.adaptive_response = if self.view.current.is_none() {
             AdaptiveStatus::Idle
@@ -1631,6 +1741,17 @@ impl Session {
             self.starts_new_match_phase(context),
             self.view.db.fade,
         )?;
+        if let Some(detail) = &mut self.view.diagnostic_detail {
+            detail.timing = Some(self.music_continuity.diagnostic_timing(
+                Detection {
+                    situation: scene,
+                    evidence,
+                },
+                context.rule,
+                response,
+                now,
+            ));
+        }
         if self
             .scene_tracker
             .current_observation(now)
@@ -1674,7 +1795,9 @@ impl Session {
             self.seek_scene_match(now);
             return None;
         };
-        if !self.scene_start_still_fits_at(context, &candidate, now) {
+        let fits = self.scene_start_still_fits_at(context, &candidate, now);
+        self.trace_candidate(&candidate, Some(context), "candidate selection", !fits);
+        if !fits {
             let current_fits = self.view.track().is_some_and(|song| {
                 let (energy, mood, _) =
                     self.view
@@ -2224,6 +2347,7 @@ impl Session {
                     .scene
                     .is_some_and(|context| !self.scene_start_still_fits(context, &song))
             {
+                self.trace_rejected_start(&song, start.scene, "pending output revalidation");
                 self.pending_selection_reason = None;
                 self.view.pending_playback = false;
                 self.reselect = true;
@@ -2325,6 +2449,13 @@ impl Session {
             return self.prepare_local(song, start);
         }
         let level = self.view.db.track_level(&song.id);
+        if self.view.db.verbose_logging {
+            self.diagnostic_previous_age = Some(
+                self.audio
+                    .as_ref()
+                    .map_or(self.view.elapsed, |player| player.position().as_secs_f32()),
+            );
+        }
         let output = self.output();
         match output {
             Ok(player) => {
@@ -2397,6 +2528,7 @@ impl Session {
             .scene
             .is_some_and(|scene| !self.scene_start_still_fits(scene, &song))
         {
+            self.trace_rejected_start(&song, task.start.scene, "local preparation revalidation");
             self.view.pending_playback = false;
             return;
         }
@@ -2413,11 +2545,13 @@ impl Session {
             .scene
             .is_some_and(|context| !self.scene_start_still_fits(context, &song))
         {
+            self.trace_rejected_start(&song, task.start.scene, "local audio identity revalidation");
             self.view.pending_playback = false;
             self.reselect = true;
             return;
         }
         if !task.start.requested && self.automatic_repeat_blocked(&song) {
+            self.trace_rejected_start(&song, task.start.scene, "local rotation revalidation");
             self.view.message = "Skipped another copy of a recently played recording.".into();
             self.view.pending_playback = false;
             if task.start.scene.is_none() {
@@ -2484,6 +2618,17 @@ impl Session {
             })
         });
         if stale_local || cancelled_start.is_some() {
+            if self.view.db.verbose_logging
+                && let Some((song, context)) = self.local_preparation.as_ref().and_then(|task| {
+                    self.view
+                        .db
+                        .playable(&task.id)
+                        .cloned()
+                        .map(|song| (song, task.start.scene))
+                })
+            {
+                self.trace_rejected_start(&song, context, "cancelled local preparation");
+            }
             self.cancel_local_start();
             self.reselect = true;
         }
@@ -2492,6 +2637,11 @@ impl Session {
                 .scene
                 .is_some_and(|context| !self.scene_start_still_fits(context, song))
         }) {
+            if self.view.db.verbose_logging
+                && let Some((song, start)) = self.pending_start.clone()
+            {
+                self.trace_rejected_start(&song, start.scene, "cancelled pending output");
+            }
             self.pending_start = None;
             self.reselect = true;
         }
@@ -2943,6 +3093,7 @@ impl Session {
             if self.view.paused || self.view.away_paused || self.view.playback_response.paused() {
                 return;
             }
+            self.trace_rejected_start(&song, start.scene, "online rotation revalidation");
             self.clear_online_start();
             self.reselect = true;
             if start.scene.is_none() && self.view.current.is_none() {
@@ -2953,6 +3104,7 @@ impl Session {
         if let Some(context) = online.start.and_then(|start| start.scene)
             && !self.scene_start_still_fits(context, &song)
         {
+            self.trace_rejected_start(&song, Some(context), "online preparation revalidation");
             self.clear_online_start();
             return;
         }
@@ -2980,6 +3132,11 @@ impl Session {
                         .and_then(|start| start.scene)
                         .is_some_and(|context| !self.scene_start_still_fits(context, &song))
                     {
+                        self.trace_rejected_start(
+                            &song,
+                            start.and_then(|start| start.scene),
+                            "online audio identity revalidation",
+                        );
                         self.clear_online_start();
                         self.reselect = true;
                         return;
@@ -2993,6 +3150,11 @@ impl Session {
                         })
                     };
                     if blocked {
+                        self.trace_rejected_start(
+                            &song,
+                            start.and_then(|start| start.scene),
+                            "online decoded recording revalidation",
+                        );
                         self.clear_online_start();
                         self.reselect = true;
                         self.view.message =
@@ -3053,11 +3215,13 @@ impl Session {
                 .scene
                 .is_some_and(|context| !self.scene_start_still_fits(context, &song))
             {
+                self.trace_rejected_start(&song, start.scene, "ready online identity revalidation");
                 self.clear_online_start();
                 self.reselect = true;
                 return;
             }
             if !start.requested && self.automatic_repeat_blocked(&song) {
+                self.trace_rejected_start(&song, start.scene, "ready online rotation revalidation");
                 self.clear_online_start();
                 self.reselect = true;
                 self.view.message = "Skipped another copy of a recently played recording.".into();
@@ -3075,6 +3239,13 @@ impl Session {
             };
             let Some(clip) = clip.take() else { return };
             self.clear_online_start();
+            if self.view.db.verbose_logging {
+                self.diagnostic_previous_age = Some(
+                    self.audio
+                        .as_ref()
+                        .map_or(self.view.elapsed, |player| player.position().as_secs_f32()),
+                );
+            }
             match self.output().and_then(|player| {
                 player.set_track_level(Some(clip.analysis.level));
                 player.play_clip(audio_key(&song), clip, start.fade)
@@ -3093,6 +3264,34 @@ impl Session {
     }
 
     fn track_started(&mut self, song: &Track, start: TrackStart) {
+        let diagnostic_start = self.view.db.verbose_logging.then(|| {
+            self.diagnostics
+                .configure_verbose(&self.view, Instant::now());
+            use crate::diagnostics::StartOrigin;
+            crate::diagnostics::StartDetail {
+                previous: self.view.current.clone(),
+                previous_age_s: self
+                    .diagnostic_previous_age
+                    .take()
+                    .unwrap_or(self.view.elapsed),
+                origin: if self
+                    .resume_seek
+                    .as_ref()
+                    .is_some_and(|(id, _)| id == &song.id)
+                {
+                    StartOrigin::Resume
+                } else if start.requested {
+                    StartOrigin::Requested
+                } else if start.scene.is_some() {
+                    StartOrigin::SceneTransition
+                } else if start.automatic {
+                    StartOrigin::AutomaticQueue
+                } else {
+                    StartOrigin::PlaybackStart
+                },
+                fade_s: start.fade,
+            }
+        });
         self.view.tracks_started = self.view.tracks_started.saturating_add(1);
         self.track_context = self.scene_transition();
         self.music_continuity
@@ -3138,6 +3337,10 @@ impl Session {
         self.view.seekable = self.audio.as_ref().is_some_and(Player::seekable);
         self.requested = start.requested;
         Arc::make_mut(&mut self.view.db).played(&song.id);
+        if let Some(detail) = diagnostic_start {
+            self.diagnostics
+                .track_started(&self.view, detail, Instant::now());
+        }
         if let Some((id, position)) = self.resume_seek.take()
             && id == song.id
             && self.view.seekable
@@ -3386,6 +3589,18 @@ impl Session {
                     Arc::make_mut(&mut self.view.db).appearance = preferences;
                     self.save_after = Some(Instant::now() + Duration::from_millis(350));
                 }
+                return;
+            }
+            VerboseLogging(enabled) => {
+                if self.view.db.verbose_logging != enabled {
+                    Arc::make_mut(&mut self.view.db).verbose_logging = enabled;
+                    self.save_after = Some(Instant::now() + Duration::from_millis(350));
+                }
+                self.view.diagnostic_detail = None;
+                self.diagnostic_previous_age = None;
+                self.diagnostics
+                    .configure_verbose(&self.view, Instant::now());
+                self.view.verbose_diagnostics = self.diagnostics.verbose_snapshot();
                 return;
             }
             PlaybackPreferences(mut preferences) => {
@@ -4107,7 +4322,12 @@ impl Session {
             | ExportLibrary(_)
             | ImportLibrary(_)
             | RestoreLibrary => return,
-            Appearance(_) | PlaybackPreferences(_) | Variety(_) | ReplayRecent | RetryPlayback => {
+            Appearance(_)
+            | VerboseLogging(_)
+            | PlaybackPreferences(_)
+            | Variety(_)
+            | ReplayRecent
+            | RetryPlayback => {
                 return;
             }
         }
