@@ -106,6 +106,52 @@ jobs:
           cargo test --release --locked bundled_models_read_final_lap -- --ignored
           if ($LASTEXITCODE -ne 0) { throw 'The packaged OCR model check failed.' }
           cargo test --release --locked warmed_reader_emits_two_real_readings_with_capture_timestamps -- --ignored --nocapture
+      - name: Probe Windows desktop compositor capability
+        continue-on-error: true
+        timeout-minutes: 2
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          New-Item -ItemType Directory -Force artifacts/capture | Out-Null
+          $test = 'game::gpu_capture::native::tests::native_windows_desktop_duplication_reads_presented_client'
+          $arguments = @('test', '--release', '--locked', $test, '--', '--ignored', '--exact', '--nocapture', '--test-threads=1')
+          $record = [ordered]@{
+            version = '0.20.1'
+            source_commit = $env:GITHUB_SHA
+            workflow_run = $env:GITHUB_RUN_ID
+            test = $test
+            command = @('cargo') + $arguments
+            started_at_utc = (Get-Date).ToUniversalTime().ToString('o')
+            completed_at_utc = $null
+            completed = $false
+            process_exit_code = $null
+            step_exit_code = $null
+            verified_single_test_pass = $false
+            status = 'incomplete'
+            scope = 'One hosted-desktop capability attempt with a synthetic visible client. Unavailability is not a pass. No live game claim.'
+          }
+          $record | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 artifacts/capture/windows-compositor-start.json
+          cargo @arguments 2>&1 | Tee-Object -FilePath artifacts/capture/windows-compositor.txt
+          $code = $LASTEXITCODE
+          $output = Get-Content -LiteralPath artifacts/capture/windows-compositor.txt -Raw
+          $passed = $code -eq 0 -and $output -match ('(?m)^test ' + [regex]::Escape($test) + ' \.\.\. ok\s*$')
+          $record.completed = $true
+          $record.completed_at_utc = (Get-Date).ToUniversalTime().ToString('o')
+          $record.process_exit_code = $code
+          $record.verified_single_test_pass = $passed
+          $record.status = if ($passed) { 'passed' } else { 'failed_or_unavailable' }
+          $record.step_exit_code = if ($passed) { 0 } elseif ($code -ne 0) { $code } else { 1 }
+          $record | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 artifacts/capture/windows-compositor-result.json
+          exit $record.step_exit_code
+      - name: Preserve Windows compositor capability report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bardwidth-Windows-Capture-0.20.1
+          path: |
+            artifacts/capture/*.json
+            artifacts/capture/*.txt
+          if-no-files-found: warn
       - name: Verify full download and v0.13 update compatibility
         shell: pwsh
         run: ./windows/test-portable-package.ps1 -Directory dist
@@ -250,7 +296,19 @@ jobs:
           RTEN_NUM_THREADS=1 BARDWIDTH_TEST_VISION_DIR="$PWD/$folder/vision" cargo test --release --locked warmed_reader_emits_two_real_readings_with_capture_timestamps -- --ignored --nocapture
           tar -czf "$folder.tar.gz" "$folder"
           BARDWIDTH_TEST_LINUX_ARCHIVE="$PWD/$folder.tar.gz" cargo test --release --locked update::linux::tests::published_linux_archive_is_validated -- --ignored --exact
-          BARDWIDTH_TEST_LINUX_ARCHIVE="$PWD/$folder.tar.gz" python3 linux/test_install_portable.py
+          BARDWIDTH_TEST_LINUX_ARCHIVE="$PWD/$folder.tar.gz" python3 - <<'PY'
+          import json
+          import os
+          import subprocess
+          import sys
+          metadata = json.loads(subprocess.check_output(["cargo", "metadata", "--format-version", "1", "--no-deps", "--locked"], text=True))
+          version = next(item["version"] for item in metadata["packages"] if item["name"] == "bardwidth")
+          subprocess.run(
+              [sys.executable, "linux/test_install_portable.py"],
+              env={**os.environ, "BARDWIDTH_TEST_LINUX_VERSION": version},
+              check=True,
+          )
+          PY
       - name: Set up Python for verified Reader fixtures
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
