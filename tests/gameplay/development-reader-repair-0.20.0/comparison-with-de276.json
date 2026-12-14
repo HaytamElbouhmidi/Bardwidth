@@ -1,0 +1,111 @@
+{
+  "version": "0.20.0",
+  "before_source": "de2761520049ebc730a969637419b371a5a46974",
+  "after_source": "d52bc10f0e42363e87b065b740ee51cd7bc9b3c9",
+  "scope": "All 265 frozen development originals and expected labels were compared unchanged. These discovery results do not establish asynchronous Reader freshness or unfamiliar-game generalization.",
+  "summary": {
+    "de276": {
+      "selected": 265,
+      "target_count": 144,
+      "target_exact": 22,
+      "target_categories": {
+        "Menu": {
+          "count": 103,
+          "exact": 12
+        },
+        "Planning": {
+          "count": 41,
+          "exact": 10
+        }
+      },
+      "non_target_count": 121,
+      "non_target_menu_planning_false": 0,
+      "abstention_count": 91,
+      "abstention_any_false": 0,
+      "other_event_count": 30,
+      "other_event_exact": 2,
+      "original12": {
+        "count": 12,
+        "positive_count": 7,
+        "positive_exact": 5,
+        "control_count": 5,
+        "control_false": 0
+      }
+    },
+    "d52bc": {
+      "selected": 265,
+      "target_count": 144,
+      "target_exact": 26,
+      "target_categories": {
+        "Menu": {
+          "count": 103,
+          "exact": 13
+        },
+        "Planning": {
+          "count": 41,
+          "exact": 13
+        }
+      },
+      "non_target_count": 121,
+      "non_target_menu_planning_false": 0,
+      "abstention_count": 91,
+      "abstention_any_false": 0,
+      "other_event_count": 30,
+      "other_event_exact": 2,
+      "original12": {
+        "count": 12,
+        "positive_count": 7,
+        "positive_exact": 5,
+        "control_count": 5,
+        "control_false": 0
+      }
+    }
+  },
+  "changed_predictions": [
+    {
+      "id": "212680-2",
+      "expected": "Menu",
+      "before": "Abstain",
+      "after": "Menu",
+      "source_sha256": "f6612aeb7c3094f9f60d42755172494576c07d68fac17f11e155183f80f6271f"
+    },
+    {
+      "id": "646570-1",
+      "expected": "Planning",
+      "before": "Abstain",
+      "after": "Planning",
+      "source_sha256": "c17f51c280502584fd54e78a78c8b8c8e6567192a38b61e3a9227572c88a1b5a"
+    },
+    {
+      "id": "1668690-1",
+      "expected": "Planning",
+      "before": "Abstain",
+      "after": "Planning",
+      "source_sha256": "eb4b91d7ac722ed1930b63657340c01a278b2f06b62cca296c27ef0292263e8e"
+    },
+    {
+      "id": "1668690-9",
+      "expected": "Planning",
+      "before": "Abstain",
+      "after": "Planning",
+      "source_sha256": "7cec7e287198f2ab953a5b0a4d098f338f571d6c8f2f0bd796e3f13c053b3dff"
+    }
+  ],
+  "reports": [
+    {
+      "path": "development-main-0.20.0.json",
+      "sha256": "7e26f51c1aaf6136102cf45664d000a559635e6f058c979879abacc8922e8030",
+      "rows": 211
+    },
+    {
+      "path": "development-supplement-0.20.0.json",
+      "sha256": "4e70d5eb90bd33d294c43ba4b95f768778217612905abdc72050634fdd8f50c6",
+      "rows": 36
+    },
+    {
+      "path": "application-controls-0.20.0.json",
+      "sha256": "2e99f0237c044fa520020b209d8aef3d6f6a2134281729511ecf1d643d8f64c0",
+      "rows": 18
+    }
+  ]
+}

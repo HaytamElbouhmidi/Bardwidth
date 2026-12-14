@@ -1,0 +1,734 @@
+{
+  "source_report": "development-supplement-0.20.0.json",
+  "source_report_sha256": "4e70d5eb90bd33d294c43ba4b95f768778217612905abdc72050634fdd8f50c6",
+  "row": {
+    "context_passes": [
+      {
+        "inference_ms": 248.344616,
+        "input_size": [
+          640,
+          360
+        ],
+        "recognized": [
+          {
+            "bounds": [
+              90,
+              11,
+              135,
+              55
+            ],
+            "text": "50"
+          },
+          {
+            "bounds": [
+              26,
+              75,
+              110,
+              119
+            ],
+            "text": "85j0"
+          },
+          {
+            "bounds": [
+              165,
+              77,
+              409,
+              122
+            ],
+            "text": "x heavenly toll waves remaining"
+          },
+          {
+            "bounds": [
+              110,
+              83,
+              137,
+              108
+            ],
+            "text": "20"
+          },
+          {
+            "bounds": [
+              51,
+              191,
+              70,
+              219
+            ],
+            "text": "50"
+          },
+          {
+            "bounds": [
+              373,
+              511,
+              418,
+              547
+            ],
+            "text": "30 30"
+          },
+          {
+            "bounds": [
+              75,
+              802,
+              110,
+              880
+            ],
+            "text": "3"
+          },
+          {
+            "bounds": [
+              0,
+              577,
+              39,
+              655
+            ],
+            "text": "\u65e5"
+          },
+          {
+            "bounds": [
+              157,
+              897,
+              179,
+              938
+            ],
+            "text": "9"
+          },
+          {
+            "bounds": [
+              512,
+              916,
+              659,
+              966
+            ],
+            "text": "upbeat warbler spear"
+          },
+          {
+            "bounds": [
+              298,
+              913,
+              489,
+              972
+            ],
+            "text": "spretouch shield steward"
+          },
+          {
+            "bounds": [
+              815,
+              897,
+              834,
+              941
+            ],
+            "text": "5"
+          },
+          {
+            "bounds": [
+              657,
+              927,
+              709,
+              975
+            ],
+            "text": "steward"
+          },
+          {
+            "bounds": [
+              257,
+              758,
+              282,
+              802
+            ],
+            "text": "1"
+          },
+          {
+            "bounds": [
+              890,
+              808,
+              925,
+              847
+            ],
+            "text": "end"
+          },
+          {
+            "bounds": [
+              887,
+              844,
+              928,
+              883
+            ],
+            "text": "turn"
+          }
+        ],
+        "viewport": [
+          0,
+          0,
+          1000,
+          1000
+        ]
+      },
+      {
+        "inference_ms": 198.722812,
+        "input_size": [
+          999,
+          227
+        ],
+        "recognized": [
+          {
+            "bounds": [
+              383,
+              741,
+              396,
+              773
+            ],
+            "text": "1"
+          },
+          {
+            "bounds": [
+              507,
+              734,
+              515,
+              765
+            ],
+            "text": "1"
+          },
+          {
+            "bounds": [
+              626,
+              740,
+              641,
+              775
+            ],
+            "text": "1"
+          },
+          {
+            "bounds": [
+              266,
+              764,
+              278,
+              798
+            ],
+            "text": "1"
+          },
+          {
+            "bounds": [
+              116,
+              883,
+              134,
+              909
+            ],
+            "text": "3"
+          },
+          {
+            "bounds": [
+              163,
+              901,
+              180,
+              936
+            ],
+            "text": "9"
+          },
+          {
+            "bounds": [
+              820,
+              904,
+              834,
+              937
+            ],
+            "text": "5"
+          },
+          {
+            "bounds": [
+              188,
+              944,
+              239,
+              970
+            ],
+            "text": "5e"
+          },
+          {
+            "bounds": [
+              300,
+              930,
+              365,
+              967
+            ],
+            "text": "sporetouch"
+          },
+          {
+            "bounds": [
+              403,
+              915,
+              706,
+              973
+            ],
+            "text": "shield teward upbeat warbler spar stewar"
+          }
+        ],
+        "viewport": [
+          110,
+          685,
+          890,
+          1000
+        ]
+      },
+      {
+        "inference_ms": 201.026328,
+        "input_size": [
+          640,
+          360
+        ],
+        "recognized": [
+          {
+            "bounds": [
+              414,
+              500,
+              427,
+              519
+            ],
+            "text": "1"
+          },
+          {
+            "bounds": [
+              251,
+              516,
+              271,
+              544
+            ],
+            "text": "10"
+          },
+          {
+            "bounds": [
+              374,
+              518,
+              417,
+              550
+            ],
+            "text": "30 30"
+          },
+          {
+            "bounds": [
+              265,
+              763,
+              275,
+              794
+            ],
+            "text": "1"
+          },
+          {
+            "bounds": [
+              384,
+              741,
+              394,
+              770
+            ],
+            "text": "1"
+          },
+          {
+            "bounds": [
+              79,
+              804,
+              106,
+              872
+            ],
+            "text": "3"
+          },
+          {
+            "bounds": [
+              117,
+              879,
+              138,
+              916
+            ],
+            "text": "3"
+          },
+          {
+            "bounds": [
+              164,
+              901,
+              178,
+              936
+            ],
+            "text": "9"
+          },
+          {
+            "bounds": [
+              402,
+              916,
+              485,
+              947
+            ],
+            "text": "shield steward"
+          },
+          {
+            "bounds": [
+              186,
+              940,
+              238,
+              970
+            ],
+            "text": "50"
+          },
+          {
+            "bounds": [
+              300,
+              927,
+              365,
+              968
+            ],
+            "text": "sporetouch"
+          }
+        ],
+        "viewport": [
+          0,
+          500,
+          500,
+          1000
+        ]
+      }
+    ],
+    "discovery_elapsed_ms": 982.89368,
+    "discovery_stop_reason": "cycle_complete",
+    "expected": "Planning",
+    "game": "Monster Train 2",
+    "id": "2742830-2",
+    "inference_ms": 947,
+    "label_migration_reason": null,
+    "matched": false,
+    "ocr": "Unknown",
+    "ocr_size": [
+      640,
+      158
+    ],
+    "original_size": [
+      1920,
+      1080
+    ],
+    "predicted": "Abstain",
+    "previous_label": null,
+    "recognized": [],
+    "regions": [
+      {
+        "cumulative_elapsed_ms": 678.044864,
+        "english_fallback_available_after_region": false,
+        "english_fallback_initialized_this_region": false,
+        "inference_ms": 655.413005,
+        "ocr": "Unknown",
+        "ocr_size": [
+          1280,
+          720
+        ],
+        "recognition_succeeded": true,
+        "recognized": [
+          {
+            "bounds": [
+              90,
+              11,
+              135,
+              55
+            ],
+            "text": "50"
+          },
+          {
+            "bounds": [
+              26,
+              75,
+              110,
+              119
+            ],
+            "text": "85j0"
+          },
+          {
+            "bounds": [
+              165,
+              77,
+              409,
+              122
+            ],
+            "text": "x heavenly toll waves remaining"
+          },
+          {
+            "bounds": [
+              110,
+              83,
+              137,
+              108
+            ],
+            "text": "20"
+          },
+          {
+            "bounds": [
+              51,
+              191,
+              70,
+              219
+            ],
+            "text": "50"
+          },
+          {
+            "bounds": [
+              0,
+              577,
+              39,
+              655
+            ],
+            "text": "\u65e5"
+          },
+          {
+            "bounds": [
+              890,
+              808,
+              925,
+              847
+            ],
+            "text": "end"
+          },
+          {
+            "bounds": [
+              887,
+              844,
+              928,
+              883
+            ],
+            "text": "turn"
+          },
+          {
+            "bounds": [
+              507,
+              734,
+              515,
+              765
+            ],
+            "text": "1"
+          },
+          {
+            "bounds": [
+              626,
+              740,
+              641,
+              775
+            ],
+            "text": "1"
+          },
+          {
+            "bounds": [
+              820,
+              904,
+              834,
+              937
+            ],
+            "text": "5"
+          },
+          {
+            "bounds": [
+              403,
+              915,
+              706,
+              973
+            ],
+            "text": "shield teward upbeat warbler spar stewar"
+          },
+          {
+            "bounds": [
+              414,
+              500,
+              427,
+              519
+            ],
+            "text": "1"
+          },
+          {
+            "bounds": [
+              251,
+              516,
+              271,
+              544
+            ],
+            "text": "10"
+          },
+          {
+            "bounds": [
+              374,
+              518,
+              417,
+              550
+            ],
+            "text": "30 30"
+          },
+          {
+            "bounds": [
+              265,
+              763,
+              275,
+              794
+            ],
+            "text": "1"
+          },
+          {
+            "bounds": [
+              384,
+              741,
+              394,
+              770
+            ],
+            "text": "1"
+          },
+          {
+            "bounds": [
+              79,
+              804,
+              106,
+              872
+            ],
+            "text": "3"
+          },
+          {
+            "bounds": [
+              117,
+              879,
+              138,
+              916
+            ],
+            "text": "3"
+          },
+          {
+            "bounds": [
+              164,
+              901,
+              178,
+              936
+            ],
+            "text": "9"
+          },
+          {
+            "bounds": [
+              186,
+              940,
+              238,
+              970
+            ],
+            "text": "50"
+          },
+          {
+            "bounds": [
+              300,
+              927,
+              365,
+              968
+            ],
+            "text": "sporetouch"
+          }
+        ],
+        "region": "Full",
+        "sampling_ms": 22.620823,
+        "source_crop_xywh": [
+          0,
+          0,
+          1920,
+          1080
+        ],
+        "viewport": [
+          0,
+          0,
+          1000,
+          1000
+        ]
+      },
+      {
+        "cumulative_elapsed_ms": 838.888866,
+        "english_fallback_available_after_region": false,
+        "english_fallback_initialized_this_region": false,
+        "inference_ms": 158.425271,
+        "ocr": "Unknown",
+        "ocr_size": [
+          640,
+          159
+        ],
+        "recognition_succeeded": true,
+        "recognized": [
+          {
+            "bounds": [
+              894,
+              814,
+              922,
+              843
+            ],
+            "text": "end"
+          },
+          {
+            "bounds": [
+              890,
+              847,
+              925,
+              876
+            ],
+            "text": "turn"
+          },
+          {
+            "bounds": [
+              820,
+              904,
+              834,
+              937
+            ],
+            "text": "5"
+          },
+          {
+            "bounds": [
+              510,
+              918,
+              706,
+              973
+            ],
+            "text": "upbeat warbler spear steward"
+          }
+        ],
+        "region": "QueueBottom",
+        "sampling_ms": 2.406643,
+        "source_crop_xywh": [
+          960,
+          842,
+          960,
+          238
+        ],
+        "viewport": [
+          500,
+          780,
+          1000,
+          1000
+        ]
+      },
+      {
+        "cumulative_elapsed_ms": 974.354599,
+        "english_fallback_available_after_region": false,
+        "english_fallback_initialized_this_region": false,
+        "inference_ms": 133.051319,
+        "ocr": "Unknown",
+        "ocr_size": [
+          640,
+          158
+        ],
+        "recognition_succeeded": true,
+        "recognized": [],
+        "region": "QueueTop",
+        "sampling_ms": 2.4021559999999997,
+        "source_crop_xywh": [
+          960,
+          0,
+          960,
+          237
+        ],
+        "viewport": [
+          500,
+          0,
+          1000,
+          220
+        ]
+      }
+    ],
+    "source_sha256": "474dfafa8579ef9b6e3bbea7f509236ad16750f40fc46aecb031e84585abf27b",
+    "split": "development",
+    "visual": null,
+    "visual_inference_ms": 0.157098,
+    "visual_sampling_ms": 8.380679,
+    "visual_size": [
+      384,
+      216
+    ]
+  }
+}

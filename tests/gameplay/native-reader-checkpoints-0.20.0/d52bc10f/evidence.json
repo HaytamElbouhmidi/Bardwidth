@@ -1,0 +1,468 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "workflow": {
+    "id": 49196746950,
+    "html_url": "https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/49196746950",
+    "head_sha": "d52bc10f0e42363e87b065b740ee51cd7bc9b3c9",
+    "head_branch": "development-unfamiliar-scenes-v0.20.0",
+    "status": "completed",
+    "conclusion": "failure",
+    "run_attempt": 1,
+    "created_at": "2026-12-14T02:11:49Z",
+    "updated_at": "2026-12-14T02:20:20Z"
+  },
+  "publication_record": "v020-menu-reader-fix-publication.json",
+  "publication_record_sha256": "cb4dd57b18d67a29fe8801f6a6f50766ba501c6bfca36e8e35ca2e8f2dd89e27",
+  "unit_results": {
+    "linux": {
+      "passed": 689,
+      "failed": 0,
+      "ignored": 43
+    },
+    "windows": {
+      "passed": 646,
+      "failed": 0,
+      "ignored": 40
+    }
+  },
+  "reader_results": {
+    "linux": {
+      "selected": 24,
+      "passed": 23,
+      "failed": 1,
+      "not_executed": 0,
+      "matched_observations": 46,
+      "minimum_capture_age_ms": 250.23097500000006,
+      "maximum_capture_age_ms": 1251.281043,
+      "failures": [
+        {
+          "test": "game_text::reader::tests::warmed_reader_confirms_recorded_monster_train_two_hand_refinement",
+          "id": "2742830-2",
+          "expected": "Scene(Planning)",
+          "actual": "Unknown",
+          "kind": "classification_mismatch",
+          "matched_observation_record_emitted": false,
+          "excerpt": [
+            "2026-12-14T02:19:51.7670748Z thread 'game_text::reader::tests::warmed_reader_confirms_recorded_monster_train_two_hand_refinement' (15688) panicked at src/game_text/reader.rs:1117:17:",
+            "2026-12-14T02:19:51.7671932Z   left: Unknown",
+            "2026-12-14T02:19:51.7672210Z  right: Scene(Planning)"
+          ]
+        }
+      ]
+    },
+    "windows": {
+      "selected": 24,
+      "passed": 23,
+      "failed": 1,
+      "not_executed": 0,
+      "matched_observations": 46,
+      "minimum_capture_age_ms": 375.61149999999986,
+      "maximum_capture_age_ms": 1505.2582000000002,
+      "failures": [
+        {
+          "test": "game_text::reader::tests::warmed_reader_confirms_recorded_monster_train_two_hand_refinement",
+          "id": "2742830-2",
+          "expected": "Scene(Planning)",
+          "actual": "Unknown",
+          "kind": "classification_mismatch",
+          "matched_observation_record_emitted": false,
+          "excerpt": [
+            "2026-12-14T02:18:39.5192921Z thread 'game_text::reader::tests::warmed_reader_confirms_recorded_monster_train_two_hand_refinement' (1548) panicked at src\\game_text\\reader.rs:1117:17:",
+            "2026-12-14T02:18:39.5222035Z   left: Unknown",
+            "2026-12-14T02:18:39.5227537Z  right: Scene(Planning)"
+          ]
+        }
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "id": 151344430745,
+      "name": "windows",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_id": 49196746950,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Cache Rust release dependencies",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Check Windows publishing guards",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Check formatting",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Check Windows code",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Test",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Verify published Windows update package",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Check public YouTube thumbnail access",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Verify automatic YouTube setup",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Compile portable player",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        },
+        {
+          "name": "Sign and verify the first-party Windows executable",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 12
+        },
+        {
+          "name": "Record Windows signing status",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13
+        },
+        {
+          "name": "Prepare Windows download",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14
+        },
+        {
+          "name": "Bundle verified YouTube helpers and upstream notices",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15
+        },
+        {
+          "name": "Add verified on-device recognition models",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16
+        },
+        {
+          "name": "Test the packaged recognition models",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17
+        },
+        {
+          "name": "Verify full download and v0.13 update compatibility",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18
+        },
+        {
+          "name": "Set up Python for verified Reader fixtures",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19
+        },
+        {
+          "name": "Install the pinned Reader image decoder",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20
+        },
+        {
+          "name": "Verify original-image Reader sequences",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 21
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 22
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 23
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 24
+        },
+        {
+          "name": "Post Set up Python for verified Reader fixtures",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 46
+        },
+        {
+          "name": "Post Cache Rust release dependencies",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 47
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 48
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 49
+        }
+      ]
+    },
+    {
+      "id": 151344431153,
+      "name": "linux",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_id": 49196746950,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Cache Rust release dependencies",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Install build dependencies",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Check formatting",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Check Linux code",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Verify the portable Linux installer",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Test",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Verify native PipeWire compatibility",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Verify foreground capture on X11",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Verify external audio activity and game exclusions",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        },
+        {
+          "name": "Render the current native interface",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13
+        },
+        {
+          "name": "Verify automatic YouTube setup on Linux",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14
+        },
+        {
+          "name": "Build the native Linux player",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15
+        },
+        {
+          "name": "Prepare the portable Linux archive",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16
+        },
+        {
+          "name": "Set up Python for verified Reader fixtures",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17
+        },
+        {
+          "name": "Install the pinned Reader image decoder",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18
+        },
+        {
+          "name": "Verify original-image Reader sequences",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 19
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 21
+        },
+        {
+          "name": "Post Set up Python for verified Reader fixtures",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 40
+        },
+        {
+          "name": "Post Cache Rust release dependencies",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 41
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 42
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 43
+        }
+      ]
+    },
+    {
+      "id": 151344432444,
+      "name": "package-signing",
+      "status": "completed",
+      "conclusion": "skipped",
+      "run_id": 49196746950,
+      "logs_url": null,
+      "steps": null
+    },
+    {
+      "id": 151347622941,
+      "name": "linux-packages",
+      "status": "completed",
+      "conclusion": "skipped",
+      "run_id": 49196746950,
+      "logs_url": null,
+      "steps": null
+    },
+    {
+      "id": 151347623087,
+      "name": "release",
+      "status": "completed",
+      "conclusion": "skipped",
+      "run_id": 49196746950,
+      "logs_url": null,
+      "steps": null
+    },
+    {
+      "id": 151347624556,
+      "name": "publish-linux-feeds",
+      "status": "completed",
+      "conclusion": "skipped",
+      "run_id": 49196746950,
+      "logs_url": null,
+      "steps": null
+    }
+  ],
+  "logs": {
+    "linux": {
+      "path": "/workspace/scratch/4afd4ce4a810/v020-menu-reader-ci-49196746950/linux.log",
+      "bytes": 259349,
+      "sha256": "cbda768e19d0078c06818c8f45965b09e79a9698fea66973fb3cf9d727ad9b92"
+    },
+    "windows": {
+      "path": "/workspace/scratch/4afd4ce4a810/v020-menu-reader-ci-49196746950/windows.log",
+      "bytes": 200770,
+      "sha256": "b531326a0a1e43bcad64f0a0e2349c89fe80e5a9521e1124054b325fe802ea8d"
+    }
+  },
+  "scope": "Preserved first run of the reviewed two-file correction. The scoped LF checkout rule fixed Windows fixture acquisition. Returning the second hand read to the native left half did not resolve the remaining Planning classification mismatch. No expectation, selection, hash or deadline was relaxed. The prior failed checkpoint remains unchanged. No release was created."
+}

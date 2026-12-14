@@ -1,0 +1,76 @@
+{
+  "version": "0.20.0",
+  "replay_revision": 3,
+  "source_base_commit": "d52bc10f0e42363e87b065b740ee51cd7bc9b3c9",
+  "checkout_commit": "1fdbbb24f4ca7f3439734f63e5e1e97c7245dc18",
+  "source_matches_base": true,
+  "source_sha256": {
+    "recognizer_adapter_sha256": "4b9182226b42cf38233b9e0dcff0601848ddd054bff535119da0c1b1eede67ee",
+    "recognizer_primary_dictionary_sha256": "c5cbe34ef40c29c4df07ed012bf96569cb69a2d2a01a07027e9f13cb832bd9cd",
+    "recognizer_fallback_model_sha256": "b5f833dfc5d0eb71da397b4efa06ebeee9b431b690a47d6af40d77d8eabc557f",
+    "recognizer_fallback_dictionary_sha256": "e025a66d31f327ba0c232e03f407ae8d105e1e709e7ccb3f408aa778c24e70d6",
+    "layout_source_sha256": "a54a5c80a3ab23d6177fbd1bcec1bddb9f009dd26f0950cc6e23e903a505b5ad",
+    "context_source_sha256": "059a0e901baf71cf726dc74298886fc12d0205cccf69e472b6b8cd52d7202772",
+    "planning_classifier_sha256": "897957601c0e724a157a8ef49877eb97d4cd37be74a40e00d120edb9f0b83246",
+    "sidebar_adapter_sha256": "5eae8b5032ce3d37f92940c006d857d6787e8aa67fa186ec72174cf7e64bb1a8",
+    "game_text_sha256": "05b3ead3692b49c90b664e8e595668a18bd31f8b0d45623fbedf4dc3982cdbee",
+    "detector_adapter_sha256": "44a25d14d5b5c5576cdbfd2c51d0b18db82f98b1937add727953bb40b75f75a6",
+    "menu_classifier_sha256": "8e560cbd4f42e217c26e8ff46ae08968426aba925cf80c53f88d87ca9f2ce2bd",
+    "queue_classifier_sha256": "a3cba5c58a3da215ea04a12321f0fed39a6349fdbf0cbe8b2ec70f2535e59f00",
+    "lifecycle_classifier_sha256": "220a028fa02bf1e9633915d6434d5817ef41e493b078c05794a8198c9fcdf40e",
+    "profile_sha256": "5afa88c135a37a5ec0f52a003079e9d558771934a2857e74dcac74fe186145b3",
+    "capture_geometry_source_sha256": "7a501dec8508c53cfde9d5984163f57f404ddc8bd67ff309141dd48a6ab8b3b2",
+    "evaluator_sha256": "9527437be3e27a78ebb32b16c9d1f98dab214d30ca76c17f93b8569a5eb470ae",
+    "auto_cues_sha256": "8a865356d9a07aaa1c874c210591b58f018d6980a305bef0faea6da99cff41e6",
+    "visual_health_detector_sha256": "2e4fdabc47c9c6e906f4bb2f89f8341cac4726d93128daf2fbf41169d04b23cd",
+    "visual_combat_detector_sha256": "eee2f901e6f70bfeb3e97c0d56b745d7639380e0339ad62103def9607b6e51f1"
+  },
+  "supplemental_source_sha256": {
+    "src/game_text/menu_panels.rs": "bf16a8b23f39805ed49c06493d696ae692573e7d9dc71c015e4b16d95c6720b3",
+    "tests/gameplay/menu-panel-fixtures-0.20.0.json": "f7fc55953763a5d9b0d23c8d995f1bd0a0bb0a2bab58472528208f7bc4591c65",
+    "src/game_text/paused_choices.rs": "3ab4c7cd55b5e3e40c24051fe009943e29065cbc53d4d4ee878cf30585be09ff",
+    "tests/gameplay/paused-choice-fixtures-0.20.0.json": "c74f2d5f8b09ff8cadf8ffb663bb1574efabfaa73ded6442bd0e3c335f41f2d7"
+  },
+  "cargo_lock_sha256": "448cfba0b58ffd750a3ea7d9c0d9df9032daec18d8f328b5441c4dff93d07f4f",
+  "cargo_manifest_sha256": "6d7ef20531d59111da97b1b7455b11a9a61cd9714a14cf07d32ba5cff43211c1",
+  "harness_sha256": "78b7f1d63363cef49c72b6157b8de21c4ac7eeeadac596e12bd070af0b40d905",
+  "selected_total": 265,
+  "datasets": [
+    {
+      "dataset": "development-main",
+      "manifest_sha256": "f7a56da03913ea9804422384e7c8e7db9588cded83cf7a8b39ab05b492860fd1",
+      "selected": 211,
+      "verified": 211,
+      "fetch_exit_code": 0,
+      "missing_or_changed": []
+    },
+    {
+      "dataset": "development-supplement",
+      "manifest_sha256": "cd30f73b763bf0099f84ca80e9d598297557010475b7b142cab891782ede5b3e",
+      "selected": 36,
+      "verified": 36,
+      "fetch_exit_code": 0,
+      "missing_or_changed": []
+    },
+    {
+      "dataset": "application-controls",
+      "manifest_sha256": "e8cfb14544adcf146e897abd2a64bb5d916a40f2e0d10424efbb78becbfcef2a",
+      "selected": 18,
+      "verified": 18,
+      "fetch_exit_code": 0,
+      "missing_or_changed": []
+    }
+  ],
+  "complete": true,
+  "models": {
+    "text-detection.onnx": {
+      "expected_sha256": "a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe",
+      "actual_sha256": "a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe"
+    },
+    "text-recognition.onnx": {
+      "expected_sha256": "9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6",
+      "actual_sha256": "9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6"
+    }
+  },
+  "verified_total": 265
+}
