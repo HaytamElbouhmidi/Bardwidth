@@ -27,7 +27,7 @@ impl DetailPlan {
                 match planning::hand_counter_sides(lines.iter().chain(details)) {
                     [false, _] => Some([0, 680, 250, 1000]),
                     [true, false] => Some([750, 680, 1000, 1000]),
-                    [true, true] => Some([0, 680, 500, 1000]),
+                    [true, true] => Some([0, 500, 500, 1000]),
                 }
             }
             Self::Hand => None,
@@ -439,11 +439,11 @@ mod tests {
         );
         assert_eq!(
             DetailPlan::Hand.region(1, &[left.clone(), right.clone()], &[]),
-            Some([0, 680, 500, 1000])
+            Some([0, 500, 500, 1000])
         );
         assert_eq!(
             DetailPlan::Hand.region(1, &[left], &[right]),
-            Some([0, 680, 500, 1000])
+            Some([0, 500, 500, 1000])
         );
         assert_eq!(DetailPlan::Hand.region(2, &[], &[]), None);
     }
@@ -472,7 +472,7 @@ mod tests {
             HudText::Unknown
         );
         let region = DetailPlan::Hand.region(1, &primary, &details).unwrap();
-        assert_eq!(region, [0, 680, 500, 1000]);
+        assert_eq!(region, [0, 500, 500, 1000]);
         let refined = vec![
             line("shield steward", [402, 916, 485, 947]),
             line("sporetouch", [300, 927, 365, 968]),
@@ -485,10 +485,10 @@ mod tests {
         );
         let source = RgbImage::from_fn(1280, 720, |x, y| image::Rgb([x as u8, y as u8, 90]));
         let sampled = sample_region(&source, region).unwrap();
-        assert_eq!(sampled.dimensions(), (640, 231));
+        assert_eq!(sampled.dimensions(), (640, 360));
         assert_eq!(
             sampled,
-            imageops::crop_imm(&source, 0, 489, 640, 231).to_image()
+            imageops::crop_imm(&source, 0, 360, 640, 360).to_image()
         );
         assert!(u64::from(sampled.width()) * u64::from(sampled.height()) <= 640 * 360);
     }

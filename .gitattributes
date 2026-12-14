@@ -1,5 +1,8 @@
-# Bardwidth v0.19.0
+# Bardwidth v0.20.0
 # Preserve exact upstream bytes used by embedded recognition integrity checks.
 assets/models/*.onnx -text
 src/game_text/en_ppocrv5_dictionary.txt -text
 src/game_text/ppocrv6_dictionary.txt -text
+
+# Preserve frozen Reader selection hashes on every checkout.
+tests/gameplay/reader-menu-corpus-0.20.0*.json text eol=lf
