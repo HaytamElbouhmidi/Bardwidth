@@ -4,7 +4,7 @@ Author: Haytam Elbouhmidi
 
 This isolated release test measures the production catalog selector, recording exclusions, queue operations, persistent playback history and audio analyzer using controlled local fixtures. It never opens an audio device, captures a display or starts a network request.
 
-The historical v0.16.0 run is recorded in the [results interpretation](REPORT-0.16.0.md) and [raw JSON](results-0.16.0.json). The current workload uses the same 5,000-song fixture with the production flexible-preview selector and persistent 1,024-recording history. The native Linux build uploads its current report as **Bardwidth-Resources-0.20.0**.
+The historical v0.16.0 run is recorded in the [results interpretation](REPORT-0.16.0.md) and [raw JSON](results-0.16.0.json). The current workload uses the same 5,000-song fixture with the production flexible-preview selector and persistent 1,024-recording history. The [v0.20.0 raw report](results-0.20.0.json) comes from source `c3b37e2cfc069e0b9e854425d6bea9e9514c8f43` in [native workflow run 49203402385](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/49203402385), artifact **Bardwidth-Resources-0.20.0**. Its archive SHA-256 is `0b5eee578013daa3be0e6fb395fb73b83a3dc57fe4e1a8dd0da693e567d4a2a5`.
 
 ```sh
 BARDWIDTH_RESOURCE_REPORT=tests/resources/results-0.20.0.json \

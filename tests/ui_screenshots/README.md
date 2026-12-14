@@ -1,4 +1,4 @@
-# Bardwidth v0.17.1 native UI screenshots
+# Bardwidth v0.20.0 native UI screenshots
 
 Author: Haytam Elbouhmidi
 
@@ -15,11 +15,11 @@ Install Xvfb and an OpenGL implementation such as Mesa, then run:
 ```bash
 xvfb-run -a -s "-screen 0 1280x800x24" env \
   LIBGL_ALWAYS_SOFTWARE=1 \
-  BARDWIDTH_SCREENSHOT_DIR="$PWD/artifacts/ui-0.17.1" \
+  BARDWIDTH_SCREENSHOT_DIR="$PWD/artifacts/ui-0.20.0" \
   cargo test --locked ui::screenshots::native_ui_screenshots \
   -- --ignored --exact --test-threads=1
 ```
 
 The output directory contains PNG images and a JSON manifest with the version, renderer, viewport size, sample descriptions and validation limits. The test fails if the renderer returns the wrong image dimensions, an expandable control is unavailable, a screenshot cannot be saved, or rendering exceeds its time limit.
 
-The **Bardwidth-UI-0.17.1** artifact from the **Desktop builds** workflow contains the current generated images. The reviewed captures already in `docs` remain labeled v0.17.0. Their [v0.17.0 manifest](manifest-0.17.0.json) records the original hashes and workflow provenance. The patch changes the native window theme request without changing the interface body. A viewport screenshot does not verify an operating system's title-bar decoration. The historical [v0.16.0 manifest](manifest-0.16.0.json) retains the hashes and workflow provenance of the earlier screenshots.
+The **Bardwidth-UI-0.20.0** artifact from the **Desktop builds** workflow contains the current generated images. The reviewed captures in `docs` are labeled v0.20.0 and include the flexible **Possible next songs** list. Their [v0.20.0 manifest](manifest-0.20.0.json) records the original hashes, exact tested source and workflow provenance. A viewport screenshot does not verify an operating system's title-bar decoration. The historical manifests retain the hashes and provenance of earlier screenshots.

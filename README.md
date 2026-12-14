@@ -4,9 +4,9 @@
 
 Bardwidth is a Rust music player that follows the pace of your game. A quiet stretch of exploration can bring in a slower song. When the action picks up, Bardwidth can crossfade to something faster.
 
-![Bardwidth in dark mode with a queue, song selection reasons and current mood](docs/queue-dark-v0.18.0.png)
+![Bardwidth in dark mode with a queue, song selection reasons and current mood](docs/queue-dark-v0.20.0.png)
 
-*The native v0.18.0 screenshots show the production interface with explicitly labeled sample data. Earlier feature illustrations retain their version labels.*
+*The native v0.20.0 screenshots show the production interface with explicitly labeled sample data. Earlier feature illustrations retain their version labels.*
 
 ## Windows setup
 
@@ -109,11 +109,11 @@ The native window frame follows the selected mode on desktops that support appli
 
 Choose **Green**, **Navy**, **Teal**, **Slate** or **Amber** as a preset theme. Each preset works with either light or dark mode. Green keeps Bardwidth's original accent. Selecting a preset turns off the custom accent override.
 
-![Bardwidth appearance controls in dark mode](docs/appearance-dark-v0.18.0.png)
+![Bardwidth appearance controls in dark mode](docs/appearance-dark-v0.20.0.png)
 
 Enable **Custom accent color** to choose a different color with the color picker. To enter an exact color, type a hex value such as `#167C80`, then select **Apply color** or press **Enter**. The accent is used for primary controls, selected items and highlights. Text and hover colors adjust to remain readable with very light or very dark accents. Warning and error indicators keep their status colors.
 
-![Bardwidth with a custom accent color](docs/appearance-custom-v0.18.0.png)
+![Bardwidth with a custom accent color](docs/appearance-custom-v0.20.0.png)
 
 Use **Reset appearance** to restore the original light mode and green accent. Appearance changes do not interrupt playback or change your music preferences.
 
@@ -135,7 +135,7 @@ Open **Settings → Playback device** to choose an available audio output. Bardw
 
 If that output disappears, playback waits with its position preserved. Switching to another system output is off by default. Enable **Allow switching to System default if the output changes or disconnects** if you want that behavior. A manually selected new output takes effect immediately. Output failures keep a prepared song available instead of marking the song as broken.
 
-![The playback device selector in Bardwidth settings on Linux](docs/playback-settings-v0.18.0.png)
+![The playback device selector in Bardwidth settings on Linux](docs/playback-settings-v0.20.0.png)
 
 ### Music during other activity
 
@@ -249,7 +249,7 @@ A first useful game reading appears promptly with **Estimate · checking fresh c
 
 Document and text apps keep their activity labels in fullscreen. Their calm estimate guides a new Play request and **Follow screen** selections. **Keep playing** and **Pause** still control what happens to the music when you leave a game.
 
-![Music categories and liked-only filters in Bardwidth](docs/music-filters-v0.18.0.png)
+![Music categories and liked-only filters in Bardwidth](docs/music-filters-v0.20.0.png)
 
 ### Streaming and game-music filters
 
@@ -274,7 +274,7 @@ On Windows and X11, select **Find open windows**, then choose the specific windo
 
 **Scan installed games** shows per-launcher results and reports unreadable records, limits and unavailable install locations. Saved games on a disconnected drive remain listed, and removed games stay excluded from later scans.
 
-![Launcher scan details and saved game status](docs/game-scan-v0.18.0.png)
+![Launcher scan details and saved game status](docs/game-scan-v0.20.0.png)
 
 ## Automatic game music
 
@@ -337,7 +337,7 @@ Once you leave a matching game for an app outside your selection, Bardwidth uses
 | --- | --- |
 | **Fade and pause** | The music fades out over 0.65 seconds and pauses in place. Returning fades it back in. A manual pause stays paused. |
 | **Keep playing** | The music continues at the last game energy. This is the default. |
-| **Follow new app** | The next window’s profile and activity guide the next transition. The new song fades in when the change lasts long enough. |
+| **Follow new app** | The new app's profile and activity guide subsequent music selections. |
 
 Switching between two matching apps keeps game sync active. Selecting **Calm**, **Steady** or **Intense** sets a fixed energy and turns off Auto.
 
@@ -361,7 +361,7 @@ Playback matching ignores common upload labels such as Official Audio when the a
 
 Music discovery considers playback history and active requests before selecting its search results. When it needs fresh songs, it tries varied searches within a bounded retry budget. Your categories, likes and permission filters still apply. You can explicitly play or queue a recent song again, and **Resume last song** remains available. If no other recording fits the active restrictions, Bardwidth identifies that limitation instead of claiming your filters are invalid or looping the current recording immediately.
 
-**Vary artists and soundtracks when the mood fits** is enabled by default. It prefers different known artists and albums among fitting songs. This is a ranking preference, so it does not exclude the last usable song or override an explicit request. When the matching pool has been played recently, **Replay least recent song** offers a deliberate repeat while preserving likes, dislikes, sources and streaming permissions. It does not erase the repeat history.
+**Vary artists and soundtracks when the mood fits** is enabled by default. It prefers different known artists and albums among fitting songs. This is a ranking preference, so it does not exclude the last usable song or override an explicit request. If automatic playback has no next choice, Bardwidth may offer **Replay least recent song**. This deliberate repeat preserves likes, dislikes, sources and streaming permissions. It does not erase the repeat history.
 
 Both modes respect the selected source, music categories, **Liked only**, dislikes and blocked genres. Personal mode uses your local library. YouTube and Both can discover more songs online. Turning Auto queue off clears its generated selections and keeps your manual queue.
 
@@ -369,7 +369,7 @@ Both modes respect the selected source, music categories, **Liked only**, dislik
 
 ### Add your own requests
 
-![Queue with cover thumbnails, artist, energy, BPM, genre and request priority](docs/queue-and-mood-v0.18.0.png)
+![Queue with cover thumbnails, artist, energy, BPM, genre and request priority](docs/queue-and-mood-v0.20.0.png)
 
 - **Play next** reserves the next slot, even when a song has a different energy. Your newest Play next request goes first.
 - **When it fits** looks for matching energy and mood. After three other selections, the request takes priority over automatic picks. Play next still comes first.
@@ -404,7 +404,7 @@ Enter comma-separated genres in **Filters** or choose **More → Block** on a so
 
 Bardwidth samples motion at 64 × 36 and reads HUD geometry at 384 × 216 up to four times per second. On-device text recognition uses separate snapshots of the followed window or the source you shared through the desktop picker. If a game blocks screen capture, try borderless mode. Bardwidth loads art for visible tracks and caches up to 96 small thumbnails in memory. For YouTube links, it requests the image for the saved video ID from `i.ytimg.com`. The YouTube label stays visible if the image is unavailable. Personal files are read locally.
 
-The default local crossfade is 4 seconds, adjustable from 0.5 to 12 seconds. A sustained jump to Intense can trigger a 0.75-second fade. Short songs can shorten the overlap. Fades follow elapsed time without beat matching.
+The default local crossfade is 4 seconds, adjustable from 0.5 to 12 seconds. Confirmed urgent events and match entry can use a fade of up to 0.75 seconds once the next song is ready. Sustained motion changes use a slower response. Short songs can shorten the overlap. Fades follow elapsed time without beat matching.
 
 Windows stores settings, queue and library entries in `%LOCALAPPDATA%\Bardwidth\library.json`. On Linux, they are in `$XDG_STATE_HOME/Bardwidth/library.json` or `~/.local/state/Bardwidth/library.json`. A second instance has read-only access to saved settings.
 
@@ -421,6 +421,8 @@ Open **Settings → Library backup and recovery** to export, import or restore a
 ## What has been verified
 
 **Broad visual scene recognition remains incomplete.** v0.20.0 adds persistent music rotation, faster adaptive transitions, automatic display following and local League signals. These changes improve the response to available evidence without establishing recognition of every unfamiliar layout. The [v0.20.0 release record](docs/release-v0.20.0.md) separates those checks from screenshot-recognition coverage and live-game limitations.
+
+The v0.20.0 native validation passed **709 tests on Windows** and **750 on Linux**, plus **24 required asynchronous Reader cases on each platform**. The separate frozen development replay processed all **265 images**. It matched **31 of 174 positive scenes**, abstained on 142, and assigned one incorrect positive label. It produced **0 false triggers on the 91 abstention controls**. The [v0.20.0 recognition report](tests/gameplay/REPORT-0.20.0.md) preserves the exact source, original labels, raw reports and limitations. These results do not establish live ARAM: Mayhem performance or reliable scene recognition across every game.
 
 In the published v0.19.0 follow-up, **all seven positive scenes were missed**. That source recognized **0 of 4 Menu** and **0 of 3 Planning** examples in a separately frozen 12-image selection, with **0 false scenes on 5 controls**. This result is preserved as historical evidence. The v0.20.0 work subsequently inspected development failures, so later checks of those images are development regressions rather than new unseen evaluations.
 
@@ -439,13 +441,13 @@ These 54 inputs were inspected during development. Discovery reads successive re
 
 The first evaluation of a separately frozen **24-image unseen selection** recognized **0 of 3 Menu examples** and produced **0 false scenes across 21 controls**. That initial result is retained unchanged. After those misses were examined, targeted choice and inventory rules recognized **2 of 3 menus**, still with **0 false scenes across 21 controls**. The shop remains missed. This later run is explicitly development-exposed. The selection contains no labeled boss, low-health, combat or match-outcome positives and cannot establish their recall.
 
-Both final native jobs passed in [workflow run 49165187599](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/49165187599) at production source `44930e04329e558799cfe9e4f0df75f8f1654cbe`. The general unit suites passed **585 tests on Windows** and **628 on Linux**, with zero failures. Each platform also passed all **nine required Reader cases**, delivering 18 observations from supplied fixture pixels. Maximum capture-to-observation age was **628.094 ms on Windows** and **500.542 ms on Linux**, within the unchanged **2.5-second lifecycle freshness limit**. These are asynchronous Reader ages on the CI runners, not physical screen-capture latency.
+Both v0.19 native jobs passed in [workflow run 49165187599](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/49165187599) at production source `44930e04329e558799cfe9e4f0df75f8f1654cbe`. The general unit suites passed **585 tests on Windows** and **628 on Linux**, with zero failures. Each platform also passed all **nine required Reader cases**, delivering 18 observations from supplied fixture pixels. Maximum capture-to-observation age was **628.094 ms on Windows** and **500.542 ms on Linux**, within the unchanged **2.5-second lifecycle freshness limit**. These are asynchronous Reader ages on the CI runners, not physical screen-capture latency.
 
 The Reader cases cover the rendered Final Lap control, Dota queue and discovery readings, the legacy League preview, the VALORANT queue, two coarse Results previews, and the supplementary League queue and lobby frames. The latter two are only 498 by 281 pixels and come from one retained client clip. They remain supplementary same-session evidence. These small sets do not establish coverage of every current client or matchmaking layout. The exact observations and native source hashes are retained in the [final Reader record](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/gameplay/reader-final-0.19.0.json).
 
 The same successful native run passed Clippy, packaged-model and platform integration checks. It validated and installed the actual portable Linux archive in a disposable user folder, including the application layout, version marker, launcher and preservation of saved library data. Update recovery tests cover interrupted replacement, failed startup and rollback. The Windows package gate also exercised the frozen v0.13 updater against the built compatibility ZIP.
 
-The [controlled resource workload](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/resources/README.md) measures repeated selection from 5,000 song records, a bounded five-song queue, recent history and local audio analysis. It does not measure gameplay frame rates or complete application memory. The native v0.18.0 interface images use sample data and [recorded capture provenance](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/ui_screenshots/manifest-0.18.0.json).
+The [controlled resource workload](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/resources/README.md) measures repeated selection from 5,000 song records, a bounded five-song queue, recent history and local audio analysis. It does not measure gameplay frame rates or complete application memory. The native v0.20.0 interface images use sample data and [recorded capture provenance](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/ui_screenshots/manifest-0.20.0.json).
 
 The metadata coverage audit is also incomplete. Verified Steam Store metadata and partial public SteamDB observations are recorded separately in the [coverage audit](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/data/coverage/AUDIT.md). This release does not claim complete current rankings or complete gameplay recognition across Steam tags.
 

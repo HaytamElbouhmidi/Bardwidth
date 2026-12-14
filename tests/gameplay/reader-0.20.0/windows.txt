@@ -1,0 +1,389 @@
+Verified league-designer-draft4.png
+Verified dota2-queue-2023.jpg
+Verified valorant-interface-1.jpg
+Verified valorant-interface-3.jpg
+Verified valorant-interface-2.jpg
+Verified original GIF frame 0 as league-player-2026-frame-0.png
+Verified original GIF frame 79 as league-player-2026-frame-79.png
+Verified 1102190-1.jpg
+Verified 1102190-0.jpg
+Verified 1102190-4.jpg
+Verified 1102190-3.jpg
+Verified 1102190-5.jpg
+Verified 1092790-0.jpg
+Verified 212680-2.jpg
+Verified 212680-8.jpg
+Verified 1102190-7.jpg
+Verified 1385380-10.jpg
+Verified 681730-2.jpg
+Verified 1075740-2.jpg
+Verified 646570-1.jpg
+Verified 1394130-6.jpg
+Verified 2742830-2.jpg
+{
+  "version": "0.20.0",
+  "directory": "D:\\a\\Bardwidth\\Bardwidth\\artifacts\\reader\\frames",
+  "pillow_version": "13.0.0",
+  "fixtures": [
+    {
+      "id": "dota2-queue-2023",
+      "manifest": "queue-corpus.json",
+      "file": "dota2-queue-2023.jpg",
+      "bytes": 323455,
+      "sha256": "d75c0eeaad08642f3656dfc14681a47e9c7863567a1d79ad86afbe41c053d97f",
+      "source_manifest_label": "Waiting",
+      "genre": "Moba",
+      "reader_expectation": "Waiting",
+      "extraction": null,
+      "source_sha256": null,
+      "evidence": "Unchanged original image"
+    },
+    {
+      "id": "league-legacy-draft4",
+      "manifest": "league-legacy-corpus-0.16.0.json",
+      "file": "league-designer-draft4.png",
+      "bytes": 831723,
+      "sha256": "88d0c5b914da61db42c064023cfbbcbccffa4fb089c97e69eae83e49adfa22ce",
+      "source_manifest_label": "Waiting",
+      "genre": "Moba",
+      "reader_expectation": "Waiting",
+      "extraction": null,
+      "source_sha256": null,
+      "evidence": "Unchanged original image"
+    },
+    {
+      "id": "valorant-interface-3",
+      "manifest": "shooter-queue-corpus-0.18.0.json",
+      "file": "valorant-interface-3.jpg",
+      "bytes": 175544,
+      "sha256": "4d4b7558c4363faa622d80ec6e6db08e5cfcbe57563cbaeb27178e265d43d4c8",
+      "source_manifest_label": "Waiting",
+      "genre": "Shooter",
+      "reader_expectation": "Waiting",
+      "extraction": null,
+      "source_sha256": null,
+      "evidence": "Unchanged original image"
+    },
+    {
+      "id": "valorant-interface-1",
+      "manifest": "corpus-0.16.0.json",
+      "file": "valorant-interface-1.jpg",
+      "bytes": 226049,
+      "sha256": "7da301cf339a1dddcb613a88347d769931544e22cca6a63b8f233edf9154fd4b",
+      "source_manifest_label": "Victory",
+      "genre": "Shooter",
+      "reader_expectation": "Results",
+      "extraction": null,
+      "source_sha256": null,
+      "evidence": "Unchanged original image"
+    },
+    {
+      "id": "valorant-interface-2",
+      "manifest": "corpus-0.16.0.json",
+      "file": "valorant-interface-2.jpg",
+      "bytes": 216732,
+      "sha256": "56437161b7cbaa6defea4e0fb17e75739c7a237dd524b3289b113c6545a23c31",
+      "source_manifest_label": "Defeat",
+      "genre": "Shooter",
+      "reader_expectation": "Results",
+      "extraction": null,
+      "source_sha256": null,
+      "evidence": "Unchanged original image"
+    },
+    {
+      "id": "league-player-2026-frame-0",
+      "manifest": "league-queue-corpus-0.16.0.json",
+      "file": "league-player-2026-frame-0.png",
+      "bytes": 420193,
+      "sha256": "7bcfa229f5a6da3acc46d17a04748b6fff69bc6daff888941218f86adbf3b083",
+      "source_manifest_label": "NotQueuePhase",
+      "genre": "Moba",
+      "reader_expectation": "Unknown",
+      "extraction": {
+        "format": "gif",
+        "frame_index": 0,
+        "size": [
+          498,
+          281
+        ],
+        "rgb_sha256": "1f02ee56139c1179db5e03184cb958f7e0e1922319b8c33940b6a2f3df5d9aec",
+        "encoder": "canonical RGB PNG with uncompressed DEFLATE blocks",
+        "transform": "Original frame pixels only. No scaling, sharpening, text replacement or crop."
+      },
+      "source_sha256": "b8097cccab9e09ea8e35e2603b41761dcca7af7edfc470147a23aa414a705411",
+      "evidence": "Supplementary low-resolution frames from one session, not independent native-client coverage"
+    },
+    {
+      "id": "league-player-2026-frame-79",
+      "manifest": "league-queue-corpus-0.16.0.json",
+      "file": "league-player-2026-frame-79.png",
+      "bytes": 420193,
+      "sha256": "3866276a3b12baa73377ec18b357aa3ff89b2d421f7bef96503fa8f079da0efa",
+      "source_manifest_label": "Waiting",
+      "genre": "Moba",
+      "reader_expectation": "Waiting",
+      "extraction": {
+        "format": "gif",
+        "frame_index": 79,
+        "size": [
+          498,
+          281
+        ],
+        "rgb_sha256": "f57250140cccb590197f2faf2fdefa55532c9cbbe2b51dddf38a98213990059e",
+        "encoder": "canonical RGB PNG with uncompressed DEFLATE blocks",
+        "transform": "Original frame pixels only. No scaling, sharpening, text replacement or crop."
+      },
+      "source_sha256": "b8097cccab9e09ea8e35e2603b41761dcca7af7edfc470147a23aa414a705411",
+      "evidence": "Supplementary low-resolution frames from one session, not independent native-client coverage"
+    },
+    {
+      "id": "1102190-0",
+      "manifest": "followup-corpus-0.19.0.json",
+      "file": "1102190-0.jpg",
+      "bytes": 490797,
+      "sha256": "09df738a9ea850e3924dab420f0cdc12fe2c5dad1ccc5729b5b64cb6d3a0c6d7",
+      "source_manifest_label": "Planning",
+      "genre": "TurnBased",
+      "reader_expectation": "Planning",
+      "extraction": null,
+      "source_sha256": null,
+      "evidence": "Previously evaluated development fixture with unchanged original bytes and frozen follow-up labels"
+    },
+    {
+      "id": "1102190-1",
+      "manifest": "followup-corpus-0.19.0.json",
+      "file": "1102190-1.jpg",
+      "bytes": 463071,
+      "sha256": "ab4423f65920fe87e092c6300ef942199903a591b8e6b1f0901f22c40a0b75bc",
+      "source_manifest_label": "Menu",
+      "genre": "TurnBased",
+      "reader_expectation": "Menu",
+      "extraction": null,
+      "source_sha256": null,
+      "evidence": "Previously evaluated development fixture with unchanged original bytes and frozen follow-up labels"
+    },
+    {
+      "id": "1102190-3",
+      "manifest": "followup-corpus-0.19.0.json",
+      "file": "1102190-3.jpg",
+      "bytes": 519725,
+      "sha256": "96820c2de4c6c3ccacd7b7a413fa22f5d097b0737bb422532d4444f676c1c6ef",
+      "source_manifest_label": "Planning",
+      "genre": "TurnBased",
+      "reader_expectation": "Planning",
+      "extraction": null,
+      "source_sha256": null,
+      "evidence": "Previously evaluated development fixture with unchanged original bytes and frozen follow-up labels"
+    },
+    {
+      "id": "1102190-4",
+      "manifest": "followup-corpus-0.19.0.json",
+      "file": "1102190-4.jpg",
+      "bytes": 289391,
+      "sha256": "8d11e771ed8e7d306a720a49ed409918c949260a3aabfb51ee0ffaddd60d5ca5",
+      "source_manifest_label": "Menu",
+      "genre": "TurnBased",
+      "reader_expectation": "Menu",
+      "extraction": null,
+      "source_sha256": null,
+      "evidence": "Previously evaluated development fixture with unchanged original bytes and frozen follow-up labels"
+    },
+    {
+      "id": "1102190-5",
+      "manifest": "followup-corpus-0.19.0.json",
+      "file": "1102190-5.jpg",
+      "bytes": 476813,
+      "sha256": "629fecf1fdeb32bf38eb82658bd550b90ccdfe881e51bc30d9ba3037a07663a1",
+      "source_manifest_label": "Planning",
+      "genre": "TurnBased",
+      "reader_expectation": "Planning",
+      "extraction": null,
+      "source_sha256": null,
+      "evidence": "Previously evaluated development fixture with unchanged original bytes and frozen follow-up labels"
+    },
+    {
+      "id": "1092790-0",
+      "manifest": "followup-corpus-0.19.0.json",
+      "file": "1092790-0.jpg",
+      "bytes": 637184,
+      "sha256": "b034e3f4702d5c7a5298e58fe5237b550150e93fbcc4c9e64f5212224fdfe615",
+      "source_manifest_label": "Abstain",
+      "genre": "TurnBased",
+      "reader_expectation": "Unknown",
+      "extraction": null,
+      "source_sha256": null,
+      "evidence": "Previously evaluated development fixture with unchanged original bytes and frozen follow-up labels"
+    },
+    {
+      "id": "212680-2",
+      "manifest": "reader-menu-corpus-0.20.0-v3.json",
+      "file": "212680-2.jpg",
+      "bytes": 228689,
+      "sha256": "f6612aeb7c3094f9f60d42755172494576c07d68fac17f11e155183f80f6271f",
+      "source_manifest_label": "Menu",
+      "genre": "Strategy",
+      "reader_expectation": "Menu",
+      "extraction": null,
+      "source_sha256": null,
+      "evidence": "Frozen development menu regression with unchanged original bytes, source genre and source labels"
+    },
+    {
+      "id": "212680-8",
+      "manifest": "reader-menu-corpus-0.20.0-v3.json",
+      "file": "212680-8.jpg",
+      "bytes": 249733,
+      "sha256": "b2a966aad2de42230cad0af3fb26a199125653dfac70a96460d131cec5b08044",
+      "source_manifest_label": "Abstain",
+      "genre": "Strategy",
+      "reader_expectation": "Unknown",
+      "extraction": null,
+      "source_sha256": null,
+      "evidence": "Frozen development menu regression with unchanged original bytes, source genre and source labels"
+    },
+    {
+      "id": "1102190-7",
+      "manifest": "reader-menu-corpus-0.20.0-v3.json",
+      "file": "1102190-7.jpg",
+      "bytes": 322941,
+      "sha256": "0b93020f6986a2619a36f0949427ab1aaf2fe935edad5a21646c1796379a430c",
+      "source_manifest_label": "Menu",
+      "genre": "TurnBased",
+      "reader_expectation": "Menu",
+      "extraction": null,
+      "source_sha256": null,
+      "evidence": "Frozen development menu regression with unchanged original bytes, source genre and source labels"
+    },
+    {
+      "id": "1385380-10",
+      "manifest": "reader-menu-corpus-0.20.0-v3.json",
+      "file": "1385380-10.jpg",
+      "bytes": 389908,
+      "sha256": "08d6e28703ce18a62bff83745538eee06d710b1f1c7138f445963829b9676f92",
+      "source_manifest_label": "Menu",
+      "genre": "TurnBased",
+      "reader_expectation": "Menu",
+      "extraction": null,
+      "source_sha256": null,
+      "evidence": "Frozen development menu regression with unchanged original bytes, source genre and source labels"
+    },
+    {
+      "id": "681730-2",
+      "manifest": "reader-menu-corpus-0.20.0-v3.json",
+      "file": "681730-2.jpg",
+      "bytes": 592516,
+      "sha256": "3bf2589fbe292f2dd26051dbc52d2064085be974e4f0666a225676e2580341fe",
+      "source_manifest_label": "Menu",
+      "genre": "TurnBased",
+      "reader_expectation": "Menu",
+      "extraction": null,
+      "source_sha256": null,
+      "evidence": "Frozen development menu regression with unchanged original bytes, source genre and source labels"
+    },
+    {
+      "id": "1075740-2",
+      "manifest": "reader-menu-corpus-0.20.0-v3.json",
+      "file": "1075740-2.jpg",
+      "bytes": 275376,
+      "sha256": "5861ab3ae468dd60eb4c288a0e264b8c2d552b0ea3b3cc4e2bd4b3804997e4e1",
+      "source_manifest_label": "Menu",
+      "genre": "TurnBased",
+      "reader_expectation": "Menu",
+      "extraction": null,
+      "source_sha256": null,
+      "evidence": "Frozen development menu regression with unchanged original bytes, source genre and source labels"
+    },
+    {
+      "id": "1394130-6",
+      "manifest": "reader-menu-corpus-0.20.0-v3.json",
+      "file": "1394130-6.jpg",
+      "bytes": 632666,
+      "sha256": "6d1346feac013f30a8c029153f175506e0bddd6e6cddf443ac8da7f0a973d512",
+      "source_manifest_label": "Menu",
+      "genre": "TurnBased",
+      "reader_expectation": "Menu",
+      "extraction": null,
+      "source_sha256": null,
+      "evidence": "Frozen development menu regression with unchanged original bytes, source genre and source labels"
+    },
+    {
+      "id": "646570-1",
+      "manifest": "reader-menu-corpus-0.20.0-v3.json",
+      "file": "646570-1.jpg",
+      "bytes": 308360,
+      "sha256": "c17f51c280502584fd54e78a78c8b8c8e6567192a38b61e3a9227572c88a1b5a",
+      "source_manifest_label": "Planning",
+      "genre": "TurnBased",
+      "reader_expectation": "Planning",
+      "extraction": null,
+      "source_sha256": null,
+      "evidence": "Frozen development menu regression with unchanged original bytes, source genre and source labels"
+    },
+    {
+      "id": "2742830-2",
+      "manifest": "reader-menu-corpus-0.20.0-v3.json",
+      "file": "2742830-2.jpg",
+      "bytes": 621119,
+      "sha256": "474dfafa8579ef9b6e3bbea7f509236ad16750f40fc46aecb031e84585abf27b",
+      "source_manifest_label": "Planning",
+      "genre": "TurnBased",
+      "reader_expectation": "Planning",
+      "extraction": null,
+      "source_sha256": null,
+      "evidence": "Frozen development menu regression with unchanged original bytes, source genre and source labels"
+    }
+  ]
+}
+    Finished `release` profile [optimized] target(s) in 0.33s
+     Running unittests src\main.rs (target\release\build\bardwidth/abc041319fa78905\out\bardwidth-abc041319fa78905.exe)
+
+running 24 tests
+{"capture_ms":[0.0017000000000000001,752.2954],"first_reading_ms":375.9883,"first_waiting_ms":375.9883,"fixture":"original legacy League V7.20 designer preview at production top-right geometry","model_load_ms":50.721799999999995,"observation_ms":[375.99,1128.7578],"one_in_flight":true,"second_reading_ms":1128.7560999999998,"steps":[{"expected":"Scene(Waiting)","genre":"Moba","ocr_size":[640,158],"viewport":[500,0,1000,220]},{"expected":"Scene(Waiting)","genre":"Moba","ocr_size":[640,158],"viewport":[500,0,1000,220]}],"version":"0.20.0"}
+test game_text::reader::tests::warmed_reader_confirms_legacy_league_queue_with_original_viewport ... ok
+{"capture_ms":[0.0011,752.1741],"first_reading_ms":501.37109999999996,"first_waiting_ms":null,"fixture":"original 1385380-10.jpg, two Full observations at production 1280x720 geometry","model_load_ms":50.668,"observation_ms":[501.3722,1254.083],"one_in_flight":true,"second_reading_ms":1254.0819000000001,"steps":[{"expected":"Scene(Menu)","genre":"TurnBased","ocr_size":[1280,720],"viewport":[0,0,1000,1000]},{"expected":"Scene(Menu)","genre":"TurnBased","ocr_size":[1280,720],"viewport":[0,0,1000,1000]}],"version":"0.20.0"}
+test game_text::reader::tests::warmed_reader_confirms_recorded_character_navigation ... ok
+{"capture_ms":[0.0007,752.3625000000001],"first_reading_ms":501.88849999999996,"first_waiting_ms":null,"fixture":"original 681730-2.jpg, two Full observations at production 1280x720 geometry","model_load_ms":50.9648,"observation_ms":[501.8892,1253.6807],"one_in_flight":true,"second_reading_ms":1253.68,"steps":[{"expected":"Scene(Menu)","genre":"TurnBased","ocr_size":[1280,720],"viewport":[0,0,1000,1000]},{"expected":"Scene(Menu)","genre":"TurnBased","ocr_size":[1280,720],"viewport":[0,0,1000,1000]}],"version":"0.20.0"}
+test game_text::reader::tests::warmed_reader_confirms_recorded_collection_navigation ... ok
+{"capture_ms":[0.0006,877.6113],"first_reading_ms":626.8376,"first_waiting_ms":null,"fixture":"original 1102190-1.jpg, two Full observations at production 1280x720 geometry","model_load_ms":50.7637,"observation_ms":[626.8382,1504.2375],"one_in_flight":true,"second_reading_ms":1504.2368999999999,"steps":[{"expected":"Scene(Menu)","genre":"TurnBased","ocr_size":[1280,720],"viewport":[0,0,1000,1000]},{"expected":"Scene(Menu)","genre":"TurnBased","ocr_size":[1280,720],"viewport":[0,0,1000,1000]}],"version":"0.20.0"}
+test game_text::reader::tests::warmed_reader_confirms_recorded_monster_train_collection ... ok
+{"capture_ms":[0.0012,1003.1078],"first_reading_ms":627.4331,"first_waiting_ms":null,"fixture":"original 1102190-0.jpg, two Full observations at production 1280x720 geometry","model_load_ms":50.4205,"observation_ms":[627.4343,1755.5634],"one_in_flight":true,"second_reading_ms":1755.5621999999998,"steps":[{"expected":"Scene(Planning)","genre":"TurnBased","ocr_size":[1280,720],"viewport":[0,0,1000,1000]},{"expected":"Scene(Planning)","genre":"TurnBased","ocr_size":[1280,720],"viewport":[0,0,1000,1000]}],"version":"0.20.0"}
+test game_text::reader::tests::warmed_reader_confirms_recorded_monster_train_planning_one ... ok
+{"capture_ms":[0.00039999999999999996,1002.6062000000001],"first_reading_ms":752.2900999999999,"first_waiting_ms":null,"fixture":"original 1102190-5.jpg, two Full observations at production 1280x720 geometry","model_load_ms":50.7186,"observation_ms":[752.2905,1755.0387],"one_in_flight":true,"second_reading_ms":1755.0383000000002,"steps":[{"expected":"Scene(Planning)","genre":"TurnBased","ocr_size":[1280,720],"viewport":[0,0,1000,1000]},{"expected":"Scene(Planning)","genre":"TurnBased","ocr_size":[1280,720],"viewport":[0,0,1000,1000]}],"version":"0.20.0"}
+test game_text::reader::tests::warmed_reader_confirms_recorded_monster_train_planning_three ... ok
+{"capture_ms":[0.00039999999999999996,1504.7279],"first_reading_ms":1003.2996999999999,"first_waiting_ms":null,"fixture":"original 1102190-3.jpg, two Full observations at production 1280x720 geometry","model_load_ms":50.5523,"observation_ms":[1003.3000999999999,2507.2606],"one_in_flight":true,"second_reading_ms":2507.2602,"steps":[{"expected":"Scene(Planning)","genre":"TurnBased","ocr_size":[1280,720],"viewport":[0,0,1000,1000]},{"expected":"Scene(Planning)","genre":"TurnBased","ocr_size":[1280,720],"viewport":[0,0,1000,1000]}],"version":"0.20.0"}
+test game_text::reader::tests::warmed_reader_confirms_recorded_monster_train_planning_two ... ok
+{"capture_ms":[0.0011,878.4931],"first_reading_ms":627.6661,"first_waiting_ms":null,"fixture":"original 1102190-4.jpg, two Full observations at production 1280x720 geometry","model_load_ms":50.9639,"observation_ms":[627.6672,1505.6306],"one_in_flight":true,"second_reading_ms":1505.6295,"steps":[{"expected":"Scene(Menu)","genre":"TurnBased","ocr_size":[1280,720],"viewport":[0,0,1000,1000]},{"expected":"Scene(Menu)","genre":"TurnBased","ocr_size":[1280,720],"viewport":[0,0,1000,1000]}],"version":"0.20.0"}
+test game_text::reader::tests::warmed_reader_confirms_recorded_monster_train_reward_choice ... ok
+{"capture_ms":[0.0007,1629.6211999999998],"first_reading_ms":1128.0011000000002,"first_waiting_ms":null,"fixture":"original 2742830-2.jpg, two Full observations at production 1280x720 geometry","model_load_ms":51.1631,"observation_ms":[1128.0018,2757.6677],"one_in_flight":true,"second_reading_ms":2757.667,"steps":[{"expected":"Scene(Planning)","genre":"TurnBased","ocr_size":[1280,720],"viewport":[0,0,1000,1000]},{"expected":"Scene(Planning)","genre":"TurnBased","ocr_size":[1280,720],"viewport":[0,0,1000,1000]}],"version":"0.20.0"}
+test game_text::reader::tests::warmed_reader_confirms_recorded_monster_train_two_hand_refinement ... ok
+{"capture_ms":[0.0014,1630.2001000000002],"first_reading_ms":1128.8854,"first_waiting_ms":null,"fixture":"original 212680-2.jpg, two Full observations at production 1280x720 geometry","model_load_ms":50.9578,"observation_ms":[1128.8868,2758.6129],"one_in_flight":true,"second_reading_ms":2758.6115,"steps":[{"expected":"Scene(Menu)","genre":"Strategy","ocr_size":[1280,720],"viewport":[0,0,1000,1000]},{"expected":"Scene(Menu)","genre":"Strategy","ocr_size":[1280,720],"viewport":[0,0,1000,1000]}],"version":"0.20.0"}
+test game_text::reader::tests::warmed_reader_confirms_recorded_paused_decision_choices ... ok
+{"capture_ms":[0.0009,1252.5258999999999],"first_reading_ms":876.6337,"first_waiting_ms":null,"fixture":"original 1075740-2.jpg, two Full observations at production 1280x720 geometry","model_load_ms":50.783300000000004,"observation_ms":[876.6346000000001,2131.3046999999997],"one_in_flight":true,"second_reading_ms":2131.3038,"steps":[{"expected":"Scene(Menu)","genre":"TurnBased","ocr_size":[1280,720],"viewport":[0,0,1000,1000]},{"expected":"Scene(Menu)","genre":"TurnBased","ocr_size":[1280,720],"viewport":[0,0,1000,1000]}],"version":"0.20.0"}
+test game_text::reader::tests::warmed_reader_confirms_recorded_purchase_confirmation ... ok
+{"capture_ms":[0.0009,752.1806],"first_reading_ms":376.1873,"first_waiting_ms":376.1873,"fixture":"original dota2-queue-2023 bottom-right region with production geometry","model_load_ms":50.9152,"observation_ms":[376.1882,1128.4332],"one_in_flight":true,"second_reading_ms":1128.4323,"steps":[{"expected":"Scene(Waiting)","genre":"Moba","ocr_size":[640,176],"viewport":[500,780,1000,1000]},{"expected":"Scene(Waiting)","genre":"Moba","ocr_size":[640,176],"viewport":[500,780,1000,1000]}],"version":"0.20.0"}
+test game_text::reader::tests::warmed_reader_confirms_recorded_queue_with_original_viewport ... ok
+{"capture_ms":[0.0012,753.9253],"first_reading_ms":503.3451,"first_waiting_ms":null,"fixture":"original 1102190-7.jpg, two Full observations at production 1280x720 geometry","model_load_ms":50.6246,"observation_ms":[503.34630000000004,1255.2793],"one_in_flight":true,"second_reading_ms":1255.2781,"steps":[{"expected":"Scene(Menu)","genre":"TurnBased","ocr_size":[1280,720],"viewport":[0,0,1000,1000]},{"expected":"Scene(Menu)","genre":"TurnBased","ocr_size":[1280,720],"viewport":[0,0,1000,1000]}],"version":"0.20.0"}
+test game_text::reader::tests::warmed_reader_confirms_recorded_run_configuration ... ok
+{"capture_ms":[0.0011,751.2456],"first_reading_ms":250.5635,"first_waiting_ms":250.5635,"fixture":"original VALORANT interface preview at production top-center geometry","model_load_ms":50.471500000000006,"observation_ms":[250.5646,1002.2028],"one_in_flight":true,"second_reading_ms":1002.2017000000001,"steps":[{"expected":"Scene(Waiting)","genre":"Shooter","ocr_size":[640,158],"viewport":[250,0,750,220]},{"expected":"Scene(Waiting)","genre":"Shooter","ocr_size":[640,158],"viewport":[250,0,750,220]}],"version":"0.20.0"}
+test game_text::reader::tests::warmed_reader_confirms_recorded_shooter_queue_with_original_viewport ... ok
+{"capture_ms":[0.0012,1253.2963],"first_reading_ms":877.1362,"first_waiting_ms":null,"fixture":"original 646570-1.jpg, two Full observations at production 1280x720 geometry","model_load_ms":50.9685,"observation_ms":[877.1374,2131.5141999999996],"one_in_flight":true,"second_reading_ms":2131.513,"steps":[{"expected":"Scene(Planning)","genre":"TurnBased","ocr_size":[1280,720],"viewport":[0,0,1000,1000]},{"expected":"Scene(Planning)","genre":"TurnBased","ocr_size":[1280,720],"viewport":[0,0,1000,1000]}],"version":"0.20.0"}
+test game_text::reader::tests::warmed_reader_confirms_recorded_slay_hand_counters ... ok
+{"capture_ms":[0.0024,752.6901],"first_reading_ms":502.2299,"first_waiting_ms":null,"fixture":"original 1394130-6.jpg, two Full observations at production 1280x720 geometry","model_load_ms":50.9045,"observation_ms":[502.23229999999995,1254.3859],"one_in_flight":true,"second_reading_ms":1254.3835,"steps":[{"expected":"Scene(Menu)","genre":"TurnBased","ocr_size":[1280,720],"viewport":[0,0,1000,1000]},{"expected":"Scene(Menu)","genre":"TurnBased","ocr_size":[1280,720],"viewport":[0,0,1000,1000]}],"version":"0.20.0"}
+test game_text::reader::tests::warmed_reader_confirms_recorded_upgrade_grid ... ok
+{"capture_ms":[0.0012,752.5566],"first_reading_ms":502.00480000000005,"first_waiting_ms":null,"fixture":"original VALORANT interface-1 result preview at production Full geometry, Results without inferring a winner","model_load_ms":50.7315,"observation_ms":[502.006,1254.6306],"one_in_flight":true,"second_reading_ms":1254.6294,"steps":[{"expected":"Scene(Results)","genre":"Shooter","ocr_size":[1280,720],"viewport":[0,0,1000,1000]},{"expected":"Scene(Results)","genre":"Shooter","ocr_size":[1280,720],"viewport":[0,0,1000,1000]}],"version":"0.20.0"}
+test game_text::reader::tests::warmed_reader_confirms_recorded_valorant_results_one ... ok
+{"capture_ms":[0.0011,753.1431],"first_reading_ms":502.3995,"first_waiting_ms":null,"fixture":"original VALORANT interface-2 result preview at production Full geometry, Results without inferring a winner","model_load_ms":50.9825,"observation_ms":[502.4006,1254.7953],"one_in_flight":true,"second_reading_ms":1254.7942,"steps":[{"expected":"Scene(Results)","genre":"Shooter","ocr_size":[1280,720],"viewport":[0,0,1000,1000]},{"expected":"Scene(Results)","genre":"Shooter","ocr_size":[1280,720],"viewport":[0,0,1000,1000]}],"version":"0.20.0"}
+test game_text::reader::tests::warmed_reader_confirms_recorded_valorant_results_two ... ok
+{"capture_ms":[0.0006,751.794],"first_reading_ms":375.7026,"first_waiting_ms":375.7026,"fixture":"supplementary low-resolution League frame 79, two top-region observations from one retained same-session clip frame","model_load_ms":51.2108,"observation_ms":[375.70320000000004,1127.5568],"one_in_flight":true,"second_reading_ms":1127.5562,"steps":[{"expected":"Scene(Waiting)","genre":"Moba","ocr_size":[249,61],"viewport":[500,0,1000,220]},{"expected":"Scene(Waiting)","genre":"Moba","ocr_size":[249,61],"viewport":[500,0,1000,220]}],"version":"0.20.0"}
+test game_text::reader::tests::warmed_reader_confirms_supplementary_tiny_league_queue ... ok
+{"capture_ms":[0.0015,1755.4219],"first_reading_ms":1254.4046,"first_waiting_ms":2131.8039999999996,"fixture":"original dota2-queue-2023 production Full to QueueBottom discovery","model_load_ms":50.875,"observation_ms":[1254.4061,2131.8055],"one_in_flight":true,"second_reading_ms":2131.8039999999996,"steps":[{"expected":"Unknown","genre":"Moba","ocr_size":[1152,720],"viewport":[0,0,1000,1000]},{"expected":"Scene(Waiting)","genre":"Moba","ocr_size":[640,176],"viewport":[500,780,1000,1000]}],"version":"0.20.0"}
+test game_text::reader::tests::warmed_reader_discovers_recorded_queue_after_full_scan ... ok
+{"capture_ms":[0.0012,752.0038],"first_reading_ms":250.80180000000001,"first_waiting_ms":null,"fixture":"rendered Final Lap at production 640x360","model_load_ms":50.3737,"observation_ms":[250.803,1003.1428],"one_in_flight":true,"second_reading_ms":1003.1415999999999,"steps":[{"expected":"Scene(RacePressure)","genre":"Racing","ocr_size":[640,360],"viewport":[0,0,1000,1000]},{"expected":"Scene(RacePressure)","genre":"Racing","ocr_size":[640,360],"viewport":[0,0,1000,1000]}],"version":"0.20.0"}
+test game_text::reader::tests::warmed_reader_emits_two_real_readings_with_capture_timestamps ... ok
+{"capture_ms":[0.0012,752.1451999999999],"first_reading_ms":376.303,"first_waiting_ms":null,"fixture":"original 1092790-0.jpg, two Full observations at production 1280x719 geometry","model_load_ms":50.7239,"observation_ms":[376.3042,1128.3574],"one_in_flight":true,"second_reading_ms":1128.3562,"steps":[{"expected":"Unknown","genre":"TurnBased","ocr_size":[1280,719],"viewport":[0,0,1000,1000]},{"expected":"Unknown","genre":"TurnBased","ocr_size":[1280,719],"viewport":[0,0,1000,1000]}],"version":"0.20.0"}
+test game_text::reader::tests::warmed_reader_rejects_recorded_card_table_without_turn_controls ... ok
+{"capture_ms":[0.0006,2005.6603000000002],"first_reading_ms":1378.7683,"first_waiting_ms":null,"fixture":"original 212680-8.jpg, two Full observations at production 1280x720 geometry","model_load_ms":50.581300000000006,"observation_ms":[1378.7689,3385.3914999999997],"one_in_flight":true,"second_reading_ms":3385.3909,"steps":[{"expected":"Unknown","genre":"Strategy","ocr_size":[1280,720],"viewport":[0,0,1000,1000]},{"expected":"Unknown","genre":"Strategy","ocr_size":[1280,720],"viewport":[0,0,1000,1000]}],"version":"0.20.0"}
+test game_text::reader::tests::warmed_reader_rejects_recorded_paused_single_continue ... ok
+{"capture_ms":[0.0005,751.6083],"first_reading_ms":375.836,"first_waiting_ms":null,"fixture":"supplementary low-resolution League frame 0 lobby control, two top-region observations from the same session as frame 79","model_load_ms":50.6774,"observation_ms":[375.8365,1002.3131000000001],"one_in_flight":true,"second_reading_ms":1002.3126,"steps":[{"expected":"Unknown","genre":"Moba","ocr_size":[249,61],"viewport":[500,0,1000,220]},{"expected":"Unknown","genre":"Moba","ocr_size":[249,61],"viewport":[500,0,1000,220]}],"version":"0.20.0"}
+test game_text::reader::tests::warmed_reader_rejects_supplementary_tiny_league_lobby_queue ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 725 filtered out; finished in 41.47s

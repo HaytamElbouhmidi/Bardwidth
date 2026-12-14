@@ -1,0 +1,160 @@
+{
+  "author": "Haytam Elbouhmidi",
+  "capture": "ViewportCommand::Screenshot and Event::Screenshot",
+  "limits": "These are rendered UI fixtures. They do not demonstrate live game recognition, installed games, audio playback or controller hardware.",
+  "renderer": "eframe / egui Glow",
+  "sample_data": true,
+  "screens": [
+    {
+      "appearance": {
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "green"
+      },
+      "description": "Flexible automatic suggestions, selection reasons and a League matchmaking reading.",
+      "dialog": false,
+      "file": "queue-and-mood.png",
+      "repository_file": "docs/queue-and-mood-v0.20.0.png",
+      "sha256": "260865ca822571ea96129d21aa460b5db45905b50f8ccd02c2deaff9eb9d8125"
+    },
+    {
+      "appearance": {
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "green"
+      },
+      "description": "Sample launcher reports and saved games, including one unavailable library.",
+      "dialog": false,
+      "file": "game-scan.png",
+      "repository_file": "docs/game-scan-v0.20.0.png",
+      "sha256": "4c29371add6a2d6f7d1431f74815fc31eb2ab46c7b0cccd365772772c127d22b"
+    },
+    {
+      "appearance": {
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "green"
+      },
+      "description": "Measured volume, output scope and independent playback interruption preferences.",
+      "dialog": false,
+      "file": "playback-settings.png",
+      "repository_file": "docs/playback-settings-v0.20.0.png",
+      "sha256": "96b4e58e63890fb051970ee09363f0160a7697447f2316f06958352133ea959b"
+    },
+    {
+      "appearance": {
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "green"
+      },
+      "description": "Video game and anime categories with the actual eligibility explanation controls.",
+      "dialog": false,
+      "file": "music-filters.png",
+      "repository_file": "docs/music-filters-v0.20.0.png",
+      "sha256": "29d37d50005fea4693881a579a94c987fca1fc9fc5dfb89730306c6b1ac07495"
+    },
+    {
+      "appearance": {
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "green"
+      },
+      "description": "The native player and queue in Light mode with the Green theme.",
+      "dialog": false,
+      "file": "queue-light.png",
+      "repository_file": "docs/queue-light-v0.20.0.png",
+      "sha256": "260865ca822571ea96129d21aa460b5db45905b50f8ccd02c2deaff9eb9d8125"
+    },
+    {
+      "appearance": {
+        "custom_accent": null,
+        "mode": "dark",
+        "theme": "green"
+      },
+      "description": "The same native player and queue in Dark mode with the Green theme.",
+      "dialog": false,
+      "file": "queue-dark.png",
+      "repository_file": "docs/queue-dark-v0.20.0.png",
+      "sha256": "f8aea1dfffdb2a1da0c3f4e4aac2000bb0793e5f7c36eebd8718de4d22b3f694"
+    },
+    {
+      "appearance": {
+        "custom_accent": null,
+        "mode": "dark",
+        "theme": "green"
+      },
+      "description": "Dark mode with native mode controls, five presets and the appearance preview.",
+      "dialog": false,
+      "file": "appearance-dark.png",
+      "repository_file": "docs/appearance-dark-v0.20.0.png",
+      "sha256": "b38b1d342361f93366f3077d424b001101aa96289cc9ac15bfe6e5b089cad4ab"
+    },
+    {
+      "appearance": {
+        "custom_accent": [
+          240,
+          160,
+          48
+        ],
+        "mode": "dark",
+        "theme": "green"
+      },
+      "description": "A custom warm amber accent with the color picker, hex value and readable preview.",
+      "dialog": false,
+      "file": "appearance-custom.png",
+      "repository_file": "docs/appearance-custom-v0.20.0.png",
+      "sha256": "8617483074098496621d04afe833507e577d2364129d5bd2e9a59865cad0802f"
+    },
+    {
+      "appearance": {
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "teal"
+      },
+      "description": "The Teal preset in Light mode with the music category and exclusion controls.",
+      "dialog": false,
+      "file": "filters-teal-light.png",
+      "repository_file": "docs/filters-teal-light-v0.20.0.png",
+      "sha256": "e21afd0bffe42f193672d7169bff012d89befb64fae42136c8a175279fca61ff"
+    },
+    {
+      "appearance": {
+        "custom_accent": null,
+        "mode": "dark",
+        "theme": "navy"
+      },
+      "description": "The Navy preset in Dark mode with the production per-game soundtrack rules.",
+      "dialog": false,
+      "file": "profiles-navy-dark.png",
+      "repository_file": "docs/profiles-navy-dark-v0.20.0.png",
+      "sha256": "5036aa2d84b0526ebefeae5d6661782e14be065e8b0472bec985ae92e61caf72"
+    },
+    {
+      "appearance": {
+        "custom_accent": null,
+        "mode": "dark",
+        "theme": "slate"
+      },
+      "description": "The Slate preset in Dark mode with the production song editing dialog.",
+      "dialog": true,
+      "file": "dialog-slate-dark.png",
+      "repository_file": "docs/dialog-slate-dark-v0.20.0.png",
+      "sha256": "d5c5da245bac196d2bd0f5cfb7cafb42152baa5611d49199045711c5f47ff5fe"
+    }
+  ],
+  "source": "src/ui.rs App::paint",
+  "version": "0.20.0",
+  "viewport_pixels": [
+    1160,
+    740
+  ],
+  "verified_source_commit": "c3b37e2cfc069e0b9e854425d6bea9e9514c8f43",
+  "workflow_run": "https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/49203402385",
+  "workflow_file": ".github/workflows/windows.yml",
+  "workflow_name": "Desktop builds",
+  "workflow_branch": "development-adaptive-playback-v0.20.0",
+  "artifact_id": 16713272590,
+  "artifact_name": "Bardwidth-UI-0.20.0",
+  "artifact_sha256": "790ced0a5488b8426685f91a53c2aca96e0daa273fdf7fa5e7098467a5caa30f",
+  "artifact_created_at": "2026-12-14T03:13:50Z"
+}

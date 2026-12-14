@@ -44,12 +44,26 @@ Visual recognition remains partial. This update does not establish recognition o
 
 Native automated validation covers persistent rotation, startup and resume behavior, flexible previews, pending playback replacement, local League state, capture selection, recovery and the original-image Reader sequences. Simulated API payloads and supplied screenshot pixels do not replace a live Windows ARAM: Mayhem test with physical audio output.
 
-The existing larger development screenshot evaluation records substantial missed scenes. Its results remain a separate measure of visual recognition and are not converted into whole-game coverage claims by passing playback tests.
+The larger development screenshot evaluation processed all 265 frozen images. It matched 31 of 174 positive scenes, abstained on 142, and assigned one incorrect positive label. There were no false triggers on the 91 abstention controls. These results remain a separate measure of visual recognition and are not converted into whole-game coverage claims by passing playback tests. The [full recognition report](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/gameplay/REPORT-0.20.0.md) preserves the source, original expectations, acquisition record and raw output.
+
+The native validation at source `c3b37e2cfc069e0b9e854425d6bea9e9514c8f43` passed in [Desktop builds run 49203402385](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/49203402385):
+
+| Check | Windows | Linux |
+| --- | --- | --- |
+| General unit suite | 709 passed, 0 failed | 750 passed, 0 failed |
+| Required asynchronous Reader cases | 24 passed, 0 failed | 24 passed, 0 failed |
+| Supplied-frame Reader observations | 48 | 48 |
+| Maximum observed Reader age | 1,379.731 ms | 1,376.385 ms |
+| Formatting and Clippy | Passed | Passed |
+
+Reader ages remained within the unchanged 2.5-second lifecycle freshness limit. The runs also checked packaged recognition models, updater compatibility, portable Linux installation and native platform integrations. Eleven native interface screenshots retain their [capture provenance](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/ui_screenshots/manifest-0.20.0.json).
+
+The [controlled resource workload](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/resources/results-0.20.0.json) used 5,000 song records and 1,000 simulated selections. On that Linux runner, single-song selection had a 14.772 ms median and 15.570 ms 95th percentile. A five-song flexible preview had a 15.578 ms median and 19.595 ms 95th percentile. These measurements exclude live capture, network delivery and audio output and do not establish gameplay frame rates.
 
 ## Install or update
 
 On Windows, open **Settings → App updates → Check for updates → Update and restart**. For a new installation, extract **Bardwidth-Windows-x64-full.zip** and open **Bardwidth.exe**. Keep the extracted files together.
 
-Linux portable installations from v0.18.0 use the same update controls. New installations and migration from the original package layout follow the [Linux setup guide](../README.md#linux-setup). The v0.20.0 installer retains the verified recognition-model pins and native update support. Automatic update checks remain optional and off by default.
+Linux portable installations from v0.18.0 use the same update controls. New installations and migration from the original package layout follow the [Linux setup guide](https://github.com/HaytamElbouhmidi/Bardwidth#linux-setup). The v0.20.0 installer retains the verified recognition-model pins and native update support. Automatic update checks remain optional and off by default.
 
-The original Linux package-signing key remains unavailable, so the old APT, RPM and pacman feeds cannot advance under that identity. The portable update route remains available. Windows publisher signing and Microsoft Store publication still depend on the maintainer identity setup documented in [Windows publishing](windows-publishing.md).
+The original Linux package-signing key remains unavailable, so the old APT, RPM and pacman feeds cannot advance under that identity. The portable update route remains available. Windows publisher signing and Microsoft Store publication still depend on the maintainer identity setup documented in [Windows publishing](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/windows-publishing.md).
