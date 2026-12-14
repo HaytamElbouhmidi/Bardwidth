@@ -1,0 +1,122 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "started_at_utc": "2026-12-14T05:00:14.872420+00:00",
+  "scope": "Warm model pipeline plus fresh separately measured fixture capture. Input reading, hashing, cache restoration, preprocessing, vision, text prefill and generation are included. Physical provider and preceding OCR costs are excluded. Cold load and prefix setup are separate.",
+  "runtime_revision": "0f8f3d7b93ffb4db5b0ab5b159fe94b13d6593c9",
+  "platform": "Linux-6.8.0-1073-azure-x86_64-with-glibc2.35",
+  "cpu": {
+    "model name": [
+      "AMD EPYC 7763 64-Core Processor"
+    ],
+    "flags": [
+      "fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl tsc_reliable nonstop_tsc cpuid extd_apicid aperfmperf tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 movbe popcnt aes xsave avx f16c rdrand hypervisor lahf_lm cmp_legacy svm cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw topoext vmmcall fsgsbase bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb sha_ni xsaveopt xsavec xgetbv1 xsaves user_shstk clzero xsaveerptr rdpru arat npt nrip_save tsc_scale vmcb_clean flushbyasid decodeassists pausefilter pfthreshold v_vmsave_vmload umip vaes vpclmulqdq rdpid fsrm"
+    ]
+  },
+  "affinity_cpus": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "compiler": "c++ (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0\nCopyright (C) 2021 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+  "cmake": "cmake version 3.31.6\n\nCMake suite maintained and supported by Kitware (kitware.com/cmake).",
+  "workflow_run": "49216159296",
+  "source_commit": "90d2ce0e9b918aec81c404d43088d8052f91a33c",
+  "sources": [
+    {
+      "file": "CMakeLists.txt",
+      "sha256": "3a717c0e677b4132dc3a7f16228ecb143cb67fe781aa308106c11a3d7d4327ed"
+    },
+    {
+      "file": "audit.py",
+      "sha256": "3d17ad481363b20d0a2828dd5979013b77725a48c5bb7388a1d235cfd89092a7"
+    },
+    {
+      "file": "candidate-original.json",
+      "sha256": "1d97a30ff4c6c117f1e1f5dca95ef8e1be2a7a2ee2b476c3e678c2b06e58366f"
+    },
+    {
+      "file": "capture-probe/Cargo.lock",
+      "sha256": "30b5f77d8da142accae32b003e5548dac7b4d6f550842e4cae5b7a409eb95bc4"
+    },
+    {
+      "file": "capture-probe/Cargo.toml",
+      "sha256": "cc2be38eb59ec654a4409f9ba885fa347c5322ed16fd75713f086dd54399dc3e"
+    },
+    {
+      "file": "capture-probe/src/frozen_geometry.rs",
+      "sha256": "4f9d34b4cd530aef491a379b940e3d080b79d285ea25ddbb19dff28f3dbe013f"
+    },
+    {
+      "file": "capture-probe/src/frozen_viewport.rs",
+      "sha256": "8c3222483e9308c6205cc2c7f3b60e1a8e3f9fcb9dad96fffc221991a53626c9"
+    },
+    {
+      "file": "capture-probe/src/main.rs",
+      "sha256": "b17edf4c4f477d1d74dc17731b327fe7017aadd3da5cc12efddab9a67bec7002"
+    },
+    {
+      "file": "capture-reference.json",
+      "sha256": "85bae6e30255527b3e98b7a495acde28cffc548b27f7701e3629e4fce2468329"
+    },
+    {
+      "file": "pilot-manifest.json",
+      "sha256": "7e1de8889ca9af294d8b994e4277075cd10007d6bf56ff79093b5d54bd5a6b83"
+    },
+    {
+      "file": "prompt.txt",
+      "sha256": "2ca145555c7b402a3d72e4e2f92621bde939a3cf165d02e65acd489ac3999d69"
+    },
+    {
+      "file": "run.py",
+      "sha256": "b0b550df821e96cedd4ff8498fdd6732555aaa818f36d17c90ef32df7df49414"
+    },
+    {
+      "file": "score.py",
+      "sha256": "88b319cfe75e4a700c8ec7e60cf7557db9334d3b84d485e9445cd29cc9acae14"
+    },
+    {
+      "file": "screen_probe.cpp",
+      "sha256": "89129064f4731c539d83ca485141bc62a75ac0715c55ab48dce3822e2f149cbe"
+    },
+    {
+      "file": "sources.json",
+      "sha256": "0cf63f4b6637fbc5ba5a70e382bd8092a7cc5a3078711ec212b5346904e9a9bc"
+    },
+    {
+      "file": "protocol.json",
+      "sha256": "bcf36305d5f564dfcd25d522bff3f1d16936d76b749276f05c2fd2c774b63261"
+    }
+  ],
+  "assets": [
+    {
+      "file": "Qwen3.5-0.8B-Q4_0.gguf",
+      "source_url": "https://huggingface.co/ggml-org/Qwen3.5-0.8B-GGUF/resolve/1c0b5292de5ccd62235595d1557c0d70d46c3d9d/Qwen3.5-0.8B-Q4_0.gguf",
+      "bytes": 563036064,
+      "sha256": "57d1997790d1744fba5b40a7317df71ea5e2acee28c47e78f0cce39c0703f8cf"
+    },
+    {
+      "file": "mmproj-Qwen3.5-0.8B-Q8_0.gguf",
+      "source_url": "https://huggingface.co/ggml-org/Qwen3.5-0.8B-GGUF/resolve/1c0b5292de5ccd62235595d1557c0d70d46c3d9d/mmproj-Qwen3.5-0.8B-Q8_0.gguf",
+      "bytes": 115923616,
+      "sha256": "6c956be1be0cedf25f0c0452c0ec3d084608a5207ffca064f28ced88ace4d84d"
+    }
+  ],
+  "executable_sha256": "cf20fa3529ceccb1524923e3c42a563837f2e6f8a36aaefcf6929f844d5319f4",
+  "executable_bytes": 14871936,
+  "command": [
+    "/home/runner/work/_temp/qwen-pilot-build/build/bardwidth-vlm-pilot",
+    "/home/runner/work/_temp/qwen-pilot-report/candidate-relocated.json",
+    "/home/runner/work/_temp/qwen-pilot-report/capture-inputs.json",
+    "/home/runner/work/_temp/qwen-pilot-report/prompt.txt",
+    "/home/runner/work/_temp/qwen-pilot-report/result.jsonl",
+    "pilot"
+  ],
+  "relocated_config_sha256": "3c1d8afc8b2191ea34c1fec694e8d14e4f9dacdd68c475d9ac38aa5ae781df2a",
+  "cmake_cache_sha256": "50ad6b6e309742276aa80dd2f23b8bdd097cd49306821e0d5468be6c548e0177",
+  "compile_commands_sha256": "b7cb3a7bab9e4bcb98ea54b63dd1035dbfd3dafb50f678dddecfd7cfa610ac23",
+  "synthetic_observations_authorized": 4,
+  "pilot_predictions_authorized": 54,
+  "capture_inputs_sha256": "c03e601e11c8a1ecc5b0511ee484146a77fe3d5e11d45ed484857fd945c2f541"
+}

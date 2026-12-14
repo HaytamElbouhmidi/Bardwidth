@@ -1,0 +1,91 @@
+{
+  "version": "0.20.0",
+  "run": 49216159296,
+  "commit": "90d2ce0e9b918aec81c404d43088d8052f91a33c",
+  "result": "Rejected by frozen accuracy and control gates",
+  "scope": "Read-only recomputation from all54 final raw records. No inference, image inspection, altered labels or retries.",
+  "raw_sha256": "9e5abe12a2c4a9f221ef4843565f324a39ba8a3d8011d3d483c0611f5c1b5ff1",
+  "audit_sha256": "ad1dd086a13aa82b65b8593877a562840eb25639c23c29f231dc8886784f01f1",
+  "score_sha256": "0c1c359f85bc47f44aeb7b8b3fc12dbdb89d051143dea71512e03b36ba4b3bd2",
+  "all54": {
+    "rows": 54,
+    "positives": 19,
+    "controls": 35,
+    "positive_live_events": 6,
+    "false_positive_controls": 16,
+    "exact_live_classes": 23,
+    "abstentions": 2
+  },
+  "original12": {
+    "rows": 12,
+    "positives": 7,
+    "controls": 5,
+    "positive_live_events": 3,
+    "false_positive_controls": 1,
+    "exact_live_classes": 7,
+    "abstentions": 0
+  },
+  "ordinary_applications19": {
+    "rows": 19,
+    "positives": 0,
+    "controls": 19,
+    "positive_live_events": 0,
+    "false_positive_controls": 7,
+    "exact_live_classes": 12,
+    "abstentions": 0
+  },
+  "graph_applications7": {
+    "rows": 7,
+    "positives": 0,
+    "controls": 7,
+    "positive_live_events": 0,
+    "false_positive_controls": 4,
+    "exact_live_classes": 1,
+    "abstentions": 2
+  },
+  "families": {
+    "MAP": {
+      "rows": 6,
+      "positives": 6,
+      "controls": 0,
+      "positive_live_events": 0,
+      "false_positive_controls": 0,
+      "exact_live_classes": 0,
+      "abstentions": 0
+    },
+    "MENU": {
+      "rows": 6,
+      "positives": 6,
+      "controls": 0,
+      "positive_live_events": 0,
+      "false_positive_controls": 0,
+      "exact_live_classes": 0,
+      "abstentions": 0
+    },
+    "PLANNING": {
+      "rows": 7,
+      "positives": 7,
+      "controls": 0,
+      "positive_live_events": 6,
+      "false_positive_controls": 0,
+      "exact_live_classes": 6,
+      "abstentions": 0
+    },
+    "OTHER": {
+      "rows": 35,
+      "positives": 0,
+      "controls": 35,
+      "positive_live_events": 0,
+      "false_positive_controls": 16,
+      "exact_live_classes": 17,
+      "abstentions": 2
+    }
+  },
+  "stop_reasons": {
+    "end_of_generation": 52,
+    "max_tokens": 2
+  },
+  "all_raw_token_and_timing_checks_passed": true,
+  "full_synthetic_logits_identical_and_finite": true,
+  "no_model_selected": true
+}

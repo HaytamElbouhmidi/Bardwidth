@@ -1,0 +1,79 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "scope": "One frozen54 native development diagnostic. Completed inference with a quality-gate failure. No production integration or changed-setting retry.",
+  "run": {
+    "id": 49216159296,
+    "html_url": "https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/49216159296",
+    "head_sha": "90d2ce0e9b918aec81c404d43088d8052f91a33c",
+    "head_branch": "research-native-qwen-pilot-v0.20.0",
+    "status": "completed",
+    "conclusion": "failure",
+    "run_attempt": 1,
+    "event": "push",
+    "created_at": "2026-12-14T05:00:01Z",
+    "run_started_at": "2026-12-14T05:00:01Z",
+    "updated_at": "2026-12-14T05:06:33Z"
+  },
+  "jobs": [
+    {
+      "id": 151407004963,
+      "name": "frozen-pilot",
+      "status": "completed",
+      "conclusion": "failure",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Read the pinned public native runtime",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Build the frozen pilot and preserve every result",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 4
+        },
+        {
+          "name": "Preserve raw outputs, source checks and independent audit",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Post Read the pinned public native runtime",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        }
+      ]
+    }
+  ],
+  "job_log_sha256": "5411813a59e213e9ad71b2714feb8b4c97e35523c1318383a4789e43604eaa4d",
+  "job_log_published": false,
+  "original_media_models_or_executables_published": false
+}
