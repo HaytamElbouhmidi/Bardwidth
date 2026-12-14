@@ -1,8 +1,12 @@
-//! Bardwidth 0.20.1 | Explicit native sources and bounded capture recovery.
+//! Bardwidth 0.20.2 | Explicit native sources and bounded capture recovery.
 
 #[cfg(any(windows, test))]
 #[path = "game_capture.rs"]
 mod capture_fallback;
+
+#[cfg(any(windows, test))]
+#[path = "game_windows_capture.rs"]
+mod gpu_capture;
 
 use crate::{
     desktop_context::{self, ContextKind, DesktopContext},
@@ -59,7 +63,7 @@ pub(crate) enum CaptureIssue {
     Minimized,
     SourceClosed,
     SourceHidden,
-    #[cfg(target_os = "linux")]
+    #[cfg(any(windows, target_os = "linux"))]
     NoRecentFrame,
     NoUsablePixels,
     #[cfg(windows)]
@@ -93,6 +97,9 @@ pub(crate) struct CaptureDiagnostics {
     pub(crate) text_frames: u64,
     pub(crate) display_fallback_attempts: u64,
     pub(crate) display_fallback_frames: u64,
+    pub(crate) windows_gpu_attempts: u64,
+    pub(crate) windows_gpu_new_frames: u64,
+    pub(crate) windows_gpu_unchanged_checks: u64,
     pub(crate) last_visual_age_ms: Option<u64>,
     pub(crate) last_text_age_ms: Option<u64>,
 }
@@ -106,6 +113,9 @@ struct CaptureCounters {
     text_frames: u64,
     display_fallback_attempts: u64,
     display_fallback_frames: u64,
+    windows_gpu_attempts: u64,
+    windows_gpu_new_frames: u64,
+    windows_gpu_unchanged_checks: u64,
     last_visual: Option<Instant>,
     last_text: Option<Instant>,
     #[cfg(target_os = "linux")]
@@ -113,6 +123,17 @@ struct CaptureCounters {
 }
 
 impl CaptureCounters {
+    #[cfg(any(windows, test))]
+    fn gpu(&mut self, counts: gpu_capture::Counts) {
+        self.windows_gpu_attempts = self.windows_gpu_attempts.saturating_add(counts.attempts);
+        self.windows_gpu_new_frames = self
+            .windows_gpu_new_frames
+            .saturating_add(counts.new_frames);
+        self.windows_gpu_unchanged_checks = self
+            .windows_gpu_unchanged_checks
+            .saturating_add(counts.unchanged_checks);
+    }
+
     #[cfg(any(windows, test))]
     fn recovery(&mut self, (attempts, frames): (u64, u64)) {
         self.display_fallback_attempts = self.display_fallback_attempts.saturating_add(attempts);
@@ -156,6 +177,9 @@ impl CaptureCounters {
             text_frames: self.text_frames,
             display_fallback_attempts: self.display_fallback_attempts,
             display_fallback_frames: self.display_fallback_frames,
+            windows_gpu_attempts: self.windows_gpu_attempts,
+            windows_gpu_new_frames: self.windows_gpu_new_frames,
+            windows_gpu_unchanged_checks: self.windows_gpu_unchanged_checks,
             last_visual_age_ms: self.last_visual.and_then(age),
             last_text_age_ms: self.last_text.and_then(age),
         }
@@ -175,7 +199,7 @@ impl CaptureStatus {
             CaptureIssue::Minimized => "Source minimized",
             CaptureIssue::SourceClosed => "Source closed",
             CaptureIssue::SourceHidden => "Source hidden",
-            #[cfg(target_os = "linux")]
+            #[cfg(any(windows, target_os = "linux"))]
             CaptureIssue::NoRecentFrame => "Waiting for a fresh frame",
             CaptureIssue::NoUsablePixels => "No usable screen pixels",
             #[cfg(windows)]
@@ -217,7 +241,7 @@ impl CaptureStatus {
             CaptureIssue::Minimized => "Restore the source window to resume pixel readings.",
             CaptureIssue::SourceHidden => "Restore the source window to resume pixel readings.",
             CaptureIssue::SourceClosed => "The previous window identity is no longer valid.",
-            #[cfg(target_os = "linux")]
+            #[cfg(any(windows, target_os = "linux"))]
             CaptureIssue::NoRecentFrame => {
                 "The capture source has not supplied a recent frame. This does not establish that the app is frozen."
             }
@@ -734,6 +758,48 @@ fn has_visible_pixels(pixel_count: usize, brightness: impl Iterator<Item = u8>) 
         .take(required)
         .count()
         == required
+}
+
+#[cfg(any(windows, test))]
+fn capture_samples_complete(
+    samples: &(Option<Frame>, Option<RgbImage>),
+    visual_sampling: bool,
+) -> bool {
+    if visual_sampling {
+        samples.1.is_some()
+    } else {
+        samples.0.is_some() || samples.1.is_some()
+    }
+}
+
+#[cfg(any(windows, test))]
+fn merge_capture_samples(
+    current: (Option<Frame>, Option<RgbImage>),
+    fallback: (Option<Frame>, Option<RgbImage>),
+) -> (Option<Frame>, Option<RgbImage>, bool) {
+    let fallback_used = fallback.0.is_some() || fallback.1.is_some();
+    (
+        fallback.0.or(current.0),
+        fallback.1.or(current.1),
+        fallback_used,
+    )
+}
+
+#[cfg(any(windows, test))]
+fn gpu_capture_key(
+    window: Window,
+    view: &CaptureView,
+    access: CaptureAccess,
+) -> Option<gpu_capture::Key> {
+    if !view.foreground || !view.permits_full(access) {
+        return None;
+    }
+    Some(gpu_capture::Key {
+        window,
+        monitor: access.monitor?,
+        client: view.bounds,
+        foreground: view.foreground,
+    })
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -1579,8 +1645,11 @@ impl GameSensor {
                 });
                 let (motion, visual) = probe.capture.sample(candidate.window, true);
                 #[cfg(windows)]
-                self.capture_counters
-                    .recovery(probe.capture.take_recovery_counts());
+                {
+                    self.capture_counters
+                        .recovery(probe.capture.take_recovery_counts());
+                    self.capture_counters.gpu(probe.capture.take_gpu_counts());
+                }
                 self.capture_counters
                     .visual((motion.is_some() || visual.is_some()).then_some(captured));
                 visual.and_then(|image| crate::auto_cues::detect(genre, &image))
@@ -1840,8 +1909,11 @@ impl GameSensor {
         });
         let image = self.capture.text_sample(window, region);
         #[cfg(windows)]
-        self.capture_counters
-            .recovery(self.capture.take_recovery_counts());
+        {
+            self.capture_counters
+                .recovery(self.capture.take_recovery_counts());
+            self.capture_counters.gpu(self.capture.take_gpu_counts());
+        }
         if let Some(issue) = self
             .pinned_source
             .as_ref()
@@ -2542,8 +2614,11 @@ impl GameSensor {
         });
         let (frame, visual) = self.capture.sample(window, self.visual_sampling);
         #[cfg(windows)]
-        self.capture_counters
-            .recovery(self.capture.take_recovery_counts());
+        {
+            self.capture_counters
+                .recovery(self.capture.take_recovery_counts());
+            self.capture_counters.gpu(self.capture.take_gpu_counts());
+        }
         if let Some(issue) = self
             .pinned_source
             .as_ref()
@@ -2629,7 +2704,8 @@ mod platform {
         CaptureAccess, CaptureIssue, CaptureView, Executable, Frame, HEIGHT, MAX_START_WINDOWS,
         Monitor, PathBuf, RgbImage, StartCandidate, TextRegion, WIDTH, Window,
         capture_fallback::{self, Source as CaptureSource},
-        covers_monitor, exposed_start_area, text_sample_geometry,
+        capture_samples_complete, covers_monitor, exposed_start_area, gpu_capture, gpu_capture_key,
+        has_visible_pixels, merge_capture_samples, text_sample_geometry,
     };
     use crate::auto_cues::{SAMPLE_HEIGHT as FRAME_HEIGHT, SAMPLE_WIDTH as FRAME_WIDTH};
     use std::{mem, ptr, ptr::NonNull};
@@ -3298,10 +3374,15 @@ mod platform {
         preferred_source: CaptureSource,
         surface_source: Option<CaptureSource>,
         recovery_counts: (u64, u64),
+        gpu: gpu_capture::Capture,
     }
 
     impl Capture {
         pub(super) fn set_access(&mut self, access: CaptureAccess) {
+            if self.access.monitor != access.monitor || self.access.background != access.background
+            {
+                self.gpu.invalidate();
+            }
             self.access = access;
         }
 
@@ -3311,10 +3392,15 @@ mod platform {
 
         pub(super) fn clear_visual(&mut self) {
             self.visual = None;
+            self.gpu.invalidate();
         }
 
         pub(super) fn take_recovery_counts(&mut self) -> (u64, u64) {
             mem::take(&mut self.recovery_counts)
+        }
+
+        pub(super) fn take_gpu_counts(&mut self) -> gpu_capture::Counts {
+            self.gpu.take_counts()
         }
 
         pub(super) fn sample(
@@ -3324,6 +3410,7 @@ mod platform {
         ) -> (Option<Frame>, Option<RgbImage>) {
             let Some(_dpi) = DpiScope::enter() else {
                 self.issue = CaptureIssue::Unavailable;
+                self.gpu.invalidate();
                 return (None, None);
             };
             self.focus(window);
@@ -3332,10 +3419,12 @@ mod platform {
             };
             let Some(area) = view.full_area() else {
                 self.issue = CaptureIssue::Unavailable;
+                self.gpu.invalidate();
                 return (None, None);
             };
             if !view.permits_full(self.access) {
                 self.issue = CaptureIssue::Occluded;
+                self.gpu.invalidate();
                 return (None, None);
             }
             self.geometry(view.bounds);
@@ -3393,26 +3482,101 @@ mod platform {
                         .flatten();
                     (motion.is_some() || visual.is_some()).then_some((motion, visual))
                 },
-                |(_, visual)| !visual_sampling || visual.is_some(),
+                |samples| capture_samples_complete(samples, visual_sampling),
             );
+            let source = captured.as_ref().map(|(source, _)| *source);
+            let mut samples = captured.map(|(_, samples)| samples).unwrap_or((None, None));
+            let mut gpu_used = false;
+            if !capture_samples_complete(&samples, visual_sampling)
+                && gpu_capture_key(window, &view, self.access).is_some()
+            {
+                let [_, _, client_width, client_height] = area;
+                let width = (client_width / 2).min(640);
+                let height = (client_height / 2).min(360);
+                let center = [
+                    (client_width - width) / 2,
+                    (client_height - height) / 2,
+                    width,
+                    height,
+                ];
+                let mut requests = vec![gpu_capture::Request {
+                    area: center,
+                    size: [WIDTH as u32, HEIGHT as u32],
+                    average: false,
+                }];
+                if visual_sampling {
+                    requests.push(gpu_capture::Request {
+                        area,
+                        size: [FRAME_WIDTH, FRAME_HEIGHT],
+                        average: true,
+                    });
+                }
+                match self.gpu_images(window, &view, &requests) {
+                    Ok(Some(images)) => {
+                        let motion = Self::rgb_has_content(&images[0]).then(|| {
+                            std::array::from_fn(|index| {
+                                let bytes = images[0].as_raw();
+                                let [r, g, b] =
+                                    [bytes[index * 3], bytes[index * 3 + 1], bytes[index * 3 + 2]];
+                                ((29 * b as u32 + 150 * g as u32 + 77 * r as u32) >> 8) as u8
+                            })
+                        });
+                        let visual = images.into_iter().nth(1).filter(Self::rgb_has_content);
+                        let (motion, visual, used) =
+                            merge_capture_samples(samples, (motion, visual));
+                        samples = (motion, visual);
+                        gpu_used = used;
+                        if !gpu_used {
+                            self.gpu.invalidate();
+                            if samples.0.is_none() && samples.1.is_none() {
+                                self.issue = CaptureIssue::NoUsablePixels;
+                            }
+                        }
+                    }
+                    Err(issue) => {
+                        self.issue = issue;
+                        return (None, None);
+                    }
+                    Ok(None) => {}
+                }
+            }
+            let read_issue = self.issue;
             // A new overlay, moved window or changed focus invalidates the copy.
             let Some(after) = self.view(window) else {
                 return (None, None);
             };
-            let Some((source, (motion, visual))) = captured else {
-                if self.issue == CaptureIssue::None {
-                    self.issue = CaptureIssue::NoUsablePixels;
-                }
+            if view.bounds != after.bounds || !after.permits_full(self.access) {
+                self.gpu.invalidate();
+                self.issue = if view.bounds != after.bounds {
+                    CaptureIssue::Unavailable
+                } else {
+                    CaptureIssue::Occluded
+                };
                 return (None, None);
-            };
-            if !capture_fallback::unchanged(source, &view, &after, self.access, area) {
+            }
+            if source.is_some_and(|source| {
+                !capture_fallback::unchanged(source, &view, &after, self.access, area)
+            }) {
+                self.gpu.invalidate();
                 if self.issue == CaptureIssue::None {
                     self.issue = CaptureIssue::Unavailable;
                 }
                 return (None, None);
             }
-            self.accepted(source);
-            (motion, visual)
+            if gpu_used && !self.confirm_gpu(window, &after) {
+                return (None, None);
+            }
+            if let Some(source) = source {
+                self.accepted(source);
+            }
+            if samples.0.is_none() && samples.1.is_none() {
+                self.issue = if read_issue == CaptureIssue::None {
+                    CaptureIssue::NoUsablePixels
+                } else {
+                    read_issue
+                };
+            }
+            samples
         }
 
         pub(super) fn text_sample(
@@ -3422,18 +3586,25 @@ mod platform {
         ) -> Option<RgbImage> {
             let Some(_dpi) = DpiScope::enter() else {
                 self.issue = CaptureIssue::Unavailable;
+                self.gpu.invalidate();
                 return None;
             };
             self.focus(window);
             let before = self.view(window)?;
-            let [_, _, width, height] = before.full_area()?;
+            let Some([_, _, width, height]) = before.full_area() else {
+                self.issue = CaptureIssue::Unavailable;
+                self.gpu.invalidate();
+                return None;
+            };
             if !before.permits([0, 0, width, height], self.access) {
                 self.issue = CaptureIssue::Occluded;
+                self.gpu.invalidate();
                 return None;
             }
             let (area, [width, height]) = text_sample_geometry(width, height, region);
             if !before.permits(area, self.access) {
                 self.issue = CaptureIssue::Occluded;
+                self.gpu.invalidate();
                 return None;
             }
             self.geometry(before.bounds);
@@ -3462,30 +3633,83 @@ mod platform {
                     )
                 },
             );
-            let after = self.view(window)?;
-            let Some((source, image)) = captured else {
-                if self.issue == CaptureIssue::None {
-                    self.issue = CaptureIssue::NoUsablePixels;
+            let source = captured.as_ref().map(|(source, _)| *source);
+            let mut image = captured.map(|(_, image)| image);
+            let mut gpu_used = false;
+            if image.is_none() && gpu_capture_key(window, &before, self.access).is_some() {
+                match self.gpu_images(
+                    window,
+                    &before,
+                    &[gpu_capture::Request {
+                        area,
+                        size: [width.into(), height.into()],
+                        average: true,
+                    }],
+                ) {
+                    Ok(Some(mut images)) => {
+                        image = images.pop().filter(Self::rgb_has_content);
+                        gpu_used = image.is_some();
+                        if !gpu_used {
+                            self.gpu.invalidate();
+                            self.issue = CaptureIssue::NoUsablePixels;
+                        }
+                    }
+                    Err(issue) => {
+                        self.issue = issue;
+                        return None;
+                    }
+                    Ok(None) => {}
                 }
+            }
+            let read_issue = self.issue;
+            let after = self.view(window)?;
+            if before.bounds != after.bounds
+                || !after.permits_full(self.access)
+                || !after.permits(area, self.access)
+            {
+                self.gpu.invalidate();
+                self.issue = if before.bounds != after.bounds {
+                    CaptureIssue::Unavailable
+                } else {
+                    CaptureIssue::Occluded
+                };
                 return None;
-            };
-            if !capture_fallback::unchanged(source, &before, &after, self.access, area) {
+            }
+            if source.is_some_and(|source| {
+                !capture_fallback::unchanged(source, &before, &after, self.access, area)
+            }) {
+                self.gpu.invalidate();
                 if self.issue == CaptureIssue::None {
                     self.issue = CaptureIssue::Unavailable;
                 }
                 return None;
             }
-            self.accepted(source);
-            Some(image)
+            if gpu_used && !self.confirm_gpu(window, &after) {
+                return None;
+            }
+            if let Some(source) = source {
+                self.accepted(source);
+            }
+            if image.is_none() {
+                self.issue = if read_issue == CaptureIssue::None {
+                    CaptureIssue::NoUsablePixels
+                } else {
+                    read_issue
+                };
+            }
+            image
         }
 
         fn focus(&mut self, window: Window) {
             // Recreate the buffers when a different window comes to the foreground.
             if self.window != Some(window) {
+                let mut gpu = mem::take(&mut self.gpu);
+                gpu.invalidate();
                 *self = Self {
                     window: Some(window),
                     access: self.access,
                     recovery_counts: self.recovery_counts,
+                    gpu,
                     ..Self::default()
                 };
             }
@@ -3493,6 +3717,7 @@ mod platform {
 
         fn geometry(&mut self, bounds: [i32; 4]) {
             if self.bounds != Some(bounds) {
+                self.gpu.invalidate();
                 self.motion = None;
                 self.visual = None;
                 self.text = None;
@@ -3527,17 +3752,81 @@ mod platform {
                     } else {
                         CaptureIssue::Occluded
                     };
+                    if self.issue != CaptureIssue::None || !view.foreground {
+                        self.gpu.invalidate();
+                    }
                     Some(view)
                 }
                 Ok(_) => {
                     self.issue = CaptureIssue::Unavailable;
+                    self.gpu.invalidate();
                     None
                 }
                 Err(issue) => {
                     self.issue = issue;
+                    self.gpu.invalidate();
                     None
                 }
             }
+        }
+
+        fn gpu_images(
+            &mut self,
+            window: Window,
+            before: &CaptureView,
+            requests: &[gpu_capture::Request],
+        ) -> Result<Option<Vec<RgbImage>>, CaptureIssue> {
+            // Desktop pixels require a fresh foreground check after the GDI attempts.
+            let current = self.view(window).ok_or(self.issue)?;
+            let key = gpu_capture_key(window, &current, self.access);
+            if current.bounds != before.bounds
+                || !requests
+                    .iter()
+                    .all(|request| current.permits(request.area, self.access))
+                || key.is_none()
+            {
+                self.gpu.invalidate();
+                if self.issue == CaptureIssue::None {
+                    self.issue = CaptureIssue::Unavailable;
+                }
+                return Err(self.issue);
+            }
+            match self
+                .gpu
+                .read(key.ok_or(CaptureIssue::Unavailable)?, requests)
+            {
+                Ok(images) => Ok(Some(images)),
+                Err(error) => {
+                    self.issue = match error {
+                        gpu_capture::Failure::NoFrame => CaptureIssue::NoRecentFrame,
+                        gpu_capture::Failure::Restricted => CaptureIssue::AccessRestricted,
+                        gpu_capture::Failure::Unavailable => CaptureIssue::Unavailable,
+                    };
+                    if error == gpu_capture::Failure::Restricted {
+                        Err(self.issue)
+                    } else {
+                        Ok(None)
+                    }
+                }
+            }
+        }
+
+        fn confirm_gpu(&mut self, window: Window, view: &CaptureView) -> bool {
+            if gpu_capture_key(window, view, self.access).is_some_and(|key| self.gpu.confirm(key)) {
+                self.issue = CaptureIssue::None;
+                true
+            } else {
+                self.gpu.invalidate();
+                self.issue = CaptureIssue::Unavailable;
+                false
+            }
+        }
+
+        fn rgb_has_content(image: &RgbImage) -> bool {
+            has_visible_pixels(
+                image.pixels().len(),
+                image.pixels().map(|pixel| *pixel.0.iter().max().unwrap()),
+            )
         }
 
         fn rgb(
@@ -3653,6 +3942,108 @@ mod tests {
     use super::*;
 
     #[test]
+    fn complete_gdi_samples_do_not_require_tertiary_gpu_recovery() {
+        let motion = Some([91; WIDTH * HEIGHT]);
+        let visual = Some(RgbImage::from_pixel(64, 36, image::Rgb([32, 132, 61])));
+        assert!(capture_samples_complete(&(motion, None), false));
+        assert!(!capture_samples_complete(&(motion, None), true));
+        assert!(capture_samples_complete(&(None, visual.clone()), true));
+        assert!(capture_samples_complete(&(motion, visual), true));
+        assert!(!capture_samples_complete(&(None, None), false));
+    }
+
+    #[test]
+    fn gpu_partial_recovery_keeps_each_usable_gdi_component() {
+        let motion = [91; WIDTH * HEIGHT];
+        let visual = RgbImage::from_pixel(64, 36, image::Rgb([32, 132, 61]));
+        let (kept_motion, kept_visual, used) =
+            merge_capture_samples((Some(motion), Some(visual.clone())), (None, None));
+        assert_eq!(kept_motion, Some(motion));
+        assert_eq!(kept_visual, Some(visual.clone()));
+        assert!(!used);
+
+        let (kept_motion, recovered_visual, used) =
+            merge_capture_samples((Some(motion), None), (None, Some(visual.clone())));
+        assert_eq!(kept_motion, Some(motion));
+        assert_eq!(recovered_visual, Some(visual.clone()));
+        assert!(used);
+
+        let (recovered_motion, kept_visual, used) =
+            merge_capture_samples((None, Some(visual.clone())), (Some(motion), None));
+        assert_eq!(recovered_motion, Some(motion));
+        assert_eq!(kept_visual, Some(visual));
+        assert!(used);
+    }
+
+    #[test]
+    fn gpu_recovery_requires_foreground_and_full_known_monitor_permission() {
+        let window = Window {
+            handle: 10,
+            pid: 42,
+        };
+        let access = CaptureAccess {
+            background: true,
+            monitor: Some([-2560, -360, 0, 1080]),
+        };
+        let mut view = CaptureView {
+            bounds: [-2000, -100, -720, 620],
+            occluders: Vec::new(),
+            foreground: true,
+        };
+        let key = gpu_capture_key(window, &view, access).unwrap();
+        assert_eq!(key.window, window);
+        assert_eq!(key.client, view.bounds);
+        assert_eq!(Some(key.monitor), access.monitor);
+        assert!(key.foreground);
+        assert_eq!(
+            gpu_capture_key(
+                window,
+                &view,
+                CaptureAccess {
+                    monitor: None,
+                    ..access
+                }
+            ),
+            None
+        );
+        assert_eq!(
+            gpu_capture_key(
+                window,
+                &view,
+                CaptureAccess {
+                    monitor: Some([0, 0, 1920, 1080]),
+                    ..access
+                },
+            ),
+            None
+        );
+        view.occluders.push([-1950, -50, -1800, 80]);
+        assert!(view.permits([640, 360, 640, 360], access));
+        assert_eq!(gpu_capture_key(window, &view, access), None);
+        view.occluders.clear();
+        view.foreground = false;
+        assert!(view.permits_full(access));
+        assert_eq!(gpu_capture_key(window, &view, access), None);
+
+        // A visible background pin keeps its existing client-only GDI path.
+        let mut calls = Vec::new();
+        assert!(
+            capture_fallback::read::<()>(
+                capture_fallback::Source::VisibleDisplay,
+                &view,
+                access,
+                view.full_area().unwrap(),
+                |source, _| {
+                    calls.push(source);
+                    None
+                },
+            )
+            .is_none()
+        );
+        assert_eq!(calls, vec![capture_fallback::Source::Client]);
+    }
+
+    #[test]
     fn capture_diagnostics_separates_failed_attempts_from_verified_frame_ages() {
         let now = Instant::now();
         let mut counters = CaptureCounters::default();
@@ -3677,6 +4068,9 @@ mod tests {
                 text_frames: 1,
                 display_fallback_attempts: 0,
                 display_fallback_frames: 0,
+                windows_gpu_attempts: 0,
+                windows_gpu_new_frames: 0,
+                windows_gpu_unchanged_checks: 0,
                 last_visual_age_ms: Some(1125),
                 last_text_age_ms: Some(1000),
             }
@@ -3691,6 +4085,11 @@ mod tests {
         sensor.capture_counters.visual(Some(now));
         sensor.capture_counters.text(Some(now));
         sensor.capture_counters.recovery((4, 2));
+        sensor.capture_counters.gpu(gpu_capture::Counts {
+            attempts: 8,
+            new_frames: 3,
+            unchanged_checks: 4,
+        });
         sensor.set_monitor(Some("explicit-display".into()));
         sensor.set_session_active(false);
         assert!(sensor.poll(true, TargetMode::Any, &[], true).is_none());
@@ -3711,6 +4110,9 @@ mod tests {
         assert_eq!(diagnostics.text_frames, 1);
         assert_eq!(diagnostics.display_fallback_attempts, 4);
         assert_eq!(diagnostics.display_fallback_frames, 2);
+        assert_eq!(diagnostics.windows_gpu_attempts, 8);
+        assert_eq!(diagnostics.windows_gpu_new_frames, 3);
+        assert_eq!(diagnostics.windows_gpu_unchanged_checks, 4);
         assert_eq!(diagnostics.last_visual_age_ms, Some(1000));
         assert_eq!(diagnostics.last_text_age_ms, Some(1000));
     }

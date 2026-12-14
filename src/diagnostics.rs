@@ -1,4 +1,4 @@
-//! Bardwidth v0.20.1 | Bounded private diagnostics with optional decision traces.
+//! Bardwidth v0.20.2 | Bounded private diagnostics with optional decision traces.
 
 use crate::{catalog::Catalog, engine::View, scenes::Evidence};
 use serde::Serialize;
@@ -47,6 +47,7 @@ pub(crate) enum StartOrigin {
 pub(crate) struct StartDetail {
     pub previous: Option<String>,
     pub previous_age_s: f32,
+    pub previous_listened_s: f32,
     pub origin: StartOrigin,
     pub fade_s: f32,
 }
@@ -71,6 +72,7 @@ struct PlaybackStart {
     current: Option<RecordingRef>,
     previous: Option<RecordingRef>,
     previous_song_age_ms: u64,
+    previous_listened_ms: u64,
     origin: StartOrigin,
     fade_ms: u64,
 }
@@ -103,6 +105,7 @@ struct VerboseEvent {
     current: Option<RecordingRef>,
     track_generation: u64,
     song_age_ms: u64,
+    listened_ms: u64,
     paused: bool,
     pending_preparation: bool,
     online_preparations: usize,
@@ -320,6 +323,7 @@ impl History {
             current: self.verbose.recording(&view.db, view.current.as_deref()),
             previous: self.verbose.recording(&view.db, detail.previous.as_deref()),
             previous_song_age_ms: milliseconds(detail.previous_age_s),
+            previous_listened_ms: milliseconds(detail.previous_listened_s),
             origin: detail.origin,
             fade_ms: milliseconds(detail.fade_s),
         });
@@ -384,6 +388,7 @@ impl History {
             current,
             track_generation: view.tracks_started,
             song_age_ms: milliseconds(view.elapsed),
+            listened_ms: milliseconds(view.listened),
             paused: view.paused,
             pending_preparation: view.pending_playback || view.loading.is_some(),
             online_preparations: view.preparing_tracks,
@@ -435,9 +440,10 @@ impl History {
             let events = Arc::make_mut(&mut self.events);
             let captures = view.capture_diagnostics;
             events.push_back(format!(
-                "{} s: {current}, song_age={}s, visual={}/{}, text={}/{}",
+                "{} s: {current}, song_age={}s, listened={}s, visual={}/{}, text={}/{}",
                 now.saturating_duration_since(self.started).as_secs(),
                 view.elapsed.max(0.0).round(),
+                view.listened.max(0.0).round(),
                 captures.visual_frames,
                 captures.visual_attempts,
                 captures.text_frames,
@@ -455,7 +461,7 @@ impl History {
 
 fn state(view: &View) -> Value {
     json!({
-        "report_version": 3,
+        "report_version": 4,
         "app_version": env!("CARGO_PKG_VERSION"),
         "platform": std::env::consts::OS,
         "architecture": std::env::consts::ARCH,
@@ -510,6 +516,7 @@ fn state(view: &View) -> Value {
             "scene_transitions_this_session": view.automatic_transitions,
             "local_match_data_ready": view.league_signal_ready,
             "current_song_age_s": view.elapsed.max(0.0).round(),
+            "current_song_listened_s": view.listened.max(0.0).round(),
             "current_song_length_s": view.length.max(0.0).round(),
             "configured_crossfade_s": view.db.fade,
         },
@@ -640,6 +647,7 @@ mod tests {
                 StartDetail {
                     previous: Some(current.id.clone()),
                     previous_age_s: 0.5,
+                    previous_listened_s: 0.25,
                     origin: StartOrigin::SceneTransition,
                     fade_s: 4.0,
                 },
@@ -668,6 +676,7 @@ mod tests {
         assert_eq!(event.playback_starts.first().unwrap().track_generation, 5);
         assert_eq!(event.playback_starts.last().unwrap().track_generation, 20);
         assert_eq!(event.playback_starts[0].previous_song_age_ms, 500);
+        assert_eq!(event.playback_starts[0].previous_listened_ms, 250);
         assert_eq!(event.playback_starts[0].fade_ms, 4000);
         assert_eq!(event.deferred_rejections.len(), DECISION_BATCH_CAPACITY);
         assert!(
@@ -711,6 +720,7 @@ mod tests {
             StartDetail {
                 previous: Some(heard.id.clone()),
                 previous_age_s: 65.0,
+                previous_listened_s: 15.0,
                 origin: StartOrigin::Requested,
                 fade_s: 4.0,
             },
@@ -826,7 +836,7 @@ mod tests {
         assert!(!text.contains("rotation_seed"));
         assert!(!text.contains("fingerprint"));
         let data: Value = serde_json::from_str(&text).unwrap();
-        assert_eq!(data["report_version"], 3);
+        assert_eq!(data["report_version"], 4);
         assert_eq!(data["verbose_logging"]["enabled"], true);
         assert_eq!(
             data["verbose_logging"]["events"][0]["decision"]["candidate_recent_repeat"],
@@ -838,6 +848,35 @@ mod tests {
                 .unwrap()
                 .starts_with("recording-")
         );
+    }
+
+    #[test]
+    fn diagnostics_distinguish_media_position_listening_and_gpu_recovery() {
+        let mut view = logging_view();
+        view.elapsed = 180.0;
+        view.listened = 4.0;
+        view.capture_diagnostics.display_fallback_attempts = 8;
+        view.capture_diagnostics.display_fallback_frames = 2;
+        view.capture_diagnostics.windows_gpu_attempts = 6;
+        view.capture_diagnostics.windows_gpu_new_frames = 3;
+        view.capture_diagnostics.windows_gpu_unchanged_checks = 2;
+        let mut history = History::default();
+        let now = history.started;
+        publish(&mut history, &mut view, now);
+        let data: Value = serde_json::from_str(&report(&view)).unwrap();
+        assert_eq!(data["report_version"], 4);
+        assert_eq!(data["adaptive_music"]["current_song_age_s"], 180.0);
+        assert_eq!(data["adaptive_music"]["current_song_listened_s"], 4.0);
+        let capture = &data["capture"]["observations"];
+        assert_eq!(capture["display_fallback_attempts"], 8);
+        assert_eq!(capture["display_fallback_frames"], 2);
+        assert_eq!(capture["windows_gpu_attempts"], 6);
+        assert_eq!(capture["windows_gpu_new_frames"], 3);
+        assert_eq!(capture["windows_gpu_unchanged_checks"], 2);
+        let event = &data["verbose_logging"]["events"][0];
+        assert_eq!(event["song_age_ms"], 180_000);
+        assert_eq!(event["listened_ms"], 4_000);
+        assert_eq!(event["capture"], *capture);
     }
 
     #[test]

@@ -1,4 +1,4 @@
-//! Bardwidth v0.20.1 | Stable musical phrases and fresh choices for game events.
+//! Bardwidth v0.20.2 | Stable musical phrases and explicit playback intent.
 #[cfg(test)]
 use crate::installed_games::DetectedGame;
 use crate::{
@@ -172,6 +172,8 @@ struct TrackStart {
     automatic: bool,
     // Filled by start_track and retained while an online song is prepared.
     requested: bool,
+    // Only adopted automatic starts follow later changes to the selected queue head.
+    queued_promotion: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -442,6 +444,7 @@ pub struct View {
     pub away: bool,
     pub targets: Arc<Vec<String>>,
     pub elapsed: f32,
+    pub listened: f32,
     pub length: f32,
     pub energy: u8,
     pub motion: Option<f32>,
@@ -1373,6 +1376,7 @@ impl Session {
         self.resume_seek = Some((song.id.clone(), saved.position));
         let start = TrackStart {
             requested: false,
+            queued_promotion: false,
             fade: 0.,
             startup_retries: 0,
             scene: None,
@@ -1527,6 +1531,16 @@ impl Session {
         context
             .situation
             .is_some_and(|scene| self.music_continuity.starts_new_phase(scene))
+    }
+
+    fn current_phrase_fits(&self, context: SceneTransition) -> bool {
+        self.view.track().is_some_and(|song| {
+            let (energy, mood, _) = self
+                .view
+                .db
+                .match_score(song, context.rule, context.situation);
+            energy == 0 && mood == 0
+        })
     }
 
     fn observe_music_continuity(&mut self, evidence: Option<Evidence>, now: Instant) {
@@ -1771,6 +1785,10 @@ impl Session {
             self.view.adaptive_response = AdaptiveStatus::Preparing;
             return None;
         }
+        if self.current_phrase_fits(context) && !self.starts_new_match_phase(context) {
+            self.view.adaptive_response = AdaptiveStatus::CurrentFits;
+            return None;
+        }
         if let Some(status) = self.music_continuity.waiting(
             Detection {
                 situation: scene,
@@ -1778,7 +1796,7 @@ impl Session {
             },
             context.rule,
             response,
-            self.view.elapsed,
+            self.view.listened,
             now,
         ) {
             self.view.adaptive_response = status;
@@ -1798,13 +1816,7 @@ impl Session {
         let fits = self.scene_start_still_fits_at(context, &candidate, now);
         self.trace_candidate(&candidate, Some(context), "candidate selection", !fits);
         if !fits {
-            let current_fits = self.view.track().is_some_and(|song| {
-                let (energy, mood, _) =
-                    self.view
-                        .db
-                        .match_score(song, context.rule, context.situation);
-                energy == 0 && mood == 0
-            });
+            let current_fits = self.current_phrase_fits(context);
             self.view.adaptive_response = if current_fits {
                 AdaptiveStatus::CurrentFits
             } else {
@@ -2168,6 +2180,7 @@ impl Session {
         self.view.stream_credit.clear();
         self.pending_selection_reason = None;
         self.view.elapsed = 0.;
+        self.view.listened = 0.;
         self.view.length = 0.;
         self.view.paused = false;
         self.view.away_paused = false;
@@ -2245,6 +2258,7 @@ impl Session {
             || snapshot.resume_generation > self.system_snapshot.resume_generation
         {
             self.scene_tracker = Tracker::default();
+            self.music_continuity.clear_candidate();
             self.combat_tracker.reset();
             self.text_reader.reset();
             self.level_since = Instant::now();
@@ -2573,10 +2587,80 @@ impl Session {
     }
 
     fn promote_queued_starts(&mut self) {
-        let db = &self.view.db;
+        let starts = [
+            self.online.as_ref().and_then(|task| task.start),
+            self.local_preparation.as_ref().map(|task| task.start),
+            self.pending_start.as_ref().map(|(_, start)| *start),
+        ];
+        if !starts
+            .iter()
+            .flatten()
+            .any(|start| start.queued_promotion || !start.requested)
+        {
+            return;
+        }
+        let has_promotion = starts.iter().flatten().any(|start| start.queued_promotion);
+        if !has_promotion && self.view.db.active_requests().next().is_none() {
+            return;
+        }
+        let requested = self.pick().and_then(|song| {
+            self.view
+                .db
+                .active_requests()
+                .any(|request| request.id == song.id)
+                .then(|| song.id.clone())
+        });
+        let superseded = |id: &str, start: TrackStart| {
+            start.queued_promotion && requested.as_deref() != Some(id)
+        };
+        let mut restart_fade = None;
+        if let Some(task) = &mut self.online
+            && let Some(start) = task.start
+            && superseded(&task.id, start)
+        {
+            restart_fade = Some(start.fade);
+            task.start = None;
+            self.view.loading = None;
+            self.view.youtube_setup = false;
+        }
+        if let Some(task) = &self.local_preparation
+            && superseded(&task.id, task.start)
+        {
+            restart_fade = Some(task.start.fade);
+            self.local_preparation = None;
+            self.local_prepared = None;
+            self.view.preparing_local = None;
+        }
+        if let Some((song, start)) = &self.pending_start
+            && superseded(&song.id, *start)
+        {
+            restart_fade = Some(start.fade);
+            self.pending_start = None;
+            self.local_prepared = None;
+        }
+        if let Some(fade) = restart_fade {
+            self.pending_selection_reason = None;
+            self.reselect = true;
+            self.view.pending_playback = self.local_preparation.is_some()
+                || self.pending_start.is_some()
+                || self
+                    .online
+                    .as_ref()
+                    .is_some_and(|task| task.start.is_some());
+            if self.view.current.is_none()
+                && !self.view.paused
+                && !self.view.away_paused
+                && !self.view.playback_response.paused()
+                && requested.is_some()
+            {
+                self.advance_with_origin(fade, false);
+            }
+            return;
+        }
         let promote = |id: &str, start: &mut TrackStart| {
-            if db.active_requests().any(|request| request.id == id) {
+            if !start.requested && requested.as_deref() == Some(id) {
                 start.requested = true;
+                start.queued_promotion = true;
                 start.automatic = false;
                 start.scene = None;
             }
@@ -3274,6 +3358,7 @@ impl Session {
                     .diagnostic_previous_age
                     .take()
                     .unwrap_or(self.view.elapsed),
+                previous_listened_s: self.view.listened,
                 origin: if self
                     .resume_seek
                     .as_ref()
@@ -3329,6 +3414,7 @@ impl Session {
         self.view.paused = false;
         self.view.away_paused = false;
         self.view.elapsed = 0.;
+        self.view.listened = 0.;
         self.view.length = self
             .audio
             .as_ref()
@@ -3374,6 +3460,7 @@ impl Session {
             };
             let start = TrackStart {
                 requested: false,
+                queued_promotion: false,
                 fade,
                 startup_retries,
                 scene: None,
@@ -3510,6 +3597,7 @@ impl Session {
                     Ok(()) => {
                         Arc::make_mut(&mut self.view.db).adaptive = true;
                         self.scene_tracker = Tracker::default();
+                        self.music_continuity.clear_candidate();
                         self.combat_tracker.reset();
                         self.text_reader.reset();
                         self.text_reader.prepare();
@@ -3524,6 +3612,7 @@ impl Session {
             FollowForeground => {
                 self.sensor.clear_pinned_source();
                 self.scene_tracker = Tracker::default();
+                self.music_continuity.clear_candidate();
                 self.combat_tracker.reset();
                 self.text_reader.reset();
                 self.view.message = "Following the foreground on the selected monitor.".into();
@@ -3678,6 +3767,7 @@ impl Session {
                 Arc::make_mut(&mut self.view.db).capture_monitor = id.clone();
                 self.sensor.set_monitor(id);
                 self.scene_tracker = Tracker::default();
+                self.music_continuity.clear_candidate();
                 self.combat_tracker.reset();
                 self.text_reader.reset();
                 self.changed();
@@ -3972,6 +4062,7 @@ impl Session {
                     Arc::make_mut(db).excluded_games.insert(id);
                 }
                 self.scene_tracker = Tracker::default();
+                self.music_continuity.clear_candidate();
                 self.combat_tracker.reset();
                 self.text_reader.reset();
             }
@@ -4042,6 +4133,7 @@ impl Session {
                 self.view.targets = Arc::new(targets);
                 self.seen_target = false;
                 self.scene_tracker = Tracker::default();
+                self.music_continuity.clear_candidate();
                 self.combat_tracker.reset();
                 self.text_reader.reset();
             }
@@ -4063,6 +4155,7 @@ impl Session {
                         .fixed_intensity = energy.map(|level| level.min(2));
                 }
                 self.scene_tracker = Tracker::default();
+                self.music_continuity.clear_candidate();
                 self.combat_tracker.reset();
                 self.text_reader.reset();
             }
@@ -4121,6 +4214,7 @@ impl Session {
                     report.exe
                 );
                 self.scene_tracker = Tracker::default();
+                self.music_continuity.clear_candidate();
                 self.combat_tracker.reset();
             }
             RemoveCue(exe, index) => {
@@ -4128,6 +4222,7 @@ impl Session {
                 {
                     profile.cues.remove(index);
                     self.scene_tracker = Tracker::default();
+                    self.music_continuity.clear_candidate();
                     self.combat_tracker.reset();
                 }
             }
@@ -4136,6 +4231,7 @@ impl Session {
                 {
                     profile.cues = CueModel::default();
                     self.scene_tracker = Tracker::default();
+                    self.music_continuity.clear_candidate();
                     self.combat_tracker.reset();
                 }
             }
@@ -4188,6 +4284,7 @@ impl Session {
                     self.cancel_discovery();
                     let start = TrackStart {
                         requested: false,
+                        queued_promotion: false,
                         fade,
                         startup_retries: 0,
                         scene: None,
@@ -4484,6 +4581,7 @@ impl Session {
             // A result from the old genre's OCR vocabulary cannot label this scene.
             self.scene_genre = genre;
             self.scene_tracker = Tracker::default();
+            self.music_continuity.clear_candidate();
             self.combat_tracker.reset();
             self.text_reader.reset();
             self.text_region = self.sensor.initial_text_region();
@@ -4634,6 +4732,7 @@ impl Session {
         }
         // Known desktop apps do not turn scrolling or page furniture into game events.
         self.scene_tracker = Tracker::default();
+        self.music_continuity.clear_candidate();
         self.combat_tracker.reset();
         self.text_reader.reset();
         self.health.update(false);
@@ -4840,6 +4939,7 @@ impl Session {
             return;
         };
         self.view.elapsed = player.position().as_secs_f32();
+        self.view.listened = player.listened().as_secs_f32();
         if let Some(length) = player.duration() {
             self.view.length = length.as_secs_f32();
         }
@@ -5093,6 +5193,7 @@ mod tests {
 
         let start = TrackStart {
             requested: false,
+            queued_promotion: false,
             fade: 0.,
             startup_retries: MAX_START_RETRIES,
             scene: None,
@@ -5132,6 +5233,7 @@ mod tests {
             cancel: Arc::new(AtomicBool::new(false)),
             start: Some(TrackStart {
                 requested: false,
+                queued_promotion: false,
                 fade: 0.,
                 startup_retries: 0,
                 scene: None,
@@ -5175,6 +5277,7 @@ mod tests {
                 cancel: cancel.clone(),
                 start: Some(TrackStart {
                     requested: false,
+                    queued_promotion: false,
                     fade: 0.75,
                     startup_retries: 0,
                     scene: Some(transition),
@@ -5332,6 +5435,7 @@ mod tests {
             cancel: cancel.clone(),
             start: Some(TrackStart {
                 requested: false,
+                queued_promotion: false,
                 fade: 2.0,
                 startup_retries: 0,
                 scene: Some(context),

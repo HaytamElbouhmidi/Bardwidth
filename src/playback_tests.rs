@@ -1,4 +1,4 @@
-//! Bardwidth v0.20.1 | Musical continuity, fresh recordings and delayed playback regressions.
+//! Bardwidth v0.20.2 | Musical continuity, fresh recordings and delayed playback regressions.
 
 use super::*;
 
@@ -142,6 +142,7 @@ fn verbose_logging_can_follow_a_playing_song_without_resetting_music_or_capture(
     let evidence = fresh_local_scene(&mut session, Situation::Combat, false);
     sustain_music_reading(&mut session, Situation::Combat, evidence, 1);
     session.view.elapsed = 12.0;
+    session.view.listened = 12.0;
     session.view.auto_queue = vec![combat.id.clone()];
     session.view.message = "Existing playback message".into();
     session.reselect = false;
@@ -278,6 +279,7 @@ fn confirmed_waiting_fades_mid_song_and_repeated_stage_labels_do_not_restart_it(
     db.set_liked(&calm.id, true);
     session.view.current = Some(current.id);
     session.view.elapsed = 9.0;
+    session.view.listened = 9.0;
     session.view.length = 240.0;
     let context = current_waiting(&mut session);
     sustain_music_reading(&mut session, Situation::Waiting, Evidence::Text, 2);
@@ -325,6 +327,7 @@ fn the_first_gameplay_after_loading_can_fade_from_a_motion_baseline() {
     );
     session.level_since = now - Duration::from_secs(1);
     session.view.elapsed = 8.0;
+    session.view.listened = 8.0;
     session.scene_tracker.update_after_capture(
         now,
         None,
@@ -361,6 +364,7 @@ fn a_missing_better_match_does_not_permanently_disable_scene_reselection() {
         Situation::Combat.default_rule(GameGenre::Moba),
     );
     session.view.elapsed = 30.0;
+    session.view.listened = 30.0;
     confirm_text_scene(&mut session, Situation::Combat);
     sustain_music_reading(&mut session, Situation::Combat, Evidence::Text, 1);
     session.try_scene_transition(Some(Evidence::Text), Instant::now());
@@ -591,6 +595,7 @@ fn local_match_entry_is_quick_but_combat_and_respawn_sequences_keep_musical_phra
     let evidence = fresh_local_scene(&mut session, Situation::Traversal, true);
     sustain_music_reading(&mut session, Situation::Traversal, evidence, 1);
     session.view.elapsed = 8.0;
+    session.view.listened = 8.0;
     let (pending, _gameplay_sender) = pending_song(&gameplay);
     session.online = Some(pending);
     session.try_scene_transition(Some(evidence), Instant::now());
@@ -609,6 +614,7 @@ fn local_match_entry_is_quick_but_combat_and_respawn_sequences_keep_musical_phra
     let (pending, _combat_sender) = pending_song(&combat);
     session.online = Some(pending);
     session.view.elapsed = 2.0;
+    session.view.listened = 2.0;
     session.try_scene_transition(Some(evidence), Instant::now());
     assert_eq!(
         session.view.adaptive_response,
@@ -618,6 +624,8 @@ fn local_match_entry_is_quick_but_combat_and_respawn_sequences_keep_musical_phra
     assert_eq!(session.view.current, Some(gameplay.id.clone()));
 
     session.view.elapsed = 25.0;
+
+    session.view.listened = 25.0;
     session.try_scene_transition(Some(evidence), Instant::now());
     let pressure = session
         .online
@@ -640,12 +648,17 @@ fn local_match_entry_is_quick_but_combat_and_respawn_sequences_keep_musical_phra
         let evidence = fresh_local_scene(&mut session, scene, baseline);
         sustain_music_reading(&mut session, scene, evidence, 1);
         session.view.elapsed = elapsed;
+        session.view.listened = elapsed;
         let (pending, _sender) = pending_song(song);
         session.online = Some(pending);
         session.try_scene_transition(Some(evidence), Instant::now());
         assert_eq!(
             session.view.adaptive_response,
-            AdaptiveStatus::HoldingPhrase,
+            if scene == Situation::Combat {
+                AdaptiveStatus::CurrentFits
+            } else {
+                AdaptiveStatus::HoldingPhrase
+            },
             "{scene:?}"
         );
         assert!(session.online.as_ref().unwrap().start.is_none());
@@ -778,6 +791,7 @@ fn the_reported_mayhem_sequence_preserves_phrases_and_changes_for_sustained_even
         session.view.scene = Some(scene);
         session.set_scene_music(Some(scene), scene.default_rule(GameGenre::Moba));
         session.view.elapsed = (second - last_start) as f32;
+        session.view.listened = (second - last_start) as f32;
         if let Some((song, start)) = session.scene_transition_request(Some(detection.evidence), now)
         {
             assert!(second - last_start >= 25);
@@ -802,6 +816,208 @@ fn the_reported_mayhem_sequence_preserves_phrases_and_changes_for_sustained_even
     );
     assert_eq!(session.view.tracks_started, 4);
     assert_eq!(session.view.automatic_transitions, 3);
+}
+
+#[test]
+fn seeking_after_a_long_pause_cannot_satisfy_actual_listening_residence() {
+    for paused_seconds in [0, 3600] {
+        let (_directory, mut session) = session();
+        let current = local("new-song", "First", "Ambient", 0, Mood::Ambient);
+        let combat = local("combat-song", "Second", "Battle", 2, Mood::Tense);
+        let db = Arc::make_mut(&mut session.view.db);
+        db.set_mode(SourceMode::Personal);
+        db.merge(vec![current.clone(), combat.clone()]);
+        session.update_scene_focus(
+            Some(Window {
+                handle: 28,
+                pid: 280,
+            }),
+            None,
+        );
+        session.view.scene = Some(Situation::Traversal);
+        session.set_scene_music(
+            Some(Situation::Traversal),
+            Situation::Traversal.default_rule(GameGenre::Moba),
+        );
+        session.track_started(&current, TrackStart::default());
+        session.view.elapsed = 2.0;
+        session.view.listened = 2.0;
+        session.view.paused = true;
+        let resumed_at = Instant::now() + Duration::from_secs(paused_seconds);
+        session.view.elapsed = 120.0;
+        session.view.paused = false;
+        for now in [resumed_at - Duration::from_secs(1), resumed_at] {
+            session.scene_tracker.observe_game_signal(
+                now,
+                Some(GameSignal {
+                    situation: Situation::Combat,
+                    observed_at: now,
+                    expires_at: now + Duration::from_secs(2),
+                }),
+            );
+            let detection = session
+                .scene_tracker
+                .update_after_capture(now, None, None, None, CaptureState::Missing)
+                .unwrap();
+            session.view.scene = Some(detection.situation);
+            session.set_scene_music(
+                Some(detection.situation),
+                detection.situation.default_rule(GameGenre::Moba),
+            );
+            session.observe_music_continuity(Some(detection.evidence), now);
+        }
+
+        assert!(
+            session
+                .scene_transition_request(Some(Evidence::GameData), resumed_at)
+                .is_none()
+        );
+        assert_eq!(
+            session.view.adaptive_response,
+            AdaptiveStatus::HoldingPhrase
+        );
+        assert_eq!(session.view.current.as_deref(), Some(current.id.as_str()));
+        assert_eq!(session.view.elapsed, 120.0);
+        assert_eq!(session.view.listened, 2.0);
+
+        session.view.listened = 25.0;
+        let (selected, _) = session
+            .scene_transition_request(Some(Evidence::GameData), resumed_at)
+            .expect("Actual listening can satisfy the unchanged residence floor");
+        assert_eq!(selected.id, combat.id);
+    }
+}
+
+#[test]
+fn semantic_evidence_reset_requires_fresh_confirmation_without_rearming_match_entry() {
+    let (_directory, mut session) = session();
+    let current = local("current-calm", "One", "Ambient", 0, Mood::Ambient);
+    let combat = local("new-combat", "Two", "Battle", 2, Mood::Tense);
+    let db = Arc::make_mut(&mut session.view.db);
+    db.set_mode(SourceMode::Personal);
+    db.merge(vec![current.clone(), combat.clone()]);
+    session.update_scene_focus(
+        Some(Window {
+            handle: 30,
+            pid: 300,
+        }),
+        None,
+    );
+    session.view.scene = Some(Situation::Traversal);
+    session.track_started(&current, TrackStart::default());
+    session.view.elapsed = 120.0;
+    session.view.listened = 30.0;
+    let evidence = fresh_local_scene(&mut session, Situation::Combat, false);
+    sustain_music_reading(&mut session, Situation::Combat, evidence, 1);
+    let context = session.scene_transition().unwrap();
+    assert!(!session.starts_new_match_phase(context));
+    let response =
+        adaptive_music::response(Situation::Combat, evidence, false, session.view.db.fade).unwrap();
+    assert!(
+        session
+            .music_continuity
+            .waiting(
+                Detection {
+                    situation: Situation::Combat,
+                    evidence
+                },
+                context.rule,
+                response,
+                session.view.listened,
+                Instant::now(),
+            )
+            .is_none()
+    );
+
+    session.handle(Command::FixedIntensity(
+        "league of legends.exe".into(),
+        None,
+    ));
+    assert!(
+        session
+            .scene_tracker
+            .current_observation(Instant::now())
+            .is_none()
+    );
+    let evidence = fresh_local_scene(&mut session, Situation::Combat, false);
+    assert!(
+        session
+            .scene_transition_request(Some(evidence), Instant::now())
+            .is_none()
+    );
+    assert_eq!(session.view.adaptive_response, AdaptiveStatus::Confirming);
+    assert!(!session.starts_new_match_phase(session.scene_transition().unwrap()));
+    assert_eq!(session.view.current.as_deref(), Some(current.id.as_str()));
+    assert_eq!(session.view.listened, 30.0);
+
+    let (selected, _) = session
+        .scene_transition_request(Some(evidence), Instant::now() + Duration::from_secs(1))
+        .expect("Freshly reacquired evidence can confirm without a new phase exception");
+    assert_eq!(selected.id, combat.id);
+}
+
+#[test]
+fn an_already_fitting_song_does_not_search_for_an_unneeded_scene_change() {
+    let (_directory, mut session) = session();
+    let current = local("current-combat", "One", "Battle", 2, Mood::Tense);
+    let db = Arc::make_mut(&mut session.view.db);
+    db.set_mode(SourceMode::Personal);
+    db.verbose_logging = true;
+    db.merge(vec![current.clone()]);
+    session.update_scene_focus(
+        Some(Window {
+            handle: 29,
+            pid: 290,
+        }),
+        None,
+    );
+    session.view.scene = Some(Situation::Combat);
+    session.set_scene_music(
+        Some(Situation::Combat),
+        Situation::Combat.default_rule(GameGenre::Moba),
+    );
+    session.track_started(&current, TrackStart::default());
+    let evidence = fresh_local_scene(&mut session, Situation::Combat, false);
+    sustain_music_reading(&mut session, Situation::Combat, evidence, 1);
+    assert!(session.pick().is_none());
+
+    assert!(
+        session
+            .scene_transition_request(Some(evidence), Instant::now())
+            .is_none()
+    );
+    assert_eq!(session.view.adaptive_response, AdaptiveStatus::CurrentFits);
+    assert_eq!(session.context_discovery_attempts, 0);
+    assert!(session.discovery.is_none());
+    assert!(session.transition_attempt_at.is_none());
+    let detail = session.view.diagnostic_detail.as_ref().unwrap();
+    assert!(detail.candidate.is_none());
+    assert_eq!(detail.reason, AdaptiveStatus::CurrentFits.label());
+}
+
+#[test]
+fn an_exact_current_fit_keeps_the_genuine_match_phase_entry_exception() {
+    let (_directory, mut session) = session();
+    let current = local("desktop-calm", "One", "Ambient", 0, Mood::Ambient);
+    let next = local("queue-calm", "Two", "Ambient", 0, Mood::Ambient);
+    let db = Arc::make_mut(&mut session.view.db);
+    db.set_mode(SourceMode::Personal);
+    db.merge(vec![current.clone(), next.clone()]);
+    session.track_started(&current, TrackStart::default());
+    current_waiting(&mut session);
+    sustain_music_reading(&mut session, Situation::Waiting, Evidence::Text, 2);
+    session.view.elapsed = 9.0;
+    session.view.listened = 9.0;
+    let context = session.scene_transition().unwrap();
+    assert!(session.current_phrase_fits(context));
+    assert!(session.starts_new_match_phase(context));
+
+    let (selected, start) = session
+        .scene_transition_request(Some(Evidence::Text), Instant::now())
+        .expect("A genuine new phase retains its entry handoff");
+    assert_eq!(selected.id, next.id);
+    assert_eq!(start.scene, Some(context));
+    assert_eq!(start.fade, session.view.db.fade);
 }
 
 #[test]
@@ -1193,6 +1409,7 @@ fn contextual_start_retries_other_tracks_with_a_finite_budget_and_keeps_the_erro
     let mut song = session.pick().unwrap().clone();
     let mut start = TrackStart {
         requested: false,
+        queued_promotion: false,
         fade: 0.,
         startup_retries: MAX_START_RETRIES,
         scene: None,
@@ -1883,6 +2100,7 @@ fn pending_online(session: &mut Session, automatic: bool) -> Arc<AtomicBool> {
         cancel: cancel.clone(),
         start: Some(TrackStart {
             requested: false,
+            queued_promotion: false,
             fade: 1.,
             startup_retries: 0,
             scene: None,
@@ -2002,6 +2220,7 @@ fn failed_saved_video_clears_resume_attempt_and_stays_excluded_from_fallback() {
         cancel: Arc::new(AtomicBool::new(false)),
         start: Some(TrackStart {
             requested: false,
+            queued_promotion: false,
             fade: 0.,
             startup_retries: 0,
             scene: None,
@@ -2161,6 +2380,7 @@ fn clear_queue_cancels_pending_queued_audio_but_keeps_an_explicit_play_request()
             cancel: cancel.clone(),
             start: Some(TrackStart {
                 requested: false,
+                queued_promotion: false,
                 fade: 0.,
                 startup_retries: 0,
                 scene: None,
@@ -2361,6 +2581,7 @@ fn two_prepared_tracks_survive_reordering_and_promoting_the_second_track() {
             &first,
             Some(TrackStart {
                 requested: false,
+                queued_promotion: false,
                 fade: 0.,
                 startup_retries: 0,
                 scene: None,
@@ -2404,6 +2625,7 @@ fn a_second_skip_moves_past_the_pending_song_to_the_next_existing_buffer() {
         cancel: first_cancel.clone(),
         start: Some(TrackStart {
             requested: false,
+            queued_promotion: false,
             fade: 0.,
             startup_retries: 0,
             scene: None,
@@ -2450,6 +2672,7 @@ fn removing_a_queued_song_cancels_its_pending_start_without_interrupting_current
     let mut task = prepared(&queued);
     task.start = Some(TrackStart {
         requested: false,
+        queued_promotion: false,
         fade: 0.,
         startup_retries: 0,
         scene: None,
@@ -2466,6 +2689,7 @@ fn removing_a_queued_song_cancels_its_pending_start_without_interrupting_current
     let mut task = prepared(&direct);
     task.start = Some(TrackStart {
         requested: false,
+        queued_promotion: false,
         fade: 0.,
         startup_retries: 0,
         scene: None,
@@ -3372,4 +3596,229 @@ fn deleted_saved_local_resume_falls_back_to_a_playable_contextual_song() {
     assert!(session.view.current.is_none());
     assert!(session.history.is_empty());
     assert!(session.audio.is_none());
+}
+
+#[test]
+fn queueing_a_preparing_automatic_song_preserves_its_buffer_and_explicit_intent() {
+    let (_directory, mut session) = session();
+    let song = online("abcdefghij0");
+    Arc::make_mut(&mut session.view.db).merge(vec![song.clone()]);
+    let context = current_waiting(&mut session);
+    let (mut pending, _sender) = pending_song(&song);
+    pending.start = Some(TrackStart {
+        automatic: true,
+        scene: Some(context),
+        ..TrackStart::default()
+    });
+    let cancellation = Arc::clone(&pending.cancel);
+    session.online = Some(pending);
+    session.handle(Command::Queue(song.id.clone(), true));
+    session.scene_tracker = Tracker::default();
+    session.cancel_stale_scene_starts();
+    session.collect_online();
+
+    let pending = session.online.as_ref().unwrap();
+    assert_eq!(pending.id, song.id);
+    assert!(Arc::ptr_eq(&pending.cancel, &cancellation));
+    assert!(!cancellation.load(Ordering::Relaxed));
+    let start = pending.start.unwrap();
+    assert!(start.requested);
+    assert!(!start.automatic);
+    assert!(start.scene.is_none());
+}
+
+#[test]
+fn promoting_a_prepared_suggestion_never_jumps_a_different_play_next_request() {
+    let (_directory, mut session) = session();
+    let automatic = online("abcdefghij0");
+    let explicit = online("abcdefghij1");
+    Arc::make_mut(&mut session.view.db).merge(vec![automatic.clone(), explicit.clone()]);
+    let context = current_waiting(&mut session);
+    let (mut pending, _sender) = pending_song(&automatic);
+    pending.start = Some(TrackStart {
+        automatic: true,
+        scene: Some(context),
+        ..TrackStart::default()
+    });
+    session.online = Some(pending);
+    session.handle(Command::Queue(automatic.id.clone(), false));
+    session.handle(Command::Queue(explicit.id.clone(), true));
+    session.collect_online();
+
+    assert!(session.online.is_none());
+    assert_eq!(session.pick().unwrap().id, explicit.id);
+    assert!(session.view.current.is_none());
+}
+
+#[test]
+fn later_play_next_reorders_a_promoted_buffer_but_preserves_direct_play() {
+    for direct in [false, true] {
+        let (_directory, mut session) = session();
+        let current = local("current", "Artist", "Ambient", 0, Mood::Ambient);
+        let first = online("abcdefghij0");
+        let next = online("abcdefghij1");
+        Arc::make_mut(&mut session.view.db).merge(vec![
+            current.clone(),
+            first.clone(),
+            next.clone(),
+        ]);
+        session.view.current = Some(current.id.clone());
+        session.view.elapsed = 48.;
+        let (mut pending, _sender) = pending_song(&first);
+        pending.start = Some(TrackStart {
+            requested: direct,
+            automatic: !direct,
+            ..TrackStart::default()
+        });
+        let cancellation = Arc::clone(&pending.cancel);
+        session.online = Some(pending);
+        session.handle(Command::Queue(first.id.clone(), true));
+        session.promote_queued_starts();
+        assert_eq!(
+            session
+                .online
+                .as_ref()
+                .unwrap()
+                .start
+                .unwrap()
+                .queued_promotion,
+            !direct
+        );
+
+        session.handle(Command::Queue(next.id.clone(), true));
+        session.collect_online();
+        let pending = session.online.as_ref().unwrap();
+        assert_eq!(pending.id, first.id);
+        assert_eq!(pending.start.is_some(), direct);
+        assert!(!cancellation.load(Ordering::Relaxed));
+        assert_eq!(session.pick().unwrap().id, next.id);
+        assert_eq!(session.view.current.as_ref(), Some(&current.id));
+        assert_eq!(session.view.elapsed, 48.);
+    }
+}
+
+#[test]
+fn an_idle_promoted_start_moves_to_the_new_request_without_losing_its_other_buffer() {
+    let (_directory, mut session) = session();
+    let first = online("abcdefghij0");
+    let next = online("abcdefghij1");
+    Arc::make_mut(&mut session.view.db).merge(vec![first.clone(), next.clone()]);
+    let (mut first_task, _first_sender) = pending_song(&first);
+    first_task.start = Some(TrackStart::default());
+    let cancellation = Arc::clone(&first_task.cancel);
+    session.online = Some(first_task);
+    let (next_task, _next_sender) = pending_song(&next);
+    session.lookahead = Some(next_task);
+    session.handle(Command::Queue(first.id.clone(), true));
+    session.promote_queued_starts();
+    assert!(
+        session
+            .online
+            .as_ref()
+            .unwrap()
+            .start
+            .unwrap()
+            .queued_promotion
+    );
+
+    session.handle(Command::Queue(next.id.clone(), true));
+    session.collect_online();
+    assert_eq!(session.online.as_ref().unwrap().id, next.id);
+    assert!(session.online.as_ref().unwrap().start.unwrap().requested);
+    let retained = session.lookahead.as_ref().unwrap();
+    assert_eq!(retained.id, first.id);
+    assert!(retained.start.is_none());
+    assert!(!cancellation.load(Ordering::Relaxed));
+    assert!(session.view.current.is_none());
+}
+
+#[test]
+fn later_play_next_cancels_only_adopted_local_or_pending_starts() {
+    for pending_output in [false, true] {
+        for direct in [false, true] {
+            let (_directory, mut session) = session();
+            let current = local("current", "One", "Ambient", 0, Mood::Ambient);
+            let first = local("adopted", "Two", "Ambient", 0, Mood::Ambient);
+            let next = local("explicit-next", "Three", "Ambient", 0, Mood::Ambient);
+            Arc::make_mut(&mut session.view.db).merge(vec![
+                current.clone(),
+                first.clone(),
+                next.clone(),
+            ]);
+            session.view.current = Some(current.id.clone());
+            let start = TrackStart {
+                requested: direct,
+                automatic: !direct,
+                ..TrackStart::default()
+            };
+            let (_sender, result) = mpsc::channel();
+            let cancelled = Arc::new(AtomicBool::new(false));
+            if pending_output {
+                session.pending_start = Some((first.clone(), start));
+                session.local_prepared = Some(first.id.clone());
+            } else {
+                session.local_preparation = Some(LocalPreparation {
+                    id: first.id.clone(),
+                    start,
+                    result,
+                    cancel: Arc::clone(&cancelled),
+                });
+                session.view.preparing_local = Some(first.title.clone());
+            }
+            session.view.pending_playback = true;
+            session.handle(Command::Queue(first.id.clone(), true));
+            session.promote_queued_starts();
+            session.handle(Command::Queue(next.id.clone(), true));
+            session.promote_queued_starts();
+
+            assert_eq!(session.view.pending_playback, direct);
+            if pending_output {
+                assert_eq!(session.pending_start.is_some(), direct);
+                assert_eq!(session.local_prepared.is_some(), direct);
+            } else {
+                assert_eq!(session.local_preparation.is_some(), direct);
+                assert_eq!(session.view.preparing_local.is_some(), direct);
+                assert_eq!(cancelled.load(Ordering::Relaxed), !direct);
+            }
+            assert_eq!(session.pick().unwrap().id, next.id);
+            assert_eq!(session.view.current.as_ref(), Some(&current.id));
+        }
+    }
+}
+
+#[test]
+fn removing_a_queued_local_song_cancels_preparation_after_explicit_promotion() {
+    let (_directory, mut session) = session();
+    let current = local("current", "Artist", "Ambient", 0, Mood::Ambient);
+    let queued = local("queued-local", "Artist", "Ambient", 0, Mood::Ambient);
+    Arc::make_mut(&mut session.view.db).merge(vec![current.clone(), queued.clone()]);
+    session.view.current = Some(current.id.clone());
+    session.view.elapsed = 48.;
+    let context = current_waiting(&mut session);
+    let (_sender, result) = mpsc::sync_channel(1);
+    let cancel = Arc::new(AtomicBool::new(false));
+    session.local_preparation = Some(LocalPreparation {
+        id: queued.id.clone(),
+        start: TrackStart {
+            automatic: true,
+            scene: Some(context),
+            ..TrackStart::default()
+        },
+        result,
+        cancel: Arc::clone(&cancel),
+    });
+    session.view.preparing_local = Some(queued.title.clone());
+    session.view.pending_playback = true;
+    session.handle(Command::Queue(queued.id.clone(), true));
+    session.cancel_stale_scene_starts();
+    assert!(session.local_preparation.as_ref().unwrap().start.requested);
+
+    session.handle(Command::Unqueue(queued.id));
+    session.collect_local();
+    assert!(cancel.load(Ordering::Relaxed));
+    assert!(session.local_preparation.is_none());
+    assert!(session.view.preparing_local.is_none());
+    assert!(!session.view.pending_playback);
+    assert_eq!(session.view.current.as_ref(), Some(&current.id));
+    assert_eq!(session.view.elapsed, 48.);
 }

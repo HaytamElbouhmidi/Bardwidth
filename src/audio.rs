@@ -1,4 +1,4 @@
-//! Bardwidth v0.20.1 | Clear, smooth song fades with stable playback volume.
+//! Bardwidth v0.20.2 | Smooth song fades and a seek-independent listening clock.
 
 use crate::youtube::Clip;
 use rodio::cpal::traits::HostTrait;
@@ -290,15 +290,23 @@ struct Deck {
     clip: Option<Clip>,
     duration: Option<Duration>,
     offset: Duration,
+    listened_before_seek: Duration,
     rate: u32,
     controls: Arc<Controls>,
     level: Option<AudioLevel>,
 }
 
 impl Deck {
+    fn consumed(&self) -> Duration {
+        Duration::from_secs_f64(self.controls.frames.load(Relaxed) as f64 / f64::from(self.rate))
+    }
+
     fn position(&self) -> Duration {
-        let elapsed = self.controls.frames.load(Relaxed) as f64 / f64::from(self.rate);
-        self.offset + Duration::from_secs_f64(elapsed)
+        self.offset + self.consumed()
+    }
+
+    fn listened(&self) -> Duration {
+        self.listened_before_seek + self.consumed()
     }
 
     fn finished(&self) -> bool {
@@ -766,6 +774,7 @@ impl Player {
             rate,
             controls: controls.clone(),
             offset,
+            listened_before_seek: Duration::ZERO,
             level,
         });
         let attack_frames = (fade * rate as f32).round() as u32;
@@ -778,6 +787,8 @@ impl Player {
         let deck = self.current.as_ref().ok_or("Choose a track first.")?;
         let path = deck.path.clone();
         let level = deck.level;
+        // Count only decoded frames consumed by playback, excluding seek offsets and pauses.
+        let listened = deck.listened();
         let to = deck.duration.map_or(to, |total| total.min(to));
         // Seek off the audio callback. A failed seek leaves the original decoder playing.
         if let Some(clip) = deck.clip.clone() {
@@ -794,6 +805,9 @@ impl Player {
                 .map_err(|error| format!("Could not seek in this track. {error}"))?;
             self.outgoing = None;
             self.start(path, decoder, to, 0.0, None, level);
+        }
+        if let Some(deck) = &mut self.current {
+            deck.listened_before_seek = listened;
         }
         Ok(())
     }
@@ -861,6 +875,10 @@ impl Player {
 
     pub fn position(&self) -> Duration {
         self.current.as_ref().map_or(Duration::ZERO, Deck::position)
+    }
+
+    pub fn listened(&self) -> Duration {
+        self.current.as_ref().map_or(Duration::ZERO, Deck::listened)
     }
 
     pub fn duration(&self) -> Option<Duration> {
@@ -1165,6 +1183,59 @@ mod tests {
         voice.master.request_pause(true, 0.0);
         voice.controls.stopped.store(true, Relaxed);
         assert_eq!(voice.next(), None);
+    }
+
+    #[test]
+    fn listening_clock_ignores_seek_offsets_and_a_long_pause() {
+        let master = Arc::new(Master::default());
+        let controls = Arc::new(Controls::default());
+        let mut voice = Voice::new(
+            SamplesBuffer::new(2, 10, vec![0.5; 200]),
+            master.clone(),
+            controls.clone(),
+            0,
+        );
+        let deck = Deck {
+            path: PathBuf::from("listening-clock"),
+            clip: None,
+            duration: None,
+            offset: Duration::from_secs(120),
+            listened_before_seek: Duration::from_secs(2),
+            rate: 10,
+            controls,
+            level: None,
+        };
+        assert_eq!(deck.position(), Duration::from_secs(120));
+        assert_eq!(deck.listened(), Duration::from_secs(2));
+        assert_eq!(voice.by_ref().take(20).count(), 20);
+        assert_eq!(deck.listened(), Duration::from_secs(3));
+
+        master.request_pause(true, 0.0);
+        assert!(
+            voice
+                .by_ref()
+                .take(2 * 10 * 3600)
+                .all(|sample| sample == 0.0)
+        );
+        assert_eq!(deck.listened(), Duration::from_secs(3));
+        assert_eq!(deck.position(), Duration::from_secs(121));
+        master.request_pause(false, 0.0);
+        assert_eq!(voice.by_ref().take(40).count(), 40);
+        assert_eq!(deck.listened(), Duration::from_secs(5));
+
+        let after_seek = Deck {
+            path: PathBuf::from("listening-clock"),
+            clip: None,
+            duration: None,
+            offset: Duration::from_secs(1),
+            listened_before_seek: deck.listened(),
+            rate: 20,
+            controls: Arc::new(Controls::default()),
+            level: None,
+        };
+        after_seek.controls.frames.store(40, Relaxed);
+        assert_eq!(after_seek.position(), Duration::from_secs(3));
+        assert_eq!(after_seek.listened(), Duration::from_secs(7));
     }
 
     #[test]
