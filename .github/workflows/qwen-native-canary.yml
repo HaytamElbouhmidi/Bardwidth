@@ -1,0 +1,39 @@
+# Bardwidth v0.20.0 isolated native timing experiment
+name: Native Qwen synthetic canary
+on:
+  push:
+    branches: [research-native-qwen-v0.20.0]
+    paths:
+      - .github/workflows/qwen-native-canary.yml
+      - research/qwen-native-canary-v1/**
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic-canary:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read the pinned public native runtime
+        uses: actions/checkout@v4
+        with:
+          repository: ggml-org/llama.cpp
+          ref: 0f8f3d7b93ffb4db5b0ab5b159fe94b13d6593c9
+          path: research/qwen-native-canary-v1/runtime/llama.cpp
+          persist-credentials: false
+      - name: Build and audit exactly four synthetic observations
+        shell: bash
+        run: |
+          python3 research/qwen-native-canary-v1/run.py --work "$RUNNER_TEMP/qwen-canary-build" --output "$RUNNER_TEMP/qwen-canary-report"
+      - name: Preserve raw outputs and audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bardwidth-Qwen-Native-Canary-0.20.0
+          path: ${{ runner.temp }}/qwen-canary-report
+          if-no-files-found: warn
+          retention-days: 30

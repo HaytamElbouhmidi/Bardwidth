@@ -1,0 +1,69 @@
+{
+  "version": "0.20.0",
+  "protocol_revision": 1,
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "experiment": "Native Linux CI timing of the unchanged Qwen v4 four-synthetic canary",
+  "purpose": "Measure environment dependence after the exact OCR Reader case exceeded2400ms locally but passed native Windows and Linux. No previous native CI Qwen run exists. This adds a separate timing observation and preserves the earlier local rejection.",
+  "prior_local_result": {
+    "raw_sha256": "294f4dffb2b10afc067d4c0d9da1a52ff24bae250d83d9b75b71ba7d0e1048b8",
+    "cached_non_warmup_ms": [
+      7851.596816,
+      5024.187638
+    ],
+    "status": "Rejected on the local host. Unchanged."
+  },
+  "runtime_revision": "0f8f3d7b93ffb4db5b0ab5b159fe94b13d6593c9",
+  "native_source_unchanged": true,
+  "model_prompt_threads_and_token_budget_unchanged": true,
+  "sequence": [
+    "cached_warmup_a",
+    "uncached_a_reference",
+    "cached_b_intervening_image",
+    "cached_a_after_b"
+  ],
+  "observation_count": 4,
+  "real_images_read": 0,
+  "gameplay_accuracy_claim": false,
+  "advancement_gate_ms": 1600,
+  "advancement_rule": "Both non-warmup cached observations must be strictly below1600ms, with exact OTHER/EOG on both inputs and full independent cache-equivalence audit. Exit0 alone does not satisfy the timing gate.",
+  "absolute_production_deadline_ms": 2400,
+  "deadline_changed": false,
+  "timing_scope": "Synthetic RGB is already allocated. Physical capture and preceding OCR are excluded. This cannot establish live Reader eligibility or portable user-machine performance.",
+  "configuration_relocation": "Only model_path and projector_path change to verified CI-local files. Every other original candidate field must remain byte-value equivalent. Record original and relocated config hashes.",
+  "runtime_build": "Same original CMake policy, CPU only, GGML_NATIVE ON, no BLAS/OpenMP/GPU/network server. Record compiler, CMake cache, source revision, CPU model and available flags. This executable is research-only and not a portable release artifact.",
+  "inputs": [
+    {
+      "file": "screen_probe.cpp",
+      "sha256": "b9dacd02566669308ec661507f002a92609b9ad57dc8973f8278bebf8cb403fb",
+      "bytes": 38382,
+      "origin": "v020-vlm-research/screen_probe_v4.cpp"
+    },
+    {
+      "file": "CMakeLists.txt",
+      "sha256": "3a717c0e677b4132dc3a7f16228ecb143cb67fe781aa308106c11a3d7d4327ed",
+      "bytes": 1811,
+      "origin": "v020-vlm-research/CMakeLists.txt"
+    },
+    {
+      "file": "candidate-original.json",
+      "sha256": "1d97a30ff4c6c117f1e1f5dca95ef8e1be2a7a2ee2b476c3e678c2b06e58366f",
+      "bytes": 916,
+      "origin": "v020-vlm-research/qwen-candidate-v4-canary.json"
+    },
+    {
+      "file": "capture-inputs.json",
+      "sha256": "85bae6e30255527b3e98b7a495acde28cffc548b27f7701e3629e4fce2468329",
+      "bytes": 45975,
+      "origin": "v020-vlm-research/pilot-captures-v1/capture-inputs.json"
+    },
+    {
+      "file": "prompt.txt",
+      "sha256": "2ca145555c7b402a3d72e4e2f92621bde939a3cf165d02e65acd489ac3999d69",
+      "bytes": 721,
+      "origin": "v020-vlm-research/screen-type-prompt-v1.txt"
+    }
+  ],
+  "storage": "Models and runtime build exist only in the CI temporary workspace. Upload raw JSONL, both first-step float32 arrays, audit, provenance and build logs. No model weights or image corpus.",
+  "execution_budget": "One native Linux CI run, one compile and four synthetic observations. Preserve any failures. No changed-thread retry, prompt search or gameplay pilot is authorized.",
+  "after_success": "A useful timing result may justify a separately reviewed frozen accuracy trial. It does not authorize production integration or release."
+}
