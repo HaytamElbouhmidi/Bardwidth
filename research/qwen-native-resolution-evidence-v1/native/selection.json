@@ -1,0 +1,76 @@
+{
+  "version": "0.20.1",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "selected_at_utc": "2026-12-14T06:00:51.229545+00:00",
+  "selector_sha256": "21e5d16f4c078448270b4badeac6e3654529d46c2de947cbd1a98fcfd39d91b1",
+  "protocol_sha256": "a0f33289fd88adb4c845ba88fb266301c6a9d63f3d07300f7738daf80dba9e9f",
+  "status": "selected",
+  "predeclared_caps": [
+    64,
+    96,
+    128
+  ],
+  "selected_cap": 128,
+  "selected_candidate_config_sha256": "073ca63313d8ff752fe932aed002e5b3374f96311ee27e38f972aed09576bce1",
+  "executable_sha256": "85f958b2b7e2bddd46fe4d6f475118f22c4ddd93dda47d4cc7dcb9a402460b6d",
+  "rule": "Largest complete audited synthetic pass, fixed before any gameplay prediction.",
+  "evidence": [
+    {
+      "cap": 64,
+      "status": "complete",
+      "canary_gate_passed": true,
+      "cache_equivalence_passed": true,
+      "synthetic_OTHER_EOG_passed": true,
+      "synthetic_image_budget_passed": true,
+      "cached_1600ms_passed": true,
+      "non_warmup_cached_ms": [
+        606.92377,
+        605.658653
+      ],
+      "raw_sha256": "b0b89f01d94291932aa96445ae254bde18b029cbcfc86607fb35f2347ecae567",
+      "audit_sha256": "71f68148e2d0d4e6fac689c142148e2b508c4fbd2eca9b5791b22e53e8993db1",
+      "candidate_config_sha256": "52a0917f771e0bbad3b8ed035ef4a3eab590f058977089370d129124d4e2935b",
+      "stage_freeze_sha256": "09e71dd0c2dc863e516c65f368afbc855630281860dcd60058b0dcbedf5a0dba",
+      "execution_sha256": "595090b8178c93ee86179b6dec28a482255ce7d74478c179fedebf43fed390cb"
+    },
+    {
+      "cap": 96,
+      "status": "complete",
+      "canary_gate_passed": true,
+      "cache_equivalence_passed": true,
+      "synthetic_OTHER_EOG_passed": true,
+      "synthetic_image_budget_passed": true,
+      "cached_1600ms_passed": true,
+      "non_warmup_cached_ms": [
+        990.267201,
+        869.096982
+      ],
+      "raw_sha256": "49337e90dc53c7d0e7352dc7084369f52422dfb4eee752771ece84d1c6bab1eb",
+      "audit_sha256": "6945696bb3bc6b2a05389cc2e0c4ccc0403048c01f76b5c818357bf42706ea79",
+      "candidate_config_sha256": "04ca29d8d2c5dbf46d5507b2a97d45beec82638086621de2aa21784508f19c21",
+      "stage_freeze_sha256": "dd3f114928083a0e0c52274d8d2ff714d78bed4651e0c66be0802f40179296da",
+      "execution_sha256": "80b1f714f550928148beb6afcc3656283edd74988a7d1947be4059a0b8015e9d"
+    },
+    {
+      "cap": 128,
+      "status": "complete",
+      "canary_gate_passed": true,
+      "cache_equivalence_passed": true,
+      "synthetic_OTHER_EOG_passed": true,
+      "synthetic_image_budget_passed": true,
+      "cached_1600ms_passed": true,
+      "non_warmup_cached_ms": [
+        1211.282686,
+        1134.371623
+      ],
+      "raw_sha256": "ef95f93e8325d506679788a808bf7b23668bbc5561c3f54b1b98b3838192c293",
+      "audit_sha256": "48a01d23fb16eadbeb7c70466b92ca3e2a5a77bd54fd8865de5f29b1d378996d",
+      "candidate_config_sha256": "6141a10bcb182323b5f49dcd62857aad9e3508e7833a7142029dcbae70a4d6a8",
+      "stage_freeze_sha256": "3e667e46a83f557fd80d13bce436baf59beae3fdca3f6474aad5734d1f37611c",
+      "execution_sha256": "88d9ebe35f233e4ad11a96b46e3eaa9aa420b48902936582130d538e4b1824fc"
+    }
+  ],
+  "gameplay_outputs_read": 0,
+  "pilot_directory_existed_at_selection": false,
+  "post_selection_policy": "One selected pilot only. Any recheck or pilot failure stops without fallback or reselection."
+}

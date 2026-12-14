@@ -1,0 +1,56 @@
+{
+  "version": "0.20.1",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "reviewed_at_utc": "2026-12-14T06:04:57.712413+00:00",
+  "audit_script_sha256": "3d702f37e86838bee793e35137747268bc962ce9f4e9a599c50c2b5d1cc4998f",
+  "review": "Independent read-only source review cleared strict byte parsing, cap selection, timing, source association and advancement logic. Malformed UTF-8 display comparison was narrowed before result inspection. No model inference or image access occurred in this audit.",
+  "artifact_zip_sha256": "f0d00f6fae23aa66a79e44c24c0b3c0333070fb5e3f16517f92e9c299402515e",
+  "audit_sha256": "0de7f930d051852263164cb5b892d4509351b039ff97c2c373b9471ff4381714",
+  "initial_audit_metadata_note": "The initial audit uses the absent optional model_load_ms key and reports null. The actual cold_model_and_context_load_ms fields are preserved below without changing the initial audit.",
+  "native_initialization": [
+    {
+      "stage": "calibration/cap-64",
+      "cold_model_and_context_load_ms": 441.735734,
+      "model_checksum_verification_ms": 2403.715719,
+      "load_memory": {
+        "peak_rss_kib": 1373876,
+        "process_cpu_ms": 3091.9790000000003
+      },
+      "cold_load_scope": "New process initialization after checksum verification. Operating-system page cache is not controlled.",
+      "prefix_prepare_ms": 697.945995
+    },
+    {
+      "stage": "calibration/cap-96",
+      "cold_model_and_context_load_ms": 456.24836,
+      "model_checksum_verification_ms": 2140.846889,
+      "load_memory": {
+        "peak_rss_kib": 1374612,
+        "process_cpu_ms": 2903.087
+      },
+      "cold_load_scope": "New process initialization after checksum verification. Operating-system page cache is not controlled.",
+      "prefix_prepare_ms": 834.558812
+    },
+    {
+      "stage": "calibration/cap-128",
+      "cold_model_and_context_load_ms": 469.830273,
+      "model_checksum_verification_ms": 2192.448186,
+      "load_memory": {
+        "peak_rss_kib": 1375472,
+        "process_cpu_ms": 2951.6620000000003
+      },
+      "cold_load_scope": "New process initialization after checksum verification. Operating-system page cache is not controlled.",
+      "prefix_prepare_ms": 700.672831
+    },
+    {
+      "stage": "pilot",
+      "cold_model_and_context_load_ms": 427.412764,
+      "model_checksum_verification_ms": 2218.442372,
+      "load_memory": {
+        "peak_rss_kib": 1375660,
+        "process_cpu_ms": 2927.483
+      },
+      "cold_load_scope": "New process initialization after checksum verification. Operating-system page cache is not controlled.",
+      "prefix_prepare_ms": 703.76521
+    }
+  ]
+}

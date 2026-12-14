@@ -1,0 +1,466 @@
+{
+  "version": "0.20.1",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "source_commit": "72b98e89da81faec8ab1a77b86e1e1adb9ac0cf0",
+  "workflow_run": 49223151443,
+  "artifact_id": 16721543214,
+  "artifact_zip_sha256": "f0d00f6fae23aa66a79e44c24c0b3c0333070fb5e3f16517f92e9c299402515e",
+  "artifact_entries": 88,
+  "copied_native_artifact_files": 56,
+  "retention_policy": "Preserve every native execution decision, raw JSONL, process/audit/score record and provenance byte-for-byte. Frozen producer source, protocol, prompt, source manifest and capture reference remain unchanged in the parent commit. Keep full float-logit array hashes in the exact archive index and native comparison records. Numeric float arrays remain in the original verified artifact and local archive, not this metadata-only checkpoint.",
+  "excluded_artifact_types": [
+    "Full float32 logit arrays",
+    "Duplicate frozen producer source and immutable input metadata already present in the parent commit"
+  ],
+  "unopened_data": "No original 96, replacement 128, private diagnostic, model weight, screenshot or RGB input was opened by the publication preparation.",
+  "copies": [
+    {
+      "source_kind": "native_artifact",
+      "source": "CMakeCache.txt",
+      "destination": "native/CMakeCache.txt",
+      "bytes": 31129,
+      "sha256": "d07dc9a074e9353b32da6e56b29b51e0a8ae44b36557e7ad855968717328bb77"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "before.json",
+      "destination": "native/before.json",
+      "bytes": 5239,
+      "sha256": "cad5213a73ec12c4d348664a87a56354aa8c0f730677c8f99729279651abd88e"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "build.json",
+      "destination": "native/build.json",
+      "bytes": 372,
+      "sha256": "c100e4a1144d83f4f2dbd93cbccf4e41a834b59a07856257b701e3756aad74d9"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "build.log",
+      "destination": "native/build.log",
+      "bytes": 16137,
+      "sha256": "4d5e7cde42ccaa6af16f8e131d3470df73897962699f6704315b5383010a809e"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "capture-build.json",
+      "destination": "native/capture-build.json",
+      "bytes": 518,
+      "sha256": "500d3a7956295c22ec33537b36c3c4f8fd0599f0b26aa38731241c50735b8700"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "capture-build.log",
+      "destination": "native/capture-build.log",
+      "bytes": 2200,
+      "sha256": "77a9c4f7f528ccace7a1cdc889651229a8eed5d5e57e7788bfa3b0edc3893cfd"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "capture-inputs.json",
+      "destination": "native/capture-inputs.json",
+      "bytes": 45228,
+      "sha256": "6fe19fc2ae6a0e806c0a527633b012651a7ffa47fce7cdbd0921fbaeb33311fd"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "capture-process.json",
+      "destination": "native/capture-process.json",
+      "bytes": 561,
+      "sha256": "38fd4d9f7811d0a50d9bdc3a40e5d231494c0748d6f23776da8ccac3fb6dc816"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "capture-verification.json",
+      "destination": "native/capture-verification.json",
+      "bytes": 466,
+      "sha256": "9d0c012b4030a2f6d334303920834dc36ece952b2a28da74018d3e182aa4b279"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "capture.log",
+      "destination": "native/capture.log",
+      "bytes": 43,
+      "sha256": "de02930e759c38a58d9d42d6ca5882735deeafc466d58923fb1a20721147e860"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "compile_commands.json",
+      "destination": "native/compile_commands.json",
+      "bytes": 182567,
+      "sha256": "6c2ce71e3e1ab2068631536576b56ea96aa9d12fba48a4f263cf7950d5b53e15"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "configure.json",
+      "destination": "native/configure.json",
+      "bytes": 448,
+      "sha256": "744aea286a6382efdfd048d6180e08a7a2d370d7580e0cd4a5b1a7e6744d574f"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "configure.log",
+      "destination": "native/configure.log",
+      "bytes": 1274,
+      "sha256": "03c14edcfb93886b32ed61b9af3f14a211dd7980013fff273a655ed61cc5ec4d"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "downloads.jsonl",
+      "destination": "native/downloads.jsonl",
+      "bytes": 22734,
+      "sha256": "f1c74abf8870a6b3ec9b7eebb77dd7be4f1e408d60af587474cc684b76b6e482"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "experiment-execution-freeze.json",
+      "destination": "native/experiment-execution-freeze.json",
+      "bytes": 6540,
+      "sha256": "0c221444e93503cd68dad9c0146cdcec4bd6bcecbe73cf36ff90fce9a770a05f"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "models.json",
+      "destination": "native/models.json",
+      "bytes": 607,
+      "sha256": "d03b9fe00e1adceb126efb25dc93d933d5d0ec7b7d2e26caa140b45ca35216c6"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "outcome.json",
+      "destination": "native/outcome.json",
+      "bytes": 404,
+      "sha256": "77388a64547aaa32a1196ba1b2a3fea95c4cd03007d115208ee6be3e51057b79"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "selected-candidate.json",
+      "destination": "native/selected-candidate.json",
+      "bytes": 881,
+      "sha256": "073ca63313d8ff752fe932aed002e5b3374f96311ee27e38f972aed09576bce1"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "selection-process.json",
+      "destination": "native/selection-process.json",
+      "bytes": 407,
+      "sha256": "760de6539e8f24e96828a0112a8f7f9b79cc648041892759753b59201fbb64d0"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "selection.json",
+      "destination": "native/selection.json",
+      "bytes": 3340,
+      "sha256": "5103164060ff22a3dd233c9c9d9edfd74672eac2eac11e408524a67471d876a9"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "selection.log",
+      "destination": "native/selection.log",
+      "bytes": 148,
+      "sha256": "0d2cbd824cf431a9c6dded82020975b3d2cf4c07ba1c80e7624d0c842f0e571a"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "calibration/cap-128/audit-process.json",
+      "destination": "native/calibration/cap-128/audit-process.json",
+      "bytes": 557,
+      "sha256": "837afd2ab58170b6ad19681cdda120d959ada5791037399e1a85668dd05f6edd"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "calibration/cap-128/audit.json",
+      "destination": "native/calibration/cap-128/audit.json",
+      "bytes": 4949,
+      "sha256": "48a01d23fb16eadbeb7c70466b92ca3e2a5a77bd54fd8865de5f29b1d378996d"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "calibration/cap-128/audit.log",
+      "destination": "native/calibration/cap-128/audit.log",
+      "bytes": 121,
+      "sha256": "4141f9bc9e69cc4c9017a36d4c52d7e3f07fd30596606dc77f345efe556c5257"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "calibration/cap-128/candidate-relocated.json",
+      "destination": "native/calibration/cap-128/candidate-relocated.json",
+      "bytes": 881,
+      "sha256": "6141a10bcb182323b5f49dcd62857aad9e3508e7833a7142029dcbae70a4d6a8"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "calibration/cap-128/execution.json",
+      "destination": "native/calibration/cap-128/execution.json",
+      "bytes": 746,
+      "sha256": "88d9ebe35f233e4ad11a96b46e3eaa9aa420b48902936582130d538e4b1824fc"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "calibration/cap-128/execution.log",
+      "destination": "native/calibration/cap-128/execution.log",
+      "bytes": 130863,
+      "sha256": "fcd2fc84097a3684fac217146b3cfe0cfd6aa09d317335488c0b8f6ffbd279a4"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "calibration/cap-128/result.jsonl",
+      "destination": "native/calibration/cap-128/result.jsonl",
+      "bytes": 13359,
+      "sha256": "ef95f93e8325d506679788a808bf7b23668bbc5561c3f54b1b98b3838192c293"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "calibration/cap-128/stage-freeze.json",
+      "destination": "native/calibration/cap-128/stage-freeze.json",
+      "bytes": 1159,
+      "sha256": "3e667e46a83f557fd80d13bce436baf59beae3fdca3f6474aad5734d1f37611c"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "calibration/cap-64/audit-process.json",
+      "destination": "native/calibration/cap-64/audit-process.json",
+      "bytes": 556,
+      "sha256": "7dbad2168db5878d801c245e64f120213b50057e00b719044cbc7e529bee679e"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "calibration/cap-64/audit.json",
+      "destination": "native/calibration/cap-64/audit.json",
+      "bytes": 4937,
+      "sha256": "71f68148e2d0d4e6fac689c142148e2b508c4fbd2eca9b5791b22e53e8993db1"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "calibration/cap-64/audit.log",
+      "destination": "native/calibration/cap-64/audit.log",
+      "bytes": 120,
+      "sha256": "995e9da89b260699754a5cb202e6c7d540131ccf11daebcbc1c91861ceead7e6"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "calibration/cap-64/candidate-relocated.json",
+      "destination": "native/calibration/cap-64/candidate-relocated.json",
+      "bytes": 878,
+      "sha256": "52a0917f771e0bbad3b8ed035ef4a3eab590f058977089370d129124d4e2935b"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "calibration/cap-64/execution.json",
+      "destination": "native/calibration/cap-64/execution.json",
+      "bytes": 744,
+      "sha256": "595090b8178c93ee86179b6dec28a482255ce7d74478c179fedebf43fed390cb"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "calibration/cap-64/execution.log",
+      "destination": "native/calibration/cap-64/execution.log",
+      "bytes": 130854,
+      "sha256": "b2c1ab8ae43ec9c4a8e998b949c6cbc727e69b813564b6095fd08b6c158a6b7a"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "calibration/cap-64/result.jsonl",
+      "destination": "native/calibration/cap-64/result.jsonl",
+      "bytes": 13343,
+      "sha256": "b0b89f01d94291932aa96445ae254bde18b029cbcfc86607fb35f2347ecae567"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "calibration/cap-64/stage-freeze.json",
+      "destination": "native/calibration/cap-64/stage-freeze.json",
+      "bytes": 1156,
+      "sha256": "09e71dd0c2dc863e516c65f368afbc855630281860dcd60058b0dcbedf5a0dba"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "calibration/cap-96/audit-process.json",
+      "destination": "native/calibration/cap-96/audit-process.json",
+      "bytes": 556,
+      "sha256": "480a59ab85ee03d48e348e001b388abcd1099ad6fded665a76796e396e9fc109"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "calibration/cap-96/audit.json",
+      "destination": "native/calibration/cap-96/audit.json",
+      "bytes": 4938,
+      "sha256": "6945696bb3bc6b2a05389cc2e0c4ccc0403048c01f76b5c818357bf42706ea79"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "calibration/cap-96/audit.log",
+      "destination": "native/calibration/cap-96/audit.log",
+      "bytes": 120,
+      "sha256": "2e23525eac770480d4bf99edaeb2b1cb3e795e79bedb037ad06f792b4c4f9623"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "calibration/cap-96/candidate-relocated.json",
+      "destination": "native/calibration/cap-96/candidate-relocated.json",
+      "bytes": 878,
+      "sha256": "04ca29d8d2c5dbf46d5507b2a97d45beec82638086621de2aa21784508f19c21"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "calibration/cap-96/execution.json",
+      "destination": "native/calibration/cap-96/execution.json",
+      "bytes": 744,
+      "sha256": "80b1f714f550928148beb6afcc3656283edd74988a7d1947be4059a0b8015e9d"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "calibration/cap-96/execution.log",
+      "destination": "native/calibration/cap-96/execution.log",
+      "bytes": 130854,
+      "sha256": "1ad1023455e51714905ab79dc87bd532addd5312b19aa61640fb2ab64be85d2f"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "calibration/cap-96/result.jsonl",
+      "destination": "native/calibration/cap-96/result.jsonl",
+      "bytes": 13297,
+      "sha256": "49337e90dc53c7d0e7352dc7084369f52422dfb4eee752771ece84d1c6bab1eb"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "calibration/cap-96/stage-freeze.json",
+      "destination": "native/calibration/cap-96/stage-freeze.json",
+      "bytes": 1156,
+      "sha256": "dd3f114928083a0e0c52274d8d2ff714d78bed4651e0c66be0802f40179296da"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "pilot/audit-process.json",
+      "destination": "native/pilot/audit-process.json",
+      "bytes": 537,
+      "sha256": "03d3b8b9b9b93c7d0a12ced03f59db669d7f689ce704b20e1ae9ab3689a3521a"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "pilot/audit.json",
+      "destination": "native/pilot/audit.json",
+      "bytes": 15011,
+      "sha256": "22e27711405dec2dc9067d646b17880829b2cddc3cc3a002c68a58854eef7c48"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "pilot/audit.log",
+      "destination": "native/pilot/audit.log",
+      "bytes": 115,
+      "sha256": "6a4703694b4da3466b72bbe78a0829fd27e04eea4f76cf413fc3f0138477f243"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "pilot/candidate-relocated.json",
+      "destination": "native/pilot/candidate-relocated.json",
+      "bytes": 881,
+      "sha256": "073ca63313d8ff752fe932aed002e5b3374f96311ee27e38f972aed09576bce1"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "pilot/execution.json",
+      "destination": "native/pilot/execution.json",
+      "bytes": 712,
+      "sha256": "942a01f4bb9ee6f52fc4a2da0f2294125a4d328b4e1890bddfce55bb944fd2f1"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "pilot/execution.log",
+      "destination": "native/pilot/execution.log",
+      "bytes": 204417,
+      "sha256": "08b7e3771b6693bae67fa4d8939d2db5cb60413ff32e26534c71a3948527e13d"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "pilot/result.jsonl",
+      "destination": "native/pilot/result.jsonl",
+      "bytes": 116243,
+      "sha256": "9c093403e8db90b34c57c0a77970d84a5519200c49321298ee8a51cf974b903a"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "pilot/score-process.json",
+      "destination": "native/pilot/score-process.json",
+      "bytes": 587,
+      "sha256": "ffe306b15da046d0ebcb42339a564a6c11c66fa6621970eced065c8e2aadb4f5"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "pilot/score.json",
+      "destination": "native/pilot/score.json",
+      "bytes": 35582,
+      "sha256": "b7e8918f8445edf03646563c0845495798969a4d25f8d3a44b98405c61141123"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "pilot/score.log",
+      "destination": "native/pilot/score.log",
+      "bytes": 847,
+      "sha256": "8703c9c30d3724052c15c48de72b9576aee086013f50aa8a17c2a64516cbb917"
+    },
+    {
+      "source_kind": "native_artifact",
+      "source": "pilot/stage-freeze.json",
+      "destination": "native/pilot/stage-freeze.json",
+      "bytes": 1182,
+      "sha256": "975ba0a0873f133d7ccff39e356f3d4828165b41b0c98fdc62683e81f8c35966"
+    },
+    {
+      "source_kind": "independent_receipt",
+      "source": "artifact-verification.json",
+      "destination": "artifact-verification.json",
+      "bytes": 15001,
+      "sha256": "d11a600dcc3c7b4977af8105785f5b9ef58805c8ebc0f7942e46b0d5e5c8e639"
+    },
+    {
+      "source_kind": "independent_receipt",
+      "source": "native-ci.json",
+      "destination": "native-ci.json",
+      "bytes": 14616,
+      "sha256": "f6f3be132d94c663c610d1638a89715cc4b0c67911f2bd063b2bb6f22c3855af"
+    },
+    {
+      "source_kind": "independent_receipt",
+      "source": "job.log",
+      "destination": "job.log",
+      "bytes": 23929,
+      "sha256": "991a310a0d59f6d719442327e33b4059d8e44bdf4e07da9b07a9af03461c1c8e"
+    },
+    {
+      "source_kind": "independent_receipt",
+      "source": "independent-audit.json",
+      "destination": "independent-audit.json",
+      "bytes": 27953,
+      "sha256": "0de7f930d051852263164cb5b892d4509351b039ff97c2c373b9471ff4381714"
+    },
+    {
+      "source_kind": "independent_receipt",
+      "source": "independent-audit-review.json",
+      "destination": "independent-audit-review.json",
+      "bytes": 2641,
+      "sha256": "77f9ee458e8a94a3034ff2d603abeec5c5b5d54db1e4babb06381404c00e5f49"
+    },
+    {
+      "source_kind": "independent_receipt",
+      "source": "independent_audit.py",
+      "destination": "independent_audit.py",
+      "bytes": 22768,
+      "sha256": "3d702f37e86838bee793e35137747268bc962ce9f4e9a599c50c2b5d1cc4998f"
+    },
+    {
+      "source_kind": "publication_receipt",
+      "source": "publication.json",
+      "destination": "source-publication.json",
+      "bytes": 6745,
+      "sha256": "b41e2b4089f10e85b8bcf8261f40b79598a5fa936e657af5b1354643f136d012"
+    },
+    {
+      "source_kind": "publication_receipt",
+      "source": "first-workflow.json",
+      "destination": "source-first-workflow.json",
+      "bytes": 673,
+      "sha256": "9b3db5faa5d9869fa7d35097c471f61d988402c60a6fb30c04d2b0cc870bfe24"
+    }
+  ]
+}

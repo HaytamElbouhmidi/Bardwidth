@@ -1,0 +1,16 @@
+{
+  "arguments": [
+    "cmake",
+    "--build",
+    "/home/runner/work/_temp/qwen-resolution-build/build",
+    "--target",
+    "bardwidth-vlm-resolution",
+    "-j2"
+  ],
+  "exit_code": 0,
+  "timed_out": false,
+  "process_error": null,
+  "elapsed_ms": 196266.791771,
+  "log": "build.log",
+  "log_sha256": "4d5e7cde42ccaa6af16f8e131d3470df73897962699f6704315b5383010a809e"
+}

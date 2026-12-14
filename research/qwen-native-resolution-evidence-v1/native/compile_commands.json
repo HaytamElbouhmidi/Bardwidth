@@ -1,0 +1,944 @@
+[
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/tools/mtmd/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/hash/.. -O3 -DNDEBUG -std=gnu++17 -o CMakeFiles/bardwidth-vlm-resolution.dir/screen_probe.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/screen_probe.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/screen_probe.cpp",
+  "output": "CMakeFiles/bardwidth-vlm-resolution.dir/screen_probe.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src",
+  "command": "/usr/bin/cc -DGGML_SCHED_MAX_COPIES=4 -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu11 -Wshadow -Wstrict-prototypes -Wpointer-arith -Wmissing-prototypes -Werror=implicit-int -Werror=implicit-function-declaration -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wdouble-promotion -o CMakeFiles/ggml-base.dir/ggml.c.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml.c",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml.c",
+  "output": "runtime/llama.cpp/ggml/src/CMakeFiles/ggml-base.dir/ggml.c.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src",
+  "command": "/usr/bin/c++ -DGGML_SCHED_MAX_COPIES=4 -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/ggml-base.dir/ggml.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml.cpp",
+  "output": "runtime/llama.cpp/ggml/src/CMakeFiles/ggml-base.dir/ggml.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src",
+  "command": "/usr/bin/cc -DGGML_SCHED_MAX_COPIES=4 -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu11 -Wshadow -Wstrict-prototypes -Wpointer-arith -Wmissing-prototypes -Werror=implicit-int -Werror=implicit-function-declaration -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wdouble-promotion -o CMakeFiles/ggml-base.dir/ggml-alloc.c.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-alloc.c",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-alloc.c",
+  "output": "runtime/llama.cpp/ggml/src/CMakeFiles/ggml-base.dir/ggml-alloc.c.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src",
+  "command": "/usr/bin/c++ -DGGML_SCHED_MAX_COPIES=4 -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/ggml-base.dir/ggml-backend.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-backend.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-backend.cpp",
+  "output": "runtime/llama.cpp/ggml/src/CMakeFiles/ggml-base.dir/ggml-backend.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src",
+  "command": "/usr/bin/c++ -DGGML_SCHED_MAX_COPIES=4 -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/ggml-base.dir/ggml-backend-meta.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-backend-meta.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-backend-meta.cpp",
+  "output": "runtime/llama.cpp/ggml/src/CMakeFiles/ggml-base.dir/ggml-backend-meta.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src",
+  "command": "/usr/bin/c++ -DGGML_SCHED_MAX_COPIES=4 -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/ggml-base.dir/ggml-opt.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-opt.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-opt.cpp",
+  "output": "runtime/llama.cpp/ggml/src/CMakeFiles/ggml-base.dir/ggml-opt.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src",
+  "command": "/usr/bin/c++ -DGGML_SCHED_MAX_COPIES=4 -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/ggml-base.dir/ggml-threading.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-threading.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-threading.cpp",
+  "output": "runtime/llama.cpp/ggml/src/CMakeFiles/ggml-base.dir/ggml-threading.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src",
+  "command": "/usr/bin/cc -DGGML_SCHED_MAX_COPIES=4 -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu11 -Wshadow -Wstrict-prototypes -Wpointer-arith -Wmissing-prototypes -Werror=implicit-int -Werror=implicit-function-declaration -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wdouble-promotion -o CMakeFiles/ggml-base.dir/ggml-quants.c.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-quants.c",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-quants.c",
+  "output": "runtime/llama.cpp/ggml/src/CMakeFiles/ggml-base.dir/ggml-quants.c.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src",
+  "command": "/usr/bin/c++ -DGGML_SCHED_MAX_COPIES=4 -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/ggml-base.dir/gguf.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/gguf.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/gguf.cpp",
+  "output": "runtime/llama.cpp/ggml/src/CMakeFiles/ggml-base.dir/gguf.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src",
+  "command": "/usr/bin/cc -DGGML_SCHED_MAX_COPIES=4 -DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu11 -Wshadow -Wstrict-prototypes -Wpointer-arith -Wmissing-prototypes -Werror=implicit-int -Werror=implicit-function-declaration -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wdouble-promotion -march=native -o CMakeFiles/ggml-cpu.dir/ggml-cpu/ggml-cpu.c.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/ggml-cpu.c",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/ggml-cpu.c",
+  "output": "runtime/llama.cpp/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/ggml-cpu.c.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src",
+  "command": "/usr/bin/c++ -DGGML_SCHED_MAX_COPIES=4 -DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -march=native -o CMakeFiles/ggml-cpu.dir/ggml-cpu/ggml-cpu.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/ggml-cpu.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/ggml-cpu.cpp",
+  "output": "runtime/llama.cpp/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/ggml-cpu.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src",
+  "command": "/usr/bin/c++ -DGGML_SCHED_MAX_COPIES=4 -DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -march=native -o CMakeFiles/ggml-cpu.dir/ggml-cpu/repack.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/repack.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/repack.cpp",
+  "output": "runtime/llama.cpp/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/repack.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src",
+  "command": "/usr/bin/c++ -DGGML_SCHED_MAX_COPIES=4 -DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -march=native -o CMakeFiles/ggml-cpu.dir/ggml-cpu/hbm.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/hbm.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/hbm.cpp",
+  "output": "runtime/llama.cpp/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/hbm.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src",
+  "command": "/usr/bin/cc -DGGML_SCHED_MAX_COPIES=4 -DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu11 -Wshadow -Wstrict-prototypes -Wpointer-arith -Wmissing-prototypes -Werror=implicit-int -Werror=implicit-function-declaration -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wdouble-promotion -march=native -o CMakeFiles/ggml-cpu.dir/ggml-cpu/quants.c.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/quants.c",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/quants.c",
+  "output": "runtime/llama.cpp/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/quants.c.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src",
+  "command": "/usr/bin/c++ -DGGML_SCHED_MAX_COPIES=4 -DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -march=native -o CMakeFiles/ggml-cpu.dir/ggml-cpu/traits.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/traits.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/traits.cpp",
+  "output": "runtime/llama.cpp/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/traits.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src",
+  "command": "/usr/bin/c++ -DGGML_SCHED_MAX_COPIES=4 -DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -march=native -o CMakeFiles/ggml-cpu.dir/ggml-cpu/amx/amx.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/amx/amx.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/amx/amx.cpp",
+  "output": "runtime/llama.cpp/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/amx/amx.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src",
+  "command": "/usr/bin/c++ -DGGML_SCHED_MAX_COPIES=4 -DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -march=native -o CMakeFiles/ggml-cpu.dir/ggml-cpu/amx/mmq.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/amx/mmq.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/amx/mmq.cpp",
+  "output": "runtime/llama.cpp/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/amx/mmq.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src",
+  "command": "/usr/bin/c++ -DGGML_SCHED_MAX_COPIES=4 -DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -march=native -o CMakeFiles/ggml-cpu.dir/ggml-cpu/tiled/tiled.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/tiled/tiled.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/tiled/tiled.cpp",
+  "output": "runtime/llama.cpp/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/tiled/tiled.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src",
+  "command": "/usr/bin/c++ -DGGML_SCHED_MAX_COPIES=4 -DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -march=native -o CMakeFiles/ggml-cpu.dir/ggml-cpu/tiled/tiled-kernel.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/tiled/tiled-kernel.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/tiled/tiled-kernel.cpp",
+  "output": "runtime/llama.cpp/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/tiled/tiled-kernel.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src",
+  "command": "/usr/bin/c++ -DGGML_SCHED_MAX_COPIES=4 -DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -march=native -o CMakeFiles/ggml-cpu.dir/ggml-cpu/binary-ops.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/binary-ops.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/binary-ops.cpp",
+  "output": "runtime/llama.cpp/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/binary-ops.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src",
+  "command": "/usr/bin/c++ -DGGML_SCHED_MAX_COPIES=4 -DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -march=native -o CMakeFiles/ggml-cpu.dir/ggml-cpu/unary-ops.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/unary-ops.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/unary-ops.cpp",
+  "output": "runtime/llama.cpp/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/unary-ops.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src",
+  "command": "/usr/bin/c++ -DGGML_SCHED_MAX_COPIES=4 -DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -march=native -o CMakeFiles/ggml-cpu.dir/ggml-cpu/vec.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/vec.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/vec.cpp",
+  "output": "runtime/llama.cpp/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/vec.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src",
+  "command": "/usr/bin/c++ -DGGML_SCHED_MAX_COPIES=4 -DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -march=native -o CMakeFiles/ggml-cpu.dir/ggml-cpu/ops.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/ops.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/ops.cpp",
+  "output": "runtime/llama.cpp/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/ops.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src",
+  "command": "/usr/bin/c++ -DGGML_SCHED_MAX_COPIES=4 -DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -march=native -o CMakeFiles/ggml-cpu.dir/ggml-cpu/llamafile/sgemm.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/llamafile/sgemm.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/llamafile/sgemm.cpp",
+  "output": "runtime/llama.cpp/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/llamafile/sgemm.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src",
+  "command": "/usr/bin/cc -DGGML_SCHED_MAX_COPIES=4 -DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu11 -Wshadow -Wstrict-prototypes -Wpointer-arith -Wmissing-prototypes -Werror=implicit-int -Werror=implicit-function-declaration -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wdouble-promotion -march=native -o CMakeFiles/ggml-cpu.dir/ggml-cpu/arch/x86/quants.c.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/arch/x86/quants.c",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/arch/x86/quants.c",
+  "output": "runtime/llama.cpp/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/arch/x86/quants.c.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src",
+  "command": "/usr/bin/c++ -DGGML_SCHED_MAX_COPIES=4 -DGGML_USE_CPU_REPACK -DGGML_USE_LLAMAFILE -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -march=native -o CMakeFiles/ggml-cpu.dir/ggml-cpu/arch/x86/repack.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/arch/x86/repack.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-cpu/arch/x86/repack.cpp",
+  "output": "runtime/llama.cpp/ggml/src/CMakeFiles/ggml-cpu.dir/ggml-cpu/arch/x86/repack.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src",
+  "command": "/usr/bin/c++ -DGGML_SCHED_MAX_COPIES=4 -DGGML_USE_CPU -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/ggml.dir/ggml-backend-dl.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-backend-dl.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-backend-dl.cpp",
+  "output": "runtime/llama.cpp/ggml/src/CMakeFiles/ggml.dir/ggml-backend-dl.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/ggml/src",
+  "command": "/usr/bin/c++ -DGGML_SCHED_MAX_COPIES=4 -DGGML_USE_CPU -D_GNU_SOURCE -D_XOPEN_SOURCE=600 -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/ggml.dir/ggml-backend-reg.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-backend-reg.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/ggml-backend-reg.cpp",
+  "output": "runtime/llama.cpp/ggml/src/CMakeFiles/ggml.dir/ggml-backend-reg.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/Unity/unity_12_cxx.cxx.o -c /home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_12_cxx.cxx",
+  "file": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_12_cxx.cxx",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_12_cxx.cxx.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/Unity/unity_11_cxx.cxx.o -c /home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_11_cxx.cxx",
+  "file": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_11_cxx.cxx",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_11_cxx.cxx.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/Unity/unity_10_cxx.cxx.o -c /home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_10_cxx.cxx",
+  "file": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_10_cxx.cxx",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_10_cxx.cxx.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/Unity/unity_9_cxx.cxx.o -c /home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_9_cxx.cxx",
+  "file": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_9_cxx.cxx",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_9_cxx.cxx.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/Unity/unity_8_cxx.cxx.o -c /home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_8_cxx.cxx",
+  "file": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_8_cxx.cxx",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_8_cxx.cxx.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/Unity/unity_7_cxx.cxx.o -c /home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_7_cxx.cxx",
+  "file": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_7_cxx.cxx",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_7_cxx.cxx.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/Unity/unity_6_cxx.cxx.o -c /home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_6_cxx.cxx",
+  "file": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_6_cxx.cxx",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_6_cxx.cxx.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/Unity/unity_5_cxx.cxx.o -c /home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_5_cxx.cxx",
+  "file": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_5_cxx.cxx",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_5_cxx.cxx.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/Unity/unity_4_cxx.cxx.o -c /home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_4_cxx.cxx",
+  "file": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_4_cxx.cxx",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_4_cxx.cxx.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/Unity/unity_3_cxx.cxx.o -c /home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_3_cxx.cxx",
+  "file": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_3_cxx.cxx",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_3_cxx.cxx.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/Unity/unity_2_cxx.cxx.o -c /home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_2_cxx.cxx",
+  "file": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_2_cxx.cxx",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_2_cxx.cxx.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/Unity/unity_1_cxx.cxx.o -c /home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_1_cxx.cxx",
+  "file": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_1_cxx.cxx",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_1_cxx.cxx.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/Unity/unity_0_cxx.cxx.o -c /home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_0_cxx.cxx",
+  "file": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_0_cxx.cxx",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/Unity/unity_0_cxx.cxx.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/llama.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama.cpp",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/llama.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/llama-adapter.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-adapter.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-adapter.cpp",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/llama-adapter.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/llama-arch.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-arch.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-arch.cpp",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/llama-arch.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/llama-batch.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-batch.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-batch.cpp",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/llama-batch.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/llama-chat.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-chat.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-chat.cpp",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/llama-chat.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/llama-context.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-context.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-context.cpp",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/llama-context.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/llama-cparams.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-cparams.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-cparams.cpp",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/llama-cparams.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/llama-grammar.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-grammar.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-grammar.cpp",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/llama-grammar.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/llama-graph.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-graph.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-graph.cpp",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/llama-graph.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/llama-hparams.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-hparams.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-hparams.cpp",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/llama-hparams.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/llama-impl.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-impl.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-impl.cpp",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/llama-impl.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/llama-io.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-io.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-io.cpp",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/llama-io.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/llama-kv-cache.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-kv-cache.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-kv-cache.cpp",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/llama-kv-cache.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/llama-kv-cache-iswa.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-kv-cache-iswa.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-kv-cache-iswa.cpp",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/llama-kv-cache-iswa.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/llama-kv-cache-dsa.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-kv-cache-dsa.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-kv-cache-dsa.cpp",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/llama-kv-cache-dsa.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/llama-kv-cache-dsa-iswa.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-kv-cache-dsa-iswa.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-kv-cache-dsa-iswa.cpp",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/llama-kv-cache-dsa-iswa.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/llama-kv-cache-msa.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-kv-cache-msa.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-kv-cache-msa.cpp",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/llama-kv-cache-msa.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/llama-kv-cache-dsv4.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-kv-cache-dsv4.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-kv-cache-dsv4.cpp",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/llama-kv-cache-dsv4.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/llama-memory.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-memory.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-memory.cpp",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/llama-memory.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/llama-moe-cache.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-moe-cache.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-moe-cache.cpp",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/llama-moe-cache.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/llama-memory-hybrid.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-memory-hybrid.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-memory-hybrid.cpp",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/llama-memory-hybrid.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/llama-memory-hybrid-iswa.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-memory-hybrid-iswa.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-memory-hybrid-iswa.cpp",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/llama-memory-hybrid-iswa.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/llama-memory-hybrid-idx.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-memory-hybrid-idx.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-memory-hybrid-idx.cpp",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/llama-memory-hybrid-idx.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/llama-memory-recurrent.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-memory-recurrent.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-memory-recurrent.cpp",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/llama-memory-recurrent.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/llama-mmap.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-mmap.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-mmap.cpp",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/llama-mmap.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/llama-model-loader.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-model-loader.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-model-loader.cpp",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/llama-model-loader.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/llama-model-saver.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-model-saver.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-model-saver.cpp",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/llama-model-saver.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/llama-model.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-model.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-model.cpp",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/llama-model.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/llama-quant.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-quant.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-quant.cpp",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/llama-quant.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/llama-sampler.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-sampler.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-sampler.cpp",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/llama-sampler.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/llama-vocab.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-vocab.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/llama-vocab.cpp",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/llama-vocab.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/unicode-data.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/unicode-data.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/unicode-data.cpp",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/unicode-data.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/. -I/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/src -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama.dir/unicode.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/unicode.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/unicode.cpp",
+  "output": "runtime/llama.cpp/src/CMakeFiles/llama.dir/unicode.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/vendor/hash",
+  "command": "/usr/bin/c++  -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/hash/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/hash/. -O3 -DNDEBUG -std=gnu++17 -fPIC -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/vendor-hash.dir/hash.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/hash/hash.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/hash/hash.cpp",
+  "output": "runtime/llama.cpp/vendor/hash/CMakeFiles/vendor-hash.dir/hash.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/vendor/hash",
+  "command": "/usr/bin/cc  -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/hash/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/hash/. -O3 -DNDEBUG -fPIC -Wshadow -Wstrict-prototypes -Wpointer-arith -Wmissing-prototypes -Werror=implicit-int -Werror=implicit-function-declaration -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wdouble-promotion -w -o CMakeFiles/vendor-hash.dir/xxhash/xxhash.c.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/hash/xxhash/xxhash.c",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/hash/xxhash/xxhash.c",
+  "output": "runtime/llama.cpp/vendor/hash/CMakeFiles/vendor-hash.dir/xxhash/xxhash.c.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/vendor/hash",
+  "command": "/usr/bin/c++  -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/hash/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/hash/. -x c++ -O3 -DNDEBUG -std=gnu++17 -fPIC -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -w -o CMakeFiles/vendor-hash.dir/sha1/sha1.c.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/hash/sha1/sha1.c",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/hash/sha1/sha1.c",
+  "output": "runtime/llama.cpp/vendor/hash/CMakeFiles/vendor-hash.dir/sha1/sha1.c.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/vendor/hash",
+  "command": "/usr/bin/cc  -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/hash/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/hash/. -O3 -DNDEBUG -fPIC -Wshadow -Wstrict-prototypes -Wpointer-arith -Wmissing-prototypes -Werror=implicit-int -Werror=implicit-function-declaration -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wdouble-promotion -w -o CMakeFiles/vendor-hash.dir/sha256/sha256.c.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/hash/sha256/sha256.c",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/hash/sha256/sha256.c",
+  "output": "runtime/llama.cpp/vendor/hash/CMakeFiles/vendor-hash.dir/sha256/sha256.c.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/vendor/wuffs",
+  "command": "/usr/bin/cc  -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/wuffs/.. -O3 -DNDEBUG -fPIC -fvisibility=hidden -Wshadow -Wstrict-prototypes -Wpointer-arith -Wmissing-prototypes -Werror=implicit-int -Werror=implicit-function-declaration -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wdouble-promotion -o CMakeFiles/vendor-wuffs.dir/wuffs-image.c.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/wuffs/wuffs-image.c",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/wuffs/wuffs-image.c",
+  "output": "runtime/llama.cpp/vendor/wuffs/CMakeFiles/vendor-wuffs.dir/wuffs-image.c.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/vendor/wuffs",
+  "command": "/usr/bin/cc  -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/wuffs/.. -O3 -DNDEBUG -fPIC -fvisibility=hidden -Wshadow -Wstrict-prototypes -Wpointer-arith -Wmissing-prototypes -Werror=implicit-int -Werror=implicit-function-declaration -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wdouble-promotion -w -o CMakeFiles/vendor-wuffs.dir/wuffs-v0.4-impl.c.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/wuffs/wuffs-v0.4-impl.c",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/wuffs/wuffs-v0.4-impl.c",
+  "output": "runtime/llama.cpp/vendor/wuffs/CMakeFiles/vendor-wuffs.dir/wuffs-v0.4-impl.c.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/vendor/cpp-httplib",
+  "command": "/usr/bin/c++ -DCPPHTTPLIB_FORM_URL_ENCODED_PAYLOAD_MAX_LENGTH=1048576 -DCPPHTTPLIB_LISTEN_BACKLOG=512 -DCPPHTTPLIB_REQUEST_URI_MAX_LENGTH=32768 -DCPPHTTPLIB_TCP_NODELAY=1  -O3 -DNDEBUG -std=gnu++17 -fPIC -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -w -o CMakeFiles/cpp-httplib.dir/httplib.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/cpp-httplib/httplib.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/cpp-httplib/httplib.cpp",
+  "output": "runtime/llama.cpp/vendor/cpp-httplib/CMakeFiles/cpp-httplib.dir/httplib.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++  -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common-base.dir/build-info.cpp.o -c /home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common/build-info.cpp",
+  "file": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common/build-info.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common-base.dir/build-info.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/parsers/parsers.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/parsers.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/parsers.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/parsers/parsers.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/parsers/apertus.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/apertus.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/apertus.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/parsers/apertus.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/parsers/cohere2moe.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/cohere2moe.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/cohere2moe.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/parsers/cohere2moe.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/parsers/deepseek.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/deepseek.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/deepseek.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/parsers/deepseek.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/parsers/functionary-v3-2.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/functionary-v3-2.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/functionary-v3-2.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/parsers/functionary-v3-2.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/parsers/gemma4.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/gemma4.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/gemma4.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/parsers/gemma4.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/parsers/gigachat-v3.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/gigachat-v3.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/gigachat-v3.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/parsers/gigachat-v3.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/parsers/gpt-oss.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/gpt-oss.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/gpt-oss.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/parsers/gpt-oss.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/parsers/harmony-xml.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/harmony-xml.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/harmony-xml.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/parsers/harmony-xml.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/parsers/inkling.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/inkling.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/inkling.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/parsers/inkling.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/parsers/k2-horizon.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/k2-horizon.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/k2-horizon.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/parsers/k2-horizon.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/parsers/kimi-k2.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/kimi-k2.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/kimi-k2.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/parsers/kimi-k2.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/parsers/kimi-k3.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/kimi-k3.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/kimi-k3.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/parsers/kimi-k3.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/parsers/ling3.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/ling3.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/ling3.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/parsers/ling3.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/parsers/lfm2.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/lfm2.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/lfm2.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/parsers/lfm2.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/parsers/llm-jp-harmony.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/llm-jp-harmony.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/llm-jp-harmony.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/parsers/llm-jp-harmony.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/parsers/minicpm5.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/minicpm5.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/minicpm5.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/parsers/minicpm5.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/parsers/minimax-m3.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/minimax-m3.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/minimax-m3.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/parsers/minimax-m3.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/parsers/ministral3.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/ministral3.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/ministral3.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/parsers/ministral3.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/parsers/muse-glimmer.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/muse-glimmer.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/muse-glimmer.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/parsers/muse-glimmer.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/parsers/muse-spark.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/muse-spark.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/muse-spark.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/parsers/muse-spark.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/parsers/olala.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/olala.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/olala.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/parsers/olala.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/parsers/qwen3-coder.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/qwen3-coder.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/qwen3-coder.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/parsers/qwen3-coder.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/parsers/translate-gemma.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/translate-gemma.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/parsers/translate-gemma.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/parsers/translate-gemma.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/arg.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/arg.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/arg.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/arg.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/chat-auto-parser-generator.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/chat-auto-parser-generator.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/chat-auto-parser-generator.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/chat-auto-parser-generator.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/chat-auto-parser-helpers.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/chat-auto-parser-helpers.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/chat-auto-parser-helpers.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/chat-auto-parser-helpers.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/chat-diff-analyzer.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/chat-diff-analyzer.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/chat-diff-analyzer.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/chat-diff-analyzer.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/chat-peg-parser.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/chat-peg-parser.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/chat-peg-parser.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/chat-peg-parser.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/chat-tts-norm.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/chat-tts-norm.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/chat-tts-norm.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/chat-tts-norm.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/chat.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/chat.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/chat.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/chat.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/common.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/common.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/common.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/common.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/console.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/console.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/console.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/console.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/debug.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/debug.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/debug.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/debug.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/download.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/download.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/download.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/download.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/fit.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/fit.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/fit.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/fit.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/file-lock.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/file-lock.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/file-lock.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/file-lock.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/hf-cache.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/hf-cache.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/hf-cache.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/hf-cache.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/imatrix-loader.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/imatrix-loader.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/imatrix-loader.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/imatrix-loader.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/json-schema-to-grammar.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/json-schema-to-grammar.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/json-schema-to-grammar.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/json-schema-to-grammar.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/json-schema.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/json-schema.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/json-schema.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/json-schema.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/json.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/json.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/json.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/json.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/llguidance.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/llguidance.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/llguidance.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/llguidance.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/log.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/log.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/log.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/log.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/ngram-cache.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/ngram-cache.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/ngram-cache.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/ngram-cache.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/ngram-map.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/ngram-map.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/ngram-map.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/ngram-map.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/ngram-mod.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/ngram-mod.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/ngram-mod.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/ngram-mod.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/peg-parser.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/peg-parser.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/peg-parser.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/peg-parser.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/preset.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/preset.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/preset.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/preset.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/reasoning-budget.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/reasoning-budget.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/reasoning-budget.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/reasoning-budget.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/sampling.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/sampling.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/sampling.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/sampling.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/speculative.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/speculative.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/speculative.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/speculative.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/subproc.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/subproc.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/subproc.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/subproc.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/trie.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/trie.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/trie.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/trie.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/unicode.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/unicode.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/unicode.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/unicode.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/jinja/lexer.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/jinja/lexer.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/jinja/lexer.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/jinja/lexer.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/jinja/parser.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/jinja/parser.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/jinja/parser.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/jinja/parser.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/jinja/runtime.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/jinja/runtime.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/jinja/runtime.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/jinja/runtime.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/jinja/value.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/jinja/value.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/jinja/value.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/jinja/value.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/jinja/string.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/jinja/string.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/jinja/string.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/jinja/string.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/common",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/nlohmann/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -O3 -DNDEBUG -std=gnu++17 -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-common.dir/jinja/caps.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/jinja/caps.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/common/jinja/caps.cpp",
+  "output": "runtime/llama.cpp/common/CMakeFiles/llama-common.dir/jinja/caps.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/tools/mtmd",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -D_USE_MATH_DEFINES -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/tools/mtmd/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/hash/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/miniaudio/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/wuffs/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -O3 -DNDEBUG -std=gnu++17 -Wno-cast-qual -o CMakeFiles/mtmd.dir/Unity/unity_4_cxx.cxx.o -c /home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/tools/mtmd/CMakeFiles/mtmd.dir/Unity/unity_4_cxx.cxx",
+  "file": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/tools/mtmd/CMakeFiles/mtmd.dir/Unity/unity_4_cxx.cxx",
+  "output": "runtime/llama.cpp/tools/mtmd/CMakeFiles/mtmd.dir/Unity/unity_4_cxx.cxx.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/tools/mtmd",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -D_USE_MATH_DEFINES -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/tools/mtmd/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/hash/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/miniaudio/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/wuffs/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -O3 -DNDEBUG -std=gnu++17 -Wno-cast-qual -o CMakeFiles/mtmd.dir/Unity/unity_3_cxx.cxx.o -c /home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/tools/mtmd/CMakeFiles/mtmd.dir/Unity/unity_3_cxx.cxx",
+  "file": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/tools/mtmd/CMakeFiles/mtmd.dir/Unity/unity_3_cxx.cxx",
+  "output": "runtime/llama.cpp/tools/mtmd/CMakeFiles/mtmd.dir/Unity/unity_3_cxx.cxx.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/tools/mtmd",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -D_USE_MATH_DEFINES -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/tools/mtmd/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/hash/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/miniaudio/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/wuffs/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -O3 -DNDEBUG -std=gnu++17 -Wno-cast-qual -o CMakeFiles/mtmd.dir/Unity/unity_2_cxx.cxx.o -c /home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/tools/mtmd/CMakeFiles/mtmd.dir/Unity/unity_2_cxx.cxx",
+  "file": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/tools/mtmd/CMakeFiles/mtmd.dir/Unity/unity_2_cxx.cxx",
+  "output": "runtime/llama.cpp/tools/mtmd/CMakeFiles/mtmd.dir/Unity/unity_2_cxx.cxx.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/tools/mtmd",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -D_USE_MATH_DEFINES -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/tools/mtmd/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/hash/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/miniaudio/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/wuffs/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -O3 -DNDEBUG -std=gnu++17 -Wno-cast-qual -o CMakeFiles/mtmd.dir/Unity/unity_1_cxx.cxx.o -c /home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/tools/mtmd/CMakeFiles/mtmd.dir/Unity/unity_1_cxx.cxx",
+  "file": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/tools/mtmd/CMakeFiles/mtmd.dir/Unity/unity_1_cxx.cxx",
+  "output": "runtime/llama.cpp/tools/mtmd/CMakeFiles/mtmd.dir/Unity/unity_1_cxx.cxx.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/tools/mtmd",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -D_USE_MATH_DEFINES -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/tools/mtmd/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/hash/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/miniaudio/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/wuffs/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -O3 -DNDEBUG -std=gnu++17 -Wno-cast-qual -o CMakeFiles/mtmd.dir/Unity/unity_0_cxx.cxx.o -c /home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/tools/mtmd/CMakeFiles/mtmd.dir/Unity/unity_0_cxx.cxx",
+  "file": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/tools/mtmd/CMakeFiles/mtmd.dir/Unity/unity_0_cxx.cxx",
+  "output": "runtime/llama.cpp/tools/mtmd/CMakeFiles/mtmd.dir/Unity/unity_0_cxx.cxx.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/tools/mtmd",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -D_USE_MATH_DEFINES -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/tools/mtmd/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/hash/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/miniaudio/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/wuffs/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -O3 -DNDEBUG -std=gnu++17 -Wno-cast-qual -o CMakeFiles/mtmd.dir/mtmd.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/tools/mtmd/mtmd.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/tools/mtmd/mtmd.cpp",
+  "output": "runtime/llama.cpp/tools/mtmd/CMakeFiles/mtmd.dir/mtmd.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/tools/mtmd",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -D_USE_MATH_DEFINES -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/tools/mtmd/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/hash/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/miniaudio/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/wuffs/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -O3 -DNDEBUG -std=gnu++17 -Wno-cast-qual -o CMakeFiles/mtmd.dir/mtmd-audio.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/tools/mtmd/mtmd-audio.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/tools/mtmd/mtmd-audio.cpp",
+  "output": "runtime/llama.cpp/tools/mtmd/CMakeFiles/mtmd.dir/mtmd-audio.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/tools/mtmd",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -D_USE_MATH_DEFINES -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/tools/mtmd/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/hash/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/miniaudio/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/wuffs/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -O3 -DNDEBUG -std=gnu++17 -Wno-cast-qual -o CMakeFiles/mtmd.dir/mtmd-image.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/tools/mtmd/mtmd-image.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/tools/mtmd/mtmd-image.cpp",
+  "output": "runtime/llama.cpp/tools/mtmd/CMakeFiles/mtmd.dir/mtmd-image.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/tools/mtmd",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -D_USE_MATH_DEFINES -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/tools/mtmd/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/hash/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/miniaudio/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/wuffs/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -O3 -DNDEBUG -std=gnu++17 -Wno-cast-qual -o CMakeFiles/mtmd.dir/mtmd-helper.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/tools/mtmd/mtmd-helper.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/tools/mtmd/mtmd-helper.cpp",
+  "output": "runtime/llama.cpp/tools/mtmd/CMakeFiles/mtmd.dir/mtmd-helper.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/tools/mtmd",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -D_USE_MATH_DEFINES -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/tools/mtmd/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/hash/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/miniaudio/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/wuffs/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -O3 -DNDEBUG -std=gnu++17 -Wno-cast-qual -o CMakeFiles/mtmd.dir/mtmd-helper-gen.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/tools/mtmd/mtmd-helper-gen.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/tools/mtmd/mtmd-helper-gen.cpp",
+  "output": "runtime/llama.cpp/tools/mtmd/CMakeFiles/mtmd.dir/mtmd-helper-gen.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/tools/mtmd",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -D_USE_MATH_DEFINES -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/tools/mtmd/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/hash/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/miniaudio/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/wuffs/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -O3 -DNDEBUG -std=gnu++17 -Wno-cast-qual -o CMakeFiles/mtmd.dir/mtmd-model.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/tools/mtmd/mtmd-model.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/tools/mtmd/mtmd-model.cpp",
+  "output": "runtime/llama.cpp/tools/mtmd/CMakeFiles/mtmd.dir/mtmd-model.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/tools/mtmd",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -D_USE_MATH_DEFINES -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/tools/mtmd/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/hash/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/miniaudio/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/wuffs/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -O3 -DNDEBUG -std=gnu++17 -Wno-cast-qual -o CMakeFiles/mtmd.dir/mtmd-subcontext.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/tools/mtmd/mtmd-subcontext.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/tools/mtmd/mtmd-subcontext.cpp",
+  "output": "runtime/llama.cpp/tools/mtmd/CMakeFiles/mtmd.dir/mtmd-subcontext.cpp.o"
+},
+{
+  "directory": "/home/runner/work/_temp/qwen-resolution-build/build/runtime/llama.cpp/tools/mtmd",
+  "command": "/usr/bin/c++ -DGGML_USE_CPU -D_USE_MATH_DEFINES -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/tools/mtmd/. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/ggml/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/src/../include -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/hash/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/miniaudio/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/wuffs/.. -I/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/vendor/sheredom/.. -O3 -DNDEBUG -std=gnu++17 -Wno-cast-qual -o CMakeFiles/mtmd.dir/mtmd-graph.cpp.o -c /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/tools/mtmd/mtmd-graph.cpp",
+  "file": "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/tools/mtmd/mtmd-graph.cpp",
+  "output": "runtime/llama.cpp/tools/mtmd/CMakeFiles/mtmd.dir/mtmd-graph.cpp.o"
+}
+]

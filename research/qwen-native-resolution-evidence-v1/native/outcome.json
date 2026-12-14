@@ -1,0 +1,11 @@
+{
+  "version": "0.20.1",
+  "status": "complete",
+  "selected_cap": 128,
+  "selection_sha256": "5103164060ff22a3dd233c9c9d9edfd74672eac2eac11e408524a67471d876a9",
+  "pilot_audit_sha256": "22e27711405dec2dc9067d646b17880829b2cddc3cc3a002c68a58854eef7c48",
+  "pilot_advancement_passed": false,
+  "gameplay_predictions": 54,
+  "fallback_or_reselection": false,
+  "production_integration_authorized": false
+}

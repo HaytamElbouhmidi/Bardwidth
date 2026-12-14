@@ -1,0 +1,152 @@
+{
+  "version": "0.20.1",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "started_at_utc": "2026-12-14T05:56:25.653364+00:00",
+  "scope": "Warm model pipeline plus fresh separately measured fixture capture. Input reading, hashing, cache restoration, preprocessing, vision, text prefill and generation are included. Physical provider and preceding OCR costs are excluded. Cold load and prefix setup are separate.",
+  "runtime_revision": "0f8f3d7b93ffb4db5b0ab5b159fe94b13d6593c9",
+  "platform": "Linux-6.8.0-1073-azure-x86_64-with-glibc2.35",
+  "cpu": {
+    "model name": [
+      "Intel(R) Xeon(R) 6973P-C"
+    ],
+    "flags": [
+      "fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology tsc_reliable nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq vmx ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch tpr_shadow ept vpid ept_ad fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves user_shstk avx_vnni avx512_bf16 vnmi avx512vbmi umip waitpkg avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq la57 rdpid cldemote movdiri movdir64b fsrm serialize tsxldtrk ibt amx_bf16 avx512_fp16 amx_tile amx_int8 arch_capabilities"
+    ]
+  },
+  "affinity_cpus": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "compiler": "c++ (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0\nCopyright (C) 2021 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+  "cmake": "cmake version 3.31.6\n\nCMake suite maintained and supported by Kitware (kitware.com/cmake).",
+  "workflow_run": "49223151443",
+  "source_commit": "72b98e89da81faec8ab1a77b86e1e1adb9ac0cf0",
+  "sources": [
+    {
+      "file": "CMakeLists.txt",
+      "sha256": "2c34b8261943b36cec08e86fe5f47b05d3fbac6139cd864ac832c239c681691e"
+    },
+    {
+      "file": "INPUT-BUDGET-REVIEW.md",
+      "sha256": "3872f3813a5caa6d3797ad0389d71daa3392d14e2a192d32031bab628221cb88"
+    },
+    {
+      "file": "README.md",
+      "sha256": "60050f46ef64d22880018bfb1911b08ee4cac0c9182f1a510489667356eab128"
+    },
+    {
+      "file": "accepted-proposal.json",
+      "sha256": "0694df83a85c597116caa623498913b30c90f0864c693a7f10a03b396076fc37"
+    },
+    {
+      "file": "audit.py",
+      "sha256": "f486c4358f97cf53bb0d22bea57bd3013048dbe3014d66471183710e7f239ac8"
+    },
+    {
+      "file": "calculate_input_budget.py",
+      "sha256": "b46af4eb005a92bd4264199c070d0da084026a8f3b9be82f12d9e423ca5bac10"
+    },
+    {
+      "file": "candidate-original.json",
+      "sha256": "1d97a30ff4c6c117f1e1f5dca95ef8e1be2a7a2ee2b476c3e678c2b06e58366f"
+    },
+    {
+      "file": "capture-probe/Cargo.lock",
+      "sha256": "30b5f77d8da142accae32b003e5548dac7b4d6f550842e4cae5b7a409eb95bc4"
+    },
+    {
+      "file": "capture-probe/Cargo.toml",
+      "sha256": "cc2be38eb59ec654a4409f9ba885fa347c5322ed16fd75713f086dd54399dc3e"
+    },
+    {
+      "file": "capture-probe/src/frozen_geometry.rs",
+      "sha256": "4f9d34b4cd530aef491a379b940e3d080b79d285ea25ddbb19dff28f3dbe013f"
+    },
+    {
+      "file": "capture-probe/src/frozen_viewport.rs",
+      "sha256": "8c3222483e9308c6205cc2c7f3b60e1a8e3f9fcb9dad96fffc221991a53626c9"
+    },
+    {
+      "file": "capture-probe/src/main.rs",
+      "sha256": "b17edf4c4f477d1d74dc17731b327fe7017aadd3da5cc12efddab9a67bec7002"
+    },
+    {
+      "file": "capture-reference.json",
+      "sha256": "85bae6e30255527b3e98b7a495acde28cffc548b27f7701e3629e4fce2468329"
+    },
+    {
+      "file": "input-budget-review-v1.json",
+      "sha256": "d2a184a543b849c1f3a11651d9662e321c0f83226ea1219749ec45c17986bf9c"
+    },
+    {
+      "file": "pilot-manifest.json",
+      "sha256": "7e1de8889ca9af294d8b994e4277075cd10007d6bf56ff79093b5d54bd5a6b83"
+    },
+    {
+      "file": "prompt.txt",
+      "sha256": "2ca145555c7b402a3d72e4e2f92621bde939a3cf165d02e65acd489ac3999d69"
+    },
+    {
+      "file": "run.py",
+      "sha256": "8a4916f6c66341049b641db75ccd7b7fae628b870db044df5d65fa9a1cd595c2"
+    },
+    {
+      "file": "score.py",
+      "sha256": "c1f34481aeb14dac4526e3c4b60080e7ed59fe28c0e0fbc44b9faed28ed71e2a"
+    },
+    {
+      "file": "screen_probe.cpp",
+      "sha256": "4933c8987e161f69dfd98438c78cb91703f70914c3ad2a68022a17adc876d3b6"
+    },
+    {
+      "file": "select_cap.py",
+      "sha256": "21e5d16f4c078448270b4badeac6e3654529d46c2de947cbd1a98fcfd39d91b1"
+    },
+    {
+      "file": "source-body-proof.json",
+      "sha256": "775fb88521ceb884fc2a806a72240d65e33ce7de6317f66aeb91db54164af986"
+    },
+    {
+      "file": "sources.json",
+      "sha256": "0cf63f4b6637fbc5ba5a70e382bd8092a7cc5a3078711ec212b5346904e9a9bc"
+    },
+    {
+      "file": "test_contract.py",
+      "sha256": "cf5c463dc5763b9f395f047eea03bb822d90d68c93ca8c8e5a72feca3210a79c"
+    },
+    {
+      "file": "protocol.json",
+      "sha256": "a0f33289fd88adb4c845ba88fb266301c6a9d63f3d07300f7738daf80dba9e9f"
+    }
+  ],
+  "protocol_sha256": "a0f33289fd88adb4c845ba88fb266301c6a9d63f3d07300f7738daf80dba9e9f",
+  "assets": [
+    {
+      "file": "Qwen3.5-0.8B-Q4_0.gguf",
+      "source_url": "https://huggingface.co/ggml-org/Qwen3.5-0.8B-GGUF/resolve/1c0b5292de5ccd62235595d1557c0d70d46c3d9d/Qwen3.5-0.8B-Q4_0.gguf",
+      "bytes": 563036064,
+      "sha256": "57d1997790d1744fba5b40a7317df71ea5e2acee28c47e78f0cce39c0703f8cf"
+    },
+    {
+      "file": "mmproj-Qwen3.5-0.8B-Q8_0.gguf",
+      "source_url": "https://huggingface.co/ggml-org/Qwen3.5-0.8B-GGUF/resolve/1c0b5292de5ccd62235595d1557c0d70d46c3d9d/mmproj-Qwen3.5-0.8B-Q8_0.gguf",
+      "bytes": 115923616,
+      "sha256": "6c956be1be0cedf25f0c0452c0ec3d084608a5207ffca064f28ced88ace4d84d"
+    }
+  ],
+  "executable_sha256": "85f958b2b7e2bddd46fe4d6f475118f22c4ddd93dda47d4cc7dcb9a402460b6d",
+  "executable_bytes": 15334128,
+  "cmake_cache_sha256": "d07dc9a074e9353b32da6e56b29b51e0a8ae44b36557e7ad855968717328bb77",
+  "compile_commands_sha256": "6c2ce71e3e1ab2068631536576b56ea96aa9d12fba48a4f263cf7950d5b53e15",
+  "predeclared_caps": [
+    64,
+    96,
+    128
+  ],
+  "calibration_observations_per_cap": 4,
+  "maximum_selected_pilot_runs": 1,
+  "selected_pilot_rows": 54,
+  "capture_inputs_sha256": "6fe19fc2ae6a0e806c0a527633b012651a7ffa47fce7cdbd0921fbaeb33311fd"
+}

@@ -1,0 +1,15 @@
+{
+  "arguments": [
+    "/usr/bin/python3",
+    "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/score.py",
+    "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/pilot-manifest.json",
+    "/home/runner/work/_temp/qwen-resolution-report/pilot/result.jsonl",
+    "/home/runner/work/_temp/qwen-resolution-report/pilot/score.json"
+  ],
+  "exit_code": 0,
+  "timed_out": false,
+  "process_error": null,
+  "elapsed_ms": 31.67231999998421,
+  "log": "score.log",
+  "log_sha256": "8703c9c30d3724052c15c48de72b9576aee086013f50aa8a17c2a64516cbb917"
+}

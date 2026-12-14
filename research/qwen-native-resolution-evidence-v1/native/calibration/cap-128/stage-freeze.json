@@ -1,0 +1,24 @@
+{
+  "version": "0.20.1",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "cap": 128,
+  "mode": "calibration",
+  "protocol_sha256": "a0f33289fd88adb4c845ba88fb266301c6a9d63f3d07300f7738daf80dba9e9f",
+  "candidate_config_sha256": "6141a10bcb182323b5f49dcd62857aad9e3508e7833a7142029dcbae70a4d6a8",
+  "executable_sha256": "85f958b2b7e2bddd46fe4d6f475118f22c4ddd93dda47d4cc7dcb9a402460b6d",
+  "executable_bytes": 15334128,
+  "capture_inputs_sha256": "6fe19fc2ae6a0e806c0a527633b012651a7ffa47fce7cdbd0921fbaeb33311fd",
+  "command": [
+    "/home/runner/work/_temp/qwen-resolution-build/build/bardwidth-vlm-resolution",
+    "/home/runner/work/_temp/qwen-resolution-report/calibration/cap-128/candidate-relocated.json",
+    "/home/runner/work/_temp/qwen-resolution-report/capture-inputs.json",
+    "/home/runner/work/_temp/qwen-resolution-report/prompt.txt",
+    "/home/runner/work/_temp/qwen-resolution-report/calibration/cap-128/result.jsonl",
+    "calibration"
+  ],
+  "selection_sha256": null,
+  "synthetic_observations": 4,
+  "maximum_pilot_predictions": 0,
+  "source_commit": "72b98e89da81faec8ab1a77b86e1e1adb9ac0cf0",
+  "workflow_run": "49223151443"
+}

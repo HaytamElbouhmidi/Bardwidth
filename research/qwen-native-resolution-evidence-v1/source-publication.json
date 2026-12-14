@@ -1,0 +1,148 @@
+{
+  "version": "0.20.1",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "plan_sha256": "cf669129eceb743e14ba0517202a8209c890fc65b10a16e270457f73c162a239",
+  "root_review_sha256": "1c2c1670aca326ab3225ebfc39b92e07c5fad41fe51887ccd7abaa0a4e81a928",
+  "repository": "HaytamElbouhmidi/Bardwidth",
+  "branch": "research-native-qwen-resolution-v0.20.1",
+  "commit": "72b98e89da81faec8ab1a77b86e1e1adb9ac0cf0",
+  "parent": "f0434c7080677740f79fb95a9d8f723f50a6f6c0",
+  "tree": "29e632eac88b0e40137448412c44cfbbd6ad1b7a",
+  "verified_base_leaves": 383,
+  "verified_additions": 25,
+  "verified_total_leaves": 408,
+  "modified_base_leaves": 0,
+  "deleted_base_leaves": 0,
+  "branch_absence_checked": true,
+  "publication_method": "GitHub connector",
+  "authorization": "Root-approved exact plan and one isolated native execution. Prior frozen plan authorization field is preserved as historical pre-approval metadata.",
+  "source_review": "Complete payload hashes, remote blobs, base leaves, full resulting tree, single parent and resulting ref verified.",
+  "uploaded": [
+    {
+      "path": ".github/workflows/qwen-native-resolution.yml",
+      "sha": "920118f23dce27ff61c3fb50c89dd6bcb4f4e21d",
+      "sha256": "14ee273445cd41d45363055df70404c8d55b0a3ecab748b550f0a986ff3cd899"
+    },
+    {
+      "path": "research/qwen-native-resolution-v1/CMakeLists.txt",
+      "sha": "93e8a6a899205dbcc638ff8b9dd1e86480b66f44",
+      "sha256": "2c34b8261943b36cec08e86fe5f47b05d3fbac6139cd864ac832c239c681691e"
+    },
+    {
+      "path": "research/qwen-native-resolution-v1/INPUT-BUDGET-REVIEW.md",
+      "sha": "9911d001996d33cf11c3fa89e596520f7f297693",
+      "sha256": "3872f3813a5caa6d3797ad0389d71daa3392d14e2a192d32031bab628221cb88"
+    },
+    {
+      "path": "research/qwen-native-resolution-v1/README.md",
+      "sha": "5501e5747edaba206e9b11b6dc8e24180dc8ab85",
+      "sha256": "60050f46ef64d22880018bfb1911b08ee4cac0c9182f1a510489667356eab128"
+    },
+    {
+      "path": "research/qwen-native-resolution-v1/accepted-proposal.json",
+      "sha": "9833fb333c81f57c95a5c0729df24144380c81cc",
+      "sha256": "0694df83a85c597116caa623498913b30c90f0864c693a7f10a03b396076fc37"
+    },
+    {
+      "path": "research/qwen-native-resolution-v1/audit.py",
+      "sha": "d21c63b21192ddb22d884041cbe5e7a1562716c2",
+      "sha256": "f486c4358f97cf53bb0d22bea57bd3013048dbe3014d66471183710e7f239ac8"
+    },
+    {
+      "path": "research/qwen-native-resolution-v1/calculate_input_budget.py",
+      "sha": "e77c7601ccc198b8b78350f5fa48bafca97937e1",
+      "sha256": "b46af4eb005a92bd4264199c070d0da084026a8f3b9be82f12d9e423ca5bac10"
+    },
+    {
+      "path": "research/qwen-native-resolution-v1/candidate-original.json",
+      "sha": "ad79ae1b4b766312bb3838b55346cd49a4a16ad7",
+      "sha256": "1d97a30ff4c6c117f1e1f5dca95ef8e1be2a7a2ee2b476c3e678c2b06e58366f"
+    },
+    {
+      "path": "research/qwen-native-resolution-v1/capture-probe/Cargo.lock",
+      "sha": "63e06b57a413ac78bc32193dd11884378dac64c4",
+      "sha256": "30b5f77d8da142accae32b003e5548dac7b4d6f550842e4cae5b7a409eb95bc4"
+    },
+    {
+      "path": "research/qwen-native-resolution-v1/capture-probe/Cargo.toml",
+      "sha": "84ab8e12960d959549cae91b9c727a49960d5a18",
+      "sha256": "cc2be38eb59ec654a4409f9ba885fa347c5322ed16fd75713f086dd54399dc3e"
+    },
+    {
+      "path": "research/qwen-native-resolution-v1/capture-probe/src/frozen_geometry.rs",
+      "sha": "3524e07f2fc7b647051b9157d5ac6ddf122c6353",
+      "sha256": "4f9d34b4cd530aef491a379b940e3d080b79d285ea25ddbb19dff28f3dbe013f"
+    },
+    {
+      "path": "research/qwen-native-resolution-v1/capture-probe/src/frozen_viewport.rs",
+      "sha": "d891ca561fb8890ff9593c941b31a279a8c3fd11",
+      "sha256": "8c3222483e9308c6205cc2c7f3b60e1a8e3f9fcb9dad96fffc221991a53626c9"
+    },
+    {
+      "path": "research/qwen-native-resolution-v1/capture-probe/src/main.rs",
+      "sha": "3c1a27275c6643fbc802cda247d02e74d3c89466",
+      "sha256": "b17edf4c4f477d1d74dc17731b327fe7017aadd3da5cc12efddab9a67bec7002"
+    },
+    {
+      "path": "research/qwen-native-resolution-v1/capture-reference.json",
+      "sha": "97236e583b4651b3ae29724a4b9c12b827a1aadb",
+      "sha256": "85bae6e30255527b3e98b7a495acde28cffc548b27f7701e3629e4fce2468329"
+    },
+    {
+      "path": "research/qwen-native-resolution-v1/input-budget-review-v1.json",
+      "sha": "fdcd0882e3b052faa9809db91e2dd8912100f611",
+      "sha256": "d2a184a543b849c1f3a11651d9662e321c0f83226ea1219749ec45c17986bf9c"
+    },
+    {
+      "path": "research/qwen-native-resolution-v1/pilot-manifest.json",
+      "sha": "a914900967329b295bc45913ebe64e7b0db80d9e",
+      "sha256": "7e1de8889ca9af294d8b994e4277075cd10007d6bf56ff79093b5d54bd5a6b83"
+    },
+    {
+      "path": "research/qwen-native-resolution-v1/prompt.txt",
+      "sha": "afaea59648d394cadafffa71717ff5194b89eb62",
+      "sha256": "2ca145555c7b402a3d72e4e2f92621bde939a3cf165d02e65acd489ac3999d69"
+    },
+    {
+      "path": "research/qwen-native-resolution-v1/protocol.json",
+      "sha": "8a0ce0232c297c2a04dd0524940202473bcb54f8",
+      "sha256": "a0f33289fd88adb4c845ba88fb266301c6a9d63f3d07300f7738daf80dba9e9f"
+    },
+    {
+      "path": "research/qwen-native-resolution-v1/run.py",
+      "sha": "1f40a1c20c481d09e8f6d46e0e0cf8413f21f9cb",
+      "sha256": "8a4916f6c66341049b641db75ccd7b7fae628b870db044df5d65fa9a1cd595c2"
+    },
+    {
+      "path": "research/qwen-native-resolution-v1/score.py",
+      "sha": "f41e1e75b88426f42d993f1a33f347525238bdb0",
+      "sha256": "c1f34481aeb14dac4526e3c4b60080e7ed59fe28c0e0fbc44b9faed28ed71e2a"
+    },
+    {
+      "path": "research/qwen-native-resolution-v1/screen_probe.cpp",
+      "sha": "11bc91e9a7870213005c9ad8e4231eacfffe6d56",
+      "sha256": "4933c8987e161f69dfd98438c78cb91703f70914c3ad2a68022a17adc876d3b6"
+    },
+    {
+      "path": "research/qwen-native-resolution-v1/select_cap.py",
+      "sha": "3d45b3b3df0354e06d423161250d3aaf73c88212",
+      "sha256": "21e5d16f4c078448270b4badeac6e3654529d46c2de947cbd1a98fcfd39d91b1"
+    },
+    {
+      "path": "research/qwen-native-resolution-v1/source-body-proof.json",
+      "sha": "e425e3969c4d49b29e696a4e9cd45657f5b60780",
+      "sha256": "775fb88521ceb884fc2a806a72240d65e33ce7de6317f66aeb91db54164af986"
+    },
+    {
+      "path": "research/qwen-native-resolution-v1/sources.json",
+      "sha": "fd540739ebffa51f3ef0d80a0f2db26e13ac16e8",
+      "sha256": "0cf63f4b6637fbc5ba5a70e382bd8092a7cc5a3078711ec212b5346904e9a9bc"
+    },
+    {
+      "path": "research/qwen-native-resolution-v1/test_contract.py",
+      "sha": "2df7b9c11c4716e853bf571ac2939dc579dcf1c7",
+      "sha256": "cf5c463dc5763b9f395f047eea03bb822d90d68c93ca8c8e5a72feca3210a79c"
+    }
+  ],
+  "recorded_at_utc": "2026-12-14T05:56:38.503539+00:00"
+}

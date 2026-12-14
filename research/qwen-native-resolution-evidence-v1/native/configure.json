@@ -1,0 +1,16 @@
+{
+  "arguments": [
+    "cmake",
+    "-S",
+    "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1",
+    "-B",
+    "/home/runner/work/_temp/qwen-resolution-build/build",
+    "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON"
+  ],
+  "exit_code": 0,
+  "timed_out": false,
+  "process_error": null,
+  "elapsed_ms": 915.4023499999937,
+  "log": "configure.log",
+  "log_sha256": "03c14edcfb93886b32ed61b9af3f14a211dd7980013fff273a655ed61cc5ec4d"
+}

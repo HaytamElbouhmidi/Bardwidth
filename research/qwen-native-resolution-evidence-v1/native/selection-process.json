@@ -1,0 +1,13 @@
+{
+  "arguments": [
+    "/usr/bin/python3",
+    "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/select_cap.py",
+    "/home/runner/work/_temp/qwen-resolution-report"
+  ],
+  "exit_code": 0,
+  "timed_out": false,
+  "process_error": null,
+  "elapsed_ms": 31.659666000052766,
+  "log": "selection.log",
+  "log_sha256": "0d2cbd824cf431a9c6dded82020975b3d2cf4c07ba1c80e7624d0c842f0e571a"
+}

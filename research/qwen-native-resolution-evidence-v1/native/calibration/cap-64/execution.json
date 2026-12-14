@@ -1,0 +1,17 @@
+{
+  "arguments": [
+    "/home/runner/work/_temp/qwen-resolution-build/build/bardwidth-vlm-resolution",
+    "/home/runner/work/_temp/qwen-resolution-report/calibration/cap-64/candidate-relocated.json",
+    "/home/runner/work/_temp/qwen-resolution-report/capture-inputs.json",
+    "/home/runner/work/_temp/qwen-resolution-report/prompt.txt",
+    "/home/runner/work/_temp/qwen-resolution-report/calibration/cap-64/result.jsonl",
+    "calibration"
+  ],
+  "exit_code": 0,
+  "timed_out": false,
+  "process_error": null,
+  "elapsed_ms": 6828.689076999979,
+  "log": "execution.log",
+  "log_sha256": "b2c1ab8ae43ec9c4a8e998b949c6cbc727e69b813564b6095fd08b6c158a6b7a",
+  "raw_sha256": "b0b89f01d94291932aa96445ae254bde18b029cbcfc86607fb35f2347ecae567"
+}

@@ -1,0 +1,20 @@
+{
+  "arguments": [
+    "/usr/bin/python3",
+    "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/audit.py",
+    "--root",
+    "/home/runner/work/_temp/qwen-resolution-report",
+    "--stage",
+    "/home/runner/work/_temp/qwen-resolution-report/calibration/cap-96",
+    "--cap",
+    "96",
+    "--mode",
+    "calibration"
+  ],
+  "exit_code": 0,
+  "timed_out": false,
+  "process_error": null,
+  "elapsed_ms": 63.825568999959614,
+  "log": "audit.log",
+  "log_sha256": "2e23525eac770480d4bf99edaeb2b1cb3e795e79bedb037ad06f792b4c4f9623"
+}

@@ -1,0 +1,1631 @@
+{
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "image_version": "0.25.10",
+  "label_or_identity_passed_to_model": false,
+  "manifest_sha256": "7e1de8889ca9af294d8b994e4277075cd10007d6bf56ff79093b5d54bd5a6b83",
+  "preprocessing": "Frozen production geometry, Triangle fixture capture and exact viewport matte removal",
+  "provider_scope": "No physical GDI, XRender or Wayland pixel-parity claim",
+  "samples": [
+    {
+      "capture_and_matte_ms": 40.321437,
+      "capture_rgb_sha256": "d91ebe6319ccb63ff5df07ab8ece17d4d332768ccf4158e812d2b167a5531e32",
+      "capture_shape": [
+        1280,
+        720
+      ],
+      "index": 0,
+      "input_bytes": 2764800,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/000.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "d91ebe6319ccb63ff5df07ab8ece17d4d332768ccf4158e812d2b167a5531e32",
+      "input_shape": [
+        1280,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 11.432634,
+      "source_sha256": "09df738a9ea850e3924dab420f0cdc12fe2c5dad1ccc5729b5b64cb6d3a0c6d7",
+      "source_shape": [
+        1920,
+        1080
+      ],
+      "viewport": [
+        0,
+        0,
+        1280,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 38.063456,
+      "capture_rgb_sha256": "e214429e26a8b2f08bfbd4a2980cea2b3f2747f1cf242a2b91ebb308891cf756",
+      "capture_shape": [
+        1280,
+        720
+      ],
+      "index": 1,
+      "input_bytes": 2764800,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/001.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "e214429e26a8b2f08bfbd4a2980cea2b3f2747f1cf242a2b91ebb308891cf756",
+      "input_shape": [
+        1280,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 11.891182,
+      "source_sha256": "ab4423f65920fe87e092c6300ef942199903a591b8e6b1f0901f22c40a0b75bc",
+      "source_shape": [
+        1920,
+        1080
+      ],
+      "viewport": [
+        0,
+        0,
+        1280,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 35.466952000000006,
+      "capture_rgb_sha256": "67aff1cb8507668f6d24eb7d40e294e4bdf8f8245660a2057b13cd7d6af7497a",
+      "capture_shape": [
+        1280,
+        720
+      ],
+      "index": 2,
+      "input_bytes": 2764800,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/002.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "67aff1cb8507668f6d24eb7d40e294e4bdf8f8245660a2057b13cd7d6af7497a",
+      "input_shape": [
+        1280,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 8.653571000000001,
+      "source_sha256": "c88fa601f0769026c9460d773f8658033534a6f162b517b8daf6eea0961f54db",
+      "source_shape": [
+        1920,
+        1080
+      ],
+      "viewport": [
+        0,
+        0,
+        1280,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 36.846603,
+      "capture_rgb_sha256": "0aaf27618119e4966bf6b97b8dc04c7d217f1b6283176ab15258123475412870",
+      "capture_shape": [
+        1280,
+        720
+      ],
+      "index": 3,
+      "input_bytes": 2764800,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/003.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "0aaf27618119e4966bf6b97b8dc04c7d217f1b6283176ab15258123475412870",
+      "input_shape": [
+        1280,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 9.021951,
+      "source_sha256": "96820c2de4c6c3ccacd7b7a413fa22f5d097b0737bb422532d4444f676c1c6ef",
+      "source_shape": [
+        1920,
+        1080
+      ],
+      "viewport": [
+        0,
+        0,
+        1280,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 36.768682,
+      "capture_rgb_sha256": "305e18d284d8aebe831feb13feb8082ba85105749223bd85c259d6fafb10df01",
+      "capture_shape": [
+        1280,
+        720
+      ],
+      "index": 4,
+      "input_bytes": 2764800,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/004.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "305e18d284d8aebe831feb13feb8082ba85105749223bd85c259d6fafb10df01",
+      "input_shape": [
+        1280,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 8.239543,
+      "source_sha256": "8d11e771ed8e7d306a720a49ed409918c949260a3aabfb51ee0ffaddd60d5ca5",
+      "source_shape": [
+        1920,
+        1080
+      ],
+      "viewport": [
+        0,
+        0,
+        1280,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 36.710572,
+      "capture_rgb_sha256": "66f2aedcc969d3768ff8de7b0c57e7a439080ef6e1e6814940e332a750d045f6",
+      "capture_shape": [
+        1280,
+        720
+      ],
+      "index": 5,
+      "input_bytes": 2764800,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/005.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "66f2aedcc969d3768ff8de7b0c57e7a439080ef6e1e6814940e332a750d045f6",
+      "input_shape": [
+        1280,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 9.216675,
+      "source_sha256": "629fecf1fdeb32bf38eb82658bd550b90ccdfe881e51bc30d9ba3037a07663a1",
+      "source_shape": [
+        1920,
+        1080
+      ],
+      "viewport": [
+        0,
+        0,
+        1280,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 36.660586,
+      "capture_rgb_sha256": "e1c91f916f2631d83cce38956204916fd9a7d65b8561f9cac56230683246a1ed",
+      "capture_shape": [
+        1280,
+        719
+      ],
+      "index": 6,
+      "input_bytes": 2760960,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/006.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "e1c91f916f2631d83cce38956204916fd9a7d65b8561f9cac56230683246a1ed",
+      "input_shape": [
+        1280,
+        719,
+        3
+      ],
+      "source_read_verify_decode_ms": 12.857587,
+      "source_sha256": "b034e3f4702d5c7a5298e58fe5237b550150e93fbcc4c9e64f5212224fdfe615",
+      "source_shape": [
+        1920,
+        1079
+      ],
+      "viewport": [
+        0,
+        0,
+        1280,
+        719
+      ]
+    },
+    {
+      "capture_and_matte_ms": 36.6022,
+      "capture_rgb_sha256": "09fd5b19c29b909461212c1082387780e51fbefb015532330627325fb677e452",
+      "capture_shape": [
+        1280,
+        719
+      ],
+      "index": 7,
+      "input_bytes": 2760960,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/007.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "09fd5b19c29b909461212c1082387780e51fbefb015532330627325fb677e452",
+      "input_shape": [
+        1280,
+        719,
+        3
+      ],
+      "source_read_verify_decode_ms": 11.932832000000001,
+      "source_sha256": "26273dbe75763cc40632cbbaf1ee57572489e2b74cf4aa33033b6700850389f5",
+      "source_shape": [
+        1920,
+        1079
+      ],
+      "viewport": [
+        0,
+        0,
+        1280,
+        719
+      ]
+    },
+    {
+      "capture_and_matte_ms": 31.895784000000003,
+      "capture_rgb_sha256": "25542b59f334a5132af8ad31fff3cb8be81060d38f916665688d33f99c2bb55e",
+      "capture_shape": [
+        1280,
+        719
+      ],
+      "index": 8,
+      "input_bytes": 2760960,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/008.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "25542b59f334a5132af8ad31fff3cb8be81060d38f916665688d33f99c2bb55e",
+      "input_shape": [
+        1280,
+        719,
+        3
+      ],
+      "source_read_verify_decode_ms": 5.251255,
+      "source_sha256": "0281a3ef42691d24e14600291c10401d58c6c404d7b6d0a8acc6bff9d7693907",
+      "source_shape": [
+        1920,
+        1079
+      ],
+      "viewport": [
+        0,
+        0,
+        1280,
+        719
+      ]
+    },
+    {
+      "capture_and_matte_ms": 29.621141,
+      "capture_rgb_sha256": "ac40545b15e4d16007232c93a4a75bea9f657aeb706085c77886be399fedf110",
+      "capture_shape": [
+        1280,
+        720
+      ],
+      "index": 9,
+      "input_bytes": 2764800,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/009.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "ac40545b15e4d16007232c93a4a75bea9f657aeb706085c77886be399fedf110",
+      "input_shape": [
+        1280,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 8.126714999999999,
+      "source_sha256": "0c23a4a67b78fc0a64606fa807eefaae30b56a1a766b7841e70ce1936de1cc25",
+      "source_shape": [
+        1919,
+        1079
+      ],
+      "viewport": [
+        0,
+        0,
+        1280,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 30.907109,
+      "capture_rgb_sha256": "b970c4722d753dd11b057d1381596c7c24c8a888e6bba239473e28d4ac6947e3",
+      "capture_shape": [
+        1280,
+        720
+      ],
+      "index": 10,
+      "input_bytes": 2764800,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/010.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "b970c4722d753dd11b057d1381596c7c24c8a888e6bba239473e28d4ac6947e3",
+      "input_shape": [
+        1280,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 8.173667,
+      "source_sha256": "65cd5d0135a3b52e39e7c4474f89809b6287745ea28331234476ed17c021532f",
+      "source_shape": [
+        1919,
+        1079
+      ],
+      "viewport": [
+        0,
+        0,
+        1280,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 29.32463,
+      "capture_rgb_sha256": "52595e7f5719476f0c5338c9378dee64b754022186d257de4fbb5ef4aa207260",
+      "capture_shape": [
+        1280,
+        720
+      ],
+      "index": 11,
+      "input_bytes": 2764800,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/011.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "52595e7f5719476f0c5338c9378dee64b754022186d257de4fbb5ef4aa207260",
+      "input_shape": [
+        1280,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 6.96351,
+      "source_sha256": "e9c788fb6e88f28fa1c08b4a906245705396b0a18b0c1cd747d13554b60d9a12",
+      "source_shape": [
+        1919,
+        1079
+      ],
+      "viewport": [
+        0,
+        0,
+        1280,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 31.308943,
+      "capture_rgb_sha256": "dceeb45643820acaa193dcaa5362d4cb80eca5c89cb3eec19802dab2a7d18cc1",
+      "capture_shape": [
+        1280,
+        720
+      ],
+      "index": 12,
+      "input_bytes": 2764800,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/012.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "dceeb45643820acaa193dcaa5362d4cb80eca5c89cb3eec19802dab2a7d18cc1",
+      "input_shape": [
+        1280,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 11.901615000000001,
+      "source_sha256": "446fc6b1070ed286a5a70132f7b754a53042cc36256dae5d0de7b85667cdd417",
+      "source_shape": [
+        1920,
+        1080
+      ],
+      "viewport": [
+        0,
+        0,
+        1280,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 31.304291999999997,
+      "capture_rgb_sha256": "ca02d93f898d1a2c24e51af1d55c906b1db087ae5723e805184e10b1a28060e8",
+      "capture_shape": [
+        1280,
+        720
+      ],
+      "index": 13,
+      "input_bytes": 2764800,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/013.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "ca02d93f898d1a2c24e51af1d55c906b1db087ae5723e805184e10b1a28060e8",
+      "input_shape": [
+        1280,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 14.389355,
+      "source_sha256": "b67218727cc3a161d2d42c32f6d1f8a2e5582c629ed29f3fd677a986d2b65d2b",
+      "source_shape": [
+        1920,
+        1080
+      ],
+      "viewport": [
+        0,
+        0,
+        1280,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 31.28624,
+      "capture_rgb_sha256": "665897ff0b42a8a8e73b60de05df2b708402adfc6495fbd85ae6264ff4703031",
+      "capture_shape": [
+        1280,
+        720
+      ],
+      "index": 14,
+      "input_bytes": 2764800,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/014.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "665897ff0b42a8a8e73b60de05df2b708402adfc6495fbd85ae6264ff4703031",
+      "input_shape": [
+        1280,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 7.194909,
+      "source_sha256": "b7cbb9f8f9c2de804fa8137f5f09635595786e000dfb22a14cda4c84a7fb151c",
+      "source_shape": [
+        1920,
+        1080
+      ],
+      "viewport": [
+        0,
+        0,
+        1280,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 1.6185749999999999,
+      "capture_rgb_sha256": "87cf91d97de9833aebf49ec06650fde0c748a5a8c7fdefa7f94e095ace7ea7c7",
+      "capture_shape": [
+        1280,
+        720
+      ],
+      "index": 15,
+      "input_bytes": 2764800,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/015.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "87cf91d97de9833aebf49ec06650fde0c748a5a8c7fdefa7f94e095ace7ea7c7",
+      "input_shape": [
+        1280,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 4.343101,
+      "source_sha256": "f6612aeb7c3094f9f60d42755172494576c07d68fac17f11e155183f80f6271f",
+      "source_shape": [
+        1280,
+        720
+      ],
+      "viewport": [
+        0,
+        0,
+        1280,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 31.301895000000002,
+      "capture_rgb_sha256": "7dbb38675a9f800ddb1f9ac8732d445881dcf1c74f11dc95a479699787fbcd01",
+      "capture_shape": [
+        1280,
+        720
+      ],
+      "index": 16,
+      "input_bytes": 2764800,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/016.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "7dbb38675a9f800ddb1f9ac8732d445881dcf1c74f11dc95a479699787fbcd01",
+      "input_shape": [
+        1280,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 16.727845000000002,
+      "source_sha256": "c17f51c280502584fd54e78a78c8b8c8e6567192a38b61e3a9227572c88a1b5a",
+      "source_shape": [
+        1920,
+        1080
+      ],
+      "viewport": [
+        0,
+        0,
+        1280,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 31.5342,
+      "capture_rgb_sha256": "8156fe8951f066c418fb2467e24a97d8b5cbb22635d77953812ea00f46bf50f3",
+      "capture_shape": [
+        1280,
+        720
+      ],
+      "index": 17,
+      "input_bytes": 2764800,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/017.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "8156fe8951f066c418fb2467e24a97d8b5cbb22635d77953812ea00f46bf50f3",
+      "input_shape": [
+        1280,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 13.223327,
+      "source_sha256": "4d5868daf52468e073c6fcb46ff54edcb363554e8b9492486bedfe81690a4d65",
+      "source_shape": [
+        1920,
+        1080
+      ],
+      "viewport": [
+        0,
+        0,
+        1280,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 1.6571150000000001,
+      "capture_rgb_sha256": "88b63881f357eb3703c434abac62843e67c4874901dc9d180ed29fa7f6ad975f",
+      "capture_shape": [
+        1280,
+        720
+      ],
+      "index": 18,
+      "input_bytes": 2764800,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/018.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "88b63881f357eb3703c434abac62843e67c4874901dc9d180ed29fa7f6ad975f",
+      "input_shape": [
+        1280,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 4.65127,
+      "source_sha256": "2d87f640da5802848f7b4d2fb6eafe5b8b40fbe165e26dcf38b4d70618e032cb",
+      "source_shape": [
+        1280,
+        720
+      ],
+      "viewport": [
+        0,
+        0,
+        1280,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 31.343660000000003,
+      "capture_rgb_sha256": "8418752bd7fac9f59bc74ef7287dc9462ba7c558ab615ad0c19d72f63f38b6f4",
+      "capture_shape": [
+        1280,
+        720
+      ],
+      "index": 19,
+      "input_bytes": 2764800,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/019.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "8418752bd7fac9f59bc74ef7287dc9462ba7c558ab615ad0c19d72f63f38b6f4",
+      "input_shape": [
+        1280,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 17.002138,
+      "source_sha256": "82c30d3444cd2a30d9c252005f39b81f3d99507efa6f75bcdd767d20dec37c90",
+      "source_shape": [
+        1920,
+        1080
+      ],
+      "viewport": [
+        0,
+        0,
+        1280,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 31.380983,
+      "capture_rgb_sha256": "e379606bad37b40b2940f34faf5684f7e46180f8864bc4b2f73c74184606c60c",
+      "capture_shape": [
+        1280,
+        720
+      ],
+      "index": 20,
+      "input_bytes": 2764800,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/020.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "e379606bad37b40b2940f34faf5684f7e46180f8864bc4b2f73c74184606c60c",
+      "input_shape": [
+        1280,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 11.748549,
+      "source_sha256": "776d76631c54ac742631539c03457e7e4d2f76aa0d249972073b9de8c0bffcc1",
+      "source_shape": [
+        1920,
+        1080
+      ],
+      "viewport": [
+        0,
+        0,
+        1280,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 31.340986,
+      "capture_rgb_sha256": "3451e973faff43bb97f511394fc9e0d0fc240aa1a7c29e9634bcabf05989c271",
+      "capture_shape": [
+        1280,
+        720
+      ],
+      "index": 21,
+      "input_bytes": 2764800,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/021.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "3451e973faff43bb97f511394fc9e0d0fc240aa1a7c29e9634bcabf05989c271",
+      "input_shape": [
+        1280,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 8.372111,
+      "source_sha256": "88d30c16fb1465e30f6a85f95eb1e8b289a839cca2cd1c1f1bcaf039131d2d55",
+      "source_shape": [
+        1920,
+        1080
+      ],
+      "viewport": [
+        0,
+        0,
+        1280,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 31.316649,
+      "capture_rgb_sha256": "7c7d16429c972f5eec125875d14acd7e3bd0fd6ec730e797b7f004502d605153",
+      "capture_shape": [
+        1280,
+        720
+      ],
+      "index": 22,
+      "input_bytes": 2764800,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/022.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "7c7d16429c972f5eec125875d14acd7e3bd0fd6ec730e797b7f004502d605153",
+      "input_shape": [
+        1280,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 8.850966999999999,
+      "source_sha256": "0c25af16d5e66763d7498ab73f6d22ff355f6e3a5eda615fdbd5ed0ecf1fe47a",
+      "source_shape": [
+        1920,
+        1080
+      ],
+      "viewport": [
+        0,
+        0,
+        1280,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 31.301739,
+      "capture_rgb_sha256": "941a6060bb717a237edd04292a3110af39df2e4d564ad24a13697a48e28fa78f",
+      "capture_shape": [
+        1280,
+        720
+      ],
+      "index": 23,
+      "input_bytes": 2764800,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/023.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "941a6060bb717a237edd04292a3110af39df2e4d564ad24a13697a48e28fa78f",
+      "input_shape": [
+        1280,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 8.148834,
+      "source_sha256": "70f6dfedeb64de35b1236c104b2a6fe068beb2b3fc3e610acdb2b6bcbebbd692",
+      "source_shape": [
+        1920,
+        1080
+      ],
+      "viewport": [
+        0,
+        0,
+        1280,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 31.311081999999995,
+      "capture_rgb_sha256": "844611eb8062435b157a561806b6d04faebb6dd64b8ed7ee5acf47375b67743d",
+      "capture_shape": [
+        1280,
+        720
+      ],
+      "index": 24,
+      "input_bytes": 2764800,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/024.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "844611eb8062435b157a561806b6d04faebb6dd64b8ed7ee5acf47375b67743d",
+      "input_shape": [
+        1280,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 11.608787000000001,
+      "source_sha256": "fa7c9d4d3196dc709a62a2534eb9109af205cbe195a316717cc094510bab2ba7",
+      "source_shape": [
+        1920,
+        1080
+      ],
+      "viewport": [
+        0,
+        0,
+        1280,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 31.801132000000003,
+      "capture_rgb_sha256": "90d31679a0eef8b8d06a777a4caca05bafa764bbdb5df8ce2203a57447ba4091",
+      "capture_shape": [
+        1280,
+        720
+      ],
+      "index": 25,
+      "input_bytes": 2764800,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/025.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "90d31679a0eef8b8d06a777a4caca05bafa764bbdb5df8ce2203a57447ba4091",
+      "input_shape": [
+        1280,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 10.690731,
+      "source_sha256": "57a8ef2f83cbb906209bda91ddc3cc7a26b4cd8e8f164e21bf2a5c0693b13739",
+      "source_shape": [
+        1920,
+        1080
+      ],
+      "viewport": [
+        0,
+        0,
+        1280,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 31.303513,
+      "capture_rgb_sha256": "edfb0c3b29c5799c89f0c70175a2ba29fba8120e81a59c9ebcf2083fb7c9c0a4",
+      "capture_shape": [
+        1280,
+        720
+      ],
+      "index": 26,
+      "input_bytes": 2764800,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/026.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "edfb0c3b29c5799c89f0c70175a2ba29fba8120e81a59c9ebcf2083fb7c9c0a4",
+      "input_shape": [
+        1280,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 9.171733,
+      "source_sha256": "251415a6d8d1ddb4be9bd493a7c2533730a4abfceb72febf0fc08a1362684aa9",
+      "source_shape": [
+        1920,
+        1080
+      ],
+      "viewport": [
+        0,
+        0,
+        1280,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 31.334480999999997,
+      "capture_rgb_sha256": "58656fefa6be10e698b1afa8323bb5cfb4f28245123e6e85497b913945f0d661",
+      "capture_shape": [
+        1280,
+        720
+      ],
+      "index": 27,
+      "input_bytes": 2764800,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/027.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "58656fefa6be10e698b1afa8323bb5cfb4f28245123e6e85497b913945f0d661",
+      "input_shape": [
+        1280,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 9.158273,
+      "source_sha256": "5acd2c4b21809f2168d3fa5f0a0af01f03f722a397331b5847cda44aabe59fac",
+      "source_shape": [
+        1920,
+        1080
+      ],
+      "viewport": [
+        0,
+        0,
+        1280,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 19.733165,
+      "capture_rgb_sha256": "1bb5a6a45586cff6b35d60072d5c2ae1626ef1658f922df06fbfbfc8e1e5ac84",
+      "capture_shape": [
+        1129,
+        720
+      ],
+      "index": 28,
+      "input_bytes": 2438640,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/028.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "1bb5a6a45586cff6b35d60072d5c2ae1626ef1658f922df06fbfbfc8e1e5ac84",
+      "input_shape": [
+        1129,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 3.76465,
+      "source_sha256": "317ee18ec02101ab94e7fc25efe12ac1818adbe167762eb03686eab61096816a",
+      "source_shape": [
+        1160,
+        740
+      ],
+      "viewport": [
+        0,
+        0,
+        1129,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 11.351192,
+      "capture_rgb_sha256": "5d4ece0634ec628ae15cb2aae9bf505c2c805c38f188c4477130cb1fbc2668db",
+      "capture_shape": [
+        664,
+        492
+      ],
+      "index": 29,
+      "input_bytes": 873792,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/029.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "2ee9aa89091c2129acf13f90ffeb04a8a366a101ccebe248b9ed88d650d77fee",
+      "input_shape": [
+        592,
+        492,
+        3
+      ],
+      "source_read_verify_decode_ms": 1.9119199999999998,
+      "source_sha256": "5c29e3d89d56a8913391c5b2aaacd66ec8e393e623154a189d509b75aba6da28",
+      "source_shape": [
+        1116,
+        827
+      ],
+      "viewport": [
+        36,
+        0,
+        592,
+        492
+      ]
+    },
+    {
+      "capture_and_matte_ms": 11.21747,
+      "capture_rgb_sha256": "d45195b1a3be0606a01cf7569b06494b42157bcb4c42d36ee59be32ad3efc658",
+      "capture_shape": [
+        664,
+        486
+      ],
+      "index": 30,
+      "input_bytes": 866052,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/030.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "63c7cc37eeaa7919d1cf2f4b8ffeaa5c90b2e70758e2867ec193127726e06676",
+      "input_shape": [
+        594,
+        486,
+        3
+      ],
+      "source_read_verify_decode_ms": 1.902401,
+      "source_sha256": "81502ff7cd7e56c077db510c13c87d6db8add2db5c3d20ea4de0749438020a39",
+      "source_shape": [
+        1122,
+        822
+      ],
+      "viewport": [
+        35,
+        0,
+        594,
+        486
+      ]
+    },
+    {
+      "capture_and_matte_ms": 11.148072,
+      "capture_rgb_sha256": "a04da8309deefa22f39fdd366f6200726781af5ed667f25555b362ce42670edf",
+      "capture_shape": [
+        664,
+        486
+      ],
+      "index": 31,
+      "input_bytes": 866052,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/031.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "ea7bfd6154a75c80b7d4c441c244a2d670a306b8ce6048292c18df0917f30a27",
+      "input_shape": [
+        594,
+        486,
+        3
+      ],
+      "source_read_verify_decode_ms": 2.229573,
+      "source_sha256": "f6229e5a17b1a4594f37ee9675a5e1cda5db396c6edb873ddf34186ba50175ae",
+      "source_shape": [
+        1122,
+        822
+      ],
+      "viewport": [
+        35,
+        0,
+        594,
+        486
+      ]
+    },
+    {
+      "capture_and_matte_ms": 23.634077,
+      "capture_rgb_sha256": "de2f681660debad7bbb0c9641df4d8811c41534fa0d2c52ff47b906925bc97ef",
+      "capture_shape": [
+        1106,
+        720
+      ],
+      "index": 32,
+      "input_bytes": 2185920,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/032.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "a85ae3977ebd9182489368fd42255b3780874414ce917591652780f3404c728f",
+      "input_shape": [
+        1012,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 7.916240999999999,
+      "source_sha256": "94710b2f5526179704ee2155e4270622292853db0576fab3b8d004efb063778e",
+      "source_shape": [
+        1502,
+        978
+      ],
+      "viewport": [
+        47,
+        0,
+        1012,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 13.298454,
+      "capture_rgb_sha256": "168c05cb154c97b8a5cae0eb774f35068c5780f576f2b6535584630331f5e63c",
+      "capture_shape": [
+        664,
+        469
+      ],
+      "index": 33,
+      "input_bytes": 849828,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/033.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "b0a4b3483d63edc58cb0182ef478d765311c1751b3c281a9f2462c8e56d88ef0",
+      "input_shape": [
+        604,
+        469,
+        3
+      ],
+      "source_read_verify_decode_ms": 6.175413,
+      "source_sha256": "79447d2d80201e88138b04dba0ba08a7e423d4e05682adbd0aba5be52cf3d3b0",
+      "source_shape": [
+        1398,
+        987
+      ],
+      "viewport": [
+        30,
+        0,
+        604,
+        469
+      ]
+    },
+    {
+      "capture_and_matte_ms": 20.057766,
+      "capture_rgb_sha256": "9af5c211a2b899a4b00d031b98b9a4adf3117f443b79e1451431ecd0a2a065a8",
+      "capture_shape": [
+        1085,
+        720
+      ],
+      "index": 34,
+      "input_bytes": 2343600,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/034.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "9af5c211a2b899a4b00d031b98b9a4adf3117f443b79e1451431ecd0a2a065a8",
+      "input_shape": [
+        1085,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 4.88415,
+      "source_sha256": "c813500df6be03419383ced61b3a1cb4a97bdb44c7eebd4fd7856019d578fd58",
+      "source_shape": [
+        1200,
+        796
+      ],
+      "viewport": [
+        0,
+        0,
+        1085,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 1.435632,
+      "capture_rgb_sha256": "08d8b74d61b0ede7acfca8b43c30e5e4bcf2a268570fac27842fe286be182bf1",
+      "capture_shape": [
+        1201,
+        669
+      ],
+      "index": 35,
+      "input_bytes": 2410407,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/035.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "08d8b74d61b0ede7acfca8b43c30e5e4bcf2a268570fac27842fe286be182bf1",
+      "input_shape": [
+        1201,
+        669,
+        3
+      ],
+      "source_read_verify_decode_ms": 5.438794000000001,
+      "source_sha256": "b8d2f25386517b6bb9428f9b859e3ba4e75c2f01e3038313963915bf709fcf95",
+      "source_shape": [
+        1201,
+        669
+      ],
+      "viewport": [
+        0,
+        0,
+        1201,
+        669
+      ]
+    },
+    {
+      "capture_and_matte_ms": 12.644352,
+      "capture_rgb_sha256": "fdf382225d3f5a7a50938a617fcee4d7e7f289b0f2178352e2d506e331352ec4",
+      "capture_shape": [
+        664,
+        493
+      ],
+      "index": 36,
+      "input_bytes": 884442,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/036.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "1c1c52567c37b14072141a6fdb04135073cc3babace6e390c554673e8dae2800",
+      "input_shape": [
+        598,
+        493,
+        3
+      ],
+      "source_read_verify_decode_ms": 2.740152,
+      "source_sha256": "4fb2860dc862aa782f0a9ea7609a2d76246e81bda5f90d5fb6d8627f41886326",
+      "source_shape": [
+        1265,
+        939
+      ],
+      "viewport": [
+        33,
+        0,
+        598,
+        493
+      ]
+    },
+    {
+      "capture_and_matte_ms": 30.288897,
+      "capture_rgb_sha256": "630935fbf8d1208f5239686007b658300aec345278f2da3dacb7d411dcb2f595",
+      "capture_shape": [
+        1232,
+        720
+      ],
+      "index": 37,
+      "input_bytes": 2661120,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/037.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "630935fbf8d1208f5239686007b658300aec345278f2da3dacb7d411dcb2f595",
+      "input_shape": [
+        1232,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 3.6966799999999997,
+      "source_sha256": "8a86b968446d1680e9657465d8f4029224ec7f72972632279963b91bc499c79e",
+      "source_shape": [
+        1916,
+        1120
+      ],
+      "viewport": [
+        0,
+        0,
+        1232,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 14.480906,
+      "capture_rgb_sha256": "a0187aa66fe468570ffc89c6696155cdd807b6ff7d9ba59845e81fd8afd885a7",
+      "capture_shape": [
+        661,
+        496
+      ],
+      "index": 38,
+      "input_bytes": 983568,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/038.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "a0187aa66fe468570ffc89c6696155cdd807b6ff7d9ba59845e81fd8afd885a7",
+      "input_shape": [
+        661,
+        496,
+        3
+      ],
+      "source_read_verify_decode_ms": 1.824512,
+      "source_sha256": "d037db0723d51d580c9aabd03ec4f67f5a5add7fd45eb18652994c428e2de030",
+      "source_shape": [
+        1024,
+        768
+      ],
+      "viewport": [
+        0,
+        0,
+        661,
+        496
+      ]
+    },
+    {
+      "capture_and_matte_ms": 14.50307,
+      "capture_rgb_sha256": "8581e81442b1e822ce3bd171759d7dd9f91bd6e40370e9d27537138c16a5a3ff",
+      "capture_shape": [
+        661,
+        496
+      ],
+      "index": 39,
+      "input_bytes": 983568,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/039.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "8581e81442b1e822ce3bd171759d7dd9f91bd6e40370e9d27537138c16a5a3ff",
+      "input_shape": [
+        661,
+        496,
+        3
+      ],
+      "source_read_verify_decode_ms": 1.260801,
+      "source_sha256": "11a49b9003fd7188b4e960e63bf86299a30ff9e6d8a38c19fc387f0c1a807447",
+      "source_shape": [
+        1024,
+        768
+      ],
+      "viewport": [
+        0,
+        0,
+        661,
+        496
+      ]
+    },
+    {
+      "capture_and_matte_ms": 10.689323,
+      "capture_rgb_sha256": "b9b33218d9cec42d8dacad16838e94a3728199146a1f680dc3f9215c939c1989",
+      "capture_shape": [
+        664,
+        469
+      ],
+      "index": 40,
+      "input_bytes": 827316,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/040.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "7d55810e74c39fc6c87024125f2c27ed5fcb70e1a9c4c640d0674f4eea6df7c2",
+      "input_shape": [
+        588,
+        469,
+        3
+      ],
+      "source_read_verify_decode_ms": 2.03532,
+      "source_sha256": "99d1a48b715c851a8d7abb94398f7316c556d8eeb4ad6336a0b0920944bb975c",
+      "source_shape": [
+        1115,
+        788
+      ],
+      "viewport": [
+        38,
+        0,
+        588,
+        469
+      ]
+    },
+    {
+      "capture_and_matte_ms": 10.677209999999999,
+      "capture_rgb_sha256": "81f73e9e8898ee45ce754f8b2995ca342fc11551d85ab1cc801c621fbb51a212",
+      "capture_shape": [
+        664,
+        469
+      ],
+      "index": 41,
+      "input_bytes": 827316,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/041.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "d662feb4ffe1e8eaeecd983648265b5e2858dc8c06bdba0e4d3427b43baec366",
+      "input_shape": [
+        588,
+        469,
+        3
+      ],
+      "source_read_verify_decode_ms": 7.019723,
+      "source_sha256": "cbc914097f02359d2a129239d260f61fb39554fa4820bfd0cad6fab045910780",
+      "source_shape": [
+        1115,
+        788
+      ],
+      "viewport": [
+        38,
+        0,
+        588,
+        469
+      ]
+    },
+    {
+      "capture_and_matte_ms": 31.24061,
+      "capture_rgb_sha256": "7e4bf2bf35de35a79d0d76622d7d066f6b149cd1f160a346bb965969062812fb",
+      "capture_shape": [
+        1280,
+        720
+      ],
+      "index": 42,
+      "input_bytes": 2764800,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/042.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "7e4bf2bf35de35a79d0d76622d7d066f6b149cd1f160a346bb965969062812fb",
+      "input_shape": [
+        1280,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 6.896294,
+      "source_sha256": "5d397d5265755bc35f410905cebc596909686d949538c74ddca1eb47d848ac3b",
+      "source_shape": [
+        1920,
+        1080
+      ],
+      "viewport": [
+        0,
+        0,
+        1280,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 68.04895900000001,
+      "capture_rgb_sha256": "2dc9aa3e4bfa9bfed16489347bb6b3d7b8108656e47f4064fe04f956d41156db",
+      "capture_shape": [
+        1152,
+        720
+      ],
+      "index": 43,
+      "input_bytes": 2488320,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/043.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "2dc9aa3e4bfa9bfed16489347bb6b3d7b8108656e47f4064fe04f956d41156db",
+      "input_shape": [
+        1152,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 11.767022,
+      "source_sha256": "2ad359ee28b3df7a06fa43172421c6e7ae79bf31de6461557b670932163933a3",
+      "source_shape": [
+        2560,
+        1600
+      ],
+      "viewport": [
+        0,
+        0,
+        1152,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 42.234230999999994,
+      "capture_rgb_sha256": "407ae1c25220d358fb7806fb6e4e08a9d9753ec1da8550cf04764ac61f86d25c",
+      "capture_shape": [
+        1152,
+        720
+      ],
+      "index": 44,
+      "input_bytes": 2488320,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/044.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "407ae1c25220d358fb7806fb6e4e08a9d9753ec1da8550cf04764ac61f86d25c",
+      "input_shape": [
+        1152,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 5.023818,
+      "source_sha256": "c1126a38a9aa3c8e7efbc585f194ef9b5d0d25f805b22204cb382a63c7474b18",
+      "source_shape": [
+        1280,
+        800
+      ],
+      "viewport": [
+        0,
+        0,
+        1152,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 22.172989,
+      "capture_rgb_sha256": "3b8eec2c54aa3ee1ca7c75ea229528c24670116cd3d6b93eb9387ff97548acdd",
+      "capture_shape": [
+        1194,
+        720
+      ],
+      "index": 45,
+      "input_bytes": 2341440,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/045.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "bb9f3211629dbde635b25e06f81e167eea0ea39d12b817b3e272e94397912c1a",
+      "input_shape": [
+        1084,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 2.943205,
+      "source_sha256": "d2f15ae191dd1b5c3bdde7090cf6f0254ffdb61dddb7b0b50bc2d04cf8a59626",
+      "source_shape": [
+        1322,
+        797
+      ],
+      "viewport": [
+        55,
+        0,
+        1084,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 22.207254,
+      "capture_rgb_sha256": "949702de0370cf7cc680fca4c18f021dd00ed0acd331862ec68e640f9312ad52",
+      "capture_shape": [
+        1194,
+        720
+      ],
+      "index": 46,
+      "input_bytes": 2341440,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/046.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "5734511eeedfea5dbc0e550e4184eb9ace081d6c2ffa742750f23614aafee1ed",
+      "input_shape": [
+        1084,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 2.739896,
+      "source_sha256": "c8ddfdb214c0a822632dda1842c0990f69b3a408e5d1b255f87a2f6c12c5f97f",
+      "source_shape": [
+        1322,
+        797
+      ],
+      "viewport": [
+        55,
+        0,
+        1084,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 64.916268,
+      "capture_rgb_sha256": "e4496a01a82d7bb17facfafa03feb3b9972d6dd4a9428f91fe4339cf3bed8896",
+      "capture_shape": [
+        1189,
+        720
+      ],
+      "index": 47,
+      "input_bytes": 2568240,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/047.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "e4496a01a82d7bb17facfafa03feb3b9972d6dd4a9428f91fe4339cf3bed8896",
+      "input_shape": [
+        1189,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 21.947836,
+      "source_sha256": "43bd273a289fabf6704049d63d38049e34cc26bca4221f9f5fea5917ac247a25",
+      "source_shape": [
+        2560,
+        1550
+      ],
+      "viewport": [
+        0,
+        0,
+        1189,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 23.947058000000002,
+      "capture_rgb_sha256": "90930431c92bf98fb1dab46c160a18316a9e95f8f014171d1842f15ba4ed70d1",
+      "capture_shape": [
+        1202,
+        720
+      ],
+      "index": 48,
+      "input_bytes": 2596320,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/048.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "90930431c92bf98fb1dab46c160a18316a9e95f8f014171d1842f15ba4ed70d1",
+      "input_shape": [
+        1202,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 6.13058,
+      "source_sha256": "0ab8a0990f62056e37586a2894e28169ca60cdd5f65bd6e584a1bed9046d56d7",
+      "source_shape": [
+        1507,
+        903
+      ],
+      "viewport": [
+        0,
+        0,
+        1202,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 26.728728,
+      "capture_rgb_sha256": "1d7b6179a85b7d3f84d689a01600980f492700ba500e132d199ad15299629ee2",
+      "capture_shape": [
+        1190,
+        720
+      ],
+      "index": 49,
+      "input_bytes": 2570400,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/049.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "1d7b6179a85b7d3f84d689a01600980f492700ba500e132d199ad15299629ee2",
+      "input_shape": [
+        1190,
+        720,
+        3
+      ],
+      "source_read_verify_decode_ms": 4.4705129999999995,
+      "source_sha256": "eaae0815a11bdfccc30c1d0a9df47f2fdefbde6689c8c498389cb9276df57a09",
+      "source_shape": [
+        1755,
+        1062
+      ],
+      "viewport": [
+        0,
+        0,
+        1190,
+        720
+      ]
+    },
+    {
+      "capture_and_matte_ms": 22.02684,
+      "capture_rgb_sha256": "14f89c88365ac42796746d31be6f351c1913e59bba4cb496654957f3fb41e535",
+      "capture_shape": [
+        1280,
+        690
+      ],
+      "index": 50,
+      "input_bytes": 2611200,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/050.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "dcc06e932980e828330acab84d028a46f57711189fed673affd1b4b3edee9933",
+      "input_shape": [
+        1280,
+        680,
+        3
+      ],
+      "source_read_verify_decode_ms": 3.560115,
+      "source_sha256": "54f35b2faba6218a957e9def5863455d4f94eb3b4206131d8cd1c922998a05c7",
+      "source_shape": [
+        1389,
+        749
+      ],
+      "viewport": [
+        0,
+        5,
+        1280,
+        680
+      ]
+    },
+    {
+      "capture_and_matte_ms": 16.9708,
+      "capture_rgb_sha256": "2b143183afef83cac0e5fa4fc838104bd16f9fd69a2410d3a30e72420f61f754",
+      "capture_shape": [
+        664,
+        495
+      ],
+      "index": 51,
+      "input_bytes": 986040,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/051.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "2b143183afef83cac0e5fa4fc838104bd16f9fd69a2410d3a30e72420f61f754",
+      "input_shape": [
+        664,
+        495,
+        3
+      ],
+      "source_read_verify_decode_ms": 9.790745999999999,
+      "source_sha256": "3ca7e87c8ffb10ec8fd32c551afacb9a63511781bcfcf064177347952d24058a",
+      "source_shape": [
+        1626,
+        1212
+      ],
+      "viewport": [
+        0,
+        0,
+        664,
+        495
+      ]
+    },
+    {
+      "capture_and_matte_ms": 14.351157,
+      "capture_rgb_sha256": "4116fb8c07b9676200711e592f3006968e603d3c6d04e23dcea27567340c4fbf",
+      "capture_shape": [
+        648,
+        496
+      ],
+      "index": 52,
+      "input_bytes": 964224,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/052.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "4116fb8c07b9676200711e592f3006968e603d3c6d04e23dcea27567340c4fbf",
+      "input_shape": [
+        648,
+        496,
+        3
+      ],
+      "source_read_verify_decode_ms": 7.36277,
+      "source_sha256": "9d21e67b848756e56d388154ff3eafe5c73818b69553ea64ffc7ef0ec26e8391",
+      "source_shape": [
+        1376,
+        1054
+      ],
+      "viewport": [
+        0,
+        0,
+        648,
+        496
+      ]
+    },
+    {
+      "capture_and_matte_ms": 51.532585,
+      "capture_rgb_sha256": "945c59bd0e6ec5c735165114db28a6df6569dc41c6818cb2ff8b108429051242",
+      "capture_shape": [
+        1280,
+        640
+      ],
+      "index": 53,
+      "input_bytes": 2457600,
+      "input_file": "/home/runner/work/_temp/qwen-resolution-build/captures/053.rgb",
+      "input_layout": "RGB interleaved uint8",
+      "input_sha256": "945c59bd0e6ec5c735165114db28a6df6569dc41c6818cb2ff8b108429051242",
+      "input_shape": [
+        1280,
+        640,
+        3
+      ],
+      "source_read_verify_decode_ms": 8.705319,
+      "source_sha256": "91b4b1eef80468dbde9354990d4196d7d1498d6ecbde87dde979b23a3243faa1",
+      "source_shape": [
+        2560,
+        1279
+      ],
+      "viewport": [
+        0,
+        0,
+        1280,
+        640
+      ]
+    }
+  ],
+  "version": "0.20.0"
+}

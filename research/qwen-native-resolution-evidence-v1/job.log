@@ -1,0 +1,272 @@
+﻿2026-12-14T05:56:17.7108261Z Current runner version: '2.338.2'
+2026-12-14T05:56:17.7126963Z ##[group]Runner Image Provisioner
+2026-12-14T05:56:17.7127947Z Hosted Compute Agent
+2026-12-14T05:56:17.7128411Z Version: 20261207.648
+2026-12-14T05:56:17.7128961Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-14T05:56:17.7129529Z Build Date: 2026-12-07T12:11:09Z
+2026-12-14T05:56:17.7130086Z Worker ID: {b696aaf0-a0b0-4104-abdd-89657008b1b7}
+2026-12-14T05:56:17.7130650Z Region: centralus
+2026-12-14T05:56:17.7131102Z Cloud: Azure
+2026-12-14T05:56:17.7131544Z ##[endgroup]
+2026-12-14T05:56:17.7132945Z ##[group]Operating System
+2026-12-14T05:56:17.7133456Z Ubuntu
+2026-12-14T05:56:17.7133885Z 22.04.5
+2026-12-14T05:56:17.7134293Z LTS
+2026-12-14T05:56:17.7134729Z ##[endgroup]
+2026-12-14T05:56:17.7135174Z ##[group]Runner Image
+2026-12-14T05:56:17.7135856Z Image: ubuntu-22.04
+2026-12-14T05:56:17.7136373Z Version: 20261207.385.1
+2026-12-14T05:56:17.7137931Z Included Software: https://github.com/actions/runner-images/blob/ubuntu22/20261207.385/images/ubuntu/Ubuntu2204-Readme.md
+2026-12-14T05:56:17.7139191Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu22%2F20261207.385
+2026-12-14T05:56:17.7139942Z ##[endgroup]
+2026-12-14T05:56:17.7140866Z ##[group]GITHUB_TOKEN Permissions
+2026-12-14T05:56:17.7142878Z Contents: read
+2026-12-14T05:56:17.7143383Z Metadata: read
+2026-12-14T05:56:17.7143825Z ##[endgroup]
+2026-12-14T05:56:17.7145608Z Secret source: Actions
+2026-12-14T05:56:17.7146323Z Cache mode: write
+2026-12-14T05:56:17.7146862Z Prepare workflow directory
+2026-12-14T05:56:17.7436203Z Prepare all required actions
+2026-12-14T05:56:17.7492221Z Getting action download info
+2026-12-14T05:56:18.1060996Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-14T05:56:18.2184869Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-14T05:56:18.4078633Z Complete job name: frozen-resolution
+2026-12-14T05:56:18.4642675Z ##[group]Run actions/checkout@v4
+2026-12-14T05:56:18.4643328Z with:
+2026-12-14T05:56:18.4643704Z   fetch-depth: 2
+2026-12-14T05:56:18.4644107Z   persist-credentials: false
+2026-12-14T05:56:18.4644550Z   repository: HaytamElbouhmidi/Bardwidth
+2026-12-14T05:56:18.4647954Z   token: ***
+2026-12-14T05:56:18.4648449Z   ssh-strict: true
+2026-12-14T05:56:18.4648951Z   ssh-user: git
+2026-12-14T05:56:18.4649423Z   clean: true
+2026-12-14T05:56:18.4649873Z   sparse-checkout-cone-mode: true
+2026-12-14T05:56:18.4650407Z   fetch-tags: false
+2026-12-14T05:56:18.4650783Z   show-progress: true
+2026-12-14T05:56:18.4651151Z   lfs: false
+2026-12-14T05:56:18.4651563Z   submodules: false
+2026-12-14T05:56:18.4651944Z   set-safe-directory: true
+2026-12-14T05:56:18.4652367Z   allow-unsafe-pr-checkout: false
+2026-12-14T05:56:18.4653238Z ##[endgroup]
+2026-12-14T05:56:18.6081734Z Syncing repository: HaytamElbouhmidi/Bardwidth
+2026-12-14T05:56:18.6083736Z ##[group]Getting Git version info
+2026-12-14T05:56:18.6084636Z Working directory is '/home/runner/work/Bardwidth/Bardwidth'
+2026-12-14T05:56:18.6085652Z [command]/usr/bin/git version
+2026-12-14T05:56:18.6122671Z git version 2.56.1
+2026-12-14T05:56:18.6135838Z ##[endgroup]
+2026-12-14T05:56:18.6145183Z Temporarily overriding HOME='/home/runner/work/_temp/6050bcfa-75c6-427d-a8e0-dd4c650bc220' before making global git config changes
+2026-12-14T05:56:18.6146961Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-14T05:56:18.6148675Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Bardwidth/Bardwidth
+2026-12-14T05:56:18.6172238Z Deleting the contents of '/home/runner/work/Bardwidth/Bardwidth'
+2026-12-14T05:56:18.6177696Z ##[group]Initializing the repository
+2026-12-14T05:56:18.6182231Z [command]/usr/bin/git init /home/runner/work/Bardwidth/Bardwidth
+2026-12-14T05:56:18.6256668Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-14T05:56:18.6257847Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-14T05:56:18.6258939Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-14T05:56:18.6259685Z hint: call:
+2026-12-14T05:56:18.6260054Z hint:
+2026-12-14T05:56:18.6260558Z hint: 	git config --global init.defaultBranch <name>
+2026-12-14T05:56:18.6261035Z hint:
+2026-12-14T05:56:18.6261487Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-14T05:56:18.6262357Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-14T05:56:18.6262912Z hint:
+2026-12-14T05:56:18.6263279Z hint: 	git branch -m <name>
+2026-12-14T05:56:18.6263697Z hint:
+2026-12-14T05:56:18.6264223Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-14T05:56:18.6264990Z Initialized empty Git repository in /home/runner/work/Bardwidth/Bardwidth/.git/
+2026-12-14T05:56:18.6266934Z [command]/usr/bin/git remote add origin https://github.com/HaytamElbouhmidi/Bardwidth
+2026-12-14T05:56:18.6314419Z ##[endgroup]
+2026-12-14T05:56:18.6315416Z ##[group]Disabling automatic garbage collection
+2026-12-14T05:56:18.6316226Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-14T05:56:18.6334148Z ##[endgroup]
+2026-12-14T05:56:18.6334993Z ##[group]Setting up auth
+2026-12-14T05:56:18.6345087Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-14T05:56:18.6368671Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-14T05:56:18.6627945Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-14T05:56:18.6660546Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-14T05:56:18.6814270Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-14T05:56:18.6838314Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-14T05:56:18.6990763Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-14T05:56:18.7024247Z ##[endgroup]
+2026-12-14T05:56:18.7025420Z ##[group]Fetching the repository
+2026-12-14T05:56:18.7031817Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=2 origin +72b98e89da81faec8ab1a77b86e1e1adb9ac0cf0:refs/remotes/origin/research-native-qwen-resolution-v0.20.1
+2026-12-14T05:56:20.9775538Z From https://github.com/HaytamElbouhmidi/Bardwidth
+2026-12-14T05:56:20.9777241Z  * [new ref]         72b98e89da81faec8ab1a77b86e1e1adb9ac0cf0 -> origin/research-native-qwen-resolution-v0.20.1
+2026-12-14T05:56:20.9781251Z ##[endgroup]
+2026-12-14T05:56:20.9782148Z ##[group]Determining the checkout info
+2026-12-14T05:56:20.9783089Z ##[endgroup]
+2026-12-14T05:56:20.9787641Z [command]/usr/bin/git sparse-checkout disable
+2026-12-14T05:56:20.9822824Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-14T05:56:20.9849810Z ##[group]Checking out the ref
+2026-12-14T05:56:20.9891167Z [command]/usr/bin/git checkout --progress --force -B research-native-qwen-resolution-v0.20.1 refs/remotes/origin/research-native-qwen-resolution-v0.20.1
+2026-12-14T05:56:21.1102623Z Switched to a new branch 'research-native-qwen-resolution-v0.20.1'
+2026-12-14T05:56:21.1105160Z branch 'research-native-qwen-resolution-v0.20.1' set up to track 'origin/research-native-qwen-resolution-v0.20.1'.
+2026-12-14T05:56:21.1111632Z ##[endgroup]
+2026-12-14T05:56:21.1136448Z [command]/usr/bin/git log -1 --format=%H
+2026-12-14T05:56:21.1153605Z 72b98e89da81faec8ab1a77b86e1e1adb9ac0cf0
+2026-12-14T05:56:21.1159665Z ##[group]Removing auth
+2026-12-14T05:56:21.1162122Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-14T05:56:21.1182858Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-14T05:56:21.1326836Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-14T05:56:21.1341175Z http.https://github.com/.extraheader
+2026-12-14T05:56:21.1346717Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-14T05:56:21.1371423Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-14T05:56:21.1511140Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-14T05:56:21.1531520Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-14T05:56:21.1670949Z ##[endgroup]
+2026-12-14T05:56:21.1956773Z ##[group]Run actions/checkout@v4
+2026-12-14T05:56:21.1957708Z with:
+2026-12-14T05:56:21.1958432Z   repository: ggml-org/llama.cpp
+2026-12-14T05:56:21.1959307Z   ref: 0f8f3d7b93ffb4db5b0ab5b159fe94b13d6593c9
+2026-12-14T05:56:21.1960503Z   path: research/qwen-native-resolution-v1/runtime/llama.cpp
+2026-12-14T05:56:21.1961621Z   persist-credentials: false
+2026-12-14T05:56:21.1968437Z   token: ***
+2026-12-14T05:56:21.1969165Z   ssh-strict: true
+2026-12-14T05:56:21.1969834Z   ssh-user: git
+2026-12-14T05:56:21.1970521Z   clean: true
+2026-12-14T05:56:21.1971265Z   sparse-checkout-cone-mode: true
+2026-12-14T05:56:21.1972094Z   fetch-depth: 1
+2026-12-14T05:56:21.1972772Z   fetch-tags: false
+2026-12-14T05:56:21.1973451Z   show-progress: true
+2026-12-14T05:56:21.1974135Z   lfs: false
+2026-12-14T05:56:21.1974806Z   submodules: false
+2026-12-14T05:56:21.1975519Z   set-safe-directory: true
+2026-12-14T05:56:21.1976379Z   allow-unsafe-pr-checkout: false
+2026-12-14T05:56:21.1977358Z ##[endgroup]
+2026-12-14T05:56:21.2615976Z Syncing repository: ggml-org/llama.cpp
+2026-12-14T05:56:21.2619125Z ##[group]Getting Git version info
+2026-12-14T05:56:21.2620849Z Working directory is '/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp'
+2026-12-14T05:56:21.2647742Z [command]/usr/bin/git version
+2026-12-14T05:56:21.2678145Z git version 2.56.1
+2026-12-14T05:56:21.2694009Z ##[endgroup]
+2026-12-14T05:56:21.2703707Z Temporarily overriding HOME='/home/runner/work/_temp/90e7247a-2760-47c2-bab1-fd5a9fd3902b' before making global git config changes
+2026-12-14T05:56:21.2706136Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-14T05:56:21.2709349Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp
+2026-12-14T05:56:21.2730996Z ##[group]Initializing the repository
+2026-12-14T05:56:21.2734724Z [command]/usr/bin/git init /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp
+2026-12-14T05:56:21.2766124Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-14T05:56:21.2767879Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-14T05:56:21.2769809Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-14T05:56:21.2771531Z hint: call:
+2026-12-14T05:56:21.2772715Z hint:
+2026-12-14T05:56:21.2774158Z hint: 	git config --global init.defaultBranch <name>
+2026-12-14T05:56:21.2775606Z hint:
+2026-12-14T05:56:21.2776907Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-14T05:56:21.2780030Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-14T05:56:21.2781734Z hint:
+2026-12-14T05:56:21.2782693Z hint: 	git branch -m <name>
+2026-12-14T05:56:21.2783772Z hint:
+2026-12-14T05:56:21.2785081Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-14T05:56:21.2788186Z Initialized empty Git repository in /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp/.git/
+2026-12-14T05:56:21.2792453Z [command]/usr/bin/git remote add origin https://github.com/ggml-org/llama.cpp
+2026-12-14T05:56:21.2813559Z ##[endgroup]
+2026-12-14T05:56:21.2815333Z ##[group]Disabling automatic garbage collection
+2026-12-14T05:56:21.2817495Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-14T05:56:21.2840532Z ##[endgroup]
+2026-12-14T05:56:21.2842179Z ##[group]Setting up auth
+2026-12-14T05:56:21.2844638Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-14T05:56:21.2868100Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-14T05:56:21.3050902Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-14T05:56:21.3068805Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-14T05:56:21.3248100Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-14T05:56:21.3270821Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-14T05:56:21.3422443Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-14T05:56:21.3451836Z ##[endgroup]
+2026-12-14T05:56:21.3453135Z ##[group]Fetching the repository
+2026-12-14T05:56:21.3459652Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin 0f8f3d7b93ffb4db5b0ab5b159fe94b13d6593c9
+2026-12-14T05:56:24.6956549Z From https://github.com/ggml-org/llama.cpp
+2026-12-14T05:56:24.6957555Z  * branch            0f8f3d7b93ffb4db5b0ab5b159fe94b13d6593c9 -> FETCH_HEAD
+2026-12-14T05:56:24.6960431Z ##[endgroup]
+2026-12-14T05:56:24.6961161Z ##[group]Determining the checkout info
+2026-12-14T05:56:24.6963327Z ##[endgroup]
+2026-12-14T05:56:24.6969796Z [command]/usr/bin/git sparse-checkout disable
+2026-12-14T05:56:24.7005806Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-14T05:56:24.7030755Z ##[group]Checking out the ref
+2026-12-14T05:56:24.7048315Z [command]/usr/bin/git checkout --progress --force 0f8f3d7b93ffb4db5b0ab5b159fe94b13d6593c9
+2026-12-14T05:56:25.3254931Z Note: switching to '0f8f3d7b93ffb4db5b0ab5b159fe94b13d6593c9'.
+2026-12-14T05:56:25.3255601Z 
+2026-12-14T05:56:25.3256127Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-14T05:56:25.3256964Z changes and commit them, and you can discard any commits you make in this
+2026-12-14T05:56:25.3257943Z state without impacting any branches by switching back to a branch.
+2026-12-14T05:56:25.3258537Z 
+2026-12-14T05:56:25.3258929Z If you want to create a new branch to retain commits you create, you may
+2026-12-14T05:56:25.3259796Z do so (now or later) by using -c with the switch command. Example:
+2026-12-14T05:56:25.3260306Z 
+2026-12-14T05:56:25.3260713Z   git switch -c <new-branch-name>
+2026-12-14T05:56:25.3261028Z 
+2026-12-14T05:56:25.3261435Z Or undo this operation with:
+2026-12-14T05:56:25.3261823Z 
+2026-12-14T05:56:25.3262164Z   git switch -
+2026-12-14T05:56:25.3262697Z 
+2026-12-14T05:56:25.3263108Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-14T05:56:25.3263650Z 
+2026-12-14T05:56:25.3264079Z HEAD is now at 0f8f3d7 sycl: fix GROUP_NORM for batched inputs (#33797)
+2026-12-14T05:56:25.3272589Z ##[endgroup]
+2026-12-14T05:56:25.3306142Z [command]/usr/bin/git log -1 --format=%H
+2026-12-14T05:56:25.3326334Z 0f8f3d7b93ffb4db5b0ab5b159fe94b13d6593c9
+2026-12-14T05:56:25.3332480Z ##[group]Removing auth
+2026-12-14T05:56:25.3336237Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-14T05:56:25.3358133Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-14T05:56:25.3511915Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-14T05:56:25.3526942Z http.https://github.com/.extraheader
+2026-12-14T05:56:25.3531324Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-14T05:56:25.3554097Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-14T05:56:25.3697791Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-14T05:56:25.3718042Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-14T05:56:25.3860055Z ##[endgroup]
+2026-12-14T05:56:25.3962213Z ##[group]Run python3 research/qwen-native-resolution-v1/run.py --work "$RUNNER_TEMP/qwen-resolution-build" --output "$RUNNER_TEMP/qwen-resolution-report"
+2026-12-14T05:56:25.3963071Z [36;1mpython3 research/qwen-native-resolution-v1/run.py --work "$RUNNER_TEMP/qwen-resolution-build" --output "$RUNNER_TEMP/qwen-resolution-report"[0m
+2026-12-14T05:56:25.4115481Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-14T05:56:25.4115818Z ##[endgroup]
+2026-12-14T06:02:03.8704110Z {"selected_cap": 128, "status": "complete", "pilot_advancement_passed": false}
+2026-12-14T06:02:03.8798408Z ##[error]Process completed with exit code 2.
+2026-12-14T06:02:03.8886914Z ##[group]Run actions/upload-artifact@v4
+2026-12-14T06:02:03.8887594Z with:
+2026-12-14T06:02:03.8887909Z   name: Bardwidth-Qwen-Native-Resolution-0.20.1
+2026-12-14T06:02:03.8888276Z   path: /home/runner/work/_temp/qwen-resolution-report
+2026-12-14T06:02:03.8888583Z   if-no-files-found: warn
+2026-12-14T06:02:03.8888902Z   retention-days: 30
+2026-12-14T06:02:03.8889134Z   compression-level: 6
+2026-12-14T06:02:03.8889365Z   overwrite: false
+2026-12-14T06:02:03.8889601Z   include-hidden-files: false
+2026-12-14T06:02:03.8889860Z ##[endgroup]
+2026-12-14T06:02:04.0095384Z (node:6816) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-14T06:02:04.0096219Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-14T06:02:04.0245387Z With the provided path, there will be 88 files uploaded
+2026-12-14T06:02:04.0249952Z Artifact name is valid!
+2026-12-14T06:02:04.0250368Z Root directory input is valid!
+2026-12-14T06:02:04.3182952Z Beginning upload of artifact content to blob storage
+2026-12-14T06:02:04.6125971Z (node:6816) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-14T06:02:05.2202712Z Uploaded bytes 7574736
+2026-12-14T06:02:05.2653191Z Finished uploading artifact content to blob storage!
+2026-12-14T06:02:05.2654066Z SHA256 digest of uploaded artifact zip is f0d00f6fae23aa66a79e44c24c0b3c0333070fb5e3f16517f92e9c299402515e
+2026-12-14T06:02:05.2654625Z Finalizing artifact upload
+2026-12-14T06:02:05.6463853Z Artifact Bardwidth-Qwen-Native-Resolution-0.20.1.zip successfully finalized. Artifact ID 16721543214
+2026-12-14T06:02:05.6465218Z Artifact Bardwidth-Qwen-Native-Resolution-0.20.1 has been successfully uploaded! Final size is 7574736 bytes. Artifact ID is 16721543214
+2026-12-14T06:02:05.6468992Z Artifact download URL: https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/49223151443/artifacts/16721543214
+2026-12-14T06:02:05.6656782Z Post job cleanup.
+2026-12-14T06:02:05.7294260Z [command]/usr/bin/git version
+2026-12-14T06:02:05.7323231Z git version 2.56.1
+2026-12-14T06:02:05.7349946Z Temporarily overriding HOME='/home/runner/work/_temp/35a64709-98c2-49ed-ae2d-1249356b8afe' before making global git config changes
+2026-12-14T06:02:05.7350924Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-14T06:02:05.7354143Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/runtime/llama.cpp
+2026-12-14T06:02:05.7381550Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-14T06:02:05.7405524Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-14T06:02:05.7610220Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-14T06:02:05.7632013Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-14T06:02:05.7812633Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-14T06:02:05.7835927Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-14T06:02:05.8130351Z Post job cleanup.
+2026-12-14T06:02:05.8799986Z [command]/usr/bin/git version
+2026-12-14T06:02:05.8834411Z git version 2.56.1
+2026-12-14T06:02:05.8867317Z Temporarily overriding HOME='/home/runner/work/_temp/1c77872b-69ea-4383-a6b8-da7bddb0e253' before making global git config changes
+2026-12-14T06:02:05.8868302Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-14T06:02:05.8873423Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Bardwidth/Bardwidth
+2026-12-14T06:02:05.8913781Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-14T06:02:05.8955055Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-14T06:02:05.9220848Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-14T06:02:05.9249650Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-14T06:02:05.9496585Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-14T06:02:05.9525734Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-14T06:02:05.9774601Z Cleaning up orphan processes
+2026-12-14T06:02:06.0010465Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

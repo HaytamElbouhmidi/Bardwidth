@@ -1,0 +1,10 @@
+{
+  "version": "0.20.1",
+  "originals": 54,
+  "capture_rows": 54,
+  "pixel_matches": 54,
+  "reference_sha256": "85bae6e30255527b3e98b7a495acde28cffc548b27f7701e3629e4fce2468329",
+  "capture_inputs_sha256": "6fe19fc2ae6a0e806c0a527633b012651a7ffa47fce7cdbd0921fbaeb33311fd",
+  "timing": "Fresh native capture timings are used. No historical local timings are added.",
+  "scope": "Exact Triangle fixture capture and viewport geometry, not physical provider parity."
+}

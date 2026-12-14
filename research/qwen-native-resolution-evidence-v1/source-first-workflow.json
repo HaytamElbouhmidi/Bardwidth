@@ -1,0 +1,17 @@
+{
+  "version": "0.20.1",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "run_id": 49223151443,
+  "url": "https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/49223151443",
+  "name": "Native Qwen synthetic resolution selection",
+  "path": ".github/workflows/qwen-native-resolution.yml",
+  "head_sha": "72b98e89da81faec8ab1a77b86e1e1adb9ac0cf0",
+  "head_branch": "research-native-qwen-resolution-v0.20.1",
+  "event": "push",
+  "run_attempt": 1,
+  "status": "in_progress",
+  "conclusion": null,
+  "created_at": "2026-12-14T05:56:14Z",
+  "updated_at": "2026-12-14T05:56:17Z",
+  "plan_sha256": "cf669129eceb743e14ba0517202a8209c890fc65b10a16e270457f73c162a239"
+}

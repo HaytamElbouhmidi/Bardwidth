@@ -1,0 +1,14 @@
+{
+  "arguments": [
+    "/home/runner/work/_temp/qwen-resolution-build/capture-build/release/bardwidth-vlm-capture-probe",
+    "/home/runner/work/Bardwidth/Bardwidth/research/qwen-native-resolution-v1/pilot-manifest.json",
+    "/home/runner/work/_temp/qwen-resolution-build/captures",
+    "/home/runner/work/_temp/qwen-resolution-build/originals"
+  ],
+  "exit_code": 0,
+  "timed_out": false,
+  "process_error": null,
+  "elapsed_ms": 2568.1647609999914,
+  "log": "capture.log",
+  "log_sha256": "de02930e759c38a58d9d42d6ca5882735deeafc466d58923fb1a20721147e860"
+}

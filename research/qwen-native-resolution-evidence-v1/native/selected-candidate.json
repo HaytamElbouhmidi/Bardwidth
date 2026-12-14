@@ -1,0 +1,19 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "candidate_id": "qwen35-08b-q4_0-q8-projector-resolution-cap128",
+  "model_path": "/home/runner/work/_temp/qwen-resolution-build/models/Qwen3.5-0.8B-Q4_0.gguf",
+  "model_bytes": 563036064,
+  "model_sha256": "57d1997790d1744fba5b40a7317df71ea5e2acee28c47e78f0cce39c0703f8cf",
+  "projector_path": "/home/runner/work/_temp/qwen-resolution-build/models/mmproj-Qwen3.5-0.8B-Q8_0.gguf",
+  "projector_bytes": 115923616,
+  "projector_sha256": "6c956be1be0cedf25f0c0452c0ec3d084608a5207ffca064f28ced88ace4d84d",
+  "chat_template_sha256": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+  "image_min_tokens": 32,
+  "image_max_tokens": 128,
+  "hard_image_token_cap": 128,
+  "image_tile_token_unit": 0,
+  "threads": 2,
+  "context_tokens": 1024,
+  "experiment_mode": "selected_native_pilot"
+}
