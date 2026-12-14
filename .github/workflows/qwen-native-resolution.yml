@@ -1,0 +1,40 @@
+# Bardwidth v0.20.1 isolated synthetic resolution experiment
+name: Native Qwen synthetic resolution selection
+on:
+  push:
+    branches: [research-native-qwen-resolution-v0.20.1]
+    paths:
+      - .github/workflows/qwen-native-resolution.yml
+      - research/qwen-native-resolution-v1/**
+
+permissions:
+  contents: read
+
+jobs:
+  frozen-resolution:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Read the pinned public native runtime
+        uses: actions/checkout@v4
+        with:
+          repository: ggml-org/llama.cpp
+          ref: 0f8f3d7b93ffb4db5b0ab5b159fe94b13d6593c9
+          path: research/qwen-native-resolution-v1/runtime/llama.cpp
+          persist-credentials: false
+      - name: Build the frozen experiment and retain every outcome
+        shell: bash
+        run: |
+          python3 research/qwen-native-resolution-v1/run.py --work "$RUNNER_TEMP/qwen-resolution-build" --output "$RUNNER_TEMP/qwen-resolution-report"
+      - name: Preserve cap decisions, raw outputs and independent audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bardwidth-Qwen-Native-Resolution-0.20.1
+          path: ${{ runner.temp }}/qwen-resolution-report
+          if-no-files-found: warn
+          retention-days: 30

@@ -1,0 +1,115 @@
+{
+  "version": "0.20.1",
+  "protocol_revision": 1,
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "status": "Proposed for source review. No native execution authorized or performed.",
+  "purpose": "Test one predeclared input-resolution selection policy using synthetic correctness and latency only, then evaluate the selected policy once on the same exposed54 development rows.",
+  "baseline": {
+    "workflow_run": 49216159296,
+    "source_commit": "90d2ce0e9b918aec81c404d43088d8052f91a33c",
+    "raw_sha256": "9e5abe12a2c4a9f221ef4843565f324a39ba8a3d8011d3d483c0611f5c1b5ff1",
+    "protocol_sha256": "bcf36305d5f564dfcd25d522bff3f1d16936d76b749276f05c2fd2c774b63261",
+    "screen_probe_sha256": "89129064f4731c539d83ca485141bc62a75ac0715c55ab48dce3822e2f149cbe",
+    "quality_rejection_retained": true
+  },
+  "source_budget_review_sha256": "d2a184a543b849c1f3a11651d9662e321c0f83226ea1219749ec45c17986bf9c",
+  "runtime_revision": "0f8f3d7b93ffb4db5b0ab5b159fe94b13d6593c9",
+  "model": {
+    "model_bytes": 563036064,
+    "model_sha256": "57d1997790d1744fba5b40a7317df71ea5e2acee28c47e78f0cce39c0703f8cf",
+    "projector_bytes": 115923616,
+    "projector_sha256": "6c956be1be0cedf25f0c0452c0ec3d084608a5207ffca064f28ced88ace4d84d",
+    "chat_template_sha256": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80"
+  },
+  "fixed_inputs": {
+    "manifest_sha256": "7e1de8889ca9af294d8b994e4277075cd10007d6bf56ff79093b5d54bd5a6b83",
+    "capture_reference_sha256": "85bae6e30255527b3e98b7a495acde28cffc548b27f7701e3629e4fce2468329",
+    "prompt_sha256": "2ca145555c7b402a3d72e4e2f92621bde939a3cf165d02e65acd489ac3999d69",
+    "rows": 54,
+    "order": "Unchanged manifest order",
+    "synthetic_inputs": "The exact existing A and B byte patterns, hashes, dimensions and four-observation order from the frozen native pilot. No replacement controls or fresh images."
+  },
+  "predeclared_caps": [
+    64,
+    96,
+    128
+  ],
+  "fixed_settings": {
+    "image_min_tokens": 32,
+    "threads": 2,
+    "context_tokens": 1024,
+    "batch_tokens": 512,
+    "ubatch_tokens": 512,
+    "maximum_generated_tokens": 8,
+    "enable_thinking": false,
+    "sampling": "Unchanged greedy sampling",
+    "image_chunks": 1,
+    "grammar": "None",
+    "parser": "Unchanged strict whole-output enum MAP, MENU, PLANNING or OTHER with ASCII edge whitespace and native EOG."
+  },
+  "per_cap_delta": {
+    "image_max_tokens": "The current predeclared cap",
+    "hard_image_token_cap": "The same cap",
+    "other_inference_fields": "Byte-identical to the baseline. Candidate ID, output path, mode and metadata may change only to identify the new experiment."
+  },
+  "calibration": {
+    "order": [
+      64,
+      96,
+      128
+    ],
+    "process_isolation": "A fresh process and fresh model/context for each cap. No preceding image state is saved. Create the same constant instruction prefix before any image and retain complete cache-equivalence evidence.",
+    "observations_per_cap": [
+      "cached_warmup_a",
+      "uncached_a_reference",
+      "cached_b_intervening_image",
+      "cached_a_after_b"
+    ],
+    "checks": [
+      "Verified model, projector, source, prompt, configuration and synthetic input hashes",
+      "Exactly one positive-count image chunk with actual total visual tokens at or below the declared cap",
+      "Finite full248320-value first-step logits, bit-identical uncached A and cached A after completed distinct B",
+      "Identical generated token IDs, literal output bytes and native EOG for compared A observations",
+      "Immutable prefix snapshot and complete intervening image evidence",
+      "All four synthetic outputs are exact OTHER at EOG",
+      "Both cached B and final cached A model_pipeline_ms are strictly below1600"
+    ],
+    "retain_all_outcomes": "Run all three fixed caps once even if an earlier cap fails semantic or timing checks. Record pass, fail, error or incomplete status for each. A shared asset/source integrity failure aborts the entire proposal and is not a cap-comparison result.",
+    "no_gameplay_access": "The calibration selector reads only synthetic canary records and integrity metadata. It must not open any gameplay prediction record."
+  },
+  "selection": {
+    "rule": "Choose the numerically largest cap with a complete independent audit passing every frozen synthetic check. If none passes, stop with no gameplay predictions.",
+    "freeze_before_prediction": "Write selection.json with all three raw/audit hashes, every gate result, selected cap, selected candidate configuration hash, binary hash and original protocol hash before the selected pilot starts.",
+    "no_retries": "No repeated measurements to obtain a better cap, altered thread count, adjusted threshold, prompt edit, cap outside64/96/128 or prediction-based selection."
+  },
+  "selected_pilot": {
+    "runs": 1,
+    "rows": 54,
+    "fresh_process": "Use the same binary and selected inference fields in the native pilot mode. Recreate the prefix and repeat its existing four-step canary gate before original images. This checks the new process without changing the selection.",
+    "failed_recheck": "If the selected fresh-process canary fails, retain the failure and stop. Do not fall back to a different cap or reselect.",
+    "inputs": "Verify the same54 original sources and exact captured RGB reference bytes. Preserve every label, row, source hash and order. No replacement, conditional subset or hidden inputs.",
+    "quality_gate": {
+      "false_positive_controls": 0,
+      "control_count": 35,
+      "live_correct_positive_events_minimum": 16,
+      "positive_count": 19,
+      "original_live_correct_positive_events": 7,
+      "original_positive_count": 7,
+      "live_exact_correct_minimum_each_MAP_MENU_PLANNING": 5,
+      "required_cached_canary_ms_exclusive": 1600
+    },
+    "timing": "Retain unchanged strict capture-plus-model eligibility below2400ms. The diagnostic cancellation cap remains15000ms and is not the production freshness limit. No timeout, malformed output or error may be silently omitted.",
+    "scope": "This remains a research pilot. Previous OCR, physical capture provider, actual Reader delivery, platform coverage and production distribution are not established by the isolated model timing."
+  },
+  "evidence": [
+    "Source and executable hashes",
+    "All three candidate files and synthetic raw JSONL reports",
+    "Full first-step logit arrays and cache proof per cap",
+    "All timing components, actual token counts, stop reasons and literal token bytes",
+    "Immutable selection record before prediction",
+    "At most one complete54-row report, unchanged scorer and independent audit",
+    "Every blocked, invalid or incomplete attempt"
+  ],
+  "privacy": "Do not publish screenshots, RGB arrays, model weights or user diagnostics. Keep original96 and any replacement independent data unopened.",
+  "implementation_plan": "Create a separate experiment directory. Parameterize only the expected cap and canary-only versus selected-pilot mode in a copy of the frozen harness. Preserve the inference/cache/parser/timeout body. Extend the runner with a source-reviewed synthetic-only selector and cap-aware independent audit. Keep all old source and results unchanged. Root must review the resulting source and protocol before any execution."
+}

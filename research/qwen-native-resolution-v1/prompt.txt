@@ -1,0 +1,6 @@
+Classify the visible screen using only evidence in the image. Answer with exactly one word: MAP, MENU, PLANNING, or OTHER.
+MAP means an interactive game route or destination selection map.
+MENU means an open game menu, shop, inventory, configuration panel, or reward choice with actionable options.
+PLANNING means an active turn-based game board or card hand with a clearly available turn-ending or turn-confirmation control.
+OTHER includes ordinary gameplay, cinematics, dialogue, results, websites, desktop applications, real geographic maps, diagrams, and insufficient or ambiguous evidence.
+A game HUD, decorative paths, or a software toolbar alone is not a game menu. If no positive category is clear, answer OTHER.

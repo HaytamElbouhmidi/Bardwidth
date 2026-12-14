@@ -1,0 +1,13 @@
+{
+  "version": "0.20.1",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "baseline_source_sha256": "89129064f4731c539d83ca485141bc62a75ac0715c55ab48dce3822e2f149cbe",
+  "new_source_sha256": "4933c8987e161f69dfd98438c78cb91703f70914c3ad2a68022a17adc876d3b6",
+  "preserved_body_sha256": "9b969bdf779362d1754ee425c7b8c8b4af39b4d41b84234a1978016e0615ba3d",
+  "body_scope": "All bytes after the first source-header line and before int main. This includes model input preparation, native cache logic, parser and timing/cancellation body.",
+  "body_byte_identical": true,
+  "outer_contract_checks": "Declared cap/mode only, exact60/91/120 synthetic tokens, and distinct intervening-image first logits before the selected gameplay loop. Inference/cache/parser/timing implementation remains unchanged.",
+  "scorer_baseline_sha256": "88b319cfe75e4a700c8ec7e60cf7557db9334d3b84d485e9445cd29cc9acae14",
+  "scorer_current_sha256": "c1f34481aeb14dac4526e3c4b60080e7ed59fe28c0e0fbc44b9faed28ed71e2a",
+  "scorer_logic_byte_identical_after_metadata_normalization": true
+}

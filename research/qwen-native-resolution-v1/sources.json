@@ -1,0 +1,331 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "manifest_sha256": "7e1de8889ca9af294d8b994e4277075cd10007d6bf56ff79093b5d54bd5a6b83",
+  "samples": [
+    {
+      "index": 0,
+      "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1102190/ss_edce778e9006c559cc347542ba2a61ed1461c945.1920x1080.jpg?t=1779381275",
+      "bytes": 490797,
+      "sha256": "09df738a9ea850e3924dab420f0cdc12fe2c5dad1ccc5729b5b64cb6d3a0c6d7"
+    },
+    {
+      "index": 1,
+      "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1102190/ss_de1c1453ce68155196cf15143047a615f28aee34.1920x1080.jpg?t=1779381275",
+      "bytes": 463071,
+      "sha256": "ab4423f65920fe87e092c6300ef942199903a591b8e6b1f0901f22c40a0b75bc"
+    },
+    {
+      "index": 2,
+      "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1102190/ss_622feb3c33c2c6cd07dc8bab01809183e0b9dce0.1920x1080.jpg?t=1779381275",
+      "bytes": 526184,
+      "sha256": "c88fa601f0769026c9460d773f8658033534a6f162b517b8daf6eea0961f54db"
+    },
+    {
+      "index": 3,
+      "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1102190/ss_cd1c375e15c677f1d79a5dcd59692f918b19ebde.1920x1080.jpg?t=1779381275",
+      "bytes": 519725,
+      "sha256": "96820c2de4c6c3ccacd7b7a413fa22f5d097b0737bb422532d4444f676c1c6ef"
+    },
+    {
+      "index": 4,
+      "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1102190/ss_f8d8e271f4e51ec75660cacb70364005c7352ff1.1920x1080.jpg?t=1779381275",
+      "bytes": 289391,
+      "sha256": "8d11e771ed8e7d306a720a49ed409918c949260a3aabfb51ee0ffaddd60d5ca5"
+    },
+    {
+      "index": 5,
+      "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1102190/ss_e8c89175e27943e0b55b6e6155e23bdb7d2e1247.1920x1080.jpg?t=1779381275",
+      "bytes": 476813,
+      "sha256": "629fecf1fdeb32bf38eb82658bd550b90ccdfe881e51bc30d9ba3037a07663a1"
+    },
+    {
+      "index": 6,
+      "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1092790/ss_0191a69b0e94a9a7784f5b81e27f06379910645a.1920x1080.jpg?t=1777572925",
+      "bytes": 637184,
+      "sha256": "b034e3f4702d5c7a5298e58fe5237b550150e93fbcc4c9e64f5212224fdfe615"
+    },
+    {
+      "index": 7,
+      "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1092790/ss_3b714682e9e0a214df1630a234e9f6764528eece.1920x1080.jpg?t=1777572925",
+      "bytes": 565159,
+      "sha256": "26273dbe75763cc40632cbbaf1ee57572489e2b74cf4aa33033b6700850389f5"
+    },
+    {
+      "index": 8,
+      "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1092790/ss_7bfe728822807d232398df1cb1a5d64addd3d8fb.1920x1080.jpg?t=1777572925",
+      "bytes": 154420,
+      "sha256": "0281a3ef42691d24e14600291c10401d58c6c404d7b6d0a8acc6bff9d7693907"
+    },
+    {
+      "index": 9,
+      "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1092790/ss_79a146c36a3f0b728a8e0085327cec8c7fba82d6.1920x1080.jpg?t=1777572925",
+      "bytes": 352849,
+      "sha256": "0c23a4a67b78fc0a64606fa807eefaae30b56a1a766b7841e70ce1936de1cc25"
+    },
+    {
+      "index": 10,
+      "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1092790/ss_738220c84b63522c4ca8c77fbff1ddb252ea0fe9.1920x1080.jpg?t=1777572925",
+      "bytes": 330662,
+      "sha256": "65cd5d0135a3b52e39e7c4474f89809b6287745ea28331234476ed17c021532f"
+    },
+    {
+      "index": 11,
+      "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1092790/ss_e3338b329e4d92b56121f2e849486ee805a56169.1920x1080.jpg?t=1777572925",
+      "bytes": 272131,
+      "sha256": "e9c788fb6e88f28fa1c08b4a906245705396b0a18b0c1cd747d13554b60d9a12"
+    },
+    {
+      "index": 12,
+      "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1385380/58c9fccbbdf7978e5826b0031b3a9a791c76679c/ss_58c9fccbbdf7978e5826b0031b3a9a791c76679c.1920x1080.jpg?t=1796216487",
+      "bytes": 734467,
+      "sha256": "446fc6b1070ed286a5a70132f7b754a53042cc36256dae5d0de7b85667cdd417"
+    },
+    {
+      "index": 13,
+      "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/601840/ss_f2b88e55a4eb1d75968e62b9fc739beef9543a4b.1920x1080.jpg?t=1790880986",
+      "bytes": 951358,
+      "sha256": "b67218727cc3a161d2d42c32f6d1f8a2e5582c629ed29f3fd677a986d2b65d2b"
+    },
+    {
+      "index": 14,
+      "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/646570/ss_1299d7fe55771cf564848c5046fbef7936178440.1920x1080.jpg?t=1774015376",
+      "bytes": 138888,
+      "sha256": "b7cbb9f8f9c2de804fa8137f5f09635595786e000dfb22a14cda4c84a7fb151c"
+    },
+    {
+      "index": 15,
+      "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/212680/ss_19d6b545c89bf8e73abc13c548a1e5aeb8801f53.1920x1080.jpg?t=1748969356",
+      "bytes": 228689,
+      "sha256": "f6612aeb7c3094f9f60d42755172494576c07d68fac17f11e155183f80f6271f"
+    },
+    {
+      "index": 16,
+      "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/646570/ss_01aa3e7759e457bfbf2422f31c325d7b3ba8a6eb.1920x1080.jpg?t=1774015376",
+      "bytes": 308360,
+      "sha256": "c17f51c280502584fd54e78a78c8b8c8e6567192a38b61e3a9227572c88a1b5a"
+    },
+    {
+      "index": 17,
+      "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1385380/32f3bd9d23e4bdfe81494bef4cdbb9ba672c0b83/ss_32f3bd9d23e4bdfe81494bef4cdbb9ba672c0b83.1920x1080.jpg?t=1796216487",
+      "bytes": 851917,
+      "sha256": "4d5868daf52468e073c6fcb46ff54edcb363554e8b9492486bedfe81690a4d65"
+    },
+    {
+      "index": 18,
+      "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/105600/ss_8c03886f214d2108cafca13845533eaa3d87d83f.1920x1080.jpg?t=1792530636",
+      "bytes": 288987,
+      "sha256": "2d87f640da5802848f7b4d2fb6eafe5b8b40fbe165e26dcf38b4d70618e032cb"
+    },
+    {
+      "index": 19,
+      "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/646570/ss_c171816f7ecd35b5b46d2fa27532f4c5b8ca3cc5.1920x1080.jpg?t=1774015376",
+      "bytes": 269407,
+      "sha256": "82c30d3444cd2a30d9c252005f39b81f3d99507efa6f75bcdd767d20dec37c90"
+    },
+    {
+      "index": 20,
+      "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2742830/876156c2713a52c2150cc5acfd628cf351e95e77/ss_876156c2713a52c2150cc5acfd628cf351e95e77.1920x1080.jpg?t=1794332813",
+      "bytes": 696501,
+      "sha256": "776d76631c54ac742631539c03457e7e4d2f76aa0d249972073b9de8c0bffcc1"
+    },
+    {
+      "index": 21,
+      "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1069690/ss_d31271188e5596653352a1e6cbc6680b8b65ae76.1920x1080.jpg?t=1778174409",
+      "bytes": 369349,
+      "sha256": "88d30c16fb1465e30f6a85f95eb1e8b289a839cca2cd1c1f1bcaf039131d2d55"
+    },
+    {
+      "index": 22,
+      "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2742830/63ad70bede999265c852acd74ca91747fdd2280d/ss_63ad70bede999265c852acd74ca91747fdd2280d.1920x1080.jpg?t=1794332813",
+      "bytes": 441442,
+      "sha256": "0c25af16d5e66763d7498ab73f6d22ff355f6e3a5eda615fdbd5ed0ecf1fe47a"
+    },
+    {
+      "index": 23,
+      "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1069690/ss_d7ada85a5eb0694d04a86b2a80b859425ccd986f.1920x1080.jpg?t=1778174409",
+      "bytes": 381639,
+      "sha256": "70f6dfedeb64de35b1236c104b2a6fe068beb2b3fc3e610acdb2b6bcbebbd692"
+    },
+    {
+      "index": 24,
+      "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2742830/c7d7b211276aa8e30caea22789786daf0ad118e1/ss_c7d7b211276aa8e30caea22789786daf0ad118e1.1920x1080.jpg?t=1794332813",
+      "bytes": 713300,
+      "sha256": "fa7c9d4d3196dc709a62a2534eb9109af205cbe195a316717cc094510bab2ba7"
+    },
+    {
+      "index": 25,
+      "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1069690/ss_f2c1e9f92e60cc2951b6e1910904845f8a3d0e5f.1920x1080.jpg?t=1778174409",
+      "bytes": 547932,
+      "sha256": "57a8ef2f83cbb906209bda91ddc3cc7a26b4cd8e8f164e21bf2a5c0693b13739"
+    },
+    {
+      "index": 26,
+      "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1069690/ss_c53a1c5753240f9f69f2d349f0c4d22fd49b4902.1920x1080.jpg?t=1778174409",
+      "bytes": 440643,
+      "sha256": "251415a6d8d1ddb4be9bd493a7c2533730a4abfceb72febf0fc08a1362684aa9"
+    },
+    {
+      "index": 27,
+      "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/960690/ss_5a35707cf1ba929d4e00f9436a66e77cf02e71bb.1920x1080.jpg?t=1781020092",
+      "bytes": 496235,
+      "sha256": "5acd2c4b21809f2168d3fa5f0a0af01f03f722a397331b5847cda44aabe59fac"
+    },
+    {
+      "index": 28,
+      "url": "https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/c24cda8cea3c299fc6b1befa10b1892171dd001a/docs/appearance-custom-v0.18.0.png",
+      "bytes": 228430,
+      "sha256": "317ee18ec02101ab94e7fc25efe12ac1818adbe167762eb03686eab61096816a"
+    },
+    {
+      "index": 29,
+      "url": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Epiphany/image-1_orig.png",
+      "bytes": 134705,
+      "sha256": "5c29e3d89d56a8913391c5b2aaacd66ec8e393e623154a189d509b75aba6da28"
+    },
+    {
+      "index": 30,
+      "url": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Nautilus/grid.png",
+      "bytes": 45852,
+      "sha256": "81502ff7cd7e56c077db510c13c87d6db8add2db5c3d20ea4de0749438020a39"
+    },
+    {
+      "index": 31,
+      "url": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Nautilus/list.png",
+      "bytes": 78377,
+      "sha256": "f6229e5a17b1a4594f37ee9675a5e1cda5db396c6edb873ddf34186ba50175ae"
+    },
+    {
+      "index": 32,
+      "url": "https://cdn.kde.org/screenshots/dolphin/dolphin.png",
+      "bytes": 726495,
+      "sha256": "94710b2f5526179704ee2155e4270622292853db0576fab3b8d004efb063778e"
+    },
+    {
+      "index": 33,
+      "url": "https://cdn.kde.org/screenshots/dolphin/dolphin-terminal.png",
+      "bytes": 564685,
+      "sha256": "79447d2d80201e88138b04dba0ba08a7e423d4e05682adbd0aba5be52cf3d3b0"
+    },
+    {
+      "index": 34,
+      "url": "https://code.visualstudio.com/assets/docs/editing/userinterface/hero.png",
+      "bytes": 455485,
+      "sha256": "c813500df6be03419383ced61b3a1cb4a97bdb44c7eebd4fd7856019d578fd58"
+    },
+    {
+      "index": 35,
+      "url": "https://code.visualstudio.com/assets/docs/editing/userinterface/sidebyside.png",
+      "bytes": 481070,
+      "sha256": "b8d2f25386517b6bb9428f9b859e3ba4e75c2f01e3038313963915bf709fcf95"
+    },
+    {
+      "index": 36,
+      "url": "https://cdn.kde.org/screenshots/kate/kate.png",
+      "bytes": 216375,
+      "sha256": "4fb2860dc862aa782f0a9ea7609a2d76246e81bda5f90d5fb6d8627f41886326"
+    },
+    {
+      "index": 37,
+      "url": "https://cdn.kde.org/screenshots/kate/kate-windows-light.png",
+      "bytes": 141038,
+      "sha256": "8a86b968446d1680e9657465d8f4029224ec7f72972632279963b91bc499c79e"
+    },
+    {
+      "index": 38,
+      "url": "https://www.libreoffice.org/media/screenshot_writer.png",
+      "bytes": 115707,
+      "sha256": "d037db0723d51d580c9aabd03ec4f67f5a5add7fd45eb18652994c428e2de030"
+    },
+    {
+      "index": 39,
+      "url": "https://www.libreoffice.org/media/screenshot_calc.png",
+      "bytes": 59024,
+      "sha256": "11a49b9003fd7188b4e960e63bf86299a30ff9e6d8a38c19fc387f0c1a807447"
+    },
+    {
+      "index": 40,
+      "url": "https://cdn.kde.org/screenshots/okular/okular-annotation.png",
+      "bytes": 166987,
+      "sha256": "99d1a48b715c851a8d7abb94398f7316c556d8eeb4ad6336a0b0920944bb975c"
+    },
+    {
+      "index": 41,
+      "url": "https://cdn.kde.org/screenshots/okular/okular.png",
+      "bytes": 892980,
+      "sha256": "cbc914097f02359d2a129239d260f61fb39554fa4820bfd0cad6fab045910780"
+    },
+    {
+      "index": 42,
+      "url": "https://kde.org/content/plasma-desktop/systemsettings.png",
+      "bytes": 685130,
+      "sha256": "5d397d5265755bc35f410905cebc596909686d949538c74ddca1eb47d848ac3b"
+    },
+    {
+      "index": 43,
+      "url": "https://images.videolan.org/vlc/screenshots/winrt/artistpage.jpg",
+      "bytes": 540530,
+      "sha256": "2ad359ee28b3df7a06fa43172421c6e7ae79bf31de6461557b670932163933a3"
+    },
+    {
+      "index": 44,
+      "url": "https://images.videolan.org/vlc/screenshots/2.2.0/vlc-2.2-macosx-playback.jpg",
+      "bytes": 323835,
+      "sha256": "c1126a38a9aa3c8e7efbc585f194ef9b5d0d25f805b22204cb382a63c7474b18"
+    },
+    {
+      "index": 45,
+      "url": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Software/ss-overview.png",
+      "bytes": 70891,
+      "sha256": "d2f15ae191dd1b5c3bdde7090cf6f0254ffdb61dddb7b0b50bc2d04cf8a59626"
+    },
+    {
+      "index": 46,
+      "url": "https://static.gnome.org/catalog/app-screenshot/org.gnome.Software/ss-details.png",
+      "bytes": 69077,
+      "sha256": "c8ddfdb214c0a822632dda1842c0990f69b3a408e5d1b255f87a2f6c12c5f97f"
+    },
+    {
+      "index": 47,
+      "url": "https://hub.qgis.org/media/screenshots/2025/QGIS.png",
+      "bytes": 2813538,
+      "sha256": "43bd273a289fabf6704049d63d38049e34cc26bca4221f9f5fea5917ac247a25"
+    },
+    {
+      "index": 48,
+      "url": "https://hub.qgis.org/media/screenshots/2025/qgis-dark3.png",
+      "bytes": 551251,
+      "sha256": "0ab8a0990f62056e37586a2894e28169ca60cdd5f65bd6e584a1bed9046d56d7"
+    },
+    {
+      "index": 49,
+      "url": "https://docs.kicad.org/9.0/en/eeschema/images/en/commands_overview.png",
+      "bytes": 151494,
+      "sha256": "eaae0815a11bdfccc30c1d0a9df47f2fdefbde6689c8c498389cb9276df57a09"
+    },
+    {
+      "index": 50,
+      "url": "https://docs.kicad.org/9.0/en/pcbnew/images/pcbnew_user_interface.png",
+      "bytes": 383990,
+      "sha256": "54f35b2faba6218a957e9def5863455d4f94eb3b4206131d8cd1c922998a05c7"
+    },
+    {
+      "index": 51,
+      "url": "https://www.drawio.com/img/blog/networking-shape-libraries.png",
+      "bytes": 485801,
+      "sha256": "3ca7e87c8ffb10ec8fd32c551afacb9a63511781bcfcf064177347952d24058a"
+    },
+    {
+      "index": 52,
+      "url": "https://www.drawio.com/img/blog/templates-network-diagrams.png",
+      "bytes": 451903,
+      "sha256": "9d21e67b848756e56d388154ff3eafe5c73818b69553ea64ffc7ef0ec26e8391"
+    },
+    {
+      "index": 53,
+      "url": "https://wiki.openstreetmap.org/w/images/9/90/Osm_with_export_and_share.png",
+      "bytes": 682692,
+      "sha256": "91b4b1eef80468dbde9354990d4196d7d1498d6ecbde87dde979b23a3243faa1"
+    }
+  ]
+}
