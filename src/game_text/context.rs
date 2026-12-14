@@ -3,7 +3,7 @@
 #[cfg(test)]
 use super::classify;
 use super::{
-    Engine, GameGenre, HudLine, HudText, Situation, classify_with_details, planning,
+    Engine, GameGenre, HudLine, HudText, Situation, classify_with_capture_veto, planning,
     recognize_hud_lines_until,
 };
 use image::{RgbImage, imageops};
@@ -141,8 +141,8 @@ fn classify_capture_with_details(
     planning_veto: &mut bool,
 ) -> HudText {
     // A later spelling change cannot undo a phase already read in this capture.
-    *planning_veto |= planning::other_turn(lines);
-    match classify_with_details(genre, lines, hand_details) {
+    *planning_veto |= planning::other_turn(lines) || planning::other_turn(hand_details);
+    match classify_with_capture_veto(genre, lines, hand_details, *planning_veto) {
         HudText::Scene(Situation::Planning) if *planning_veto => HudText::Unknown,
         text => text,
     }
@@ -434,7 +434,7 @@ mod tests {
             Some([0, 680, 250, 1000])
         );
         assert_eq!(
-            DetailPlan::Hand.region(1, &[left.clone()], &[]),
+            DetailPlan::Hand.region(1, std::slice::from_ref(&left), &[]),
             Some([750, 680, 1000, 1000])
         );
         assert_eq!(
@@ -693,6 +693,102 @@ mod tests {
             line("next unit", [610, 820, 740, 860]),
             line("undo move", [420, 820, 550, 860]),
         ]
+    }
+
+    fn run_configuration_controls() -> Vec<HudLine> {
+        vec![
+            line("Back", [40, 900, 120, 940]),
+            line("Start", [850, 900, 930, 940]),
+            line("Deck", [250, 300, 400, 340]),
+            line("Mutators", [250, 500, 400, 540]),
+            line("Difficulty", [650, 300, 800, 340]),
+        ]
+    }
+
+    #[test]
+    fn structured_menu_keeps_an_opponent_veto_after_a_spelling_change() {
+        let mut lines = run_configuration_controls();
+        lines.push(line("Enemy turn", [150, 180, 350, 225]));
+        let mut veto = false;
+        assert_eq!(
+            classify_capture(GameGenre::Auto, &lines, &mut veto),
+            HudText::Unknown
+        );
+        assert!(veto);
+        replace_region(
+            &mut lines,
+            [0, 0, 500, 500],
+            vec![line("Enemv turn", [150, 180, 350, 225])],
+        );
+        assert!(!planning::other_turn(&lines));
+        assert_eq!(
+            classify(GameGenre::Auto, lines.clone()),
+            HudText::Scene(Situation::Menu)
+        );
+        assert_eq!(
+            classify_capture(GameGenre::Auto, &lines, &mut veto),
+            HudText::Unknown
+        );
+        let mut fresh_capture_veto = false;
+        assert_eq!(
+            classify_capture(GameGenre::Auto, &lines, &mut fresh_capture_veto),
+            HudText::Scene(Situation::Menu)
+        );
+        assert!(!fresh_capture_veto);
+    }
+
+    #[test]
+    fn structured_menu_keeps_opponent_evidence_from_interior_details() {
+        let lines = run_configuration_controls();
+        let mut details = vec![line("Opponent turn", [150, 180, 350, 225])];
+        let mut veto = false;
+        assert_eq!(
+            classify_capture_with_details(GameGenre::Auto, &lines, &details, &mut veto),
+            HudText::Unknown
+        );
+        assert!(veto);
+        replace_region(
+            &mut details,
+            [0, 0, 500, 500],
+            vec![line("Opponent tum", [150, 180, 350, 225])],
+        );
+        assert!(!planning::other_turn(&details));
+        assert_eq!(
+            classify_capture_with_details(GameGenre::Auto, &lines, &details, &mut veto),
+            HudText::Unknown
+        );
+        let mut fresh_capture_veto = false;
+        assert_eq!(
+            classify_capture_with_details(
+                GameGenre::Auto,
+                &lines,
+                &details,
+                &mut fresh_capture_veto,
+            ),
+            HudText::Scene(Situation::Menu)
+        );
+        assert!(!fresh_capture_veto);
+    }
+
+    #[test]
+    fn established_pause_controls_keep_priority_over_a_capture_opponent_veto() {
+        let mut lines = vec![line("Opponent turn", [350, 500, 650, 540])];
+        let mut veto = false;
+        assert_eq!(
+            classify_capture(GameGenre::Auto, &lines, &mut veto),
+            HudText::Unknown
+        );
+        assert!(veto);
+        lines.extend([
+            line("Game paused", [340, 180, 660, 230]),
+            line("Resume game", [370, 290, 630, 330]),
+            line("Return to main menu", [370, 350, 670, 390]),
+        ]);
+        assert_eq!(
+            classify_capture(GameGenre::Auto, &lines, &mut veto),
+            HudText::Scene(Situation::Menu)
+        );
+        assert!(veto);
     }
 
     #[test]

@@ -682,6 +682,15 @@ fn classify_with_details(
     lines: &[HudLine],
     planning_details: &[HudLine],
 ) -> HudText {
+    classify_with_capture_veto(genre, lines, planning_details, false)
+}
+
+fn classify_with_capture_veto(
+    genre: GameGenre,
+    lines: &[HudLine],
+    planning_details: &[HudLine],
+    capture_opponent_veto: bool,
+) -> HudText {
     let phase = lifecycle::phase(genre, lines);
     if let Some(phase) = phase.filter(|phase| matches!(phase, Situation::Reconnecting)) {
         return HudText::Scene(phase);
@@ -724,7 +733,9 @@ fn classify_with_details(
         return HudText::Scene(phase);
     }
     if menus::reward_choice_menu(lines)
-        || (!planning::other_turn(planning_details) && menu_panels::structured_menu(lines))
+        || (!capture_opponent_veto
+            && !planning::other_turn(planning_details)
+            && menu_panels::structured_menu(lines))
     {
         return HudText::Scene(Situation::Menu);
     }
