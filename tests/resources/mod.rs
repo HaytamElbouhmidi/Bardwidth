@@ -1,4 +1,4 @@
-//! Bardwidth v0.16.0 | Controlled queue, history and audio-analysis resource workload.
+//! Bardwidth v0.20.0 | Controlled queue, history and audio-analysis resource workload.
 //!
 //! This workload does not capture a display, open an audio device or use the network.
 //! Its measurements describe this fixture run and do not predict gameplay frame rates.
@@ -156,21 +156,13 @@ fn controlled_queue_history_and_audio_resources() {
         let scene = Situation::ALL[(index / 20) % Situation::ALL.len()];
         let rule = scene.default_rule(GameGenre::Moba);
         let queue_started = Instant::now();
-        let mut queue_history = history.clone();
-        let mut blocked: BTreeSet<String> = history.iter().cloned().collect();
-        db.block_matching_recordings(&mut blocked);
-        let mut queue = Vec::with_capacity(AUTO_QUEUE_LENGTH);
-        for _ in 0..AUTO_QUEUE_LENGTH {
-            let next = db
-                .pick_for_situation(rule, Some(scene), &queue_history, &blocked)
-                .expect("The fixture has enough fresh eligible recordings")
-                .id
-                .clone();
-            blocked.insert(next.clone());
-            db.block_matching_recordings(&mut blocked);
-            queue_history.push_front(next.clone());
-            queue.push(next);
-        }
+        let queue = db.preview_for_situation(
+            rule,
+            Some(scene),
+            &history,
+            &BTreeSet::new(),
+            AUTO_QUEUE_LENGTH,
+        );
         queue_times.push(queue_started.elapsed());
         let queue_keys: BTreeSet<_> = queue
             .iter()
@@ -188,7 +180,15 @@ fn controlled_queue_history_and_audio_resources() {
             .unwrap();
         let id = song.id.clone();
         selection_times.push(selection_started.elapsed());
-        assert!(!db.recently_played(song));
+        if db.active_requests().next().is_none() {
+            assert!(!db.automatic_repeat_blocked(
+                song,
+                rule,
+                Some(scene),
+                &history,
+                &BTreeSet::new(),
+            ));
+        }
         selected_ids.insert(id.clone());
 
         // A played song stays in repeat history when the next action is Skip.
@@ -204,7 +204,7 @@ fn controlled_queue_history_and_audio_resources() {
 
     let snapshot = serde_json::to_value(db.snapshot_for_storage()).unwrap();
     let saved_recent = snapshot["recent"].as_array().unwrap().len();
-    assert!(saved_recent <= 128);
+    assert!(saved_recent <= 1_024);
     assert_eq!(snapshot["songs"].as_array().unwrap().len(), SONGS);
     let snapshot_bytes = serde_json::to_vec(&snapshot).unwrap().len();
     drop(snapshot);

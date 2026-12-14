@@ -1,4 +1,4 @@
-//! Bardwidth v0.18.0 | Native appearance samples and actual settings interactions.
+//! Bardwidth v0.20.0 | Native adaptive-queue samples and actual settings interactions.
 
 use super::*;
 use crate::{
@@ -54,7 +54,7 @@ const SCREENS: [Screen; 11] = [
         tab: Tab::Queue,
         scroll: 0.,
         expand: None,
-        description: "Sample queue, selection reasons and a League matchmaking reading.",
+        description: "Flexible automatic suggestions, selection reasons and a League matchmaking reading.",
         appearance: LIGHT_GREEN,
         dialog: false,
     },
@@ -332,6 +332,7 @@ fn sample_view() -> View {
             foreground_known: true,
             ..CaptureStatus::default()
         },
+        adaptive_response: crate::adaptive_music::Status::CurrentFits,
         next: Some("sample:lobby".into()),
         auto_queue: vec![
             "sample:lobby".into(),

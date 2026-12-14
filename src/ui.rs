@@ -1,4 +1,4 @@
-//! Bardwidth v0.18.0 | Native player, appearance and desktop updates.
+//! Bardwidth v0.20.0 | Provisional song suggestions and visible adaptive playback.
 use crate::{
     appearance::{
         self, Mode as AppearanceMode, Preferences as AppearancePreferences,
@@ -509,9 +509,20 @@ impl App {
                             _ => v.live_reading.activity.to_owned(),
                         };
                         line(ui, RichText::new(label).size(14.).color(p.navy));
-                        if v.league_signal_ready == Some(false) {
-                            ui.label(RichText::new("League health feed unavailable").size(13.).color(p.navy))
-                                .on_hover_text("Check that you are in an active match. Trained visual cues still apply.");
+                        if let Some(ready) = v.league_signal_ready {
+                            let (label, detail) = if ready {
+                                (
+                                    "Following League match data",
+                                    "Fresh local player state and match events support the soundtrack alongside screen cues, including when screen capture briefly fails.",
+                                )
+                            } else {
+                                (
+                                    "League match data unavailable",
+                                    "Local match data becomes available in an active game. Screen recognition continues while the connection is unavailable.",
+                                )
+                            };
+                            ui.label(RichText::new(label).size(13.).color(p.navy))
+                                .on_hover_text(detail);
                         }
                         let scope = match v.db.target_mode.unwrap_or_default() {
                             TargetMode::Automatic => "Automatic game detection".to_owned(),
@@ -546,6 +557,7 @@ impl App {
                     if v.db.adaptive {
                         ui.label(RichText::new(v.capture_status.label()).color(p.navy).size(12.))
                             .on_hover_text(v.capture_status.detail());
+                        ui.label(RichText::new(v.adaptive_response.label()).color(p.navy).size(12.));
                     }
                     ui.horizontal(|ui| {
                         if ui.add(action(ui, "Game settings")).clicked() {
@@ -578,14 +590,20 @@ impl App {
                         self.send(Command::Fade(fade));
                     }
                     ui.label(
-                        RichText::new("Sudden action uses a 0.75 s fade.")
+                        RichText::new("Match starts and urgent events use a fade of up to 0.75 s once the next song is ready.")
                             .size(13.)
                             .color(p.navy),
                     );
                     ui.add_space(8.);
                     ui.separator();
                     ui.add_space(4.);
-                    ui.label(RichText::new("Up next").size(19.).strong());
+                    let explicit_next = v.next.as_ref().is_some_and(|id| {
+                        v.db.active_requests().any(|request| request.next && &request.id == id)
+                    });
+                    ui.label(RichText::new(if explicit_next { "Up next" } else { "Current suggestion" }).size(19.).strong());
+                    if !explicit_next && v.db.auto_queue {
+                        ui.label(RichText::new("The game can change this choice at any time.").color(p.navy).size(12.));
+                    }
                     if let Some(next) = v.next.as_deref().and_then(|id| v.db.playable(id)) {
                         ui.horizontal(|ui| {
                             self.thumbnail(ui, next, 40., false);
@@ -1322,6 +1340,24 @@ impl App {
 
     fn auto_queue_controls(&self, ui: &mut Ui, v: &View) {
         let p = appearance::palette(ui);
+        if v.current.is_none() && v.db.resume.is_some() {
+            ui.horizontal_wrapped(|ui| {
+                ui.label(
+                    RichText::new("Play starts a fresh selection for the current context.")
+                        .size(13.)
+                        .color(p.navy),
+                );
+                if ui
+                    .add_enabled(
+                        !v.pending_playback && !v.discovering && v.loading.is_none(),
+                        action(ui, "Resume last song"),
+                    )
+                    .clicked()
+                {
+                    self.send(Command::ResumePrevious);
+                }
+            });
+        }
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new("Automatic queue").size(20.).strong());
             let mut enabled = v.db.auto_queue;
@@ -1344,7 +1380,7 @@ impl App {
         } else if mode == AutoQueueMode::Related {
             "Keep finding songs related to the current music. Your playback filters still apply."
         } else {
-            "Keep finding songs for the recognized game, app and HUD cues. Your playback filters still apply."
+            "Respond to the game as it changes, including during a song. Upcoming suggestions adapt to fresh cues and your playback filters."
         };
         ui.label(RichText::new(detail).size(14.).color(p.navy));
         let mut variety = v.db.variety;
@@ -1376,7 +1412,8 @@ impl App {
 
     fn automatic_queue_rows(&mut self, ui: &mut Ui, v: &View) {
         let p = appearance::palette(ui);
-        ui.label(RichText::new("Coming up automatically").size(19.).strong());
+        ui.label(RichText::new("Possible next songs").size(19.).strong());
+        ui.label(RichText::new("A flexible shortlist. New game events can change the order or bring in another song, including before the current song ends.").size(13.).color(p.navy));
         if v.buffered_tracks > 0 || v.preparing_tracks > 0 {
             ui.label(
                 RichText::new(format!(
@@ -1407,11 +1444,7 @@ impl App {
                 continue;
             };
             Frame::new()
-                .fill(if v.next.as_ref() == Some(id) {
-                    p.pale
-                } else {
-                    p.surface
-                })
+                .fill(p.surface)
                 .corner_radius(5)
                 .inner_margin(Margin::symmetric(10, 6))
                 .show(ui, |ui| {
@@ -2127,7 +2160,7 @@ impl App {
         let preferred = v.db.capture_monitor.as_deref();
         let selected = preferred.and_then(|id| v.monitors.iter().find(|monitor| monitor.id == id));
         let label = match (preferred, selected) {
-            (None, _) => "Main display (automatic)",
+            (None, _) => "Follow the game's display (automatic)",
             (Some(_), Some(monitor)) => monitor.label.as_str(),
             (Some(_), None) => "Saved monitor unavailable, choose a display",
         };
@@ -2138,7 +2171,10 @@ impl App {
                     .selected_text(label)
                     .show_ui(ui, |ui| {
                         if ui
-                            .selectable_label(preferred.is_none(), "Main display (automatic)")
+                            .selectable_label(
+                                preferred.is_none(),
+                                "Follow the game's display (automatic)",
+                            )
                             .clicked()
                         {
                             self.send(Command::SelectMonitor(None));
@@ -2163,9 +2199,9 @@ impl App {
         let detail = if v.screen_share.active || v.screen_share.pending {
             "Your shared source controls the music. Stop sharing to use automatic monitor selection, or choose another source below."
         } else if cfg!(target_os = "linux") {
-            "Windows on this monitor can drive the music. For native Wayland, choose the monitor with the screen-sharing picker below."
+            "Automatic follows the active game's display. A selected monitor limits capture to that display. For native Wayland, choose the source with the screen-sharing picker below."
         } else {
-            "Windows on this monitor can drive the music. The default follows the main display in your system settings."
+            "Automatic follows the game's window across displays. Choose a specific monitor to keep capture on that display."
         };
         ui.label(RichText::new(detail).size(14.).color(p.navy));
         if !v.screen_share.active && !v.screen_share.pending {
@@ -2202,7 +2238,7 @@ impl App {
                         }
                     });
             }
-            ui.label(RichText::new("A selected window stays in context while you use another app. New readings require it to be visible on the chosen monitor. Changing monitors clears the selection.").size(13.).color(p.navy));
+            ui.label(RichText::new("A selected window stays in context while you use another app. New readings require it to be visible. Automatic display selection follows the window when it moves. Choosing a fixed monitor clears the window selection.").size(13.).color(p.navy));
         }
     }
 
@@ -2763,6 +2799,8 @@ impl App {
                                 "Cancel loading"
                             } else if !v.playback_error.is_empty() {
                                 "Try playing again"
+                            } else if v.current.is_none() {
+                                "Start fresh music for the current context"
                             } else {
                                 "Play or pause"
                             })

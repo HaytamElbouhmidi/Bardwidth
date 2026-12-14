@@ -79,6 +79,73 @@ pub(crate) struct CaptureStatus {
     pub(crate) foreground_known: bool,
 }
 
+/// Cumulative sampling activity without source identities or pixel content.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+pub(crate) struct CaptureDiagnostics {
+    pub(crate) polls: u64,
+    pub(crate) visual_attempts: u64,
+    pub(crate) visual_frames: u64,
+    pub(crate) text_attempts: u64,
+    pub(crate) text_frames: u64,
+    pub(crate) last_visual_age_ms: Option<u64>,
+    pub(crate) last_text_age_ms: Option<u64>,
+}
+
+#[derive(Default)]
+struct CaptureCounters {
+    polls: u64,
+    visual_attempts: u64,
+    visual_frames: u64,
+    text_attempts: u64,
+    text_frames: u64,
+    last_visual: Option<Instant>,
+    last_text: Option<Instant>,
+    #[cfg(target_os = "linux")]
+    last_shared_visual: Option<(u64, u64)>,
+}
+
+impl CaptureCounters {
+    fn visual(&mut self, captured: Option<Instant>) {
+        self.visual_attempts = self.visual_attempts.saturating_add(1);
+        if let Some(captured) = captured {
+            self.visual_frames = self.visual_frames.saturating_add(1);
+            self.last_visual = Some(captured);
+        }
+    }
+
+    fn text(&mut self, captured: Option<Instant>) {
+        self.text_attempts = self.text_attempts.saturating_add(1);
+        if let Some(captured) = captured {
+            self.text_frames = self.text_frames.saturating_add(1);
+            self.last_text = Some(captured);
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    fn shared_visual(&mut self, sequence: (u64, u64), captured: Instant) {
+        if self.last_shared_visual != Some(sequence) {
+            self.last_shared_visual = Some(sequence);
+            self.visual(Some(captured));
+        }
+    }
+
+    fn snapshot(&self, now: Instant) -> CaptureDiagnostics {
+        let age = |captured| {
+            now.checked_duration_since(captured)
+                .map(|age| age.as_millis().min(u128::from(u64::MAX)) as u64)
+        };
+        CaptureDiagnostics {
+            polls: self.polls,
+            visual_attempts: self.visual_attempts,
+            visual_frames: self.visual_frames,
+            text_attempts: self.text_attempts,
+            text_frames: self.text_frames,
+            last_visual_age_ms: self.last_visual.and_then(age),
+            last_text_age_ms: self.last_text.and_then(age),
+        }
+    }
+}
+
 impl CaptureStatus {
     pub(crate) fn label(self) -> &'static str {
         match self.issue {
@@ -331,29 +398,31 @@ pub struct Monitor {
     pub(crate) bounds: [i32; 4],
 }
 
-fn selected_monitor<'a>(monitors: &'a [Monitor], preferred: Option<&str>) -> Option<&'a Monitor> {
-    match preferred {
-        Some(id) => monitors.iter().find(|monitor| monitor.id == id),
-        None => monitors
-            .iter()
-            .find(|monitor| monitor.primary)
-            .or_else(|| monitors.first()),
-    }
-}
-
-fn on_selected_monitor(bounds: [i32; 4], monitors: &[Monitor], preferred: Option<&str>) -> bool {
-    let Some(selected) = selected_monitor(monitors, preferred) else {
-        return false;
-    };
+fn monitor_for_bounds<'a>(
+    bounds: [i32; 4],
+    monitors: &'a [Monitor],
+    preferred: Option<&str>,
+) -> Option<&'a Monitor> {
     let overlap = |monitor: &Monitor| {
         let [left, top, right, bottom] = monitor.bounds;
-        (i64::from(bounds[2].min(right)) - i64::from(bounds[0].max(left))).max(0)
-            * (i64::from(bounds[3].min(bottom)) - i64::from(bounds[1].max(top))).max(0)
+        let width = (i64::from(bounds[2].min(right)) - i64::from(bounds[0].max(left))).max(0);
+        let height = (i64::from(bounds[3].min(bottom)) - i64::from(bounds[1].max(top))).max(0);
+        width as u64 * height as u64
     };
     monitors
         .iter()
         .max_by_key(|monitor| (overlap(monitor), monitor.primary))
-        .is_some_and(|monitor| overlap(monitor) > 0 && monitor.id == selected.id)
+        .filter(|monitor| overlap(monitor) > 0 && preferred.is_none_or(|id| monitor.id == id))
+}
+
+fn on_selected_monitor(bounds: [i32; 4], monitors: &[Monitor], preferred: Option<&str>) -> bool {
+    monitor_for_bounds(bounds, monitors, preferred).is_some()
+}
+
+fn monitor_available(monitors: &[Monitor], preferred: Option<&str>) -> bool {
+    monitors
+        .iter()
+        .any(|monitor| preferred.is_none_or(|id| monitor.id == id))
 }
 
 #[cfg(target_os = "linux")]
@@ -405,7 +474,6 @@ pub(crate) struct SourceChoice {
 #[derive(Clone, Debug)]
 struct PinnedSource {
     choice: SourceChoice,
-    monitor: String,
 }
 
 impl SourceChoice {
@@ -820,6 +888,7 @@ pub struct GameSensor {
     window: Option<Window>,
     name: Option<String>,
     name_key: Option<String>,
+    last_executable_poll: Option<Instant>,
     image_path: Option<PathBuf>,
     launch_directory: Option<PathBuf>,
     steam: SteamLibrary,
@@ -848,6 +917,7 @@ pub struct GameSensor {
     visual_sample: Option<RgbImage>,
     capture_state: CaptureState,
     capture_status: CaptureStatus,
+    capture_counters: CaptureCounters,
     continuity: ContextContinuity,
     pinned_source: Option<PinnedSource>,
     pin_lost: Option<CaptureIssue>,
@@ -911,6 +981,10 @@ impl GameSensor {
             status.grace_remaining_ms = self.continuity.remaining_ms(Instant::now());
         }
         status
+    }
+
+    pub(crate) fn capture_diagnostics(&self) -> CaptureDiagnostics {
+        self.capture_counters.snapshot(Instant::now())
     }
 
     pub(crate) fn context_process_id(&self) -> Option<u32> {
@@ -1069,10 +1143,8 @@ impl GameSensor {
                 "That window has closed or its process changed. Refresh the source list.".into()
             });
         }
-        let monitor = selected_monitor(&self.monitors, self.monitor.as_deref())
-            .filter(|_| self.window_on_monitor(source.window))
-            .map(|monitor| monitor.id.clone())
-            .ok_or("Choose a source on the selected capture monitor.")?;
+        self.monitor_for_window(source.window)
+            .ok_or("Choose a source on an available capture monitor.")?;
         self.focus(Some(source.window), platform::executable);
         self.observe_title(Some(source.label.clone()));
         self.refresh_java();
@@ -1087,7 +1159,6 @@ impl GameSensor {
         self.wayland.stop();
         self.pinned_source = Some(PinnedSource {
             choice: source.clone(),
-            monitor,
         });
         self.pin_lost = None;
         self.clear_source_readings();
@@ -1162,6 +1233,14 @@ impl GameSensor {
         platform::window_bounds(window).is_some_and(|bounds| {
             on_selected_monitor(bounds, &self.monitors, self.monitor.as_deref())
         })
+    }
+
+    fn monitor_for_window(&self, window: Window) -> Option<&Monitor> {
+        monitor_for_bounds(
+            platform::window_bounds(window)?,
+            &self.monitors,
+            self.monitor.as_deref(),
+        )
     }
 
     /// Open the desktop chooser only after an explicit user action.
@@ -1326,6 +1405,8 @@ impl GameSensor {
                 crate::auto_cues::SAMPLE_HEIGHT,
                 image::imageops::FilterType::Triangle,
             );
+            self.capture_counters
+                .shared_visual((frame.generation, frame.sequence), frame.captured);
             return Some(StartContext {
                 genre: GameGenre::Auto,
                 tags: None,
@@ -1340,9 +1421,7 @@ impl GameSensor {
                 self.lose_pinned_source(issue);
                 return None;
             }
-            if !selected_monitor(&self.monitors, self.monitor.as_deref())
-                .is_some_and(|monitor| monitor.id == source.monitor)
-            {
+            if !monitor_available(&self.monitors, self.monitor.as_deref()) {
                 self.lose_pinned_source(CaptureIssue::OutsideSelectedMonitor);
                 return None;
             }
@@ -1474,11 +1553,15 @@ impl GameSensor {
             );
             // An occluded window can identify a game, but its clipped pixels
             // must never be treated as a complete gameplay frame.
-            let scene = candidate
-                .foreground
-                .then(|| probe.capture.sample(candidate.window, true).1)
-                .flatten()
-                .and_then(|image| crate::auto_cues::detect(genre, &image));
+            let scene = if candidate.foreground {
+                let captured = Instant::now();
+                let (motion, visual) = probe.capture.sample(candidate.window, true);
+                self.capture_counters
+                    .visual((motion.is_some() || visual.is_some()).then_some(captured));
+                visual.and_then(|image| crate::auto_cues::detect(genre, &image))
+            } else {
+                None
+            };
             result = Some(StartContext {
                 genre,
                 tags,
@@ -1692,21 +1775,26 @@ impl GameSensor {
         self.last_text_capture = Some(now);
         #[cfg(target_os = "linux")]
         if window == SHARED_WINDOW {
-            return self
-                .wayland
-                .frame()
-                .and_then(|frame| {
-                    Some(TextFrame {
-                        image: frame.text_image(region)?.as_ref().clone(),
-                        captured: frame.captured,
-                        viewport: region.viewport(),
-                    })
+            let Some(frame) = self.wayland.frame() else {
+                return TextCapture::Unavailable;
+            };
+            let image = frame.text_image(region);
+            self.capture_counters
+                .text(image.is_some().then_some(frame.captured));
+            return image.map_or(TextCapture::Unavailable, |image| {
+                TextCapture::Frame(TextFrame {
+                    image: image.as_ref().clone(),
+                    captured: frame.captured,
+                    viewport: region.viewport(),
                 })
-                .map_or(TextCapture::Unavailable, TextCapture::Frame);
+            });
         }
-        if !self.window_on_monitor(window) {
+        let Some(monitor) = self
+            .monitor_for_window(window)
+            .map(|monitor| monitor.bounds)
+        else {
             return TextCapture::Unavailable;
-        }
+        };
         if self.has_pinned_source() && !platform::foreground_known() {
             return TextCapture::Unavailable;
         }
@@ -1718,15 +1806,24 @@ impl GameSensor {
             self.lose_pinned_source(issue);
             return TextCapture::Unavailable;
         }
+        self.capture.set_access(CaptureAccess {
+            background: matches!(
+                self.capture_status.mode,
+                CaptureMode::Pinned | CaptureMode::VisibleGameGrace
+            ),
+            monitor: Some(monitor),
+        });
         let image = self.capture.text_sample(window, region);
         if let Some(issue) = self
             .pinned_source
             .as_ref()
             .and_then(|source| source.choice.validate().err())
         {
+            self.capture_counters.text(None);
             self.lose_pinned_source(issue);
             return TextCapture::Unavailable;
         }
+        self.capture_counters.text(image.is_some().then_some(now));
         image.map_or(TextCapture::Unavailable, |image| {
             TextCapture::Frame(TextFrame {
                 image,
@@ -1748,32 +1845,66 @@ impl GameSensor {
         if window == self.window {
             return;
         }
-        self.continuity.started = None;
         let pid = window.map(|w| w.pid);
         if pid != self.window.map(|w| w.pid) || (cfg!(target_os = "linux") && pid == Some(0)) {
-            let image = pid.and_then(lookup).map(|mut image| {
-                // Resolve aliases once per focus change so removed install roots
-                // match process paths without repeated filesystem work per frame.
-                for path in [&mut image.path, &mut image.launch_directory]
-                    .into_iter()
-                    .flatten()
-                {
-                    if let Ok(resolved) = path.canonicalize() {
-                        *path = resolved;
-                    }
-                }
-                image
-            });
-            (self.name, self.image_path, self.launch_directory) = image
-                .map(|image| (Some(image.name), image.path, image.launch_directory))
-                .unwrap_or_default();
-            self.name_key = self.name.as_ref().map(|name| name.to_lowercase());
-            self.executable_genre = self
-                .name
-                .as_deref()
-                .map_or(GameGenre::Auto, GameGenre::infer);
+            self.last_executable_poll = pid.map(|_| Instant::now());
+            self.observe_executable(pid.and_then(lookup));
         }
         self.window = window;
+        self.reset_focus_context();
+    }
+
+    fn observe_executable(&mut self, image: Option<Executable>) {
+        let image = image.map(|mut image| {
+            // Resolve aliases once per identity read so removed install roots
+            // match process paths without repeated filesystem work per frame.
+            for path in [&mut image.path, &mut image.launch_directory]
+                .into_iter()
+                .flatten()
+            {
+                if let Ok(resolved) = path.canonicalize() {
+                    *path = resolved;
+                }
+            }
+            image
+        });
+        (self.name, self.image_path, self.launch_directory) = image
+            .map(|image| (Some(image.name), image.path, image.launch_directory))
+            .unwrap_or_default();
+        self.name_key = self.name.as_ref().map(|name| name.to_lowercase());
+        self.executable_genre = self
+            .name
+            .as_deref()
+            .map_or(GameGenre::Auto, GameGenre::infer);
+    }
+
+    fn refresh_missing_executable(
+        &mut self,
+        now: Instant,
+        lookup: impl FnOnce(u32) -> Option<Executable>,
+    ) -> bool {
+        let Some(window) = self.window else {
+            return false;
+        };
+        if self.name.is_some()
+            || self
+                .last_executable_poll
+                .is_some_and(|last| now.saturating_duration_since(last) < TITLE_INTERVAL)
+        {
+            return false;
+        }
+        self.last_executable_poll = Some(now);
+        let Some(image) = lookup(window.pid) else {
+            return false;
+        };
+        self.observe_executable(Some(image));
+        self.reset_focus_context();
+        self.content_changed();
+        true
+    }
+
+    fn reset_focus_context(&mut self) {
+        self.continuity.started = None;
         self.steam_marker = None;
         self.steam_fullscreen = false;
         self.steam_id = None;
@@ -2157,16 +2288,11 @@ impl GameSensor {
         }
         let fullscreen = self.window.is_some_and(platform::fullscreen);
         let eligible = self.select(mode, targets, fullscreen, false);
-        let Some(monitor) = selected_monitor(&self.monitors, self.monitor.as_deref()) else {
+        let Some(monitor) = self.monitor_for_window(window) else {
             self.capture_status.issue = CaptureIssue::OutsideSelectedMonitor;
             self.continuity.started = None;
             return false;
         };
-        if !self.window_on_monitor(window) {
-            self.capture_status.issue = CaptureIssue::OutsideSelectedMonitor;
-            self.continuity.started = None;
-            return false;
-        }
         let visible = match platform::window_view(window) {
             Ok(view) => view.visible(monitor.bounds),
             Err(issue) => {
@@ -2185,6 +2311,7 @@ impl GameSensor {
         targets: &[String],
         follow: bool,
     ) -> Option<Intensity> {
+        self.capture_counters.polls = self.capture_counters.polls.saturating_add(1);
         self.visual_sample = None;
         self.capture_state = CaptureState::Missing;
         if self.session_paused {
@@ -2207,6 +2334,7 @@ impl GameSensor {
                     pinned_source: self.pinned_source.take(),
                     pin_lost: self.pin_lost,
                     content_epoch: self.content_epoch.wrapping_add(1),
+                    capture_counters: std::mem::take(&mut self.capture_counters),
                     continuity: ContextContinuity {
                         enabled: self.continuity.enabled,
                         started: None,
@@ -2253,6 +2381,7 @@ impl GameSensor {
                     pinned_source: self.pinned_source.take(),
                     pin_lost: self.pin_lost,
                     content_epoch: self.content_epoch.wrapping_add(1),
+                    capture_counters: std::mem::take(&mut self.capture_counters),
                     continuity: ContextContinuity {
                         enabled: self.continuity.enabled,
                         started: None,
@@ -2292,9 +2421,7 @@ impl GameSensor {
                 self.lose_pinned_source(issue);
                 return None;
             }
-            if !selected_monitor(&self.monitors, self.monitor.as_deref())
-                .is_some_and(|monitor| monitor.id == source.monitor)
-            {
+            if !monitor_available(&self.monitors, self.monitor.as_deref()) {
                 self.lose_pinned_source(CaptureIssue::OutsideSelectedMonitor);
                 return None;
             }
@@ -2318,7 +2445,7 @@ impl GameSensor {
         };
         if foreground.is_none() && self.capture_status.issue == CaptureIssue::None {
             self.capture_status.issue = if raw_foreground.is_some()
-                || selected_monitor(&self.monitors, self.monitor.as_deref()).is_none()
+                || !monitor_available(&self.monitors, self.monitor.as_deref())
             {
                 CaptureIssue::OutsideSelectedMonitor
             } else {
@@ -2327,6 +2454,7 @@ impl GameSensor {
         }
         let changed = foreground != self.window;
         self.focus(foreground, platform::executable);
+        let changed = self.refresh_missing_executable(now, platform::executable) || changed;
         if foreground.is_some() {
             self.capture_status.mode = if pinned {
                 CaptureMode::Pinned
@@ -2369,20 +2497,33 @@ impl GameSensor {
         if (self.on_target || self.name.is_none()) && self.executable_genre == GameGenre::Auto {
             self.refresh_title_genre(now);
         }
+        let window = self.window?;
+        let Some(monitor) = self
+            .monitor_for_window(window)
+            .map(|monitor| monitor.bounds)
+        else {
+            self.capture_status.issue = CaptureIssue::OutsideSelectedMonitor;
+            self.on_target = false;
+            self.sampling_allowed = false;
+            self.motion = Motion::default();
+            return None;
+        };
         self.capture.set_access(CaptureAccess {
             background: retaining || pinned,
-            monitor: selected_monitor(&self.monitors, self.monitor.as_deref())
-                .map(|monitor| monitor.bounds),
+            monitor: Some(monitor),
         });
-        let (frame, visual) = self.capture.sample(self.window?, self.visual_sampling);
+        let (frame, visual) = self.capture.sample(window, self.visual_sampling);
         if let Some(issue) = self
             .pinned_source
             .as_ref()
             .and_then(|source| source.choice.validate().err())
         {
+            self.capture_counters.visual(None);
             self.lose_pinned_source(issue);
             return None;
         }
+        self.capture_counters
+            .visual((frame.is_some() || visual.is_some()).then_some(now));
         self.capture_status.issue = self.capture.issue();
         if frame.is_some() || visual.is_some() {
             self.capture_state = CaptureState::Fresh;
@@ -2445,6 +2586,8 @@ impl GameSensor {
                 image::imageops::FilterType::Triangle,
             ));
         }
+        self.capture_counters
+            .shared_visual(sequence, frame.captured);
         self.motion.sample(now, Some(motion))
     }
 }
@@ -3411,6 +3554,64 @@ mod platform {
 mod tests {
     use super::*;
 
+    #[test]
+    fn capture_diagnostics_separates_failed_attempts_from_verified_frame_ages() {
+        let now = Instant::now();
+        let mut counters = CaptureCounters::default();
+        assert_eq!(counters.snapshot(now), CaptureDiagnostics::default());
+        counters.visual(None);
+        counters.text(None);
+        assert_eq!(counters.snapshot(now).visual_frames, 0);
+        assert_eq!(counters.snapshot(now).text_frames, 0);
+        assert_eq!(counters.snapshot(now).last_visual_age_ms, None);
+        assert_eq!(counters.snapshot(now).last_text_age_ms, None);
+        counters.visual(Some(now));
+        counters.text(Some(now + Duration::from_millis(125)));
+        counters.visual(None);
+        counters.text(None);
+        assert_eq!(
+            counters.snapshot(now + Duration::from_millis(1125)),
+            CaptureDiagnostics {
+                polls: 0,
+                visual_attempts: 3,
+                visual_frames: 1,
+                text_attempts: 3,
+                text_frames: 1,
+                last_visual_age_ms: Some(1125),
+                last_text_age_ms: Some(1000),
+            }
+        );
+        assert_eq!(counters.snapshot(now).last_text_age_ms, None);
+    }
+
+    #[test]
+    fn capture_diagnostics_survives_monitor_pause_and_disabled_sensor_resets() {
+        let now = Instant::now();
+        let mut sensor = GameSensor::default();
+        sensor.capture_counters.visual(Some(now));
+        sensor.capture_counters.text(Some(now));
+        sensor.set_monitor(Some("explicit-display".into()));
+        sensor.set_session_active(false);
+        assert!(sensor.poll(true, TargetMode::Any, &[], true).is_none());
+        assert!(matches!(
+            sensor.capture_text_region(TextRegion::Full),
+            TextCapture::Unavailable
+        ));
+        sensor.set_session_active(true);
+        sensor.last_poll = Some(now);
+        assert!(sensor.poll(false, TargetMode::Any, &[], true).is_none());
+        let diagnostics = sensor
+            .capture_counters
+            .snapshot(now + Duration::from_secs(1));
+        assert_eq!(diagnostics.polls, 2);
+        assert_eq!(diagnostics.visual_attempts, 1);
+        assert_eq!(diagnostics.visual_frames, 1);
+        assert_eq!(diagnostics.text_attempts, 1);
+        assert_eq!(diagnostics.text_frames, 1);
+        assert_eq!(diagnostics.last_visual_age_ms, Some(1000));
+        assert_eq!(diagnostics.last_text_age_ms, Some(1000));
+    }
+
     fn pinned_fixture() -> PinnedSource {
         PinnedSource {
             choice: SourceChoice {
@@ -3427,7 +3628,6 @@ mod tests {
                     executable: PathBuf::from("/games/game.exe"),
                 },
             },
-            monitor: "main".into(),
         }
     }
 
@@ -3509,9 +3709,8 @@ mod tests {
         assert_eq!(sensor.capture_status().issue, CaptureIssue::Disabled);
     }
 
-    #[test]
-    fn capture_defaults_to_primary_but_never_substitutes_a_disconnected_choice() {
-        let displays = [
+    fn dual_displays() -> [Monitor; 2] {
+        [
             Monitor {
                 id: "left".into(),
                 label: "Left".into(),
@@ -3524,30 +3723,77 @@ mod tests {
                 primary: true,
                 bounds: [0, 0, 1920, 1080],
             },
-        ];
+        ]
+    }
+
+    #[test]
+    fn automatic_capture_follows_launcher_to_game_across_displays() {
+        let displays = dual_displays();
+        let launcher = [100, 20, 1500, 900];
+        let game = [-2560, -360, 0, 1080];
         assert_eq!(
-            selected_monitor(&displays, None).map(|display| display.id.as_str()),
+            monitor_for_bounds(launcher, &displays, None).map(|display| display.id.as_str()),
             Some("main")
         );
         assert_eq!(
-            selected_monitor(&displays, Some("left")).map(|display| display.id.as_str()),
+            monitor_for_bounds(game, &displays, None).map(|display| display.id.as_str()),
             Some("left")
         );
+        let view = CaptureView {
+            bounds: game,
+            occluders: Vec::new(),
+            foreground: true,
+        };
+        let access = CaptureAccess {
+            background: false,
+            monitor: monitor_for_bounds(game, &displays, None).map(|monitor| monitor.bounds),
+        };
+        assert!(view.permits_full(access));
+        assert!(!view.permits_full(CaptureAccess {
+            monitor: Some(displays[1].bounds),
+            ..access
+        }));
+        assert!(on_selected_monitor(launcher, &displays, None));
+        assert!(on_selected_monitor(game, &displays, None));
         assert_eq!(
-            selected_monitor(&displays, Some("disconnected")).map(|display| display.id.as_str()),
+            monitor_for_bounds(launcher, &displays, None).map(|display| display.id.as_str()),
+            Some("main")
+        );
+    }
+
+    #[test]
+    fn explicit_monitor_never_follows_another_or_disconnected_display() {
+        let displays = dual_displays();
+        assert_eq!(
+            monitor_for_bounds([100, 20, 1500, 900], &displays, Some("disconnected")),
             None
         );
-        assert!(on_selected_monitor([100, 20, 1500, 900], &displays, None));
         assert!(!on_selected_monitor(
             [-2000, -100, -500, 900],
             &displays,
-            None
+            Some("main")
         ));
         assert!(on_selected_monitor(
             [-2000, -100, -500, 900],
             &displays,
             Some("left")
         ));
+        assert!(!on_selected_monitor(
+            [100, 20, 1500, 900],
+            &displays,
+            Some("left")
+        ));
+        assert!(monitor_available(&displays, None));
+        assert!(monitor_available(&displays, Some("left")));
+        assert!(!monitor_available(&displays, Some("disconnected")));
+        assert!(!monitor_available(&displays[1..], Some("left")));
+        assert!(monitor_available(&displays[1..], None));
+        assert!(!monitor_available(&[], None));
+    }
+
+    #[test]
+    fn monitor_selection_requires_overlap_and_preserves_majority_and_ties() {
+        let displays = dual_displays();
         assert!(!on_selected_monitor([5000, 0, 6000, 800], &displays, None));
         assert!(!on_selected_monitor([0, 0, 1920, 1080], &[], None));
         assert!(!on_selected_monitor(
@@ -3561,6 +3807,27 @@ mod tests {
             &displays,
             Some("left")
         ));
+        assert_eq!(
+            monitor_for_bounds([-100, 10, 100, 1000], &displays, None)
+                .map(|display| display.id.as_str()),
+            Some("main")
+        );
+        assert!(on_selected_monitor([-1600, 10, 100, 1000], &displays, None));
+        assert!(!on_selected_monitor(
+            [-1600, 10, 100, 1000],
+            &displays,
+            Some("main")
+        ));
+        for bounds in [[0, 0, 0, 1080], [10, 10, 0, 0], [1920, 0, 2000, 1080]] {
+            assert!(!on_selected_monitor(bounds, &displays, None));
+        }
+        let wide = [Monitor {
+            id: "wide".into(),
+            label: "Wide".into(),
+            primary: false,
+            bounds: [i32::MIN, i32::MIN, i32::MAX, i32::MAX],
+        }];
+        assert!(on_selected_monitor(wide[0].bounds, &wide, None));
     }
 
     #[test]
@@ -4815,5 +5082,88 @@ mod tests {
         let submitted = sensor.last_text_capture.unwrap();
         assert!(sensor.capture_text_sample().is_none());
         assert_eq!(sensor.last_text_capture, Some(submitted));
+    }
+
+    #[test]
+    fn launcher_handoff_restarts_text_capture_without_carrying_motion() {
+        let now = Instant::now();
+        let launcher = Window { handle: 1, pid: 7 };
+        let game = Window { handle: 2, pid: 8 };
+        let mut sensor = GameSensor::default();
+        sensor.focus(Some(launcher), |_| Some("LeagueClientUx.exe".into()));
+        sensor.observe_title(Some("League of Legends".into()));
+        sensor.last_text_capture = Some(now);
+        sensor.motion.sample(now, Some(patterned(false)));
+        sensor.focus(Some(launcher), |_| {
+            panic!("unchanged focus must not query the executable")
+        });
+        assert_eq!(sensor.last_text_capture, Some(now));
+        assert!(sensor.motion.previous.is_some());
+
+        sensor.focus(Some(game), |_| Some("League of Legends.exe".into()));
+        assert_eq!(sensor.window, Some(game));
+        assert!(sensor.last_text_capture.is_none());
+        assert!(sensor.motion.previous.is_none());
+        assert!(sensor.title.is_none());
+        assert!(sensor.active_title.is_none());
+        assert!(sensor.select(TargetMode::Automatic, &[], false, false));
+        assert_eq!(sensor.initial_text_region(), TextRegion::Full);
+    }
+
+    #[test]
+    fn missing_executable_recovers_on_the_same_window_with_bounded_retries() {
+        let now = Instant::now();
+        let window = Window { handle: 2, pid: 8 };
+        let mut sensor = GameSensor::default();
+        sensor.focus(Some(window), |_| None);
+        sensor.last_executable_poll = Some(now);
+        assert!(!sensor.select(TargetMode::Automatic, &[], false, false));
+        let before_epoch = sensor.content_epoch();
+        assert!(
+            !sensor.refresh_missing_executable(now + TITLE_INTERVAL / 2, |_| {
+                panic!("the missing identity retry must be rate limited")
+            })
+        );
+        assert!(
+            !sensor.refresh_missing_executable(now + TITLE_INTERVAL, |pid| {
+                assert_eq!(pid, window.pid);
+                None
+            })
+        );
+        assert_eq!(sensor.last_executable_poll, Some(now + TITLE_INTERVAL));
+        assert!(
+            !sensor.refresh_missing_executable(now + TITLE_INTERVAL * 3 / 2, |_| {
+                panic!("a failed lookup must also be rate limited")
+            })
+        );
+        sensor.last_text_capture = Some(now);
+        sensor.motion.sample(now, Some(patterned(false)));
+        sensor.title = Some("Unknown window".into());
+        assert!(
+            sensor.refresh_missing_executable(now + TITLE_INTERVAL * 2, |pid| {
+                assert_eq!(pid, window.pid);
+                Some("League of Legends.exe".into())
+            })
+        );
+        assert_eq!(sensor.window, Some(window));
+        assert_eq!(sensor.name.as_deref(), Some("League of Legends.exe"));
+        assert_eq!(sensor.executable_genre, GameGenre::Moba);
+        assert!(sensor.last_text_capture.is_none());
+        assert!(sensor.motion.previous.is_none());
+        assert!(sensor.title.is_none());
+        assert_ne!(sensor.content_epoch(), before_epoch);
+        assert!(sensor.select(TargetMode::Automatic, &[], false, false));
+        assert!(
+            !sensor.refresh_missing_executable(now + TITLE_INTERVAL * 3, |_| {
+                panic!("a resolved identity must not be queried again")
+            })
+        );
+        sensor.focus(None, |_| panic!("clearing focus has no process to query"));
+        assert!(sensor.last_executable_poll.is_none());
+        assert!(
+            !sensor.refresh_missing_executable(now + TITLE_INTERVAL * 4, |_| {
+                panic!("an absent window has no process to query")
+            })
+        );
     }
 }

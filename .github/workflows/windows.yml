@@ -185,18 +185,27 @@ jobs:
       - name: Render the current native interface
         if: ${{ !cancelled() }}
         run: |
-          xvfb-run -a -s '-screen 0 1280x800x24' env LIBGL_ALWAYS_SOFTWARE=1 BARDWIDTH_SCREENSHOT_DIR="$PWD/artifacts/ui-0.19.0" cargo test --locked ui::screenshots::native_ui_screenshots -- --ignored --exact --test-threads=1
+          xvfb-run -a -s '-screen 0 1280x800x24' env LIBGL_ALWAYS_SOFTWARE=1 BARDWIDTH_SCREENSHOT_DIR="$PWD/artifacts/ui-0.20.0" cargo test --locked ui::screenshots::native_ui_screenshots -- --ignored --exact --test-threads=1
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: Bardwidth-UI-0.19.0
-          path: artifacts/ui-0.19.0
+          name: Bardwidth-UI-0.20.0
+          path: artifacts/ui-0.20.0
           if-no-files-found: error
       - name: Verify automatic YouTube setup on Linux
         continue-on-error: true
         run: cargo test --locked linux_can_prepare_youtube_runtime -- --ignored
       - name: Build the native Linux player
         run: cargo build --release --locked
+      - name: Check bounded playback selection resources
+        run: |
+          mkdir -p artifacts/resources
+          BARDWIDTH_RESOURCE_REPORT="$PWD/artifacts/resources/rotation-0.20.0.json" cargo test --release --locked controlled_queue_history_and_audio_resources -- --ignored --nocapture --test-threads=1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bardwidth-Resources-0.20.0
+          path: artifacts/resources/rotation-0.20.0.json
+          if-no-files-found: error
       - name: Prepare the portable Linux archive
         run: |
           set -euo pipefail

@@ -80,6 +80,11 @@ pub(super) fn read(
         && source.height() >= primary.height().saturating_mul(3) / 2
         && let Some(plan) = detail_regions(&lines)
     {
+        if plan == DetailPlan::Hand {
+            // A reread can merge neighboring card labels. Keep their independent
+            // geometry from this same capture without preserving a cropped control.
+            hand_details.extend(interior_lines(&lines, HAND).cloned());
+        }
         // At most two bounded passes refine one coherent interface band.
         // After the hand read, refine a missing counter or unresolved card labels.
         for pass in 0..2 {
@@ -96,20 +101,9 @@ pub(super) fn read(
             #[cfg(test)]
             passes.push(record_pass(viewport, &detail, &refined, started));
             planning_veto |= planning::other_turn(&refined);
-            let [left, top, right, bottom] = viewport.map(i32::from);
             // Interior detail labels can resolve separate cards inside a merged
             // primary line. Cropped boundary fragments supply no new structure.
-            hand_details.extend(
-                refined
-                    .iter()
-                    .filter(|line| {
-                        line.left >= left + 4
-                            && line.right <= right - 4
-                            && line.top >= top + 3
-                            && line.bottom <= bottom - 3
-                    })
-                    .cloned(),
-            );
+            hand_details.extend(interior_lines(&refined, viewport).cloned());
             replace_region(&mut lines, viewport, refined);
             text = classify_capture_with_details(genre, &lines, &hand_details, &mut planning_veto);
             if text != HudText::Unknown {
@@ -126,6 +120,16 @@ pub(super) fn read(
         lines,
         #[cfg(test)]
         passes,
+    })
+}
+
+fn interior_lines(lines: &[HudLine], viewport: [u16; 4]) -> impl Iterator<Item = &HudLine> {
+    let [left, top, right, bottom] = viewport.map(i32::from);
+    lines.iter().filter(move |line| {
+        line.left >= left + 4
+            && line.right <= right - 4
+            && line.top >= top + 3
+            && line.bottom <= bottom - 3
     })
 }
 
@@ -459,13 +463,16 @@ mod tests {
             line("upbeat warbler spear", [512, 916, 659, 966]),
             line("steward", [657, 927, 709, 975]),
         ];
-        let mut details = vec![
+        let mut details: Vec<_> = interior_lines(&primary, HAND).cloned().collect();
+        let first_refined = vec![
             line("sporetouch", [300, 930, 365, 967]),
             line(
                 "shield teward upbeat warbler spar stewar",
                 [403, 915, 706, 973],
             ),
         ];
+        details.extend(interior_lines(&first_refined, HAND).cloned());
+        replace_region(&mut primary, HAND, first_refined.clone());
         let mut veto = false;
         assert_eq!(
             classify_capture_with_details(GameGenre::TurnBased, &primary, &details, &mut veto),
@@ -477,8 +484,14 @@ mod tests {
             line("shield steward", [402, 916, 485, 947]),
             line("sporetouch", [300, 927, 365, 968]),
         ];
-        details.extend(refined.iter().cloned());
+        let mut only_refined = first_refined;
+        only_refined.extend(refined.iter().cloned());
+        details.extend(interior_lines(&refined, region).cloned());
         replace_region(&mut primary, region, refined);
+        assert_eq!(
+            classify_capture_with_details(GameGenre::TurnBased, &primary, &only_refined, &mut veto,),
+            HudText::Unknown
+        );
         assert_eq!(
             classify_capture_with_details(GameGenre::TurnBased, &primary, &details, &mut veto),
             HudText::Scene(Situation::Planning)

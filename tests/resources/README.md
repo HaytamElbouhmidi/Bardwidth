@@ -1,13 +1,13 @@
-# Bardwidth v0.16.0 resource workload
+# Bardwidth v0.20.0 resource workload
 
 Author: Haytam Elbouhmidi
 
 This isolated release test measures the production catalog selector, recording exclusions, queue operations, persistent playback history and audio analyzer using controlled local fixtures. It never opens an audio device, captures a display or starts a network request.
 
-The completed v0.16.0 run is recorded in the [results interpretation](REPORT-0.16.0.md) and [raw JSON](results-0.16.0.json).
+The historical v0.16.0 run is recorded in the [results interpretation](REPORT-0.16.0.md) and [raw JSON](results-0.16.0.json). The current workload uses the same 5,000-song fixture with the production flexible-preview selector and persistent 1,024-recording history. The native Linux build uploads its current report as **Bardwidth-Resources-0.20.0**.
 
 ```sh
-BARDWIDTH_RESOURCE_REPORT=tests/resources/results-0.16.0.json \
+BARDWIDTH_RESOURCE_REPORT=tests/resources/results-0.20.0.json \
   cargo test --release controlled_queue_history_and_audio_resources \
   -- --ignored --nocapture --test-threads=1
 ```
@@ -24,7 +24,7 @@ Run it by itself after other measured workloads finish. The test refuses a debug
 | Explicit Next requests | One request every 25 selections |
 | Situation changes | One change every 20 selections across the available situation rules |
 | Short selection history | 12 entries |
-| Persistent recent history | At most 128 entries |
+| Persistent recent history | At most 1,024 entries |
 | Analysis input | One 40 s mono fixture at 11,025 Hz |
 | Canceled analysis | A second fixture requests cancellation after 4,096 frames |
 
