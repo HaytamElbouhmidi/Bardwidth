@@ -1,4 +1,4 @@
-//! Bardwidth v0.15.0 | Fresh lifecycle precedence and stable gameplay observations.
+//! Bardwidth v0.20.0 | Fresh game data and screen evidence with lifecycle precedence.
 
 use crate::{game_text::HudText, profile::Situation};
 use std::time::{Duration, Instant};
@@ -68,6 +68,7 @@ pub fn matching_profile<'a>(
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Evidence {
     Health,
+    GameData,
     Visual,
     Hud,
     Text,
@@ -80,6 +81,7 @@ impl Evidence {
     pub fn label(self) -> &'static str {
         match self {
             Self::Health => "Player health",
+            Self::GameData => "Local game data",
             Self::Visual => "Custom visual cue",
             Self::Hud => "On-screen HUD cue",
             Self::Text => "On-screen text",
@@ -104,6 +106,28 @@ pub struct Detection {
 pub struct LiveObservation {
     pub detection: Detection,
     pub provisional: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GameSignal {
+    pub situation: Situation,
+    pub observed_at: Instant,
+    pub expires_at: Instant,
+}
+
+impl GameSignal {
+    fn fresh(self, now: Instant) -> bool {
+        self.observed_at <= now
+            && now < self.expires_at
+            && self.expires_at.saturating_duration_since(self.observed_at) <= Duration::from_secs(8)
+    }
+
+    fn detection(self) -> Detection {
+        Detection {
+            situation: self.situation,
+            evidence: Evidence::GameData,
+        }
+    }
 }
 
 /// Distinguish a scheduled capture interval from an unavailable source.
@@ -148,9 +172,27 @@ pub struct Tracker {
     motion_observation: Option<(Situation, Instant)>,
     last_decision: Option<Detection>,
     direct_observation: Option<Instant>,
+    game_signal: Option<GameSignal>,
+    last_game_signal: Option<Instant>,
 }
 
 impl Tracker {
+    pub fn observe_game_signal(&mut self, now: Instant, signal: Option<GameSignal>) {
+        let Some(signal) = signal.filter(|signal| signal.fresh(now)) else {
+            self.game_signal = None;
+            return;
+        };
+        if self
+            .last_game_signal
+            .is_some_and(|last| signal.observed_at <= last)
+            && self.game_signal != Some(signal)
+        {
+            return;
+        }
+        self.last_game_signal = Some(signal.observed_at);
+        self.game_signal = Some(signal);
+    }
+
     #[cfg(test)]
     pub fn observe_text(&mut self, now: Instant, reading: HudText) {
         self.observe_text_at(now, now, reading);
@@ -288,6 +330,9 @@ impl Tracker {
             Evidence::Health | Evidence::Motion => self
                 .direct_observation
                 .is_some_and(|observed| fresh(observed, MAX_CAPTURE_GAP)),
+            Evidence::GameData => self
+                .game_signal
+                .is_some_and(|signal| signal.fresh(now) && signal.detection() == decision),
             Evidence::Fixed | Evidence::Held => false,
         };
         supported.then_some(decision)
@@ -295,7 +340,7 @@ impl Tracker {
 
     /// Expose a current estimate before the separate music confirmation finishes.
     pub fn live_observation(&self, now: Instant) -> Option<LiveObservation> {
-        if self.inactive(now)
+        if self.inactive(now) && self.game_signal.is_none_or(|signal| !signal.fresh(now))
             || self
                 .last_decision
                 .is_some_and(|decision| decision.evidence == Evidence::Held)
@@ -305,7 +350,9 @@ impl Tracker {
         let current = self.current_observation(now);
         if !self.capture_fresh(now) {
             return current
-                .filter(|detection| detection.evidence == Evidence::Health)
+                .filter(|detection| {
+                    matches!(detection.evidence, Evidence::Health | Evidence::GameData)
+                })
                 .map(|detection| LiveObservation {
                     detection,
                     provisional: false,
@@ -349,7 +396,8 @@ impl Tracker {
                 provisional: current != Some(detection),
             });
         }
-        if let Some(detection) = current.filter(|detection| detection.evidence == Evidence::Health)
+        if let Some(detection) = current
+            .filter(|detection| matches!(detection.evidence, Evidence::Health | Evidence::GameData))
         {
             return Some(LiveObservation {
                 detection,
@@ -551,7 +599,7 @@ impl Tracker {
             }
         }
         let captured = self.capture_fresh(now);
-        if self.inactive(now) {
+        if self.inactive(now) && self.game_signal.is_none_or(|signal| !signal.fresh(now)) {
             return None;
         }
         if capture == CaptureState::Fresh
@@ -653,6 +701,11 @@ impl Tracker {
             self.motion_observation = fallback.map(|situation| (situation, now));
             self.observe_motion(now, fallback);
         }
+        if !self.post_outcome
+            && let Some(signal) = self.game_signal.filter(|signal| signal.fresh(now))
+        {
+            return Some(signal.detection());
+        }
         // A finished match's health response cannot turn results back into death or danger.
         let health = health.filter(|_| !self.post_outcome);
         self.low_health = health.is_some_and(|value| {
@@ -707,6 +760,108 @@ impl Tracker {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fresh_local_game_signal_survives_pixel_failure_without_renewing_its_expiry() {
+        let mut tracker = Tracker::default();
+        let now = Instant::now();
+        let signal = GameSignal {
+            situation: Situation::Combat,
+            observed_at: now,
+            expires_at: now + Duration::from_secs(2),
+        };
+        for millis in [0, 500, 1_750] {
+            let tick = now + Duration::from_millis(millis);
+            tracker.observe_game_signal(tick, Some(signal));
+            assert_eq!(
+                tracker.update_after_capture(tick, None, None, None, CaptureState::Missing),
+                Some(signal.detection())
+            );
+            assert_eq!(tracker.current_observation(tick), Some(signal.detection()));
+            assert_eq!(
+                tracker.live_observation(tick).unwrap().detection.evidence,
+                Evidence::GameData
+            );
+        }
+        let expired = now + Duration::from_secs(2);
+        tracker.observe_game_signal(expired, Some(signal));
+        assert_eq!(
+            tracker.update_after_capture(expired, None, None, None, CaptureState::Missing),
+            None
+        );
+        assert_eq!(tracker.live_observation(expired), None);
+    }
+
+    #[test]
+    fn explicit_screen_phases_override_local_combat_and_outcomes_block_old_match_data() {
+        let now = Instant::now();
+        for phase in [
+            Situation::Loading,
+            Situation::Menu,
+            Situation::ReadyCheck,
+            Situation::Victory,
+            Situation::Defeat,
+        ] {
+            let mut tracker = Tracker::default();
+            let signal = GameSignal {
+                situation: Situation::Combat,
+                observed_at: now,
+                expires_at: now + Duration::from_secs(7),
+            };
+            tracker.observe_game_signal(now, Some(signal));
+            tracker.observe_text_at(now, now, HudText::Scene(phase));
+            let result = tracker
+                .update_after_capture(now, None, Some(None), None, CaptureState::Fresh)
+                .unwrap();
+            assert_eq!(result.situation, phase);
+            assert_eq!(result.evidence, Evidence::Text);
+            if phase.is_outcome() {
+                let later = now + Duration::from_secs(5);
+                tracker.observe_game_signal(later, Some(signal));
+                assert!(
+                    tracker
+                        .update_after_capture(later, None, None, None, CaptureState::Missing)
+                        .is_none_or(|reading| reading.evidence != Evidence::GameData)
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn local_death_is_immediate_and_old_or_future_signals_cannot_replace_it() {
+        let now = Instant::now();
+        let mut tracker = Tracker::default();
+        let death = GameSignal {
+            situation: Situation::Death,
+            observed_at: now,
+            expires_at: now + Duration::from_secs(1),
+        };
+        tracker.observe_game_signal(now, Some(death));
+        assert_eq!(
+            tracker.update_after_capture(now, None, None, None, CaptureState::Missing),
+            Some(death.detection())
+        );
+        tracker.observe_game_signal(
+            now,
+            Some(GameSignal {
+                situation: Situation::Combat,
+                observed_at: now - Duration::from_millis(500),
+                expires_at: now + Duration::from_secs(1),
+            }),
+        );
+        assert_eq!(tracker.current_observation(now), Some(death.detection()));
+        tracker.observe_game_signal(
+            now,
+            Some(GameSignal {
+                situation: Situation::Combat,
+                observed_at: now + Duration::from_secs(1),
+                expires_at: now + Duration::from_secs(2),
+            }),
+        );
+        assert_eq!(tracker.current_observation(now), None);
+        tracker.observe_game_signal(now, Some(death));
+        assert_eq!(tracker.current_observation(now), None);
+    }
 
     #[test]
     fn shared_emulator_chooses_the_most_specific_window_title_match() {

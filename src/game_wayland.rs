@@ -1361,6 +1361,10 @@ mod tests {
                 captured,
             });
         }
+        assert!(sensor.start_context(TargetMode::Automatic, &[]).is_some());
+        assert!(sensor.start_context(TargetMode::Automatic, &[]).is_some());
+        assert_eq!(sensor.capture_diagnostics().visual_attempts, 1);
+        assert_eq!(sensor.capture_diagnostics().visual_frames, 1);
         assert!(
             sensor
                 .poll(true, TargetMode::Automatic, &[], false)
@@ -1389,6 +1393,20 @@ mod tests {
             )
         );
         assert!(sensor.take_visual_sample().is_none());
+        assert_eq!(sensor.capture_diagnostics().visual_attempts, 1);
+        assert_eq!(sensor.capture_diagnostics().visual_frames, 1);
+        sensor.last_poll = None;
+        assert!(
+            sensor
+                .poll(true, TargetMode::Automatic, &[], false)
+                .is_some()
+        );
+        assert_eq!(
+            sensor.capture_state(),
+            crate::scenes::CaptureState::Throttled
+        );
+        assert_eq!(sensor.capture_diagnostics().visual_attempts, 1);
+        assert_eq!(sensor.capture_diagnostics().visual_frames, 1);
         let super::super::TextCapture::Frame(text) = sensor.capture_text_region(TextRegion::Full)
         else {
             panic!("the selected shared frame should be captured")
@@ -1397,12 +1415,27 @@ mod tests {
         assert_eq!(text.captured, captured);
         assert_eq!(text.viewport, [0, 0, 1_000, 1_000]);
         assert!(sensor.capture_text_sample().is_none());
+        assert_eq!(sensor.capture_diagnostics().text_attempts, 1);
+        assert_eq!(sensor.capture_diagnostics().text_frames, 1);
+        assert!(sensor.capture_diagnostics().last_text_age_ms.unwrap() >= 100);
         assert!(
             sensor
                 .poll(false, TargetMode::Automatic, &[], false)
                 .is_none()
         );
+        assert_eq!(sensor.capture_diagnostics().polls, 3);
+        assert_eq!(sensor.capture_diagnostics().visual_frames, 1);
+        assert_eq!(sensor.capture_diagnostics().text_frames, 1);
         assert!(sensor.screen_share_status().active);
+        assert!(
+            sensor
+                .poll(true, TargetMode::Automatic, &[], false)
+                .is_some()
+        );
+        assert_eq!(sensor.capture_state(), crate::scenes::CaptureState::Fresh);
+        assert_eq!(sensor.capture_diagnostics().polls, 4);
+        assert_eq!(sensor.capture_diagnostics().visual_attempts, 1);
+        assert_eq!(sensor.capture_diagnostics().visual_frames, 1);
         assert_eq!(
             sensor.screen_share_status().restore_token.as_deref(),
             Some("next session")
@@ -1440,6 +1473,7 @@ mod tests {
             assert_eq!(sensor.capture_status().mode, CaptureMode::ExplicitShared);
             assert_eq!(sensor.capture_status().issue, CaptureIssue::None);
             assert!(!sensor.capture_status().foreground_known);
+            assert_eq!(sensor.capture_diagnostics().visual_frames, sequence);
         }
         {
             let mut state = sensor.wayland.shared.0.lock().unwrap();
@@ -1453,6 +1487,9 @@ mod tests {
         );
         assert_eq!(sensor.capture_state(), crate::scenes::CaptureState::Missing);
         assert_eq!(sensor.capture_status().issue, CaptureIssue::NoRecentFrame);
+        assert_eq!(sensor.capture_diagnostics().polls, 4);
+        assert_eq!(sensor.capture_diagnostics().visual_attempts, 3);
+        assert_eq!(sensor.capture_diagnostics().visual_frames, 3);
         assert!(
             sensor
                 .capture_status()

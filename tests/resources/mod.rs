@@ -1,4 +1,4 @@
-//! Bardwidth v0.16.0 | Controlled queue, history and audio-analysis resource workload.
+//! Bardwidth v0.20.0 | Controlled queue, history and audio-analysis resource workload.
 //!
 //! This workload does not capture a display, open an audio device or use the network.
 //! Its measurements describe this fixture run and do not predict gameplay frame rates.
@@ -10,6 +10,7 @@ use std::sync::atomic::AtomicUsize;
 const SONGS: usize = 5_000;
 const SELECTIONS: usize = 1_000;
 const HISTORY_LENGTH: usize = 12;
+const PERSISTENT_HISTORY_LENGTH: usize = 1_024;
 const AUDIO_RATE: u32 = 11_025;
 const AUDIO_SECONDS: u32 = 40;
 const CANCEL_AFTER_FRAMES: usize = 4_096;
@@ -156,21 +157,13 @@ fn controlled_queue_history_and_audio_resources() {
         let scene = Situation::ALL[(index / 20) % Situation::ALL.len()];
         let rule = scene.default_rule(GameGenre::Moba);
         let queue_started = Instant::now();
-        let mut queue_history = history.clone();
-        let mut blocked: BTreeSet<String> = history.iter().cloned().collect();
-        db.block_matching_recordings(&mut blocked);
-        let mut queue = Vec::with_capacity(AUTO_QUEUE_LENGTH);
-        for _ in 0..AUTO_QUEUE_LENGTH {
-            let next = db
-                .pick_for_situation(rule, Some(scene), &queue_history, &blocked)
-                .expect("The fixture has enough fresh eligible recordings")
-                .id
-                .clone();
-            blocked.insert(next.clone());
-            db.block_matching_recordings(&mut blocked);
-            queue_history.push_front(next.clone());
-            queue.push(next);
-        }
+        let queue = db.preview_for_situation(
+            rule,
+            Some(scene),
+            &history,
+            &BTreeSet::new(),
+            AUTO_QUEUE_LENGTH,
+        );
         queue_times.push(queue_started.elapsed());
         let queue_keys: BTreeSet<_> = queue
             .iter()
@@ -188,7 +181,18 @@ fn controlled_queue_history_and_audio_resources() {
             .unwrap();
         let id = song.id.clone();
         selection_times.push(selection_started.elapsed());
-        assert!(!db.recently_played(song));
+        assert_eq!(id, queue[0]);
+        let explicit = db.active_requests().any(|request| request.id == id);
+        assert!(
+            explicit
+                || !db.automatic_repeat_blocked(
+                    song,
+                    rule,
+                    Some(scene),
+                    &history,
+                    &BTreeSet::new(),
+                )
+        );
         selected_ids.insert(id.clone());
 
         // A played song stays in repeat history when the next action is Skip.
@@ -204,7 +208,11 @@ fn controlled_queue_history_and_audio_resources() {
 
     let snapshot = serde_json::to_value(db.snapshot_for_storage()).unwrap();
     let saved_recent = snapshot["recent"].as_array().unwrap().len();
-    assert!(saved_recent <= 128);
+    assert_eq!(
+        saved_recent,
+        selected_ids.len().min(PERSISTENT_HISTORY_LENGTH)
+    );
+    assert_eq!(snapshot["play_sequence"].as_u64(), Some(SELECTIONS as u64));
     assert_eq!(snapshot["songs"].as_array().unwrap().len(), SONGS);
     let snapshot_bytes = serde_json::to_vec(&snapshot).unwrap().len();
     drop(snapshot);
@@ -243,6 +251,7 @@ fn controlled_queue_history_and_audio_resources() {
         "distinct_selected_recordings": selected_ids.len(),
         "explicit_next_requests": explicit_requests,
         "queue_length": AUTO_QUEUE_LENGTH,
+        "preview_policy": "The production batch API freezes current eligibility and repeat exclusions before ranking provisional suggestions.",
         "queue_refill": distribution(queue_times),
         "song_selection": distribution(selection_times),
         "history_update": distribution(history_times),
@@ -250,6 +259,8 @@ fn controlled_queue_history_and_audio_resources() {
         "simulation_elapsed_ms": milliseconds(simulation_time),
         "elapsed_ms": milliseconds(workload_started.elapsed()),
         "persistent_history_entries": saved_recent,
+        "persistent_history_limit": PERSISTENT_HISTORY_LENGTH,
+        "repeat_policy": "Automatic starts use the current context pool and a maximum 64-recording exclusion window. Explicit requests retain priority. No wall-clock history expiry.",
         "short_history_entries": history.len(),
         "serialized_snapshot_bytes": snapshot_bytes,
         "audio_analysis": {

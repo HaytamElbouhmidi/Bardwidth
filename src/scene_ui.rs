@@ -1,4 +1,4 @@
-//! Bardwidth v0.17.0 | Theme-aware soundtrack rules and visual cue tuning.
+//! Bardwidth v0.20.0 | Soundtrack rules and automatic local game-data settings.
 
 use crate::{
     appearance::palette,
@@ -114,11 +114,11 @@ impl ProfileEditor {
             return command;
         }
 
-        ui.collapsing("Optional League settings", |ui| {
-            let mut health_enabled = settings.league_health;
-            ui.checkbox(&mut health_enabled, "Use League client health")
+        ui.collapsing("League game data", |ui| {
+            let mut health_enabled = settings.league_health.unwrap_or(true);
+            ui.checkbox(&mut health_enabled, "Follow local match events and player state")
                 .on_hover_text(
-                    "Use your own health from the local League game client as a music cue.",
+                    "Use the local game client's fresh health, combat, death and respawn signals alongside screen cues. Enabled automatically for League. No account sign-in is needed.",
                 )
                 .changed()
                 .then_some(Command::LeagueHealth(exe, health_enabled))
