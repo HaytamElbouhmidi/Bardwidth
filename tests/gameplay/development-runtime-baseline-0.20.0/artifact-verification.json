@@ -1,0 +1,75 @@
+{
+  "workflow_run": 49208134939,
+  "commit": "be3ed32c0f5a2579827ddb07ef58efdca7708b04",
+  "source_commit": "c24cda8cea3c299fc6b1befa10b1892171dd001a",
+  "artifact_id": 16715292885,
+  "zip_bytes": 509281,
+  "zip_sha256": "58171c9ee4a7c5e9f76fa5a47f110fb928df0441843ca7c14ca2d27e3760fe3c",
+  "files": [
+    {
+      "path": "acquisition.json",
+      "bytes": 4434,
+      "sha256": "4f31a0e3aed4e385f86bd48ab4ea163a0df5b785e595ba81061ed4af61e2a98b"
+    },
+    {
+      "path": "build-log.txt",
+      "bytes": 824,
+      "sha256": "0db7ac800c4202b0f61f6535886cf27552271e04623862173f4311dca0f63052"
+    },
+    {
+      "path": "build-artifacts.jsonl",
+      "bytes": 426219,
+      "sha256": "287350686effaf656f41dccbb4d1e732b897a0fc3c4071631564e81457343d13"
+    },
+    {
+      "path": "application-controls-0.20.0.json",
+      "bytes": 260434,
+      "sha256": "e8dd4ae6ce9ea2c43509e04cb1988197579521d0e77a322c19776beedd116e2e"
+    },
+    {
+      "path": "development-main-0.20.0.json",
+      "bytes": 2577409,
+      "sha256": "8a6b3cd7247119dd4f78cde0ef6907a50e5efb6bc8b0c5ff7c17900ae0429aba"
+    },
+    {
+      "path": "development-supplement-0.20.0.json",
+      "bytes": 453173,
+      "sha256": "0756b80cf0945a2b15455276627157dd80baa04d9793b18dde6bc34bbf32d282"
+    },
+    {
+      "path": "execution.json",
+      "bytes": 8339,
+      "sha256": "e0f4ac328336efd6ddaee5812a28629df9a440f85893283eaba07e084b66d1a8"
+    },
+    {
+      "path": "fetch-application-controls.txt",
+      "bytes": 557,
+      "sha256": "9bfc271510a2fccb9233bcb4fd5a08296a01e61eb0ea3a9bb2c2b2f72400face"
+    },
+    {
+      "path": "fetch-development-main.txt",
+      "bytes": 5064,
+      "sha256": "ea34dfdd95aefb48f53b320101d9acecc0fde84fd2f714cb1f147c4762031f83"
+    },
+    {
+      "path": "fetch-development-supplement.txt",
+      "bytes": 916,
+      "sha256": "224f008947559bb7d912a82e4edd2461c064c4f9f2112646f84afeffb09bcc8d"
+    },
+    {
+      "path": "replay-application-controls.txt",
+      "bytes": 262183,
+      "sha256": "f28e24fc4c0aec8785b7a2301cafafa671d5d3c94b5e262166b3442990c375e1"
+    },
+    {
+      "path": "replay-development-main.txt",
+      "bytes": 2589573,
+      "sha256": "cf465f315f3bed1208c5e212fd92ab03ac57c4733491db3771642e2cad8d55c5"
+    },
+    {
+      "path": "replay-development-supplement.txt",
+      "bytes": 455378,
+      "sha256": "87d1c5ad6476c44d8f1d608ca6e7d031919c8d5f2608631d4eac3c42766471b5"
+    }
+  ]
+}

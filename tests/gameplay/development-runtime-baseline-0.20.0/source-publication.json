@@ -1,0 +1,51 @@
+{
+  "version": "0.20.0",
+  "scope": "Current validated runtime baseline on exposed development originals",
+  "commit": "be3ed32c0f5a2579827ddb07ef58efdca7708b04",
+  "tree": "6c409ab2c938284055e01ea7e4a4e1f0518e87c4",
+  "parents": [
+    "14abed91fc0cffe727e8c9a20644d55b6e53c5d9",
+    "c24cda8cea3c299fc6b1befa10b1892171dd001a"
+  ],
+  "branch": "evaluation-recognition-v0.20.0",
+  "source_commit": "c24cda8cea3c299fc6b1befa10b1892171dd001a",
+  "source_tree": "8ad579adc0ca7b14b5651869b7e8106ff623518a",
+  "verification": {
+    "complete_remote_tree": true,
+    "leaves": 380,
+    "source_leaves_exact": 346,
+    "evaluation_only_leaves": 34,
+    "evaluation_only_changed": [
+      "tools/gameplay/replay_development.py"
+    ],
+    "workflow_changed": false,
+    "immutable_reports_and_manifests_preserved": true,
+    "independent_data_accessed": false
+  },
+  "harness": {
+    "path": "tools/gameplay/replay_development.py",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "cd0384c11d83493c52a0f02e58133976f8fb1057",
+    "sha256": "e315b39d52c297b20aeeb2412154e17137dd2b30af4c74a93e8eb95082a8676c",
+    "bytes": 16667
+  },
+  "plan_sha256": "d65c059efc8281a29811ad667a0ee95239d6e5384918ebb5eb5136e47b4c20dc",
+  "workflow_runs": [
+    {
+      "id": 49208134939,
+      "name": "Frozen development recognition replay",
+      "url": "https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/49208134939",
+      "status_at_record": "in_progress"
+    }
+  ],
+  "selection": {
+    "total": 265,
+    "main": 211,
+    "supplement": 36,
+    "application_controls": 18,
+    "labels_and_original_hashes_unchanged": true
+  },
+  "controls": "No main merge, production release, title-based rule, label change, model change, deadline extension or original-media artifact publication.",
+  "source_review": "Root and independent reviewer checked the revision4 delta before execution."
+}
