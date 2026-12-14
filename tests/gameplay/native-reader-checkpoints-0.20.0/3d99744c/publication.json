@@ -1,0 +1,98 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "branch": "development-unfamiliar-scenes-v0.20.0",
+  "parent": "de2761520049ebc730a969637419b371a5a46974",
+  "commit": "3d99744c591b7cbf87859b20bc8099ff8fefda13",
+  "tree": "021835d7173e8e411ac50c33f473611f179fd488",
+  "published_at_utc": "2026-12-14 01:55:49 UTC",
+  "workflow_id": 49194932263,
+  "files": [
+    {
+      "path": "src/game_text.rs",
+      "bytes": 75288,
+      "sha256": "05b3ead3692b49c90b664e8e595668a18bd31f8b0d45623fbedf4dc3982cdbee",
+      "blob_sha": "6845adc1f627a5e0dcb0f6efa323bcb6ad7a89d3"
+    },
+    {
+      "path": "src/game_text/menu_panels.rs",
+      "bytes": 23708,
+      "sha256": "bf16a8b23f39805ed49c06493d696ae692573e7d9dc71c015e4b16d95c6720b3",
+      "blob_sha": "117439bca160e40453a338717771e4a2f4acacf1"
+    },
+    {
+      "path": "src/game_text/paused_choices.rs",
+      "bytes": 8948,
+      "sha256": "3ab4c7cd55b5e3e40c24051fe009943e29065cbc53d4d4ee878cf30585be09ff",
+      "blob_sha": "47f115a3d52fef2ca2313f49d9a1573da01eb3df"
+    },
+    {
+      "path": "tests/gameplay/paused-choice-fixtures-0.20.0.json",
+      "bytes": 12006,
+      "sha256": "c74f2d5f8b09ff8cadf8ffb663bb1574efabfaa73ded6442bd0e3c335f41f2d7",
+      "blob_sha": "b84238eed5cc20c21e981c1b8ac3a909ee2fe50e"
+    },
+    {
+      "path": "src/game_text/planning.rs",
+      "bytes": 22089,
+      "sha256": "897957601c0e724a157a8ef49877eb97d4cd37be74a40e00d120edb9f0b83246",
+      "blob_sha": "c73d00fd3a8b9360ae94cd15f9f9c541641c5e6b"
+    },
+    {
+      "path": "src/game_text/context.rs",
+      "bytes": 32569,
+      "sha256": "a40e38d3af0c30f10c9578d1282508c8c39d23a82f55befbebc94d5e107512c2",
+      "blob_sha": "5e4c1d070069d470e48969c214e29c2b4fc55620"
+    },
+    {
+      "path": "src/game_text/reader.rs",
+      "bytes": 42904,
+      "sha256": "8cf6f53fd5be09425520381314fab917fbc5b40cd1eefe5169ef2893e3cf0869",
+      "blob_sha": "17f9b6639319a1b357f2091e9f88f65d217f2963"
+    },
+    {
+      "path": "tools/gameplay/fetch_reader_fixtures.py",
+      "bytes": 6964,
+      "sha256": "e1db49c4d6a901e1d548df9d238dfedabb8b18a386269355bed7405707792ef2",
+      "blob_sha": "ce14bce1b006518eb0b82c1c6bd4cdfb65a89667"
+    },
+    {
+      "path": "tests/gameplay/reader-menu-corpus-0.20.0.json",
+      "bytes": 13772,
+      "sha256": "f7837c96db92cd78f5e8e8ca94cfd3a1bf8185dad79fd9135f1b7c7147de6f09",
+      "blob_sha": "dde18c8356970a9e9a13f4161a6a5289361f48a0"
+    },
+    {
+      "path": "tests/gameplay/reader-menu-corpus-0.20.0-v2.json",
+      "bytes": 17613,
+      "sha256": "cff7807de30d6be689de8baf26be1993ce7be3aa8a0c084615b73f716f16e315",
+      "blob_sha": "06d8abe9aa4086eeadb3925ebd588b8508e4a736"
+    },
+    {
+      "path": "tests/gameplay/reader-menu-corpus-0.20.0-v3.json",
+      "bytes": 20055,
+      "sha256": "b617af160769a21c0fa11ff8d9c3d8951ef6219ae01ac3acb14a55361f1ec11f",
+      "blob_sha": "a9deb92b68396ef1c4250bdea913bcde82e10dc6"
+    }
+  ],
+  "reviewed_root_record_sha256": "359b8d6396e50ee16ec1793b09675420b9657c6050fa2fafc932a2f9079092ed",
+  "verification": {
+    "complete_tree": true,
+    "leaves": 337,
+    "modified": 6,
+    "added": 5,
+    "unchanged_existing_leaves": 326,
+    "deleted": 0,
+    "all_intended_blobs_match": true,
+    "lease_matched": true,
+    "remote_head_and_commit_verified": true,
+    "workflow_changed": false,
+    "release_or_tag_created": false,
+    "previous_selection_objects_unchanged": true,
+    "reader_cases_added": 9,
+    "total_reader_cases": 24,
+    "local_build_or_inference_run": false,
+    "independent_data_accessed": false
+  },
+  "scope": "Reviewed development checkpoint only. Native CI is in progress, with no pass claim. Earlier de276 replay and selection revisions remain immutable."
+}

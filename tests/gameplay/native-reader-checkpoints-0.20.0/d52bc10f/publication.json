@@ -1,0 +1,44 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "branch": "development-unfamiliar-scenes-v0.20.0",
+  "parent": "3d99744c591b7cbf87859b20bc8099ff8fefda13",
+  "commit": "d52bc10f0e42363e87b065b740ee51cd7bc9b3c9",
+  "tree": "bf76a76da65ea17511e77b7f305242d2fc02b538",
+  "published_at_utc": "2026-12-14 02:11:56 UTC",
+  "workflow_id": 49196746950,
+  "files": [
+    {
+      "path": ".gitattributes",
+      "sha256": "e956d5bb4c9022c820691fb682e9cfe7e6fcf59d00d823861ad537b082b28675",
+      "bytes": 336,
+      "blob_sha": "3fcb07e4e4c907e420edcbf93f070e9a1f8b8e79"
+    },
+    {
+      "path": "src/game_text/context.rs",
+      "sha256": "059a0e901baf71cf726dc74298886fc12d0205cccf69e472b6b8cd52d7202772",
+      "bytes": 32569,
+      "blob_sha": "87b5adcbe2ed8f1b0e925556e58a6677c4b1ca96"
+    }
+  ],
+  "previous_failed_workflow": 49194932263,
+  "previous_failed_evidence_sha256": "876c14d721e10da4408799a3c9509d282d5d410170f7759c79f7c6bf2070eafb",
+  "verification": {
+    "complete_tree": true,
+    "leaves": 337,
+    "modified": 2,
+    "added": 0,
+    "deleted": 0,
+    "unchanged_existing_leaves": 335,
+    "all_intended_blobs_match": true,
+    "remote_head_and_commit_verified": true,
+    "frozen_selection_bytes_changed": false,
+    "processing_deadline_changed": false,
+    "detail_pass_cap_changed": false,
+    "workflow_changed": false,
+    "engine_changes_included": false,
+    "release_created": false,
+    "local_build_or_inference_run": false
+  },
+  "scope": "Two reviewed corrections isolated from subsequent engine work. Preserve both first-run failures. Native gates run again on this distinct source checkpoint."
+}

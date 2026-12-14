@@ -1,0 +1,28 @@
+{
+  "version": "0.20.0",
+  "method": "Isolated Git worktree-filter reproduction with the repository attributes and Windows-style core.autocrlf=true. No source image or classifier execution.",
+  "selection": "tests/gameplay/reader-menu-corpus-0.20.0-v3.json",
+  "expected_sha256": "b617af160769a21c0fa11ff8d9c3d8951ef6219ae01ac3acb14a55361f1ec11f",
+  "before_fix_sha256": "3b37ae97d980f74ff92eae0d3c07a0c4f3fc0d375911293623e4ff2c89c15c30",
+  "before_fix_is_exact_crlf_conversion": true,
+  "after_fix_sha256": "b617af160769a21c0fa11ff8d9c3d8951ef6219ae01ac3acb14a55361f1ec11f",
+  "after_fix_matches_frozen_bytes": true,
+  "line_count": 382,
+  "raw_windows_job_did_not_log_actual_digest": true,
+  "official_runner_git_install_source": "https://github.com/actions/runner-images/blob/main/images/windows/scripts/build/Install-Git.ps1",
+  "official_git_installer_default_source": "https://github.com/git-for-windows/build-extra/blob/main/installer/install.iss",
+  "source_findings": [
+    "The Windows runner installs Git without overriding the CRLF choice.",
+    "The Git for Windows installer defaults CRLF Option to CRLFAlways and sets core.autocrlf=true.",
+    "The existing repository attributes only protect model and dictionary files.",
+    "The exact frozen selection passes on Linux and fails in Windows checkout before image acquisition."
+  ],
+  "assessment": "The observed platform-specific failure matches the reproduced default Windows checkout conversion. The failed job did not emit its actual digest, so that digest is not claimed as directly measured on the runner.",
+  "repair": {
+    "path": ".gitattributes",
+    "sha256": "e956d5bb4c9022c820691fb682e9cfe7e6fcf59d00d823861ad537b082b28675",
+    "bytes": 336,
+    "rule": "tests/gameplay/reader-menu-corpus-0.20.0*.json text eol=lf",
+    "expected_manifest_hash_unchanged": true
+  }
+}
