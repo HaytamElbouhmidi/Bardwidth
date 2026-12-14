@@ -1,0 +1,39 @@
+# Bardwidth v0.20.0 isolated frozen recognition pilot
+name: Native Qwen frozen pilot
+on:
+  push:
+    branches: [research-native-qwen-pilot-v0.20.0]
+    paths:
+      - .github/workflows/qwen-native-pilot.yml
+      - research/qwen-native-pilot-v1/**
+
+permissions:
+  contents: read
+
+jobs:
+  frozen-pilot:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read the pinned public native runtime
+        uses: actions/checkout@v4
+        with:
+          repository: ggml-org/llama.cpp
+          ref: 0f8f3d7b93ffb4db5b0ab5b159fe94b13d6593c9
+          path: research/qwen-native-pilot-v1/runtime/llama.cpp
+          persist-credentials: false
+      - name: Build the frozen pilot and preserve every result
+        shell: bash
+        run: |
+          python3 research/qwen-native-pilot-v1/run.py --work "$RUNNER_TEMP/qwen-pilot-build" --output "$RUNNER_TEMP/qwen-pilot-report"
+      - name: Preserve raw outputs, source checks and independent audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bardwidth-Qwen-Native-Pilot-0.20.0
+          path: ${{ runner.temp }}/qwen-pilot-report
+          if-no-files-found: warn
+          retention-days: 30

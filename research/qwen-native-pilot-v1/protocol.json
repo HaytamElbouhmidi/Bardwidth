@@ -1,0 +1,123 @@
+{
+  "version": "0.20.0",
+  "protocol_revision": 2,
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "frozen_at_utc": "2026-12-14T04:49:06.610593+00:00",
+  "experiment": "Native Linux frozen54 development pilot for unchanged Qwen v4 inference",
+  "reason": "Native canary49212753460 passed both fixed cached1600ms gates and full cache-equivalence audit. This is a separate first accuracy run for that Qwen configuration.",
+  "prior_native_canary": {
+    "commit": "3e8d5ad13199915acc89328a2fe0bf73da7ca4ed",
+    "run": 49212753460,
+    "raw_sha256": "2f0f91d155cda9e97d3bfd2aed20910f32fdca3068eec5a62d4c033e5c2908fe",
+    "audit_sha256": "36903d2bcb607eebecab10633b2d6029e47019d508288cd1f7fa80f200119389",
+    "cached_ms": [
+      239.756623,
+      239.961608
+    ]
+  },
+  "prior_local_rejection_preserved": true,
+  "runtime_revision": "0f8f3d7b93ffb4db5b0ab5b159fe94b13d6593c9",
+  "unchanged_inference_source_prefix_sha256": "776f9992c80b3cdec709d7497f55082d060ffeb2a73a39bb1938c4534b4a6089",
+  "implementation_changes": "Only main harness mode, the post-canary54-row loop, source-file relocation and independent audit orchestration. Probe inference/cache/parser/timeout body, model, projector, chat template, prompt, two threads and32token cap are unchanged.",
+  "candidate_relocation": "Only model_path, projector_path and experiment_mode=frozen_native_pilot may differ from the exact original candidate. All other fields remain identical.",
+  "manifest_sha256": "7e1de8889ca9af294d8b994e4277075cd10007d6bf56ff79093b5d54bd5a6b83",
+  "capture_reference_sha256": "85bae6e30255527b3e98b7a495acde28cffc548b27f7701e3629e4fce2468329",
+  "original_acquisition": "Fetch the frozen54 originals by URL, byte count and SHA256. The owned Bardwidth control uses its immutable c24 repository asset. Keep all order and labels. Any fetch/verification failure ends the attempt with raw failure evidence, no replacement or omitted denominator.",
+  "capture_geometry": "Fresh native image0.25.10 Triangle fixture capture and exact frozen context dimensions/matte crop. Every54 resulting RGB hash, size and geometry must equal the prior frozen captures before inference. Use only fresh native capture timings in the timing sum.",
+  "prediction_order": "Four fixed synthetic observations first, then every54 fixed pilot row in manifest order. The unchanged synthetic equivalence, exact OTHER/EOG and both cached<1600ms gates must pass before any gameplay inference.",
+  "native_cpu": "Same CPU-only CMake policy, two model threads and batch threads, no BLAS/OpenMP/GPU. Native host tuning is research-only, with CPU, compiler, CMake cache and executable hashes retained.",
+  "timing_scope": "Warm model pipeline plus fresh separately measured fixture capture. Input reading, hashing, cache restoration, preprocessing, vision, text prefill and generation are included. Physical provider and preceding OCR costs are excluded. Cold load and prefix setup are separate.",
+  "absolute_production_deadline_ms": 2400,
+  "strict_parser": "Only exact MAP, MENU, PLANNING or OTHER after ASCII edge whitespace and native EOG. No grammar, case repair, prose parsing, fuzzy recovery or post hoc threshold.",
+  "pilot_advancement_gate": {
+    "false_positive_controls": 0,
+    "control_count": 35,
+    "live_correct_positive_events_minimum": 16,
+    "positive_count": 19,
+    "original_live_correct_positive_events": 7,
+    "original_positive_count": 7,
+    "live_exact_correct_minimum_each_MAP_MENU_PLANNING": 5,
+    "required_cached_canary_ms_exclusive": 1600
+  },
+  "scope": "Development screening only. PLANNING remains diagnostic pending independent gating. Any pass still needs full265, separate controls, independent examples, absolute live Reader deadline, model distribution and platform portability validation. No release gate changes or production model selection.",
+  "execution_budget": "One native Linux CI build and54 fixed exposed image predictions after four synthetic checks. No setting changes, prompt search, additional model or independent-image run is authorized by this protocol.",
+  "storage": "Upload reports, source copies, native build provenance, rawJSONL, full synthetic logit arrays, capture metadata and scores. Do not upload original images, RGB arrays, weights or executable.",
+  "inputs": [
+    {
+      "file": "CMakeLists.txt",
+      "bytes": 1811,
+      "sha256": "3a717c0e677b4132dc3a7f16228ecb143cb67fe781aa308106c11a3d7d4327ed"
+    },
+    {
+      "file": "audit.py",
+      "bytes": 15425,
+      "sha256": "3d17ad481363b20d0a2828dd5979013b77725a48c5bb7388a1d235cfd89092a7"
+    },
+    {
+      "file": "candidate-original.json",
+      "bytes": 916,
+      "sha256": "1d97a30ff4c6c117f1e1f5dca95ef8e1be2a7a2ee2b476c3e678c2b06e58366f"
+    },
+    {
+      "file": "capture-probe/Cargo.lock",
+      "bytes": 9087,
+      "sha256": "30b5f77d8da142accae32b003e5548dac7b4d6f550842e4cae5b7a409eb95bc4"
+    },
+    {
+      "file": "capture-probe/Cargo.toml",
+      "bytes": 363,
+      "sha256": "cc2be38eb59ec654a4409f9ba885fa347c5322ed16fd75713f086dd54399dc3e"
+    },
+    {
+      "file": "capture-probe/src/frozen_geometry.rs",
+      "bytes": 975,
+      "sha256": "4f9d34b4cd530aef491a379b940e3d080b79d285ea25ddbb19dff28f3dbe013f"
+    },
+    {
+      "file": "capture-probe/src/frozen_viewport.rs",
+      "bytes": 1026,
+      "sha256": "8c3222483e9308c6205cc2c7f3b60e1a8e3f9fcb9dad96fffc221991a53626c9"
+    },
+    {
+      "file": "capture-probe/src/main.rs",
+      "bytes": 5486,
+      "sha256": "b17edf4c4f477d1d74dc17731b327fe7017aadd3da5cc12efddab9a67bec7002"
+    },
+    {
+      "file": "capture-reference.json",
+      "bytes": 45975,
+      "sha256": "85bae6e30255527b3e98b7a495acde28cffc548b27f7701e3629e4fce2468329"
+    },
+    {
+      "file": "pilot-manifest.json",
+      "bytes": 32537,
+      "sha256": "7e1de8889ca9af294d8b994e4277075cd10007d6bf56ff79093b5d54bd5a6b83"
+    },
+    {
+      "file": "prompt.txt",
+      "bytes": 721,
+      "sha256": "2ca145555c7b402a3d72e4e2f92621bde939a3cf165d02e65acd489ac3999d69"
+    },
+    {
+      "file": "run.py",
+      "bytes": 13908,
+      "sha256": "b0b550df821e96cedd4ff8498fdd6732555aaa818f36d17c90ef32df7df49414"
+    },
+    {
+      "file": "score.py",
+      "bytes": 6886,
+      "sha256": "88b319cfe75e4a700c8ec7e60cf7557db9334d3b84d485e9445cd29cc9acae14"
+    },
+    {
+      "file": "screen_probe.cpp",
+      "bytes": 39034,
+      "sha256": "89129064f4731c539d83ca485141bc62a75ac0715c55ab48dce3822e2f149cbe"
+    },
+    {
+      "file": "sources.json",
+      "bytes": 14561,
+      "sha256": "0cf63f4b6637fbc5ba5a70e382bd8092a7cc5a3078711ec212b5346904e9a9bc"
+    }
+  ],
+  "source_review_amendment": "Independent audit now reconstructs selected-token IDs, literal piece bytes and native EOG consistency for all54 predictions. Timeout, malformed and error rows remain in the denominator. No inference or threshold changes. Literal hex bytes are authoritative when native JSON replaces invalid UTF-8 for display. Such output is still a malformed abstention."
+}
