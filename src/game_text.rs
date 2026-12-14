@@ -664,6 +664,7 @@ impl HudLine {
 mod queue;
 
 mod lifecycle;
+mod menu_panels;
 mod menus;
 mod planning;
 
@@ -673,18 +674,35 @@ mod queue_evaluation;
 
 fn classify(genre: GameGenre, lines: impl IntoIterator<Item = HudLine>) -> HudText {
     let lines: Vec<HudLine> = lines.into_iter().collect();
-    let phase = lifecycle::phase(genre, &lines);
+    classify_with_details(genre, &lines, &[])
+}
+
+fn classify_with_details(
+    genre: GameGenre,
+    lines: &[HudLine],
+    planning_details: &[HudLine],
+) -> HudText {
+    classify_with_capture_veto(genre, lines, planning_details, false)
+}
+
+fn classify_with_capture_veto(
+    genre: GameGenre,
+    lines: &[HudLine],
+    planning_details: &[HudLine],
+    capture_opponent_veto: bool,
+) -> HudText {
+    let phase = lifecycle::phase(genre, lines);
     if let Some(phase) = phase.filter(|phase| matches!(phase, Situation::Reconnecting)) {
         return HudText::Scene(phase);
     }
     let loading = lines.iter().any(loading_banner);
     let menu = lines
         .iter()
-        .any(|line| inactive_banner(genre, line) && !loading_banner(line))
-        || navigation_menu(&lines)
-        || settings_menu(&lines)
-        || menus::visible_controls(genre, &lines)
-        || (genre == GameGenre::Racing && racing_navigation_menu(&lines));
+        .any(|line| inactive_banner(line) && !loading_banner(line))
+        || navigation_menu(lines)
+        || settings_menu(lines)
+        || menus::visible_controls(genre, lines)
+        || (genre == GameGenre::Racing && racing_navigation_menu(lines));
     if loading && menu {
         // Both interruptions are visible, so do not invent which panel owns the scene.
         return HudText::Inactive;
@@ -692,14 +710,14 @@ fn classify(genre: GameGenre, lines: impl IntoIterator<Item = HudLine>) -> HudTe
     if loading {
         return HudText::Scene(Situation::Loading);
     }
-    if let Some(phase) = queue::phase(genre, &lines) {
+    if let Some(phase) = queue::phase(genre, lines) {
         return HudText::Scene(phase);
     }
     if menu {
         return HudText::Scene(Situation::Menu);
     }
     let mut outcome = None;
-    for line in &lines {
+    for line in lines {
         rank_reading(
             &mut outcome,
             read_line(genre, line).filter(|(_, scene)| scene.is_outcome()),
@@ -708,27 +726,31 @@ fn classify(genre: GameGenre, lines: impl IntoIterator<Item = HudLine>) -> HudTe
     if let Some((_, outcome)) = outcome {
         return outcome.map_or(HudText::Unknown, HudText::Scene);
     }
-    if lifecycle::scorecard(genre, &lines) {
+    if lifecycle::scorecard(genre, lines) {
         return HudText::Scene(Situation::Results);
     }
     if let Some(phase) = phase {
         return HudText::Scene(phase);
     }
-    if menus::reward_choice_menu(&lines) {
+    if menus::reward_choice_menu(lines)
+        || (!capture_opponent_veto
+            && !planning::other_turn(planning_details)
+            && menu_panels::structured_menu(lines))
+    {
         return HudText::Scene(Situation::Menu);
     }
-    if let Some(phase) = planning::phase(genre, &lines) {
+    if let Some(phase) = planning::phase_with_details(genre, lines, planning_details) {
         return HudText::Scene(phase);
     }
 
     let mut best = None;
-    for line in &lines {
+    for line in lines {
         let reading = read_line(genre, line);
         rank_reading(&mut best, reading);
         if reading.is_none() && split_prefix(&line.text) {
-            for other in &lines {
+            for other in lines {
                 if let Some(joined) = line.joined(other) {
-                    if inactive_banner(genre, &joined) {
+                    if inactive_banner(&joined) {
                         return HudText::Scene(if loading_banner(&joined) {
                             Situation::Loading
                         } else {
@@ -744,11 +766,11 @@ fn classify(genre: GameGenre, lines: impl IntoIterator<Item = HudLine>) -> HudTe
         Some((_, Some(situation))) => HudText::Scene(situation),
         Some((_, None)) => HudText::Unknown,
         None if matches!(genre, GameGenre::TurnBased | GameGenre::Auto)
-            && battle_menu(&lines, genre == GameGenre::Auto) =>
+            && battle_menu(lines, genre == GameGenre::Auto) =>
         {
             HudText::Scene(Situation::Combat)
         }
-        None if genre == GameGenre::Racing && racing_hud(&lines) => {
+        None if genre == GameGenre::Racing && racing_hud(lines) => {
             HudText::Scene(Situation::RacePressure)
         }
         None => HudText::Unknown,
@@ -808,18 +830,12 @@ fn rank_reading(best: &mut Option<(u8, Option<Situation>)>, reading: Option<(u8,
     }
 }
 
-fn inactive_banner(genre: GameGenre, line: &HudLine) -> bool {
+fn inactive_banner(line: &HudLine) -> bool {
     let phrase = line.text.as_str();
-    if genre == GameGenre::Shooter && line.shooter_round_hud() && phrase == "match paused" {
-        return true;
-    }
     if line.banner()
         && matches!(
             phrase,
-            "paused"
-                | "game paused"
-                | "pause menu"
-                | "loading"
+            "loading"
                 | "now loading"
                 | "loading game"
                 | "loading level"
@@ -881,12 +897,23 @@ fn loading_banner(line: &HudLine) -> bool {
 }
 
 fn navigation_menu(lines: &[HudLine]) -> bool {
+    // A pause status can sit over ordinary gameplay or event narration.
+    // Require separate navigation controls before calling it a menu.
     lines.iter().any(|title| {
         let phrase = title.text.as_str();
         if !title.banner()
             || !matches!(
                 phrase,
-                "pause" | "main menu" | "settings" | "options" | "game menu" | "training menu"
+                "pause"
+                    | "paused"
+                    | "game paused"
+                    | "match paused"
+                    | "pause menu"
+                    | "main menu"
+                    | "settings"
+                    | "options"
+                    | "game menu"
+                    | "training menu"
             )
         {
             return false;
@@ -1777,7 +1804,7 @@ mod tests {
         ];
         assert_eq!(
             classify(GameGenre::Shooter, paused),
-            HudText::Scene(Situation::Menu)
+            HudText::Scene(Situation::LowHealth)
         );
     }
 
@@ -1903,7 +1930,105 @@ mod tests {
         );
         assert_eq!(
             classify(GameGenre::Auto, lines(&["Game paused", "Loading match"])),
-            HudText::Inactive
+            HudText::Scene(Situation::Loading)
+        );
+    }
+
+    #[test]
+    fn pause_status_needs_distinct_navigation_controls() {
+        for title in [
+            "Pause",
+            "Paused",
+            "Game paused",
+            "Match paused",
+            "Pause menu",
+        ] {
+            for genre in [GameGenre::Auto, GameGenre::Shooter] {
+                assert_eq!(
+                    classify(genre, [hud(title, [340, 180, 660, 230])]),
+                    HudText::Unknown,
+                    "a bare {title} status is not a menu"
+                );
+                for control in ["Continue", "Resume game"] {
+                    assert_eq!(
+                        classify(
+                            genre,
+                            [
+                                hud(title, [340, 180, 660, 230]),
+                                hud(control, [370, 290, 630, 330]),
+                            ]
+                        ),
+                        HudText::Unknown,
+                        "one {control} prompt does not establish menu navigation"
+                    );
+                }
+                assert_eq!(
+                    classify(
+                        genre,
+                        [
+                            hud(title, [340, 180, 660, 230]),
+                            hud("Resume", [370, 290, 630, 330]),
+                            hud("Resume game", [370, 350, 630, 390]),
+                        ]
+                    ),
+                    HudText::Unknown,
+                    "repeated wording must not count as two separate controls"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn confirmed_pause_controls_keep_menu_and_loading_precedence() {
+        for title in [
+            "Pause",
+            "Paused",
+            "Game paused",
+            "Match paused",
+            "Pause menu",
+        ] {
+            for genre in [GameGenre::Auto, GameGenre::Shooter] {
+                let controls = || {
+                    [
+                        hud(title, [340, 180, 660, 230]),
+                        hud("Resume game", [370, 290, 630, 330]),
+                        hud("Return to main menu", [370, 350, 670, 390]),
+                        hud("Low health", [780, 62, 968, 105]),
+                    ]
+                };
+                assert_eq!(
+                    classify(genre, controls()),
+                    HudText::Scene(Situation::Menu),
+                    "confirmed {title} controls take precedence over the old HUD"
+                );
+                assert_eq!(
+                    classify(
+                        genre,
+                        controls()
+                            .into_iter()
+                            .chain([hud("Loading match", [300, 600, 700, 650],)])
+                    ),
+                    HudText::Inactive,
+                    "two confirmed interruptions must keep their conflict guard"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn paused_event_narration_is_not_a_navigation_menu() {
+        assert_eq!(
+            classify(
+                GameGenre::Strategy,
+                [
+                    hud("Paused", [431, 736, 568, 794]),
+                    hud("Continue", [350, 415, 470, 445]),
+                    hud("Weapons", [276, 919, 362, 958]),
+                    hud("Autofire", [495, 925, 590, 961]),
+                    hud("A new message arrives at your ship", [154, 252, 593, 294]),
+                ]
+            ),
+            HudText::Unknown
         );
     }
 

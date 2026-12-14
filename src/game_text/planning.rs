@@ -30,33 +30,59 @@ impl TurnButton {
 
     fn compact(self) -> bool {
         (24..=240).contains(&(self.right - self.left))
-            && (20..=140).contains(&(self.bottom - self.top))
-            && (80..=950).contains(&self.center_x())
-            && (30..=940).contains(&self.center_y())
+            && (16..=140).contains(&(self.bottom - self.top))
+            && (20..=980).contains(&self.center_x())
+            && (30..=960).contains(&self.center_y())
     }
 }
 
 // The caller resolves explicit outcomes and lifecycle interruptions first.
 // This rule only adds planning evidence when those stronger phases are absent.
+#[cfg(test)]
 pub(super) fn phase(genre: GameGenre, lines: &[HudLine]) -> Option<Situation> {
+    phase_with_details(genre, lines, &[])
+}
+
+pub(super) fn phase_with_details(
+    genre: GameGenre,
+    lines: &[HudLine],
+    details: &[HudLine],
+) -> Option<Situation> {
     if !matches!(
         genre,
         GameGenre::TurnBased | GameGenre::Strategy | GameGenre::Auto
     ) || other_turn(lines)
+        || other_turn(details)
     {
         return None;
     }
-    let established = |button: TurnButton| {
-        button.compact() && (card_hand(lines, button) || tactical_actions(lines, button))
-    };
-    if lines.iter().any(|line| {
-        line.text == "end turn"
-            && (20..=80).contains(&line.line_height)
-            && !line.in_chat()
-            && established(TurnButton::from_line(line))
-    }) {
-        return Some(Situation::Planning);
+    // Detail text can establish spatial hand structure without replacing a
+    // complete primary phrase. It cannot create the player-turn control itself.
+    let hand: Vec<_> = lines.iter().chain(details).cloned().collect();
+    turn_buttons(lines)
+        .into_iter()
+        .any(|button| card_hand(&hand, button) || tactical_actions(lines, button))
+        .then_some(Situation::Planning)
+}
+
+pub(super) fn control_bounds(lines: &[HudLine]) -> Option<[i32; 4]> {
+    if other_turn(lines) {
+        return None;
     }
+    turn_buttons(lines)
+        .first()
+        .map(|button| [button.left, button.top, button.right, button.bottom])
+}
+
+fn turn_buttons(lines: &[HudLine]) -> Vec<TurnButton> {
+    let mut buttons: Vec<_> = lines
+        .iter()
+        .filter(|line| {
+            line.text == "end turn" && (16..=80).contains(&line.line_height) && !line.in_chat()
+        })
+        .map(TurnButton::from_line)
+        .filter(|button| button.compact())
+        .collect();
     for end in lines.iter().filter(|line| line.text == "end") {
         for turn in lines.iter().filter(|line| line.text == "turn") {
             let small_height = end.line_height.min(turn.line_height);
@@ -74,19 +100,20 @@ pub(super) fn phase(genre: GameGenre, lines: &[HudLine]) -> Option<Situation> {
                 && (end.center_x() - turn.center_x()).abs() <= 25
                 && (end.right - end.left).min(turn.right - turn.left) * 2
                     >= (end.right - end.left).max(turn.right - turn.left);
-            if (horizontal || vertical)
-                && established(TurnButton {
+            if horizontal || vertical {
+                let button = TurnButton {
                     left: end.left.min(turn.left),
                     top: end.top.min(turn.top),
                     right: end.right.max(turn.right),
                     bottom: end.bottom.max(turn.bottom),
-                })
-            {
-                return Some(Situation::Planning);
+                };
+                if button.compact() {
+                    buttons.push(button);
+                }
             }
         }
     }
-    None
+    buttons
 }
 
 pub(super) fn other_turn(lines: &[HudLine]) -> bool {
@@ -117,24 +144,38 @@ pub(super) fn other_turn(lines: &[HudLine]) -> bool {
 }
 
 fn numeric_counter(line: &HudLine) -> bool {
-    (1..=3).contains(&line.text.len())
-        && line.text.bytes().all(|byte| byte.is_ascii_digit())
+    let number = |text: &str| {
+        (1..=3).contains(&text.len()) && text.bytes().all(|byte| byte.is_ascii_digit())
+    };
+    let value = number(&line.text)
+        || line
+            .text
+            .split_once('/')
+            .is_some_and(|(current, capacity)| {
+                number(current.trim())
+                    && number(capacity.trim())
+                    && capacity.trim().bytes().any(|byte| byte != b'0')
+            });
+    value
         && (20..=100).contains(&line.line_height)
-        && (12..=100).contains(&(line.right - line.left))
+        && (12..=120).contains(&(line.right - line.left))
         && (730..=980).contains(&line.center_y())
+}
+
+pub(super) fn hand_counter_sides<'a>(lines: impl IntoIterator<Item = &'a HudLine>) -> [bool; 2] {
+    let mut present = [false; 2];
+    for line in lines.into_iter().filter(|line| numeric_counter(line)) {
+        present[0] |= (30..=200).contains(&line.center_x());
+        present[1] |= (800..=970).contains(&line.center_x());
+    }
+    present
 }
 
 fn card_hand(lines: &[HudLine], button: TurnButton) -> bool {
     if (220..=780).contains(&button.center_x()) {
         return false;
     }
-    let left_counter = lines
-        .iter()
-        .any(|line| numeric_counter(line) && (30..=200).contains(&line.center_x()));
-    let right_counter = lines
-        .iter()
-        .any(|line| numeric_counter(line) && (800..=970).contains(&line.center_x()));
-    if !left_counter || !right_counter {
+    if hand_counter_sides(lines) != [true, true] {
         return false;
     }
     let labels: Vec<_> = lines
@@ -152,10 +193,7 @@ fn card_hand(lines: &[HudLine], button: TurnButton) -> bool {
         .collect();
     for first in &labels {
         for second in &labels {
-            if first.right + 15 > second.left
-                || second.center_x() - first.center_x() < 60
-                || first.text == second.text
-            {
+            if first.right + 15 > second.left || second.center_x() - first.center_x() < 60 {
                 continue;
             }
             if labels.iter().any(|third| {
@@ -171,8 +209,6 @@ fn card_hand(lines: &[HudLine], button: TurnButton) -> bool {
                     && third.center_x() - second.center_x() >= 60
                     && third.right - first.left >= 180
                     && bottom - top <= 100
-                    && third.text != first.text
-                    && third.text != second.text
             }) {
                 return true;
             }
@@ -327,8 +363,71 @@ mod tests {
         hand[6] = line("quick", [626, 750, 656, 775]);
         assert_eq!(phase(GameGenre::TurnBased, &hand), None);
         let mut hand = recorded_hand(0);
-        hand[5] = line("sumon", [539, 961, 570, 997]);
+        hand[5] = hand[4].clone();
         assert_eq!(phase(GameGenre::TurnBased, &hand), None);
+    }
+
+    #[test]
+    fn repeated_card_names_still_represent_separate_physical_cards() {
+        let mut hand = recorded_hand(0);
+        hand[4] = line("strike", [392, 941, 435, 972]);
+        hand[5] = line("strike", [539, 961, 580, 997]);
+        hand[6] = line("strike", [626, 975, 676, 1000]);
+        assert_eq!(
+            phase(GameGenre::TurnBased, &hand),
+            Some(Situation::Planning)
+        );
+        hand[6] = hand[5].clone();
+        assert_eq!(phase(GameGenre::TurnBased, &hand), None);
+    }
+
+    #[test]
+    fn bounded_fraction_counters_preserve_the_independent_hand_requirements() {
+        for value in ["2/3", "0 / 12", "12/12"] {
+            let mut hand = recorded_hand(0);
+            hand[2] = line(value, [50, 802, 130, 850]);
+            assert_eq!(
+                phase(GameGenre::TurnBased, &hand),
+                Some(Situation::Planning),
+                "{value}"
+            );
+            hand.remove(3);
+            assert_eq!(phase(GameGenre::TurnBased, &hand), None);
+        }
+        for value in ["3/0", "3/000", "1/2/3", "1/1000", "energy 2/3", "12 3"] {
+            let mut hand = recorded_hand(0);
+            hand[2] = line(value, [50, 802, 130, 850]);
+            assert_eq!(phase(GameGenre::TurnBased, &hand), None, "{value}");
+        }
+    }
+
+    #[test]
+    fn detail_labels_can_resolve_a_merged_hand_but_cannot_mint_a_turn_control() {
+        let hand = recorded_hand(0);
+        let details = &hand[4..];
+        let mut primary = hand[..4].to_vec();
+        primary.push(line("sumon deal 2 quick", [350, 940, 720, 980]));
+        assert_eq!(phase(GameGenre::TurnBased, &primary), None);
+        assert_eq!(
+            phase_with_details(GameGenre::TurnBased, &primary, details),
+            Some(Situation::Planning)
+        );
+
+        primary.drain(..2);
+        primary.push(line("Press End Turn to continue", [650, 780, 960, 820]));
+        let mut cropped = details.to_vec();
+        cropped.push(line("End Turn", [780, 780, 910, 820]));
+        assert_eq!(
+            phase_with_details(GameGenre::TurnBased, &primary, &cropped),
+            None
+        );
+
+        let mut opposing = details.to_vec();
+        opposing.push(line("Enemy Turn", [350, 180, 650, 225]));
+        assert_eq!(
+            phase_with_details(GameGenre::TurnBased, &hand[..4], &opposing),
+            None
+        );
     }
 
     #[test]
@@ -409,6 +508,27 @@ mod tests {
             Some(Situation::Planning)
         );
         assert_eq!(phase(GameGenre::Strategy, &tactical[..2]), None);
+    }
+
+    #[test]
+    fn edge_controls_remain_compact_and_need_the_same_hand() {
+        for bounds in [[20, 50, 80, 75], [930, 780, 996, 805]] {
+            let mut hand = recorded_hand(0);
+            hand.drain(..2);
+            hand.push(line("End Turn", bounds));
+            assert_eq!(
+                phase(GameGenre::TurnBased, &hand),
+                Some(Situation::Planning)
+            );
+            hand.remove(0);
+            assert_eq!(phase(GameGenre::TurnBased, &hand), None);
+        }
+        for bounds in [[0, 50, 30, 75], [930, 780, 996, 791], [600, 780, 990, 805]] {
+            let mut hand = recorded_hand(0);
+            hand.drain(..2);
+            hand.push(line("End Turn", bounds));
+            assert_eq!(phase(GameGenre::TurnBased, &hand), None, "{bounds:?}");
+        }
     }
 
     #[test]

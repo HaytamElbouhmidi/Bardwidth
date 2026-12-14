@@ -13,8 +13,9 @@ import time
 
 
 VERSION = "0.20.0"
+REPLAY_REVISION = 2
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE_BASE = "3f60fe59620aa52f8c3f19fe04adea21319d2e9c"
+SOURCE_BASE = "de2761520049ebc730a969637419b371a5a46974"
 TEST = "game_text::gameplay_evaluation::publisher_gameplay_corpus"
 DATASETS = (
     ("development-main", "layout-development-corpus-0.20.0.json", 211,
@@ -45,6 +46,10 @@ SOURCE_FIELDS = {
     "visual_health_detector_sha256": "src/auto_cues/health.rs",
     "visual_combat_detector_sha256": "src/auto_cues/combat.rs",
 }
+SUPPLEMENTAL_SOURCE_PATHS = (
+    "src/game_text/menu_panels.rs",
+    "tests/gameplay/menu-panel-fixtures-0.20.0.json",
+)
 MODEL_FIELDS = {
     "detector_source_model_sha256": (
         "text-detection.onnx",
@@ -73,15 +78,18 @@ def write_new(path, value):
 
 def source_snapshot():
     paths = ["src", "assets", "vendor", "Cargo.toml", "Cargo.lock", "build.rs",
-             "tests/gameplay/evaluator.rs", "tools/gameplay/fetch.py"]
+             "tests/gameplay/evaluator.rs", "tools/gameplay/fetch.py", *SUPPLEMENTAL_SOURCE_PATHS]
     subprocess.run(["git", "diff", "--exit-code", SOURCE_BASE, "--", *paths],
                    cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     return {
+        "replay_revision": REPLAY_REVISION,
         "source_base_commit": SOURCE_BASE,
         "checkout_commit": commit,
         "source_matches_base": True,
         "source_sha256": {key: digest(ROOT / path) for key, path in SOURCE_FIELDS.items()},
+        "supplemental_source_sha256": {path: digest(ROOT / path)
+                                       for path in SUPPLEMENTAL_SOURCE_PATHS},
         "cargo_lock_sha256": digest(ROOT / "Cargo.lock"),
         "cargo_manifest_sha256": digest(ROOT / "Cargo.toml"),
         "harness_sha256": digest(Path(__file__)),
