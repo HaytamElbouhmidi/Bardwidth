@@ -1,4 +1,4 @@
-//! Bardwidth v0.20.0 | Context-aware rotation without a wall-clock history reset.
+//! Bardwidth v0.20.1 | Broad musical rotation and persistent protection across scenes.
 
 use super::{Catalog, RECENT_WINDOW};
 use crate::{
@@ -9,6 +9,8 @@ use std::{
     collections::{BTreeSet, HashMap, HashSet, VecDeque, hash_map::RandomState},
     hash::BuildHasher,
 };
+
+const SCENE_REPEAT_WINDOW: usize = 12;
 
 pub(super) fn seed() -> u64 {
     RandomState::new().hash_one("Bardwidth playback rotation v1")
@@ -24,6 +26,50 @@ pub(super) struct Candidate<'a> {
 }
 
 impl Catalog {
+    /// A scene change must not restart a recently heard recording to improve its mood match.
+    pub fn recent_scene_repeat(&self, song: &Track) -> bool {
+        self.played_within(song, SCENE_REPEAT_WINDOW)
+    }
+
+    pub fn retained_history_count(&self) -> usize {
+        self.recent.len()
+    }
+
+    pub fn eligible_recording_count(&self) -> usize {
+        self.eligible_recordings(false).len()
+    }
+
+    pub fn fresh_eligible_count(&self) -> usize {
+        self.eligible_recordings(true).len()
+    }
+
+    fn eligible_recordings(&self, fresh_only: bool) -> HashSet<&str> {
+        self.visible
+            .iter()
+            .map(|&index| &self.songs[index])
+            .filter(|song| {
+                self.automatic_eligible(song) && (!fresh_only || !self.recently_played(song))
+            })
+            .filter_map(|song| self.recording_key(&song.id))
+            .collect()
+    }
+
+    /// Background discovery can expand a small repertoire before playback exhausts it.
+    pub fn fresh_automatic_count(
+        &self,
+        rule: SituationRule,
+        situation: Option<Situation>,
+        history: &VecDeque<String>,
+        unavailable: &BTreeSet<String>,
+    ) -> usize {
+        self.automatic_pool(rule, situation, history, unavailable)
+            .into_iter()
+            .filter(|candidate| !candidate.blocked && !self.recently_played(candidate.song))
+            .map(|candidate| candidate.key)
+            .collect::<HashSet<_>>()
+            .len()
+    }
+
     /// Use the same rotation policy when a delayed automatic start becomes ready.
     pub fn automatic_repeat_blocked(
         &self,
@@ -78,13 +124,17 @@ impl Catalog {
             })
             .collect();
 
-        // Rotate within the best available energy and mood tier. A large unrelated
-        // library must not prevent an appropriate small mood pool from playing.
-        let best_fit = candidates
+        // Exact mood is a preference. Restricting the pool to one matching tag
+        // made a scene change reset protection around the same one or two songs.
+        // Adjacent energy gives the player a usable fallback without jumping
+        // directly between Calm and Intense while a closer option is available.
+        let maximum_energy_distance = candidates
             .iter()
-            .map(|candidate| (candidate.fit.0, candidate.fit.1))
-            .min();
-        candidates.retain(|candidate| Some((candidate.fit.0, candidate.fit.1)) == best_fit);
+            .map(|candidate| candidate.fit.0)
+            .min()
+            .unwrap_or(0)
+            .max(1);
+        candidates.retain(|candidate| candidate.fit.0 <= maximum_energy_distance);
         let pool: HashSet<_> = candidates.iter().map(|candidate| candidate.key).collect();
         let window = RECENT_WINDOW.min(pool.len().saturating_sub(1));
         let mut seen = HashSet::new();
@@ -182,6 +232,206 @@ mod tests {
         let mut loaded: Catalog = serde_json::from_slice(&bytes).unwrap();
         loaded.refresh();
         loaded
+    }
+
+    fn mixed_library() -> Catalog {
+        let mut catalog = Catalog {
+            rotation_seed: 31,
+            music_categories: BTreeSet::from([
+                MusicCategory::GameSoundtracks,
+                MusicCategory::Anime,
+            ]),
+            ..Catalog::default()
+        };
+        catalog.merge(
+            (0..44)
+                .map(|index| {
+                    let (energy, mood) = match index {
+                        0..2 => (2, Mood::Tense),
+                        2..16 => (2, Mood::Epic),
+                        16..30 => (1, Mood::Any),
+                        30..32 => (0, Mood::Ambient),
+                        _ => (0, Mood::Somber),
+                    };
+                    let mut track = song(index, energy, mood);
+                    if index % 2 == 1 {
+                        track.genre = "Anime soundtrack".into();
+                    }
+                    track
+                })
+                .collect(),
+        );
+        catalog
+    }
+
+    #[test]
+    fn a_tiny_exact_mood_pool_does_not_hide_fresh_same_energy_music() {
+        let mut catalog = mixed_library();
+        catalog.played("local-0");
+        catalog.played("local-1");
+        let rule = SituationRule {
+            energy: 2,
+            mood: Mood::Tense,
+        };
+        let current = VecDeque::from(["local-1".into()]);
+        let available = BTreeSet::new();
+        let next = catalog
+            .pick_for_situation(rule, Some(Situation::Combat), &current, &available)
+            .unwrap();
+        assert_eq!(next.energy, 2);
+        assert_eq!(next.soundtrack_mood(), Mood::Epic);
+        assert!(!catalog.recent_scene_repeat(next));
+        assert!(!catalog.automatic_repeat_blocked(
+            next,
+            rule,
+            Some(Situation::Combat),
+            &current,
+            &available,
+        ));
+        assert_eq!(
+            catalog
+                .preview_for_situation(rule, Some(Situation::Combat), &current, &available, 5)
+                .len(),
+            5
+        );
+    }
+
+    #[test]
+    fn forty_four_mixed_tracks_do_not_ping_pong_when_the_game_changes_mood() {
+        let mut catalog = mixed_library();
+        let mut history = VecDeque::new();
+        let available = BTreeSet::new();
+        let mut heard = BTreeSet::new();
+        let mut selected_exact_tense = 0;
+        for index in 0..88 {
+            let (scene, rule) = match index % 8 {
+                6 => (Situation::Respawning, rule()),
+                0 | 2 | 4 => (
+                    Situation::Combat,
+                    SituationRule {
+                        energy: 2,
+                        mood: Mood::Tense,
+                    },
+                ),
+                _ => (
+                    Situation::Traversal,
+                    SituationRule {
+                        energy: 1,
+                        mood: Mood::Any,
+                    },
+                ),
+            };
+            let next = catalog
+                .pick_for_situation(rule, Some(scene), &history, &available)
+                .unwrap();
+            assert!(
+                !catalog.recent_scene_repeat(next),
+                "Selection {index} in {scene:?} repeated a recently heard recording"
+            );
+            assert!(next.energy.abs_diff(rule.energy) <= 1);
+            assert!(!catalog.automatic_repeat_blocked(
+                next,
+                rule,
+                Some(scene),
+                &history,
+                &available,
+            ));
+            selected_exact_tense += usize::from(next.soundtrack_mood() == Mood::Tense);
+            let id = next.id.clone();
+            heard.insert(id.clone());
+            catalog.played(&id);
+            history.push_front(id);
+            history.truncate(12);
+            if index % 11 == 10 {
+                catalog = restored(&catalog);
+                history.clear();
+            }
+        }
+        assert_eq!(heard.len(), 44);
+        assert!(selected_exact_tense <= 6);
+    }
+
+    #[test]
+    fn unheard_adjacent_energy_beats_replaying_the_same_exact_track() {
+        let mut catalog = library(2);
+        catalog.merge(vec![song(2, 1, Mood::Ambient), song(3, 2, Mood::Epic)]);
+        catalog.played("local-0");
+        catalog.played("local-1");
+        let current = VecDeque::from(["local-1".into()]);
+        let available = BTreeSet::new();
+        assert_eq!(
+            catalog
+                .pick_for_situation(rule(), Some(Situation::Waiting), &current, &available)
+                .unwrap()
+                .id,
+            "local-2"
+        );
+        catalog.played("local-2");
+        assert!(
+            catalog
+                .automatic_pool(rule(), Some(Situation::Waiting), &current, &available)
+                .iter()
+                .all(|candidate| candidate.song.energy != 2)
+        );
+    }
+
+    #[test]
+    fn scene_repeat_protection_is_global_while_small_libraries_can_finish_naturally() {
+        let mut catalog = library(2);
+        catalog.played("local-0");
+        catalog.played("local-1");
+        catalog = restored(&catalog);
+        let current = VecDeque::from(["local-1".into()]);
+        let available = BTreeSet::new();
+        let next = catalog
+            .pick_for_situation(rule(), None, &current, &available)
+            .unwrap();
+        assert_eq!(next.id, "local-0");
+        assert!(catalog.recent_scene_repeat(next));
+        assert!(!catalog.automatic_repeat_blocked(next, rule(), None, &current, &available));
+
+        catalog.merge((2..15).map(|index| song(index, 2, Mood::Tense)).collect());
+        for index in 2..13 {
+            catalog.played(&format!("local-{index}"));
+        }
+        assert!(catalog.recent_scene_repeat(catalog.find("local-1").unwrap()));
+        catalog.played("local-13");
+        assert!(!catalog.recent_scene_repeat(catalog.find("local-1").unwrap()));
+        assert!(catalog.recent_scene_repeat(catalog.find("local-13").unwrap()));
+    }
+
+    #[test]
+    fn fresh_counts_and_scene_guard_share_aliases_and_playback_filters() {
+        let mut catalog = library(3);
+        let mut alias = catalog.find("local-0").unwrap().clone();
+        alias.id = "yt:a0123456789".into();
+        alias.path.clear();
+        catalog.merge(vec![alias]);
+        assert_eq!(catalog.eligible_recording_count(), 3);
+        assert_eq!(catalog.fresh_eligible_count(), 3);
+        assert_eq!(catalog.retained_history_count(), 0);
+        catalog.played("local-0");
+        catalog.queue("local-1".into(), true);
+        let current = VecDeque::from(["local-0".into()]);
+        let available = BTreeSet::new();
+        assert_eq!(catalog.fresh_eligible_count(), 2);
+        assert_eq!(catalog.retained_history_count(), 1);
+        assert!(catalog.recent_scene_repeat(catalog.find("yt:a0123456789").unwrap()));
+        assert_eq!(
+            catalog.fresh_automatic_count(rule(), None, &current, &available),
+            1
+        );
+        catalog.set_disliked("local-2", true);
+        assert_eq!(catalog.eligible_recording_count(), 2);
+        assert_eq!(catalog.fresh_eligible_count(), 1);
+        assert_eq!(
+            catalog.fresh_automatic_count(rule(), None, &current, &available),
+            0
+        );
+        catalog.liked_only = true;
+        catalog.refresh();
+        assert_eq!(catalog.eligible_recording_count(), 0);
+        assert_eq!(catalog.fresh_eligible_count(), 0);
     }
 
     #[test]

@@ -1,4 +1,4 @@
-//! Bardwidth v0.20.0 | Durable playback rotation and saved library preferences.
+//! Bardwidth v0.20.1 | Durable rotation across moods and saved library preferences.
 mod recording;
 mod rotation;
 pub use crate::music_match::MusicCategory;
@@ -432,11 +432,15 @@ impl Catalog {
 
     /// Keep external discovery from fetching another recent upload of the same recording.
     pub fn recently_played(&self, song: &Track) -> bool {
+        self.played_within(song, RECENT_WINDOW)
+    }
+
+    fn played_within(&self, song: &Track, window: usize) -> bool {
         let key = self
             .recording_key(&song.id)
             .map(Cow::Borrowed)
             .unwrap_or_else(|| Cow::Owned(playback_key(song)));
-        self.recent.iter().take(RECENT_WINDOW).any(|entry| {
+        self.recent.iter().take(window).any(|entry| {
             entry.id == song.id
                 || entry.key == key
                 || self.audio_aliases.get(&song.id) == Some(&entry.key)
@@ -1427,8 +1431,8 @@ impl Catalog {
             .filter(|candidate| !candidate.blocked)
             .min_by_key(|candidate| {
                 (
-                    // The pool already shares the closest energy and mood. Visit
-                    // those recordings before repeating a favorite lyric match.
+                    // Visit unheard or older suitable recordings before replaying
+                    // the same exact mood match after every change in the game.
                     candidate.last_sequence,
                     candidate.fit,
                     variety(candidate.song),

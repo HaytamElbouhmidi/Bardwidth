@@ -1,4 +1,4 @@
-//! Bardwidth v0.20.0 | Native adaptive-queue samples and actual settings interactions.
+//! Bardwidth v0.20.1 | Native queue, settings and diagnostic copy interactions.
 
 use super::*;
 use crate::{
@@ -48,7 +48,7 @@ const DARK_CUSTOM: AppearancePreferences = AppearancePreferences {
     ..DARK_GREEN
 };
 
-const SCREENS: [Screen; 11] = [
+const SCREENS: [Screen; 12] = [
     Screen {
         file: "queue-and-mood.png",
         tab: Tab::Queue,
@@ -156,6 +156,15 @@ const SCREENS: [Screen; 11] = [
             ..DARK_GREEN
         },
         dialog: true,
+    },
+    Screen {
+        file: "diagnostics-copied.png",
+        tab: Tab::Settings,
+        scroll: -5000.,
+        expand: Some("Copy diagnostic report"),
+        description: "The actual diagnostic copy button confirms the report was copied.",
+        appearance: DARK_GREEN,
+        dialog: false,
     },
 ];
 
@@ -398,6 +407,7 @@ fn fixture_app(ctx: &Context, view: &View) -> App {
         appearance_hex: String::new(),
         appearance_hex_source: None,
         appearance_hex_error: false,
+        diagnostic_copied_until: None,
     }
 }
 
@@ -553,6 +563,7 @@ impl eframe::App for CaptureApp {
             self.app.appearance_hex.clear();
             self.app.appearance_hex_source = None;
             self.app.appearance_hex_error = false;
+            self.app.diagnostic_copied_until = None;
             self.app.dialog = screen
                 .dialog
                 .then(|| Dialog::Edit(self.view.db.songs[0].clone()));
@@ -567,6 +578,7 @@ impl eframe::App for CaptureApp {
         if matches!(self.frames, 3 | 20) && screen.scroll != 0. {
             let anchor = match screen.tab {
                 Tab::Games => "Installed games",
+                Tab::Settings if screen.file == "diagnostics-copied.png" => "Troubleshooting",
                 Tab::Settings => "Playback during other activity",
                 _ => "",
             };
@@ -608,6 +620,15 @@ impl eframe::App for CaptureApp {
             self.input.push(Event::PointerMoved(pos2(3., 3.)));
         }
         if self.frames == 60 {
+            if screen.file == "diagnostics-copied.png"
+                && text_position(ctx, "Diagnostic report copied to clipboard.").is_none()
+            {
+                self.fail(
+                    ctx,
+                    "The diagnostic copy confirmation was not visible.".into(),
+                );
+                return;
+            }
             ctx.send_viewport_cmd(ViewportCommand::Screenshot(UserData::new(self.page)));
         }
         ctx.request_repaint_after(Duration::from_millis(16));
@@ -767,6 +788,65 @@ fn appearance_controls_apply_custom_colors_and_reset() {
         appearance::current(&ctx).accent,
         Color32::from_rgb(0, 132, 61)
     );
+}
+
+#[test]
+fn diagnostic_copy_emits_report_and_visible_confirmation_then_expires() {
+    let ctx = Context::default();
+    let view = sample_view();
+    let mut app = fixture_app(&ctx, &view);
+    let frame = |app: &mut App, time: f64, events: Vec<Event>| {
+        ctx.run(
+            RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(800., 200.))),
+                time: Some(time),
+                events,
+                focused: true,
+                ..RawInput::default()
+            },
+            |ctx| {
+                CentralPanel::default().show(ctx, |ui| app.diagnostic_copy_controls(ui, &view));
+            },
+        )
+    };
+    let output = frame(&mut app, 1.0, Vec::new());
+    let position = output
+        .shapes
+        .iter()
+        .find_map(|shape| shape_text_position(&shape.shape, "Copy diagnostic report"))
+        .expect("The copy action must be visible.");
+    let _ = frame(&mut app, 1.1, vec![Event::PointerMoved(position)]);
+    let pointer = |pressed| Event::PointerButton {
+        pos: position,
+        button: PointerButton::Primary,
+        pressed,
+        modifiers: Modifiers::default(),
+    };
+    let _ = frame(&mut app, 1.2, vec![pointer(true)]);
+    let copied = frame(&mut app, 1.3, vec![pointer(false)]);
+    assert!(copied.platform_output.commands.iter().any(|command| {
+        matches!(command, OutputCommand::CopyText(text) if text == &crate::diagnostics::report(&view))
+    }));
+    let visible = frame(&mut app, 1.4, Vec::new());
+    assert!(
+        visible
+            .shapes
+            .iter()
+            .any(|shape| shape_text_position(&shape.shape, "Copied").is_some())
+    );
+    assert!(visible.shapes.iter().any(|shape| {
+        shape_text_position(&shape.shape, "Diagnostic report copied to clipboard.").is_some()
+    }));
+    let expired = frame(&mut app, 5.4, Vec::new());
+    assert!(
+        expired
+            .shapes
+            .iter()
+            .any(|shape| { shape_text_position(&shape.shape, "Copy diagnostic report").is_some() })
+    );
+    assert!(expired.shapes.iter().all(|shape| {
+        shape_text_position(&shape.shape, "Diagnostic report copied to clipboard.").is_none()
+    }));
 }
 
 #[test]

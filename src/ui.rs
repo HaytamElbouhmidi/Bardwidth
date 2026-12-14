@@ -1,4 +1,4 @@
-//! Bardwidth v0.20.0 | Provisional song suggestions and visible adaptive playback.
+//! Bardwidth v0.20.1 | Stable music choices and clear diagnostic copy feedback.
 use crate::{
     appearance::{
         self, Mode as AppearanceMode, Preferences as AppearancePreferences,
@@ -296,6 +296,7 @@ pub struct App {
     appearance_hex: String,
     appearance_hex_source: Option<[u8; 3]>,
     appearance_hex_error: bool,
+    diagnostic_copied_until: Option<f64>,
 }
 
 impl App {
@@ -323,6 +324,7 @@ impl App {
             appearance_hex: String::new(),
             appearance_hex_source: None,
             appearance_hex_error: false,
+            diagnostic_copied_until: None,
         }
     }
     fn send(&self, cmd: Command) {
@@ -590,7 +592,7 @@ impl App {
                         self.send(Command::Fade(fade));
                     }
                     ui.label(
-                        RichText::new("Match starts and urgent events use a fade of up to 0.75 s once the next song is ready.")
+                        RichText::new("Automatic changes use this duration. The outgoing song fades down as the next song fades in.")
                             .size(13.)
                             .color(p.navy),
                     );
@@ -1802,15 +1804,43 @@ impl App {
         ui.add_space(8.);
         ui.label(RichText::new("Troubleshooting").strong());
         ui.label(RichText::new("Copy a diagnostic report with playback, filters, capture status and recent state changes. Screen contents, document titles, song identities, device names and personal paths are omitted.").size(13.).color(p.navy));
-        if ui.add(action(ui, "Copy diagnostic report")).clicked() {
-            ui.ctx().copy_text(crate::diagnostics::report(v));
-        }
+        self.diagnostic_copy_controls(ui, v);
         if !v.retry_message.is_empty() {
             ui.label(&v.retry_message);
             if ui.add(action(ui, "Retry playback now")).clicked() {
                 self.send(Command::RetryPlayback);
             }
         }
+    }
+
+    fn diagnostic_copy_controls(&mut self, ui: &mut Ui, v: &View) {
+        let now = ui.input(|input| input.time);
+        let copied = self
+            .diagnostic_copied_until
+            .is_some_and(|until| now < until);
+        if !copied {
+            self.diagnostic_copied_until = None;
+        }
+        ui.horizontal_wrapped(|ui| {
+            let label = if copied {
+                "Copied"
+            } else {
+                "Copy diagnostic report"
+            };
+            if ui.add(action(ui, label)).clicked() {
+                ui.ctx().copy_text(crate::diagnostics::report(v));
+                self.diagnostic_copied_until = Some(now + 4.0);
+                ui.ctx().request_repaint();
+            }
+            if let Some(until) = self.diagnostic_copied_until {
+                ui.colored_label(
+                    appearance::palette(ui).accent_text,
+                    "Diagnostic report copied to clipboard.",
+                );
+                ui.ctx()
+                    .request_repaint_after(Duration::from_secs_f64((until - now).max(0.0)));
+            }
+        });
     }
 
     #[cfg(any(windows, target_os = "linux", test))]

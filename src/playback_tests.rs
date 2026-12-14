@@ -1,4 +1,4 @@
-//! Bardwidth v0.20.0 | Fresh starts, responsive scene changes and playback regressions.
+//! Bardwidth v0.20.1 | Musical continuity, fresh recordings and delayed playback regressions.
 
 use super::*;
 
@@ -65,6 +65,49 @@ fn current_waiting(session: &mut Session) -> SceneTransition {
         crate::scenes::CaptureState::Fresh,
     );
     session.scene_transition().unwrap()
+}
+
+fn sustain_music_reading(
+    session: &mut Session,
+    scene: Situation,
+    evidence: Evidence,
+    seconds: u64,
+) {
+    let now = Instant::now();
+    session.continuity_window = session.scene_window;
+    let recent_staging = session.match_staging_seen.is_some();
+    for second in 0..=seconds {
+        session.music_continuity.observe(
+            scene,
+            session.desired_music(),
+            evidence,
+            recent_staging,
+            now - Duration::from_secs(seconds - second),
+        );
+    }
+}
+
+fn fresh_local_scene(session: &mut Session, scene: Situation, baseline: bool) -> Evidence {
+    let now = Instant::now();
+    let signal = GameSignal {
+        situation: scene,
+        observed_at: now,
+        expires_at: now + Duration::from_secs(2),
+    };
+    session
+        .scene_tracker
+        .observe_game_baseline(now, baseline.then_some(signal));
+    session
+        .scene_tracker
+        .observe_game_signal(now, (!baseline).then_some(signal));
+    let detection = session
+        .scene_tracker
+        .update_after_capture(now, None, None, None, CaptureState::Missing)
+        .unwrap();
+    assert_eq!(detection.situation, scene);
+    session.view.scene = Some(scene);
+    session.set_scene_music(Some(scene), scene.default_rule(GameGenre::Moba));
+    detection.evidence
 }
 
 #[test]
@@ -137,12 +180,13 @@ fn confirmed_waiting_fades_mid_song_and_repeated_stage_labels_do_not_restart_it(
     session.view.elapsed = 9.0;
     session.view.length = 240.0;
     let context = current_waiting(&mut session);
+    sustain_music_reading(&mut session, Situation::Waiting, Evidence::Text, 2);
     let (pending, _sender) = pending_song(&calm);
     session.online = Some(pending);
     session.try_scene_transition(Some(Evidence::Text), Instant::now());
     let start = session.online.as_ref().unwrap().start.unwrap();
     assert_eq!(start.scene, Some(context));
-    assert_eq!(start.fade, 0.75);
+    assert_eq!(start.fade, session.view.db.fade);
     assert!(start.automatic && !start.requested);
     session.clear_online_start();
     session.track_started(&calm, start);
@@ -188,11 +232,12 @@ fn the_first_gameplay_after_loading_can_fade_from_a_motion_baseline() {
         Some(Situation::Traversal),
         CaptureState::Fresh,
     );
+    sustain_music_reading(&mut session, Situation::Traversal, Evidence::Motion, 1);
     let (pending, _sender) = pending_song(&gameplay);
     session.online = Some(pending);
-    session.try_scene_transition(Some(Evidence::Motion), now);
+    session.try_scene_transition(Some(Evidence::Motion), Instant::now());
     let start = session.online.as_ref().unwrap().start.unwrap();
-    assert_eq!(start.fade, 0.75);
+    assert_eq!(start.fade, session.view.db.fade);
     assert_eq!(start.scene.unwrap().situation, Some(Situation::Traversal));
 }
 
@@ -215,8 +260,9 @@ fn a_missing_better_match_does_not_permanently_disable_scene_reselection() {
         Some(Situation::Combat),
         Situation::Combat.default_rule(GameGenre::Moba),
     );
-    session.view.elapsed = 10.0;
+    session.view.elapsed = 30.0;
     confirm_text_scene(&mut session, Situation::Combat);
+    sustain_music_reading(&mut session, Situation::Combat, Evidence::Text, 1);
     session.try_scene_transition(Some(Evidence::Text), Instant::now());
     assert_eq!(session.view.adaptive_response, AdaptiveStatus::FindingMatch);
     let db = Arc::make_mut(&mut session.view.db);
@@ -412,7 +458,7 @@ fn a_scene_change_cancels_old_automatic_local_analysis_without_waiting_for_it() 
 }
 
 #[test]
-fn fresh_local_match_entry_and_urgent_events_can_replace_music_before_song_end() {
+fn local_match_entry_is_quick_but_combat_and_respawn_sequences_keep_musical_phrases() {
     let (_directory, mut session) = session();
     let current = local("desktop", "One", "Ambient", 0, Mood::Ambient);
     let mut gameplay = online("gameplay002");
@@ -440,18 +486,184 @@ fn fresh_local_match_entry_and_urgent_events_can_replace_music_before_song_end()
         None,
     );
     session.scene_genre = GameGenre::Moba;
-    for (index, scene, song, baseline) in [
-        (0, Situation::Traversal, &gameplay, true),
-        (1, Situation::Combat, &combat, false),
-        (2, Situation::Death, &death, false),
-        (3, Situation::Traversal, &gameplay, true),
+    session.view.length = 240.0;
+
+    let evidence = fresh_local_scene(&mut session, Situation::Traversal, true);
+    sustain_music_reading(&mut session, Situation::Traversal, evidence, 1);
+    session.view.elapsed = 8.0;
+    let (pending, _gameplay_sender) = pending_song(&gameplay);
+    session.online = Some(pending);
+    session.try_scene_transition(Some(evidence), Instant::now());
+    let entry = session
+        .online
+        .as_ref()
+        .unwrap()
+        .start
+        .expect("The first match enters promptly");
+    assert_eq!(entry.fade, session.view.db.fade);
+    session.clear_online_start();
+    session.track_started(&gameplay, entry);
+
+    let evidence = fresh_local_scene(&mut session, Situation::Combat, false);
+    sustain_music_reading(&mut session, Situation::Combat, evidence, 1);
+    let (pending, _combat_sender) = pending_song(&combat);
+    session.online = Some(pending);
+    session.view.elapsed = 2.0;
+    session.try_scene_transition(Some(evidence), Instant::now());
+    assert_eq!(
+        session.view.adaptive_response,
+        AdaptiveStatus::HoldingPhrase
+    );
+    assert!(session.online.as_ref().unwrap().start.is_none());
+    assert_eq!(session.view.current, Some(gameplay.id.clone()));
+
+    session.view.elapsed = 25.0;
+    session.try_scene_transition(Some(evidence), Instant::now());
+    let pressure = session
+        .online
+        .as_ref()
+        .unwrap()
+        .start
+        .expect("Sustained pressure can change the song before its end");
+    assert_eq!(pressure.fade, session.view.db.fade);
+    session.clear_online_start();
+    session.track_started(&combat, pressure);
+    assert_eq!(session.view.automatic_transitions, 2);
+
+    for (scene, elapsed, baseline, song) in [
+        (Situation::Death, 2.0, false, &death),
+        (Situation::Respawning, 5.0, false, &death),
+        (Situation::Recovery, 8.0, false, &gameplay),
+        (Situation::Traversal, 12.0, true, &gameplay),
+        (Situation::Combat, 14.0, false, &combat),
     ] {
-        let now = Instant::now();
+        let evidence = fresh_local_scene(&mut session, scene, baseline);
+        sustain_music_reading(&mut session, scene, evidence, 1);
+        session.view.elapsed = elapsed;
+        let (pending, _sender) = pending_song(song);
+        session.online = Some(pending);
+        session.try_scene_transition(Some(evidence), Instant::now());
+        assert_eq!(
+            session.view.adaptive_response,
+            AdaptiveStatus::HoldingPhrase,
+            "{scene:?}"
+        );
+        assert!(session.online.as_ref().unwrap().start.is_none());
+        assert!(!session.starts_new_match_phase(session.scene_transition().unwrap()));
+        assert_eq!(session.view.current, Some(combat.id.clone()));
+        assert_eq!(session.view.automatic_transitions, 2);
+    }
+}
+
+#[test]
+fn the_reported_mayhem_sequence_preserves_phrases_and_changes_for_sustained_events() {
+    let (_directory, mut session) = session();
+    let playing = local(
+        "initial-traversal",
+        "Initial composer",
+        "Exploration",
+        1,
+        Mood::Any,
+    );
+    let mut songs = vec![playing.clone()];
+    for index in 0..6 {
+        songs.push(local(
+            &format!("fight-{index}"),
+            &format!("Battle composer {index}"),
+            "Battle",
+            2,
+            Mood::Tense,
+        ));
+        songs.push(local(
+            &format!("travel-{index}"),
+            &format!("Travel composer {index}"),
+            "Exploration",
+            1,
+            Mood::Any,
+        ));
+        songs.push(local(
+            &format!("rest-{index}"),
+            &format!("Rest composer {index}"),
+            "Ambient",
+            0,
+            Mood::Ambient,
+        ));
+    }
+    let db = Arc::make_mut(&mut session.view.db);
+    db.set_mode(SourceMode::Personal);
+    db.merge(songs);
+    session.update_scene_focus(
+        Some(Window {
+            handle: 31,
+            pid: 301,
+        }),
+        None,
+    );
+    session.view.scene = Some(Situation::Traversal);
+    session.set_scene_music(
+        Some(Situation::Traversal),
+        Situation::Traversal.default_rule(GameGenre::Moba),
+    );
+    session.track_started(&playing, TrackStart::default());
+    let origin = Instant::now();
+    let mut last_start = 491_u64;
+    let mut starts = Vec::new();
+    let mut recordings = BTreeSet::from([session
+        .view
+        .db
+        .recording_key(&playing.id)
+        .unwrap()
+        .to_owned()]);
+    // Scene changes from the submitted match, retaining the final cue within each second.
+    let observations = [
+        (521, Situation::Traversal),
+        (527, Situation::Combat),
+        (529, Situation::Traversal),
+        (532, Situation::Combat),
+        (535, Situation::Traversal),
+        (543, Situation::Combat),
+        (544, Situation::Traversal),
+        (546, Situation::Combat),
+        (547, Situation::Traversal),
+        (567, Situation::Combat),
+        (568, Situation::Traversal),
+        (581, Situation::Combat),
+        (584, Situation::Traversal),
+        (601, Situation::Combat),
+        (602, Situation::Traversal),
+        (603, Situation::Combat),
+        (604, Situation::LowHealth),
+        (625, Situation::Death),
+        (626, Situation::Respawning),
+        (651, Situation::Recovery),
+        (653, Situation::Traversal),
+        (661, Situation::Combat),
+        (662, Situation::Traversal),
+        (685, Situation::Combat),
+        (686, Situation::Traversal),
+        (688, Situation::Combat),
+        (696, Situation::Traversal),
+        (700, Situation::Combat),
+        (702, Situation::Respawning),
+        (707, Situation::Recovery),
+        (709, Situation::Traversal),
+        (726, Situation::Combat),
+        (728, Situation::Traversal),
+    ];
+    for second in 521..=750 {
+        let scene = observations
+            .iter()
+            .rev()
+            .find(|(at, _)| *at <= second)
+            .unwrap()
+            .1;
+        let now = origin + Duration::from_secs(second - 521);
         let signal = GameSignal {
             situation: scene,
             observed_at: now,
             expires_at: now + Duration::from_secs(2),
         };
+        let baseline = scene == Situation::Traversal;
         session
             .scene_tracker
             .observe_game_baseline(now, baseline.then_some(signal));
@@ -462,27 +674,169 @@ fn fresh_local_match_entry_and_urgent_events_can_replace_music_before_song_end()
             .scene_tracker
             .update_after_capture(now, None, None, None, CaptureState::Missing)
             .unwrap();
-        session.view.scene = Some(detection.situation);
+        assert_eq!(detection.situation, scene);
+        session.view.scene = Some(scene);
         session.set_scene_music(Some(scene), scene.default_rule(GameGenre::Moba));
-        session.view.elapsed = 2.0;
-        session.view.length = 240.0;
-        session.level_since = now - Duration::from_secs(1);
-        let (pending, _sender) = pending_song(song);
-        session.online = Some(pending);
-        session.try_scene_transition(Some(detection.evidence), now);
-        let start = session
-            .online
-            .as_ref()
-            .unwrap()
-            .start
-            .expect("Fresh event starts an early fade");
-        assert_eq!(start.fade, 0.75);
-        assert_eq!(start.scene.unwrap().situation, Some(scene));
-        session.clear_online_start();
-        session.track_started(song, start);
-        assert_eq!(session.view.automatic_transitions, index + 1);
+        session.view.elapsed = (second - last_start) as f32;
+        if let Some((song, start)) = session.scene_transition_request(Some(detection.evidence), now)
+        {
+            assert!(second - last_start >= 25);
+            if scene == Situation::Respawning {
+                assert!(second - last_start >= 45);
+            }
+            assert_eq!(start.fade, session.view.db.fade);
+            assert!(recordings.insert(session.view.db.recording_key(&song.id).unwrap().to_owned()));
+            // This is the same completion handoff used by local and online audio playback.
+            session.track_started(&song, start);
+            last_start = second;
+            starts.push((second, scene));
+        }
     }
-    assert!(session.match_staging_seen.is_none());
+    assert_eq!(
+        starts,
+        vec![
+            (528, Situation::Combat),
+            (636, Situation::Respawning),
+            (689, Situation::Combat)
+        ]
+    );
+    assert_eq!(session.view.tracks_started, 4);
+    assert_eq!(session.view.automatic_transitions, 3);
+}
+
+#[test]
+fn delayed_scene_buffers_cannot_interrupt_a_newly_started_track() {
+    let (_directory, mut session) = session();
+    let current = local("old-current", "First", "Ambient", 0, Mood::Ambient);
+    let replacement = local("new-current", "Second", "Ambient", 0, Mood::Ambient);
+    let incoming = local("late-local", "Third", "Battle", 2, Mood::Tense);
+    let mut streamed = online("latebuffer1");
+    streamed.energy = 2;
+    streamed.mood_override = Some(Mood::Tense);
+    let db = Arc::make_mut(&mut session.view.db);
+    db.set_mode(SourceMode::Both);
+    db.liked_only = true;
+    for song in [&current, &replacement, &incoming, &streamed] {
+        db.merge(vec![song.clone()]);
+        db.set_liked(&song.id, true);
+    }
+    session.view.current = Some(current.id);
+    session.update_scene_focus(
+        Some(Window {
+            handle: 33,
+            pid: 303,
+        }),
+        None,
+    );
+    fresh_local_scene(&mut session, Situation::Combat, false);
+    let old_context = session.scene_transition().unwrap();
+    let start = TrackStart {
+        scene: Some(old_context),
+        fade: 4.0,
+        automatic: true,
+        ..TrackStart::default()
+    };
+    let cancel = Arc::new(AtomicBool::new(false));
+    let (_sender, result) = mpsc::channel();
+    session.local_preparation = Some(LocalPreparation {
+        id: incoming.id.clone(),
+        start,
+        result,
+        cancel: cancel.clone(),
+    });
+    session.pending_start = Some((incoming.clone(), start));
+    let (mut task, _stream_sender) = pending_song(&streamed);
+    task.start = Some(start);
+    session.online = Some(task);
+    session.track_started(&replacement, TrackStart::default());
+    assert!(session.scene_start_still_fits(session.scene_transition().unwrap(), &incoming));
+    assert!(!session.scene_start_still_fits(old_context, &incoming));
+    session.cancel_stale_scene_starts();
+    session.collect_online();
+    assert!(cancel.load(Ordering::Relaxed));
+    assert!(session.local_preparation.is_none());
+    assert!(session.pending_start.is_none());
+    assert!(session.online.is_none());
+    assert_eq!(session.view.current, Some(replacement.id));
+    assert_eq!(session.view.tracks_started, 1);
+}
+
+#[test]
+fn late_audio_fingerprints_cannot_reintroduce_recent_recordings_during_a_song() {
+    for buffered in 0..3 {
+        let (_directory, mut session) = session();
+        let current = local("quiet-playing", "Current", "Ambient", 0, Mood::Ambient);
+        let heard = local("recent-battle", "Earlier", "Battle", 2, Mood::Tense);
+        let mut incoming = if buffered == 0 {
+            local("late-copy", "Unrecognized", "Battle", 2, Mood::Tense)
+        } else {
+            online("latecopy001")
+        };
+        incoming.energy = 2;
+        incoming.mood_override = Some(Mood::Tense);
+        let analysis: crate::audio_analysis::Analysis = serde_json::from_value(serde_json::json!({
+            "level": crate::audio::AudioLevel::default(),
+            "recording": {"version": 1, "words": (0..240_u32).map(|index| index.wrapping_mul(1_234_567)).collect::<Vec<_>>(), "duration": 180.0}
+        })).unwrap();
+        let db = Arc::make_mut(&mut session.view.db);
+        db.set_mode(SourceMode::Both);
+        db.merge(vec![current.clone(), heard.clone(), incoming.clone()]);
+        db.record_analysis(&heard.id, analysis.clone());
+        db.played(&heard.id);
+        db.played(&current.id);
+        session.view.current = Some(current.id.clone());
+        session.update_scene_focus(
+            Some(Window {
+                handle: 34,
+                pid: 304,
+            }),
+            None,
+        );
+        fresh_local_scene(&mut session, Situation::Combat, false);
+        let context = session.scene_transition().unwrap();
+        assert!(session.scene_start_still_fits(context, &incoming));
+        let start = TrackStart {
+            scene: Some(context),
+            fade: 4.0,
+            automatic: true,
+            ..TrackStart::default()
+        };
+        if buffered == 0 {
+            let (sender, result) = mpsc::channel();
+            sender.send(Ok(analysis)).unwrap();
+            session.local_preparation = Some(LocalPreparation {
+                id: incoming.id.clone(),
+                start,
+                result,
+                cancel: Arc::new(AtomicBool::new(false)),
+            });
+            session.collect_local();
+            assert!(session.local_preparation.is_none());
+        } else {
+            let mut clip = youtube::Clip::from_bytes(
+                include_bytes!("../tests/audio/aac-lc-flat.m4a").to_vec(),
+            )
+            .unwrap();
+            clip.analysis = analysis;
+            let (mut task, sender) = pending_song(&incoming);
+            task.start = Some(start);
+            if buffered == 1 {
+                sender.send(Ok(clip)).unwrap();
+            } else {
+                task.state = OnlineState::Ready(Some(clip));
+            }
+            session.online = Some(task);
+            session.collect_online();
+            assert!(session.online.is_none());
+        }
+        assert!(session.view.db.recent_scene_repeat(&incoming));
+        assert!(!session.automatic_repeat_blocked(&incoming));
+        assert!(session.pending_start.is_none());
+        assert!(session.audio.is_none());
+        assert_eq!(session.view.current, Some(current.id));
+        assert_eq!(session.view.tracks_started, 0);
+        assert!(session.history.is_empty());
+    }
 }
 
 #[test]

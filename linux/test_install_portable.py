@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bardwidth v0.20.0 | Portable archive and explicit package migration safety."""
+"""Bardwidth v0.20.1 | Portable archive and explicit package migration safety."""
 
 import copy
 import gzip
@@ -472,6 +472,7 @@ class ModelManifestTests(unittest.TestCase):
             9_713_177, "86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5",
         ))
         self.assertEqual(installer.model_pins("0.20.0"), installer.model_pins("0.19.0"))
+        self.assertEqual(installer.model_pins("0.20.1"), installer.model_pins("0.20.0"))
 
     def test_embedded_model_matches_the_pinned_source_asset(self):
         root = Path(__file__).resolve().parents[1]

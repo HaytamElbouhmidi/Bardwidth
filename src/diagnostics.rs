@@ -1,4 +1,4 @@
-//! Bardwidth v0.20.0 | Private capture, rotation and adaptive-transition diagnostics.
+//! Bardwidth v0.20.1 | Private capture recovery, song variety and transition diagnostics.
 
 use crate::engine::View;
 use serde_json::{Value, json};
@@ -51,7 +51,7 @@ impl History {
 
     fn observe_at(&mut self, view: &View, now: Instant) -> Arc<VecDeque<String>> {
         let current = format!(
-            "capture={:?}/{:?}, activity={}, scene={:?}, interruption={:?}/{:?}, adaptive={:?}, music={}/{:?}, starts={}, switches={}, playing={}, paused={}, error={}",
+            "capture={:?}/{:?}, activity={}, scene={:?}, interruption={:?}/{:?}, adaptive={:?}, music={}/{:?}, starts={}, switches={}, match_data={:?}, playing={}, paused={}, error={}",
             view.capture_status.mode,
             view.capture_status.issue,
             view.live_reading.activity,
@@ -63,6 +63,7 @@ impl History {
             view.mood,
             view.tracks_started,
             view.automatic_transitions,
+            view.league_signal_ready,
             view.current.is_some(),
             view.paused,
             playback_error(view)
@@ -75,8 +76,9 @@ impl History {
             let events = Arc::make_mut(&mut self.events);
             let captures = view.capture_diagnostics;
             events.push_back(format!(
-                "{} s: {current}, visual={}/{}, text={}/{}",
+                "{} s: {current}, song_age={}s, visual={}/{}, text={}/{}",
                 now.saturating_duration_since(self.started).as_secs(),
+                view.elapsed.max(0.0).round(),
                 captures.visual_frames,
                 captures.visual_attempts,
                 captures.text_frames,
@@ -94,7 +96,7 @@ impl History {
 
 fn state(view: &View) -> Value {
     json!({
-        "report_version": 2,
+        "report_version": 3,
         "app_version": env!("CARGO_PKG_VERSION"),
         "platform": std::env::consts::OS,
         "architecture": std::env::consts::ARCH,
@@ -150,6 +152,12 @@ fn state(view: &View) -> Value {
             "local_match_data_ready": view.league_signal_ready,
             "current_song_age_s": view.elapsed.max(0.0).round(),
             "current_song_length_s": view.length.max(0.0).round(),
+            "configured_crossfade_s": view.db.fade,
+        },
+        "rotation": {
+            "eligible_recordings": view.db.eligible_recording_count(),
+            "fresh_eligible_recordings": view.db.fresh_eligible_count(),
+            "retained_recording_history": view.db.retained_history_count(),
         },
         "filters": {
             "source": view.db.mode,

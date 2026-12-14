@@ -1,4 +1,8 @@
-//! Bardwidth 0.20.0 | Explicit native sources and bounded context capture.
+//! Bardwidth 0.20.1 | Explicit native sources and bounded capture recovery.
+
+#[cfg(any(windows, test))]
+#[path = "game_capture.rs"]
+mod capture_fallback;
 
 use crate::{
     desktop_context::{self, ContextKind, DesktopContext},
@@ -87,6 +91,8 @@ pub(crate) struct CaptureDiagnostics {
     pub(crate) visual_frames: u64,
     pub(crate) text_attempts: u64,
     pub(crate) text_frames: u64,
+    pub(crate) display_fallback_attempts: u64,
+    pub(crate) display_fallback_frames: u64,
     pub(crate) last_visual_age_ms: Option<u64>,
     pub(crate) last_text_age_ms: Option<u64>,
 }
@@ -98,6 +104,8 @@ struct CaptureCounters {
     visual_frames: u64,
     text_attempts: u64,
     text_frames: u64,
+    display_fallback_attempts: u64,
+    display_fallback_frames: u64,
     last_visual: Option<Instant>,
     last_text: Option<Instant>,
     #[cfg(target_os = "linux")]
@@ -105,6 +113,12 @@ struct CaptureCounters {
 }
 
 impl CaptureCounters {
+    #[cfg(any(windows, test))]
+    fn recovery(&mut self, (attempts, frames): (u64, u64)) {
+        self.display_fallback_attempts = self.display_fallback_attempts.saturating_add(attempts);
+        self.display_fallback_frames = self.display_fallback_frames.saturating_add(frames);
+    }
+
     fn visual(&mut self, captured: Option<Instant>) {
         self.visual_attempts = self.visual_attempts.saturating_add(1);
         if let Some(captured) = captured {
@@ -140,6 +154,8 @@ impl CaptureCounters {
             visual_frames: self.visual_frames,
             text_attempts: self.text_attempts,
             text_frames: self.text_frames,
+            display_fallback_attempts: self.display_fallback_attempts,
+            display_fallback_frames: self.display_fallback_frames,
             last_visual_age_ms: self.last_visual.and_then(age),
             last_text_age_ms: self.last_text.and_then(age),
         }
@@ -1555,7 +1571,16 @@ impl GameSensor {
             // must never be treated as a complete gameplay frame.
             let scene = if candidate.foreground {
                 let captured = Instant::now();
+                probe.capture.set_access(CaptureAccess {
+                    background: false,
+                    monitor: self
+                        .monitor_for_window(candidate.window)
+                        .map(|monitor| monitor.bounds),
+                });
                 let (motion, visual) = probe.capture.sample(candidate.window, true);
+                #[cfg(windows)]
+                self.capture_counters
+                    .recovery(probe.capture.take_recovery_counts());
                 self.capture_counters
                     .visual((motion.is_some() || visual.is_some()).then_some(captured));
                 visual.and_then(|image| crate::auto_cues::detect(genre, &image))
@@ -1814,6 +1839,9 @@ impl GameSensor {
             monitor: Some(monitor),
         });
         let image = self.capture.text_sample(window, region);
+        #[cfg(windows)]
+        self.capture_counters
+            .recovery(self.capture.take_recovery_counts());
         if let Some(issue) = self
             .pinned_source
             .as_ref()
@@ -2513,6 +2541,9 @@ impl GameSensor {
             monitor: Some(monitor),
         });
         let (frame, visual) = self.capture.sample(window, self.visual_sampling);
+        #[cfg(windows)]
+        self.capture_counters
+            .recovery(self.capture.take_recovery_counts());
         if let Some(issue) = self
             .pinned_source
             .as_ref()
@@ -2596,8 +2627,9 @@ impl GameSensor {
 mod platform {
     use super::{
         CaptureAccess, CaptureIssue, CaptureView, Executable, Frame, HEIGHT, MAX_START_WINDOWS,
-        Monitor, PathBuf, RgbImage, StartCandidate, TextRegion, WIDTH, Window, covers_monitor,
-        exposed_start_area, has_visible_pixels, text_sample_geometry,
+        Monitor, PathBuf, RgbImage, StartCandidate, TextRegion, WIDTH, Window,
+        capture_fallback::{self, Source as CaptureSource},
+        covers_monitor, exposed_start_area, text_sample_geometry,
     };
     use crate::auto_cues::{SAMPLE_HEIGHT as FRAME_HEIGHT, SAMPLE_WIDTH as FRAME_WIDTH};
     use std::{mem, ptr, ptr::NonNull};
@@ -2605,11 +2637,12 @@ mod platform {
         Foundation::{CloseHandle, HWND, LPARAM, POINT, RECT},
         Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute},
         Graphics::Gdi::{
-            BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BLACKNESS, COLORONCOLOR, ClientToScreen,
-            CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject,
-            EnumDisplayMonitors, GdiFlush, GetDC, GetMonitorInfoW, HALFTONE, HBITMAP, HDC, HGDIOBJ,
-            HMONITOR, MONITOR_DEFAULTTONULL, MONITORINFO, MONITORINFOEXW, MonitorFromWindow,
-            PatBlt, ReleaseDC, SRCCOPY, SelectObject, SetBrushOrgEx, SetStretchBltMode, StretchBlt,
+            BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BLACKNESS, CAPTUREBLT, COLORONCOLOR,
+            ClientToScreen, CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC,
+            DeleteObject, EnumDisplayMonitors, GdiFlush, GetDC, GetMonitorInfoW, HALFTONE, HBITMAP,
+            HDC, HGDIOBJ, HMONITOR, MONITOR_DEFAULTTONULL, MONITORINFO, MONITORINFOEXW,
+            MonitorFromWindow, PatBlt, ReleaseDC, SRCCOPY, SelectObject, SetBrushOrgEx,
+            SetStretchBltMode, StretchBlt,
         },
         System::Threading::{
             OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
@@ -3116,20 +3149,21 @@ mod platform {
         None
     }
 
-    struct ClientDc {
+    struct BorrowedDc {
         hwnd: HWND,
         handle: HDC,
     }
 
-    impl ClientDc {
+    impl BorrowedDc {
         fn open(hwnd: HWND) -> Option<Self> {
-            // GetDC borrows the window's client-area device context on this thread.
+            // A null owner requests the visible desktop surface. The caller supplies
+            // only the verified target rectangle to the copy operation.
             let handle = unsafe { GetDC(hwnd) };
             (!handle.is_null()).then(|| Self { hwnd, handle })
         }
     }
 
-    impl Drop for ClientDc {
+    impl Drop for BorrowedDc {
         fn drop(&mut self) {
             // Pair each non-null GetDC with ReleaseDC on the same thread.
             unsafe { ReleaseDC(self.hwnd, self.handle) };
@@ -3198,8 +3232,12 @@ mod platform {
             }
         }
 
-        fn read(&mut self, src: HDC, area: [i32; 4]) -> Option<&[u32]> {
+        fn read(&mut self, src: HDC, area: [i32; 4], source: CaptureSource) -> Option<&[u32]> {
             let [left, top, width, height] = area;
+            let operation = match source {
+                CaptureSource::Client => SRCCOPY,
+                CaptureSource::VisibleDisplay => SRCCOPY | CAPTUREBLT,
+            };
             // GdiFlush finishes the write to the selected top-down DIB before borrowing
             // its pixels. The mutable borrow prevents another write during the read.
             unsafe {
@@ -3223,7 +3261,7 @@ mod platform {
                         top,
                         width,
                         height,
-                        SRCCOPY,
+                        operation,
                     ) == 0
                     || GdiFlush() == 0
                 {
@@ -3256,6 +3294,10 @@ mod platform {
         motion: Option<Surface>,
         visual: Option<Surface>,
         text: Option<Surface>,
+        bounds: Option<[i32; 4]>,
+        preferred_source: CaptureSource,
+        surface_source: Option<CaptureSource>,
+        recovery_counts: (u64, u64),
     }
 
     impl Capture {
@@ -3271,6 +3313,10 @@ mod platform {
             self.visual = None;
         }
 
+        pub(super) fn take_recovery_counts(&mut self) -> (u64, u64) {
+            mem::take(&mut self.recovery_counts)
+        }
+
         pub(super) fn sample(
             &mut self,
             window: Window,
@@ -3280,88 +3326,92 @@ mod platform {
                 self.issue = CaptureIssue::Unavailable;
                 return (None, None);
             };
-            let hwnd = window.handle as HWND;
             self.focus(window);
             let Some(view) = self.view(window) else {
                 return (None, None);
             };
-            let Some([_, _, client_width, client_height]) = view.full_area() else {
+            let Some(area) = view.full_area() else {
+                self.issue = CaptureIssue::Unavailable;
                 return (None, None);
             };
-            if !view.permits([0, 0, client_width, client_height], self.access) {
+            if !view.permits_full(self.access) {
                 self.issue = CaptureIssue::Occluded;
                 return (None, None);
             }
-            let [client_width, client_height] = [client_width as i32, client_height as i32];
-            let Some(src) = ClientDc::open(hwnd) else {
-                return (None, None);
-            };
-            let width = (client_width / 2).min(640);
-            let height = (client_height / 2).min(360);
-            let center = [
-                (client_width - width) / 2,
-                (client_height - height) / 2,
-                width,
-                height,
-            ];
-            let motion = view
-                .permits(center.map(|value| value as u32), self.access)
-                .then(|| {
-                    Self::pixels(
+            self.geometry(view.bounds);
+            let captured = capture_fallback::read_prefer_complete(
+                self.preferred_source,
+                &view,
+                self.access,
+                area,
+                |source, bounds| {
+                    self.prepare_source(source);
+                    if source == CaptureSource::VisibleDisplay {
+                        self.recovery_counts.0 = self.recovery_counts.0.saturating_add(1);
+                    }
+                    let owner = match source {
+                        CaptureSource::Client => window.handle as HWND,
+                        CaptureSource::VisibleDisplay => ptr::null_mut(),
+                    };
+                    let src = BorrowedDc::open(owner)?;
+                    let [left, top, client_width, client_height] = bounds;
+                    let width = (client_width / 2).min(640);
+                    let height = (client_height / 2).min(360);
+                    let center = [
+                        left + (client_width - width) / 2,
+                        top + (client_height - height) / 2,
+                        width,
+                        height,
+                    ];
+                    let motion = Self::pixels(
                         &mut self.motion,
                         src.handle,
                         WIDTH as u32,
                         HEIGHT as u32,
                         false,
                         center,
+                        source,
                     )
-                })
-                .flatten()
-                .filter(|pixels| Self::has_content(pixels))
-                .map(|pixels| {
-                    std::array::from_fn(|i| {
-                        let [b, g, r, _] = pixels[i].to_le_bytes();
-                        ((29 * b as u32 + 150 * g as u32 + 77 * r as u32) >> 8) as u8
-                    })
-                });
-            let visual = if visual_sampling
-                && view.permits(
-                    [0, 0, client_width as u32, client_height as u32],
-                    self.access,
-                ) {
-                Self::rgb(
-                    &mut self.visual,
-                    src.handle,
-                    FRAME_WIDTH,
-                    FRAME_HEIGHT,
-                    [0, 0, client_width, client_height],
-                )
-            } else {
-                None
-            };
+                    .filter(|pixels| capture_fallback::has_content(pixels))
+                    .map(|pixels| {
+                        std::array::from_fn(|i| {
+                            let [b, g, r, _] = pixels[i].to_le_bytes();
+                            ((29 * b as u32 + 150 * g as u32 + 77 * r as u32) >> 8) as u8
+                        })
+                    });
+                    let visual = visual_sampling
+                        .then(|| {
+                            Self::rgb(
+                                &mut self.visual,
+                                src.handle,
+                                FRAME_WIDTH,
+                                FRAME_HEIGHT,
+                                bounds,
+                                source,
+                            )
+                        })
+                        .flatten();
+                    (motion.is_some() || visual.is_some()).then_some((motion, visual))
+                },
+                |(_, visual)| !visual_sampling || visual.is_some(),
+            );
             // A new overlay, moved window or changed focus invalidates the copy.
             let Some(after) = self.view(window) else {
                 return (None, None);
             };
-            if view.bounds != after.bounds {
-                self.issue = CaptureIssue::Unavailable;
+            let Some((source, (motion, visual))) = captured else {
+                if self.issue == CaptureIssue::None {
+                    self.issue = CaptureIssue::NoUsablePixels;
+                }
+                return (None, None);
+            };
+            if !capture_fallback::unchanged(source, &view, &after, self.access, area) {
+                if self.issue == CaptureIssue::None {
+                    self.issue = CaptureIssue::Unavailable;
+                }
                 return (None, None);
             }
-            if !after.permits_full(self.access) {
-                self.issue = CaptureIssue::Occluded;
-                return (None, None);
-            }
-            let motion =
-                motion.filter(|_| after.permits(center.map(|value| value as u32), self.access));
-            let visual = visual.filter(|_| {
-                after.permits(
-                    [0, 0, client_width as u32, client_height as u32],
-                    self.access,
-                )
-            });
-            if motion.is_none() && visual.is_none() && self.issue == CaptureIssue::None {
-                self.issue = CaptureIssue::NoUsablePixels;
-            }
+            self.accepted(source);
             (motion, visual)
         }
 
@@ -3374,7 +3424,6 @@ mod platform {
                 self.issue = CaptureIssue::Unavailable;
                 return None;
             };
-            let hwnd = window.handle as HWND;
             self.focus(window);
             let before = self.view(window)?;
             let [_, _, width, height] = before.full_area()?;
@@ -3387,19 +3436,47 @@ mod platform {
                 self.issue = CaptureIssue::Occluded;
                 return None;
             }
-            let src = ClientDc::open(hwnd)?;
-            let image = Self::rgb(
-                &mut self.text,
-                src.handle,
-                width.into(),
-                height.into(),
-                area.map(|value| value as i32),
-            )?;
+            self.geometry(before.bounds);
+            let captured = capture_fallback::read(
+                self.preferred_source,
+                &before,
+                self.access,
+                area,
+                |source, bounds| {
+                    self.prepare_source(source);
+                    if source == CaptureSource::VisibleDisplay {
+                        self.recovery_counts.0 = self.recovery_counts.0.saturating_add(1);
+                    }
+                    let owner = match source {
+                        CaptureSource::Client => window.handle as HWND,
+                        CaptureSource::VisibleDisplay => ptr::null_mut(),
+                    };
+                    let src = BorrowedDc::open(owner)?;
+                    Self::rgb(
+                        &mut self.text,
+                        src.handle,
+                        width.into(),
+                        height.into(),
+                        bounds,
+                        source,
+                    )
+                },
+            );
             let after = self.view(window)?;
-            (before.bounds == after.bounds
-                && after.permits_full(self.access)
-                && after.permits(area, self.access))
-            .then_some(image)
+            let Some((source, image)) = captured else {
+                if self.issue == CaptureIssue::None {
+                    self.issue = CaptureIssue::NoUsablePixels;
+                }
+                return None;
+            };
+            if !capture_fallback::unchanged(source, &before, &after, self.access, area) {
+                if self.issue == CaptureIssue::None {
+                    self.issue = CaptureIssue::Unavailable;
+                }
+                return None;
+            }
+            self.accepted(source);
+            Some(image)
         }
 
         fn focus(&mut self, window: Window) {
@@ -3408,8 +3485,37 @@ mod platform {
                 *self = Self {
                     window: Some(window),
                     access: self.access,
+                    recovery_counts: self.recovery_counts,
                     ..Self::default()
                 };
+            }
+        }
+
+        fn geometry(&mut self, bounds: [i32; 4]) {
+            if self.bounds != Some(bounds) {
+                self.motion = None;
+                self.visual = None;
+                self.text = None;
+                self.bounds = Some(bounds);
+                self.preferred_source = CaptureSource::Client;
+                self.surface_source = None;
+            }
+        }
+
+        fn prepare_source(&mut self, source: CaptureSource) {
+            // A compatible GDI context must not be reused across source devices.
+            if self.surface_source != Some(source) {
+                self.motion = None;
+                self.visual = None;
+                self.text = None;
+                self.surface_source = Some(source);
+            }
+        }
+
+        fn accepted(&mut self, source: CaptureSource) {
+            self.preferred_source = source;
+            if source == CaptureSource::VisibleDisplay {
+                self.recovery_counts.1 = self.recovery_counts.1.saturating_add(1);
             }
         }
 
@@ -3440,25 +3546,16 @@ mod platform {
             width: u32,
             height: u32,
             bounds: [i32; 4],
+            source: CaptureSource,
         ) -> Option<RgbImage> {
-            let pixels = Self::pixels(surface, src, width, height, true, bounds)
-                .filter(|pixels| Self::has_content(pixels))?;
+            let pixels = Self::pixels(surface, src, width, height, true, bounds, source)
+                .filter(|pixels| capture_fallback::has_content(pixels))?;
             let mut rgb = Vec::with_capacity(pixels.len() * 3);
             for &pixel in pixels {
                 let [b, g, r, _] = pixel.to_le_bytes();
                 rgb.extend_from_slice(&[r, g, b]);
             }
             RgbImage::from_raw(width, height, rgb)
-        }
-
-        fn has_content(pixels: &[u32]) -> bool {
-            has_visible_pixels(
-                pixels.len(),
-                pixels.iter().map(|pixel| {
-                    let [b, g, r, _] = pixel.to_le_bytes();
-                    r.max(g).max(b)
-                }),
-            )
         }
 
         fn pixels(
@@ -3468,6 +3565,7 @@ mod platform {
             height: u32,
             average: bool,
             bounds: [i32; 4],
+            source: CaptureSource,
         ) -> Option<&[u32]> {
             if surface
                 .as_ref()
@@ -3475,7 +3573,7 @@ mod platform {
             {
                 *surface = Surface::new(src, width, height, average);
             }
-            surface.as_mut()?.read(src, bounds)
+            surface.as_mut()?.read(src, bounds, source)
         }
     }
 }
@@ -3577,6 +3675,8 @@ mod tests {
                 visual_frames: 1,
                 text_attempts: 3,
                 text_frames: 1,
+                display_fallback_attempts: 0,
+                display_fallback_frames: 0,
                 last_visual_age_ms: Some(1125),
                 last_text_age_ms: Some(1000),
             }
@@ -3590,6 +3690,7 @@ mod tests {
         let mut sensor = GameSensor::default();
         sensor.capture_counters.visual(Some(now));
         sensor.capture_counters.text(Some(now));
+        sensor.capture_counters.recovery((4, 2));
         sensor.set_monitor(Some("explicit-display".into()));
         sensor.set_session_active(false);
         assert!(sensor.poll(true, TargetMode::Any, &[], true).is_none());
@@ -3608,6 +3709,8 @@ mod tests {
         assert_eq!(diagnostics.visual_frames, 1);
         assert_eq!(diagnostics.text_attempts, 1);
         assert_eq!(diagnostics.text_frames, 1);
+        assert_eq!(diagnostics.display_fallback_attempts, 4);
+        assert_eq!(diagnostics.display_fallback_frames, 2);
         assert_eq!(diagnostics.last_visual_age_ms, Some(1000));
         assert_eq!(diagnostics.last_text_age_ms, Some(1000));
     }

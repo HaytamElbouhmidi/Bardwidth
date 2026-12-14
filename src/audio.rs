@@ -1,11 +1,11 @@
-//! Bardwidth v0.16.0 | Measured track gain, independent ducking and safe output recovery.
+//! Bardwidth v0.20.1 | Clear, smooth song fades with stable playback volume.
 
 use crate::youtube::Clip;
 use rodio::cpal::traits::HostTrait;
 use rodio::mixer::{Mixer, MixerSource, mixer};
 use rodio::{Decoder, Device, DeviceTrait, OutputStream, OutputStreamBuilder, Source, cpal};
 use serde::{Deserialize, Serialize};
-use std::f32::consts::{FRAC_1_SQRT_2, FRAC_PI_2};
+use std::f32::consts::FRAC_1_SQRT_2;
 use std::fs::File;
 use std::io::BufReader;
 use std::path::{Path, PathBuf};
@@ -330,6 +330,11 @@ struct Voice<S> {
     normalization_level: f32,
 }
 
+fn transition_envelope(progress: f32) -> f32 {
+    let progress = progress.clamp(0.0, 1.0);
+    progress * progress * (3.0 - 2.0 * progress)
+}
+
 impl<S: Source> Voice<S> {
     fn new(input: S, master: Arc<Master>, controls: Arc<Controls>, attack_frames: u32) -> Self {
         let pause_level = if master.wants_pause() { 0.0 } else { 1.0 };
@@ -407,14 +412,15 @@ impl<S: Source> Voice<S> {
             if elapsed >= u64::from(release) {
                 return None;
             }
-            self.gain = level * (FRAC_PI_2 * elapsed as f32 / release as f32).cos();
+            self.gain = level * (1.0 - transition_envelope(elapsed as f32 / release as f32));
         } else if self.frames < u64::from(self.attack_frames) {
-            self.gain = (FRAC_PI_2 * self.frames as f32 / self.attack_frames as f32).sin();
+            self.gain = transition_envelope(self.frames as f32 / self.attack_frames as f32);
         } else {
             self.gain = 1.0;
         }
 
-        // Reserve 3 dB for coincident peaks at the midpoint of an overlap.
+        // Retain the existing output headroom. Equal-gain fades make the handoff
+        // audible without boosting the user volume or adding an abrupt gap.
         let volume = f32::from_bits(self.master.volume.load(Relaxed));
         // A cubic envelope flattens at both ends to prevent clicks on pause and resume.
         let level = self.pause_level as f32;
@@ -1123,17 +1129,22 @@ mod tests {
     }
 
     #[test]
-    fn overlap_preserves_power_and_stereo_balance_then_retires_the_old_voice() {
+    fn overlap_has_an_audible_midpoint_dip_and_keeps_stereo_and_peak_bounds() {
         let mut old = test_voice(0);
         let mut new = test_voice(480);
         old.controls.release_frames.store(480, Relaxed);
-        for _ in 0..480 {
+        for frame in 0..480 {
             let a = old.next().unwrap();
             let b = new.next().unwrap();
             assert_eq!(old.next(), Some(a));
             assert_eq!(new.next(), Some(b));
-            assert!((a * a + b * b - 0.5).abs() < 1.0e-6);
-            assert!(a + b <= 1.000001);
+            assert!((a + b - FRAC_1_SQRT_2).abs() < 1.0e-6);
+            assert!(a * a + b * b <= 0.500001);
+            if frame == 240 {
+                assert!((a - 0.5 * FRAC_1_SQRT_2).abs() < 1.0e-6);
+                assert!((b - a).abs() < 1.0e-6);
+                assert!((a * a + b * b - 0.25).abs() < 1.0e-6);
+            }
         }
         assert_eq!(old.next(), None);
         assert_eq!(new.next(), Some(FRAC_1_SQRT_2));
@@ -1149,7 +1160,7 @@ mod tests {
         assert!(voice.by_ref().take(200).all(|sample| sample == 0.0));
         assert_eq!(voice.controls.frames.load(Relaxed), 50);
         voice.master.request_pause(false, 0.0);
-        assert!((voice.next().unwrap() - 0.5).abs() < 1.0e-6);
+        assert!((voice.next().unwrap() - 0.5 * FRAC_1_SQRT_2).abs() < 1.0e-6);
         voice.next();
         voice.master.request_pause(true, 0.0);
         voice.controls.stopped.store(true, Relaxed);
@@ -1163,36 +1174,36 @@ mod tests {
         old.controls.release_frames.store(1024, Relaxed);
         new.master = old.master.clone();
         let master = old.master.clone();
-        let power = |a: &mut Voice<SamplesBuffer>, b: &mut Voice<SamplesBuffer>| {
+        let combined_level = |a: &mut Voice<SamplesBuffer>, b: &mut Voice<SamplesBuffer>| {
             let x = a.next().unwrap();
             let y = b.next().unwrap();
             assert_eq!(a.next(), Some(x));
             assert_eq!(b.next(), Some(y));
-            x * x + y * y
+            (x + y).powi(2)
         };
         master.request_pause(true, 0.01);
         let mut before = 0.5;
         for _ in 0..240 {
-            let now = power(&mut old, &mut new);
+            let now = combined_level(&mut old, &mut new);
             assert!(now <= before);
             before = now;
         }
         assert!((before - 0.125).abs() < 1e-5);
         master.request_pause(false, 0.01);
-        let reversed = power(&mut old, &mut new);
+        let reversed = combined_level(&mut old, &mut new);
         assert!(reversed > before && reversed - before < 0.005);
         master.request_pause(true, 0.01);
         for _ in 0..241 {
-            power(&mut old, &mut new);
+            combined_level(&mut old, &mut new);
         }
         let paused_at = old.frames;
         for _ in 0..100 {
-            assert_eq!(power(&mut old, &mut new), 0.0);
+            assert_eq!(combined_level(&mut old, &mut new), 0.0);
         }
         assert_eq!((old.frames, new.frames), (paused_at, paused_at));
         master.request_pause(false, 0.01);
         for _ in 0..480 {
-            let now = power(&mut old, &mut new);
+            let now = combined_level(&mut old, &mut new);
             assert!(now <= 0.500001);
         }
         assert_eq!(new.pause_level, 1.0);
