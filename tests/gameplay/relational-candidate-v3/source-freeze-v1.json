@@ -1,0 +1,58 @@
+{
+  "version": "0.20.0",
+  "candidate_revision": 1,
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "status": "Frozen source-only candidate, no compile or candidate predictions",
+  "baseline_commit": "c24cda8cea3c299fc6b1befa10b1892171dd001a",
+  "baseline_tree": "8ad579adc0ca7b14b5651869b7e8106ff623518a",
+  "baseline_files": {
+    "src/game_text.rs": "05b3ead3692b49c90b664e8e595668a18bd31f8b0d45623fbedf4dc3982cdbee",
+    "src/game_text/menus.rs": "8e560cbd4f42e217c26e8ff46ae08968426aba925cf80c53f88d87ca9f2ce2bd",
+    "src/game_text/menu_panels.rs": "bf16a8b23f39805ed49c06493d696ae692573e7d9dc71c015e4b16d95c6720b3",
+    "src/game_text/planning.rs": "897957601c0e724a157a8ef49877eb97d4cd37be74a40e00d120edb9f0b83246",
+    "src/game_text/context.rs": "28194e511be3a96220f6e6d089b35dcc5da0bc3730f37487bd7d71af28e40eb7"
+  },
+  "candidate_files": {
+    "candidate/src/game_text/context.rs": "28194e511be3a96220f6e6d089b35dcc5da0bc3730f37487bd7d71af28e40eb7",
+    "candidate/src/game_text/hand_layout.rs": "31b33f8654723e91f5592ebd9c3061fdd074aee32a934125e6cc6ff52d60ecd3",
+    "candidate/src/game_text/menu_panels.rs": "eebf142abd08c3644dcc22a499e9417d8fffbed2e427fc4db6021820d20691af",
+    "candidate/src/game_text/menus.rs": "5d8227b02ab30762f6972484d5f2d564690826a77847e89758651640206fbddd",
+    "candidate/src/game_text/planning.rs": "e54b38ed0c39c45dc40c5ee8fd055197ae30efbb288b06c3e51057cb48c816d0",
+    "candidate/src/game_text/relational_test_support.rs": "9c8aee588db1e5caa9318941f8395a48ccaa601fa8d666d22e552004d8e966ed",
+    "candidate/src/game_text/shop_grid.rs": "2a7a9ad250c06306af76b0667087d9f51baf5ce3ffad05624740df0680a597b7",
+    "candidate/src/game_text.rs": "6de75677cb46cd3dbb00a20f4fdc6010a84a49ac500c90f6077869cef9d7d44b",
+    "candidate/tests/gameplay/relational-layout-fixtures-0.20.0.json": "09f8aa1cbead33dc85e8786285792ad735cf5482a25e2a72d97d918fdda7354e"
+  },
+  "patches": {
+    "patches/00-recorded-evidence.patch": "b92b63d32f4a9c7deb5b9d072a2fe1ecae818cc5033ead7a810419668f2bc71d",
+    "patches/01-reward-choices.patch": "40e2a7ad73e71b8af9c71d9de46a869f5f43498b3557dc0e8cde281dc9c73f01",
+    "patches/02-shop-grid.patch": "e4ab9670d4b65207fde086a28050604e21ddf2961bf378f08b939fa5cc020123",
+    "patches/03-relational-hand.patch": "eaf643d65825527ab3f7b99d5047262087b09a656bcd616af1545283bee89684"
+  },
+  "combined_patch_sha256": "4d7c4c15f4c7d22db6c27b6c15582e2b3fb7906a6d134adabccb7bcbd59b335b",
+  "readme_sha256": "8f3d32affa345354248630f871aec39001e461d02bc97a416201308a5983d479",
+  "fixture_rows": 131,
+  "non_target_controls": 121,
+  "baseline_target_exact": [
+    29,
+    144
+  ],
+  "already_fixed_since_d52bc": [
+    "1075740-6",
+    "1668690-2",
+    "2742830-2"
+  ],
+  "verification": [
+    "Rustfmt parsed and formatted only isolated candidate sources",
+    "git apply --check passed against the isolated source baseline",
+    "Production source hashes remain unchanged"
+  ],
+  "not_run": [
+    "Cargo build",
+    "Unit tests",
+    "Recorded classifier evaluation",
+    "OCR or image inference",
+    "Native Reader tests"
+  ],
+  "independent_data_access": false
+}

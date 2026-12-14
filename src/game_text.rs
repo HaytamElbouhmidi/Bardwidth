@@ -663,11 +663,15 @@ impl HudLine {
 #[path = "game_text/queue.rs"]
 mod queue;
 
+mod hand_layout;
 mod lifecycle;
 mod menu_panels;
 mod menus;
 mod paused_choices;
 mod planning;
+#[cfg(test)]
+mod relational_test_support;
+mod shop_grid;
 
 #[cfg(test)]
 #[path = "../tests/gameplay/queue_evaluator.rs"]

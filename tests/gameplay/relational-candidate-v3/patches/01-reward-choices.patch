@@ -1,0 +1,223 @@
+--- a/src/game_text/menus.rs
++++ b/src/game_text/menus.rs
+@@ -398,12 +398,41 @@
+     false
+ }
+ 
++fn acquisition_prompt(text: &str) -> bool {
++    let mut words = text.split_whitespace();
++    if !matches!(words.next(), Some("choose" | "select" | "take")) {
++        return false;
++    }
++    let mut object = words.next();
++    if matches!(object, Some("a" | "an" | "one")) {
++        object = words.next();
++    }
++    if object == Some("new") {
++        object = words.next();
++    }
++    matches!(
++        object,
++        Some("card" | "reward" | "item" | "spell" | "upgrade")
++    ) && words.next().is_none()
++}
++
++fn reward_skip(text: &str) -> bool {
++    text == "skip"
++        || text.strip_prefix("skip ").is_some_and(|object| {
++            matches!(
++                object,
++                "cards" | "rewards" | "items" | "spells" | "upgrades"
++            ) || ((1..=6).contains(&object.len())
++                && object.bytes().all(|byte| byte.is_ascii_digit()))
++        })
++}
++
+ fn reward_prompts(lines: &[HudLine]) -> Vec<HudLine> {
+     let mut prompts = Vec::new();
+     for first in lines.iter().filter(|line| {
+         matches!(
+             line.text.split_whitespace().next(),
+-            Some("choose" | "select")
++            Some("choose" | "select" | "take")
+         )
+     }) {
+         let mut prompt = first.clone();
+@@ -433,32 +462,14 @@
+ 
+ pub(super) fn reward_choice_menu(lines: &[HudLine]) -> bool {
+     for prompt in reward_prompts(lines).iter().filter(|line| {
+-        matches!(
+-            line.text.as_str(),
+-            "choose a card"
+-                | "choose card"
+-                | "select a card"
+-                | "select card"
+-                | "choose a reward"
+-                | "choose reward"
+-                | "select a reward"
+-                | "select reward"
+-                | "choose an item"
+-                | "choose item"
+-                | "select an item"
+-                | "select item"
+-        ) && (22..=80).contains(&line.line_height)
++        acquisition_prompt(&line.text)
++            && (22..=80).contains(&line.line_height)
+             && (250..=750).contains(&line.center_x())
+             && (120..=420).contains(&line.center_y())
+             && (70..=420).contains(&(line.right - line.left))
+     }) {
+         let skip = lines.iter().find(|line| {
+-            let explicit_skip = line.text == "skip"
+-                || line.text.strip_prefix("skip ").is_some_and(|amount| {
+-                    (1..=6).contains(&amount.len())
+-                        && amount.bytes().all(|byte| byte.is_ascii_digit())
+-                });
+-            explicit_skip
++            reward_skip(&line.text)
+                 && (16..=70).contains(&line.line_height)
+                 && line.top >= 750
+                 && (line.center_x() - prompt.center_x()).abs() <= 150
+@@ -476,13 +487,13 @@
+                 && line.text.split_whitespace().count() <= 6
+                 && line.text.chars().filter(|c| c.is_alphabetic()).count() >= 4
+         };
++        // A shared printed name can still identify distinct physical variants.
+         for left in lines.iter().filter(|line| title(line)) {
+             if left.center_x() >= prompt.center_x() - 40 {
+                 continue;
+             }
+             if lines.iter().any(|right| {
+                 title(right)
+-                    && right.text != left.text
+                     && right.center_x() >= prompt.center_x() + 40
+                     && right.left - left.right >= 40
+                     && (left.center_y() - right.center_y()).abs()
+@@ -1388,4 +1399,125 @@
+             );
+         }
+     }
+-}
++
++    #[test]
++    fn recorded_reward_variants_need_distinct_boxes_and_an_independent_skip() {
++        use crate::game_text::relational_test_support::{fixture, input};
++        let fixture = fixture();
++        let case = fixture
++            .cases
++            .iter()
++            .find(|case| case.has_role("reward_positive"))
++            .unwrap();
++        let original = input(&case.full_lines);
++        assert!(reward_choice_menu(&original));
++        assert_eq!(
++            classify(case.genre, original.clone()),
++            HudText::Scene(Situation::Menu),
++        );
++        let mut missing_skip = original.clone();
++        missing_skip.retain(|line| !reward_skip(&line.text));
++        assert!(!reward_choice_menu(&missing_skip));
++
++        let first = original
++            .iter()
++            .find(|line| line.text == "bow snipe" && line.center_x() < 400)
++            .unwrap();
++        let mut duplicate: Vec<_> = original
++            .iter()
++            .filter(|line| {
++                matches!(
++                    line.text.as_str(),
++                    "take a spell" | "skip upgrades" | "bow snipe"
++                )
++            })
++            .cloned()
++            .collect();
++        assert_eq!(duplicate.len(), 5);
++        assert!(reward_choice_menu(&duplicate));
++        for candidate in &mut duplicate {
++            if candidate.text == "bow snipe" {
++                *candidate = first.clone();
++            }
++        }
++        assert!(!reward_choice_menu(&duplicate));
++
++        let mut narrative = original;
++        for candidate in &mut narrative {
++            if candidate.text == "take a spell" {
++                candidate.text = "take a spell from your deck next turn".into();
++            }
++        }
++        assert!(!reward_choice_menu(&narrative));
++    }
++
++    #[test]
++    fn exact_functional_reward_actions_do_not_accept_instruction_fragments() {
++        for text in [
++            "take a spell",
++            "select a new card",
++            "choose one reward",
++            "take an item",
++        ] {
++            assert!(acquisition_prompt(text), "{text}");
++        }
++        for text in [
++            "you can take a spell",
++            "take a spell next turn",
++            "select a new card from your hand",
++            "take damage",
++            "choose one",
++        ] {
++            assert!(!acquisition_prompt(text), "{text}");
++        }
++        assert!(reward_skip("skip upgrades"));
++        assert!(!reward_skip("skip upgrades until next turn"));
++        assert!(!reward_skip("skip dialogue"));
++    }
++
++    #[test]
++    fn reward_extensions_keep_recorded_outcomes_and_all_non_target_controls() {
++        use crate::game_text::relational_test_support::{fixture, input, reading};
++        let fixture = fixture();
++        let controls: Vec<_> = fixture
++            .cases
++            .iter()
++            .filter(|case| case.has_role("non_target_control"))
++            .collect();
++        assert_eq!(controls.len(), 121);
++        for case in controls {
++            let reading = reading(case);
++            assert!(
++                !matches!(
++                    reading,
++                    HudText::Scene(Situation::Menu | Situation::Planning)
++                ),
++                "{} {}: {reading:?}",
++                case.id,
++                case.expected,
++            );
++            if case.has_role("outcome_precedence") {
++                assert_eq!(case.baseline_prediction, "Abstain");
++                assert_eq!(reading, HudText::Unknown);
++                let mut explicit = input(&case.full_lines);
++                explicit.push(line("Victory", [350, 100, 650, 160]));
++                assert_eq!(
++                    classify(case.genre, explicit),
++                    HudText::Scene(Situation::Victory),
++                );
++            }
++        }
++        let reward = fixture
++            .cases
++            .iter()
++            .find(|case| case.has_role("reward_positive"))
++            .unwrap();
++        let mut explicit = input(&reward.full_lines);
++        explicit.push(line("Victory", [350, 100, 650, 160]));
++        assert!(reward_choice_menu(&explicit));
++        assert_eq!(
++            classify(reward.genre, explicit),
++            HudText::Scene(Situation::Victory),
++        );
++    }
++}

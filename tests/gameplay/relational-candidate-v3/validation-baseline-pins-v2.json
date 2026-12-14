@@ -1,0 +1,912 @@
+{
+  "version": "0.20.0",
+  "candidate_revision": 2,
+  "baseline_commit": "c24cda8cea3c299fc6b1befa10b1892171dd001a",
+  "baseline_tree": "8ad579adc0ca7b14b5651869b7e8106ff623518a",
+  "source_tree_sha256": "8dc26be7425c814cea8b432907e7959a749b9d45ac18dc416363b530112d64f3",
+  "selection": "All published source, vendor and embedded assets, Cargo inputs, Rust test modules and their literal compile-time resources",
+  "all_selected_files_match_published_git_blobs": true,
+  "independent_data_read_or_copied": false,
+  "files": [
+    {
+      "file": ".cargo/config.toml",
+      "bytes": 159,
+      "git_blob_sha1": "cb4dc6296bf86624a2b5af7787cbdb95a5a5799c",
+      "sha256": "9505f9992fc65791870a53ef7b7d6a50785cc440d2d24cd843169a700390fca8"
+    },
+    {
+      "file": "Cargo.lock",
+      "bytes": 140205,
+      "git_blob_sha1": "05a263626e2abb77b2ad7413a36bb52bb6bb2d29",
+      "sha256": "448cfba0b58ffd750a3ea7d9c0d9df9032daec18d8f328b5441c4dff93d07f4f"
+    },
+    {
+      "file": "Cargo.toml",
+      "bytes": 3684,
+      "git_blob_sha1": "763f48bc44e391414f3a0cad34012f134b78ca22",
+      "sha256": "6d7ef20531d59111da97b1b7455b11a9a61cd9714a14cf07d32ba5cff43211c1"
+    },
+    {
+      "file": "assets/models/en-ppocrv5-rec.onnx",
+      "bytes": 7848423,
+      "git_blob_sha1": "d7bb0e6fbdbec5fc6927ad7161eda59430743e94",
+      "sha256": "b5f833dfc5d0eb71da397b4efa06ebeee9b431b690a47d6af40d77d8eabc557f"
+    },
+    {
+      "file": "data/music-sources-0.16.0.json",
+      "bytes": 31421,
+      "git_blob_sha1": "afb74ba2c3873bc351d1a501db226727c9df4c2d",
+      "sha256": "209c63858cdbce6187f30dec48f9f98773e587d73ad72757c48c6293fde873c8"
+    },
+    {
+      "file": "src/adaptive_music.rs",
+      "bytes": 5109,
+      "git_blob_sha1": "aafee56430bdfab6d56eed9b966d9e0bf3e2a18b",
+      "sha256": "944e06152cb91419a0a8717df38a1f266a3312b388b912613396382e4e874083"
+    },
+    {
+      "file": "src/appearance.rs",
+      "bytes": 22551,
+      "git_blob_sha1": "c9c7626c711760713d534a97d2397fc938f8ca28",
+      "sha256": "f2e76243b6b8daf0ea4c5aa7a26fb5d7f40bdcfb810d8a21bf088a7929046856"
+    },
+    {
+      "file": "src/audio.rs",
+      "bytes": 42114,
+      "git_blob_sha1": "b5422d1786cf3f8d1699bc598fdfeebbb615b667",
+      "sha256": "a4e3431c762bf704b318da823695b269d5e38d07c5d17fb946be4a584176658b"
+    },
+    {
+      "file": "src/audio_analysis.rs",
+      "bytes": 9113,
+      "git_blob_sha1": "a4882edc88126c5734d24a15926d3fb4ab696278",
+      "sha256": "acdf0ef7db0b9cbfee4c044d428cf1292ff30f688294cfb7a63d364915dfac03"
+    },
+    {
+      "file": "src/auto_cues.rs",
+      "bytes": 30820,
+      "git_blob_sha1": "a18a67dc0b423774cedc3bcc22063065cf8c67b9",
+      "sha256": "8a865356d9a07aaa1c874c210591b58f018d6980a305bef0faea6da99cff41e6"
+    },
+    {
+      "file": "src/auto_cues/combat.rs",
+      "bytes": 32872,
+      "git_blob_sha1": "2ad8b647c4396537ea0b23ae708dc6c316bb7bfd",
+      "sha256": "eee2f901e6f70bfeb3e97c0d56b745d7639380e0339ad62103def9607b6e51f1"
+    },
+    {
+      "file": "src/auto_cues/health.rs",
+      "bytes": 7715,
+      "git_blob_sha1": "1fa1c8d17ad7e12a8fe7439587d4de0d36e54ab3",
+      "sha256": "2e4fdabc47c9c6e906f4bb2f89f8341cac4726d93128daf2fbf41169d04b23cd"
+    },
+    {
+      "file": "src/auto_cues/publisher_tests.rs",
+      "bytes": 3074,
+      "git_blob_sha1": "3c7094daf524344f63634f7163837a3f94cbfba2",
+      "sha256": "a8323314cad143005aa1f74c862922c126caed39d2f3fdeb6136b6974caabb6e"
+    },
+    {
+      "file": "src/catalog.rs",
+      "bytes": 80744,
+      "git_blob_sha1": "0c2263d012a51f2456079384b0295a408ac68921",
+      "sha256": "56619abce85e4847c5c5f85f9cb456e9e9192ba305cbf498f2bdb105bca04206"
+    },
+    {
+      "file": "src/catalog/recording.rs",
+      "bytes": 9681,
+      "git_blob_sha1": "8cd1ef83fbb8a69ecb0ca7b9a61ce7c5149449b6",
+      "sha256": "dde668beb822e8d25b47caa923a1f49359d6214c86646baf2bcf9049202a9c63"
+    },
+    {
+      "file": "src/catalog/rotation.rs",
+      "bytes": 27122,
+      "git_blob_sha1": "2f6dee48ec080f378f9845ea3973119b9095b44f",
+      "sha256": "dbd35e510b91d3126f3291620ec7bb09ad69974e0412d792bb7e90adce8f52a2"
+    },
+    {
+      "file": "src/catalog/selection_cache.rs",
+      "bytes": 2610,
+      "git_blob_sha1": "6150362ef2c538dbfe0166d9414adccad6e507bf",
+      "sha256": "d1ee94e3f9294233d89caca184bf6d543346e259525f189033ba2c6ab0d95528"
+    },
+    {
+      "file": "src/covers.rs",
+      "bytes": 11321,
+      "git_blob_sha1": "76200b6008aff4f2918509494f6ba0e622b7727a",
+      "sha256": "32ad84e04f131c83111cfabf60f0da465eb9be9de62e097fd9ee7cc8b49c1262"
+    },
+    {
+      "file": "src/cue.rs",
+      "bytes": 15842,
+      "git_blob_sha1": "3524de1dada925c92e7d75964bd12101e6ad0ab0",
+      "sha256": "f59cba0313ab1f0bf81f12443b86fffc98044fe2cd0ae0ca7d0e69b7858abdd7"
+    },
+    {
+      "file": "src/desktop_context.rs",
+      "bytes": 20985,
+      "git_blob_sha1": "c7dd18b19b5bb1f830189e9c35f1be097b34d259",
+      "sha256": "506d15637b83e42204f87226638a69053a47420f3e6ddab78c39a7eb41585b4e"
+    },
+    {
+      "file": "src/diagnostics.rs",
+      "bytes": 9020,
+      "git_blob_sha1": "d60ad5550125f033c1ce888938fbbafacc62797f",
+      "sha256": "84d15eb8edc09fccadbb143b3f45a16c351be571585dcda406d05fbaf5b8e3cb"
+    },
+    {
+      "file": "src/discovery.rs",
+      "bytes": 7399,
+      "git_blob_sha1": "b0b32b4567fcd82f3e3fb0d9a4d68f39b03a57d7",
+      "sha256": "00c207fa082afc195dc4d10f50a4ff28a4047a2ade65c50d9f1ce8326c8f7404"
+    },
+    {
+      "file": "src/engine.rs",
+      "bytes": 203783,
+      "git_blob_sha1": "9a7830b6bc4f0c8e654491facceb568c45f0deba",
+      "sha256": "7a38079d5c55e285fb37be5c140a99d96a0ef35916aa8cfd3e505015c2c1ec2e"
+    },
+    {
+      "file": "src/game.rs",
+      "bytes": 193888,
+      "git_blob_sha1": "89e535406cd2916ba73a5ce109a09799b439cb61",
+      "sha256": "83a186bfddaf9f9acc2c2459fa1cc1ecd1840524e1cc1dd74f505f4dec552555"
+    },
+    {
+      "file": "src/game_emulators.rs",
+      "bytes": 24577,
+      "git_blob_sha1": "29f4267f713c69c632337c93248c6c9fa187d134",
+      "sha256": "f5c2efed4c4a2c2cb2f3d7e23ca4a3e29a4068d63a9d62b7af6bd7907c05b2e0"
+    },
+    {
+      "file": "src/game_linux.rs",
+      "bytes": 69032,
+      "git_blob_sha1": "e4bd31192806791cc032efd5966211c44e566e61",
+      "sha256": "16c748a6822c396ff272b6b4ef799c59694d6619e7fa225e689af0a8b8072abd"
+    },
+    {
+      "file": "src/game_media.rs",
+      "bytes": 28306,
+      "git_blob_sha1": "d347fd69c2a90d716201c3da8cc634576239c125",
+      "sha256": "762d39c0706c3dcc66fa7581032bea622897db57d8e6ddb79d3627f784c5ae33"
+    },
+    {
+      "file": "src/game_process.rs",
+      "bytes": 20072,
+      "git_blob_sha1": "6e665d477416c83c1ba54da0b260c20791fbb27e",
+      "sha256": "2a786bfa2e296bd711785c6c5af413d480ed214bc1477b10528480b42288ad81"
+    },
+    {
+      "file": "src/game_stores.rs",
+      "bytes": 21178,
+      "git_blob_sha1": "b247b3e390d70c7d998c238f8ed48aac2dcd4938",
+      "sha256": "be9a164d8592ac95a7fefed61c503eb6b3e6b48c37a80ac9aeeaa049ca6f9af6"
+    },
+    {
+      "file": "src/game_text.rs",
+      "bytes": 75288,
+      "git_blob_sha1": "6845adc1f627a5e0dcb0f6efa323bcb6ad7a89d3",
+      "sha256": "05b3ead3692b49c90b664e8e595668a18bd31f8b0d45623fbedf4dc3982cdbee"
+    },
+    {
+      "file": "src/game_text/context.rs",
+      "bytes": 39199,
+      "git_blob_sha1": "0e77854da09c500bfe6770394dc85dec72ced014",
+      "sha256": "28194e511be3a96220f6e6d089b35dcc5da0bc3730f37487bd7d71af28e40eb7"
+    },
+    {
+      "file": "src/game_text/detector_model.rs",
+      "bytes": 11357,
+      "git_blob_sha1": "b7fce1ff1e5423526687ecf4eed4a198698bdaad",
+      "sha256": "44a25d14d5b5c5576cdbfd2c51d0b18db82f98b1937add727953bb40b75f75a6"
+    },
+    {
+      "file": "src/game_text/en_ppocrv5_dictionary.txt",
+      "bytes": 1416,
+      "git_blob_sha1": "7bf3f5fad8abead63f0c271d871bb3961b984cdd",
+      "sha256": "e025a66d31f327ba0c232e03f407ae8d105e1e709e7ccb3f408aa778c24e70d6"
+    },
+    {
+      "file": "src/game_text/layout.rs",
+      "bytes": 12067,
+      "git_blob_sha1": "e00c12d6ae3df9bb434cb280cf7543db30e3ca36",
+      "sha256": "a54a5c80a3ab23d6177fbd1bcec1bddb9f009dd26f0950cc6e23e903a505b5ad"
+    },
+    {
+      "file": "src/game_text/lifecycle.rs",
+      "bytes": 47351,
+      "git_blob_sha1": "a242eddfa981c1c2e3eb032e8a4ffd2f0e5792b9",
+      "sha256": "220a028fa02bf1e9633915d6434d5817ef41e493b078c05794a8198c9fcdf40e"
+    },
+    {
+      "file": "src/game_text/menu_panels.rs",
+      "bytes": 23708,
+      "git_blob_sha1": "117439bca160e40453a338717771e4a2f4acacf1",
+      "sha256": "bf16a8b23f39805ed49c06493d696ae692573e7d9dc71c015e4b16d95c6720b3"
+    },
+    {
+      "file": "src/game_text/menus.rs",
+      "bytes": 50013,
+      "git_blob_sha1": "0d5fa8c315141c4ab695e21d90f7679127dd920b",
+      "sha256": "8e560cbd4f42e217c26e8ff46ae08968426aba925cf80c53f88d87ca9f2ce2bd"
+    },
+    {
+      "file": "src/game_text/paused_choices.rs",
+      "bytes": 8948,
+      "git_blob_sha1": "47f115a3d52fef2ca2313f49d9a1573da01eb3df",
+      "sha256": "3ab4c7cd55b5e3e40c24051fe009943e29065cbc53d4d4ee878cf30585be09ff"
+    },
+    {
+      "file": "src/game_text/pipeline_tests.rs",
+      "bytes": 4989,
+      "git_blob_sha1": "e9a1bb35eaa931acfa6334557b71f3b2fb1a76c6",
+      "sha256": "16635cf3de39784366c47deb8ac7fc8ef28de47b777ab39ef7de76ef653525e8"
+    },
+    {
+      "file": "src/game_text/planning.rs",
+      "bytes": 22089,
+      "git_blob_sha1": "c73d00fd3a8b9360ae94cd15f9f9c541641c5e6b",
+      "sha256": "897957601c0e724a157a8ef49877eb97d4cd37be74a40e00d120edb9f0b83246"
+    },
+    {
+      "file": "src/game_text/ppocrv6_dictionary.txt",
+      "bytes": 27156,
+      "git_blob_sha1": "3757d1814521c6384f21b210573fd7d19e161714",
+      "sha256": "c5cbe34ef40c29c4df07ed012bf96569cb69a2d2a01a07027e9f13cb832bd9cd"
+    },
+    {
+      "file": "src/game_text/queue.rs",
+      "bytes": 37529,
+      "git_blob_sha1": "f5118108b797a95c818a509ae73a7ade04021a1e",
+      "sha256": "a3cba5c58a3da215ea04a12321f0fed39a6349fdbf0cbe8b2ec70f2535e59f00"
+    },
+    {
+      "file": "src/game_text/reader.rs",
+      "bytes": 42904,
+      "git_blob_sha1": "17f9b6639319a1b357f2091e9f88f65d217f2963",
+      "sha256": "8cf6f53fd5be09425520381314fab917fbc5b40cd1eefe5169ef2893e3cf0869"
+    },
+    {
+      "file": "src/game_text/recognizer.rs",
+      "bytes": 22518,
+      "git_blob_sha1": "a8814432d7bfea47fc4379c873cd6e87066a79f4",
+      "sha256": "4b9182226b42cf38233b9e0dcff0601848ddd054bff535119da0c1b1eede67ee"
+    },
+    {
+      "file": "src/game_text/sidebar.rs",
+      "bytes": 2954,
+      "git_blob_sha1": "d15f114889f551fb792c4a26f08df9f3ca99355f",
+      "sha256": "5eae8b5032ce3d37f92940c006d857d6787e8aa67fa186ec72174cf7e64bb1a8"
+    },
+    {
+      "file": "src/game_titles.rs",
+      "bytes": 5159,
+      "git_blob_sha1": "a4bdd62475bdf7ee9be7ae6df257aeb54e4c9267",
+      "sha256": "cdfe983201e9ec801ead55ed2a419ff901052d55745071500e58757f397e5d9b"
+    },
+    {
+      "file": "src/game_titles.tsv",
+      "bytes": 200134,
+      "git_blob_sha1": "d2a3421fd49f50341eff768e564ed11556e16b99",
+      "sha256": "bb88c03e68d0a445cf32d43cea77d359ea3b0069eff2e92c85c243cc1c45c343"
+    },
+    {
+      "file": "src/game_wayland.rs",
+      "bytes": 55163,
+      "git_blob_sha1": "1cc6fc1eb84fcd883cae7dc539669c8555193725",
+      "sha256": "8bf834e565059349eea6545d8bc75d918c1fc32d154e1e0fd9a200addccff947"
+    },
+    {
+      "file": "src/http.rs",
+      "bytes": 10783,
+      "git_blob_sha1": "1953b2b3bb17eb9f2823f16f111b21fd0802bbdb",
+      "sha256": "9532b0579881cf090927a9f2586c6a7a11672e9e655c9ecba3ba10fe986cb679"
+    },
+    {
+      "file": "src/import.rs",
+      "bytes": 21769,
+      "git_blob_sha1": "f11841d1fc09c2afc412640fa05eaa9f18056d2f",
+      "sha256": "3332fefd9d20cdfcd62c8e5801f42c25913013eb28e924cf03b93d3f6fc181cc"
+    },
+    {
+      "file": "src/installed_games.rs",
+      "bytes": 47248,
+      "git_blob_sha1": "21e1d0862db6961a20a669e024e121f6486942af",
+      "sha256": "ffe0fdac83348e5972dd3d3de8344b96a0e6984ba470e2a4a91328f2c671a0bb"
+    },
+    {
+      "file": "src/installed_launchers.rs",
+      "bytes": 67142,
+      "git_blob_sha1": "4196559d2b2197e7b91bc8fa7ce02c73c9de20f2",
+      "sha256": "78fa5d67ddf171162eaa75cd92c6d1c8362166b98093c5a60fc365e3e371c997"
+    },
+    {
+      "file": "src/installed_launchers_tests.rs",
+      "bytes": 21499,
+      "git_blob_sha1": "d4cc11dc7a0f4281d95578aee2032619974b3398",
+      "sha256": "43efde8e192d75d456a7d4469255e8872679f4ce12d93bef314a90ea2a447761"
+    },
+    {
+      "file": "src/installed_scan_report.rs",
+      "bytes": 11186,
+      "git_blob_sha1": "30a1b694007a7c2c95eb19dafe30061a472d3a66",
+      "sha256": "4a1c58608ed564e5a35618c53a08bfa008b78eb1dbfc278bc05cb1691235be82"
+    },
+    {
+      "file": "src/league.rs",
+      "bytes": 1802,
+      "git_blob_sha1": "07f441b663d3a4d232aceecc19ee1d196c436d7e",
+      "sha256": "e5ab0577bb6c9f9937c006d75f08a34bd2d4d72ae05c64c34aff410f6f387813"
+    },
+    {
+      "file": "src/league/observation.rs",
+      "bytes": 1637,
+      "git_blob_sha1": "42939d512d4014062af8e052ca61f11f1eff6fb8",
+      "sha256": "043028c48f82845b46346c4b3d7e7bd55f6a64b63bdd2824d85ec84cb0ce6173"
+    },
+    {
+      "file": "src/league/protocol.rs",
+      "bytes": 13908,
+      "git_blob_sha1": "589c7f3b3d7647fa18504d06fee6566a4ecd603d",
+      "sha256": "3c29023e0bf8dd3e6377f37d8842364152ee19859eedc6649a01464075022d9b"
+    },
+    {
+      "file": "src/league/tracker.rs",
+      "bytes": 23977,
+      "git_blob_sha1": "ebdee1ba3b2eb806dbb3fe9ec747f57c645009ea",
+      "sha256": "dd4858dc767041abe8d12a5474a51e7aff6924278c34958ba1ad7933ebaa2fa3"
+    },
+    {
+      "file": "src/league/windows.rs",
+      "bytes": 8917,
+      "git_blob_sha1": "d5db65759bedd3b97fae5b7328bc140cb2374bad",
+      "sha256": "6505e4fc2f20330cb9b3c0c289fa7129d6ee5d0379e8c0e729e969de0e0b3048"
+    },
+    {
+      "file": "src/main.rs",
+      "bytes": 2494,
+      "git_blob_sha1": "f3285aa1dffd84506b2390d716164fc78c725f03",
+      "sha256": "0def71b6b2767922849a2a78c20a0fd64d14366116572d2c5b8cd2be80e7475f"
+    },
+    {
+      "file": "src/music_match.rs",
+      "bytes": 16106,
+      "git_blob_sha1": "954ad34272601f0f7603eb49f39b8bee6977ffbc",
+      "sha256": "989b08a6ca76e28cdc6436acba5b8e5fdf7ef3744b91d0b130f93be70ba8ab84"
+    },
+    {
+      "file": "src/music_policy.rs",
+      "bytes": 15943,
+      "git_blob_sha1": "45f952b476cc758b5e696744028878c32b566e08",
+      "sha256": "9d03aef206ca79e80f1ff37d8278decd199910b05e5480f372c7a9bf51af366c"
+    },
+    {
+      "file": "src/playback_policy.rs",
+      "bytes": 28192,
+      "git_blob_sha1": "a6d2c02091fc3970006e20dabb4f593745ec59e4",
+      "sha256": "b8c84ca72d985db6c60fda995e6da0d41e3b9403204e5d06c1383ed22273e159"
+    },
+    {
+      "file": "src/playback_retry.rs",
+      "bytes": 7091,
+      "git_blob_sha1": "b0ca6612a104e178b26ddd6c09c5c6c4cb494505",
+      "sha256": "a130cc98447b04121875fbe3d5187397dfe3252e833e689eaa1b814bb1e5f9e4"
+    },
+    {
+      "file": "src/playback_tests.rs",
+      "bytes": 105035,
+      "git_blob_sha1": "2abf734f7ec34efae61271b90639d78a3e10d7ba",
+      "sha256": "065bc9151ba51f24f3e57d4afc6f9f2a984c2dde916e70b26029cd6a294f2a63"
+    },
+    {
+      "file": "src/profile.rs",
+      "bytes": 27189,
+      "git_blob_sha1": "0f0dd97018a4a68235879f0c81e7f107568234f7",
+      "sha256": "5afa88c135a37a5ec0f52a003079e9d558771934a2857e74dcac74fe186145b3"
+    },
+    {
+      "file": "src/scene_ui.rs",
+      "bytes": 23822,
+      "git_blob_sha1": "b2c1a2088d5daa7fbb2be4af010858b3b6840809",
+      "sha256": "435f75569142c33855bc1ef56e66343d338a3e2ec7b5c8b485639928de1171cb"
+    },
+    {
+      "file": "src/scenes.rs",
+      "bytes": 73665,
+      "git_blob_sha1": "ca2bde64c59de86547d3a5f5f3442d3ad13dfd38",
+      "sha256": "94a1def2e9bd274f85654ffb277540ab64eb36db8ef88085a538c11393e0b8dd"
+    },
+    {
+      "file": "src/steam_appinfo.rs",
+      "bytes": 18962,
+      "git_blob_sha1": "7b5df0927cd15a7ce95a4b403eeb5835a61c0d2f",
+      "sha256": "22f6e29442f02327ba0fc6c4860622ea977aaaa0e44be0c66fabbc4b20442b80"
+    },
+    {
+      "file": "src/steam_catalog.rs",
+      "bytes": 7286,
+      "git_blob_sha1": "7a4033a29c38739082e10baca431a092d7cfeb65",
+      "sha256": "e6262884c34d183e15c93c37a30cbf5e4307d7308e39089348b88cfba92b22db"
+    },
+    {
+      "file": "src/steam_catalog.tsv",
+      "bytes": 681958,
+      "git_blob_sha1": "590837bd97eb5f5ca67fd8561aa519441ceb9de7",
+      "sha256": "0e33c6b400b6fdd8a7b161359d3581064113c4151021da5b220fccdccf225262"
+    },
+    {
+      "file": "src/steam_chart_tags.tsv",
+      "bytes": 5633,
+      "git_blob_sha1": "3cf715866640a81cc9805d1cf75af37d32a4a3f6",
+      "sha256": "00f14157665274ef0352129c37df133394492f1aad2747eb0e2a234cd2cfe6ce"
+    },
+    {
+      "file": "src/steam_chart_titles.tsv",
+      "bytes": 2992,
+      "git_blob_sha1": "6c5dd85fbb09dff4d7fb86e7438a0b9339ea266c",
+      "sha256": "4c0030806025c2706cfea5ec1be66f10d7b3dfff502331c8626bf9f6321e07b6"
+    },
+    {
+      "file": "src/steam_games.rs",
+      "bytes": 25209,
+      "git_blob_sha1": "bfadf2fb0ed61e691f5a0e5d0ea7147eb86d4183",
+      "sha256": "d07a307885986ea3e721793a08382b48c0f65e75a34f51328d84250b56481e3f"
+    },
+    {
+      "file": "src/steam_tag_names.tsv",
+      "bytes": 7022,
+      "git_blob_sha1": "905bf28c30656a96c45bad66c8c9688f804fdd8f",
+      "sha256": "ff24aa7a09c74741da9151784b5866a97c9b64977f6902334eeda4aa2f941020"
+    },
+    {
+      "file": "src/steam_tags.rs",
+      "bytes": 10193,
+      "git_blob_sha1": "7634f4c4b0f0c5e76401c1b9e29bd902283f4f97",
+      "sha256": "6b0122690b0cd03971f416dfdc4fe8a55c4b8e08da54c5b58a401e61925084c5"
+    },
+    {
+      "file": "src/storage.rs",
+      "bytes": 12129,
+      "git_blob_sha1": "c53afc3b6e14e28cd1a85a82725c50105cb3ba56",
+      "sha256": "fac022b2323b1679f430220e379d60250315d05b64ee9959e77f1600a4e7de80"
+    },
+    {
+      "file": "src/system_context.rs",
+      "bytes": 15843,
+      "git_blob_sha1": "14f6d256bf88476abc7bb2a661080dfb5cc4eaa4",
+      "sha256": "98b44e8e85607eb2cf97dfd6564763b341113b30fa614732d3bed4125826b83a"
+    },
+    {
+      "file": "src/system_context/calls.rs",
+      "bytes": 3461,
+      "git_blob_sha1": "efc244305674e310df98e2e5ef61d548aec2f6b5",
+      "sha256": "7adb14c570fad8683ad5641ae9a59e1fa6a1cf36bb636447cca3731f59c0aec4"
+    },
+    {
+      "file": "src/system_context/controllers.rs",
+      "bytes": 10964,
+      "git_blob_sha1": "35d3df4745791775d8dfcd495c28ca1636359c0e",
+      "sha256": "240a78b1e4d4051c59fe5e14d84a2520dba97907147807d03619baa0ce7603d2"
+    },
+    {
+      "file": "src/system_context/linux.rs",
+      "bytes": 11631,
+      "git_blob_sha1": "cdbc38d6def65de5c971a41dbcb765e749eeb2eb",
+      "sha256": "803af39222936b2b1759c60fd8db6c3e55e749aaeaafdfa5b59fe401404f942f"
+    },
+    {
+      "file": "src/system_context/linux/pulse.rs",
+      "bytes": 35245,
+      "git_blob_sha1": "3195c12f38b346fd6c779d12cd8bdc95e554508e",
+      "sha256": "9061a038e4c676e5b3e150778fb4102167bf734a5f3a64883493fa34a0654430"
+    },
+    {
+      "file": "src/system_context/process.rs",
+      "bytes": 21487,
+      "git_blob_sha1": "68992520f006eafe2e6fc6c906e494b50d5c4038",
+      "sha256": "9999721be0a186941a73e83bcb33dbeff35bced7074cbc6034005db692174e26"
+    },
+    {
+      "file": "src/system_context/windows.rs",
+      "bytes": 20738,
+      "git_blob_sha1": "5c144073a6ca9898e740092a011e1883ff953ec6",
+      "sha256": "6e8b2a1be183857751bb9e4aafa7caf2ad03412ee979e708639c5b6e5b452d05"
+    },
+    {
+      "file": "src/ui.rs",
+      "bytes": 141800,
+      "git_blob_sha1": "7a0e8e8fec36d15dc55674ceef5ecf05b2a78801",
+      "sha256": "02fcfecbdf9567e749d63e87ca8afc81609d1972976dc6881be0722270b6b816"
+    },
+    {
+      "file": "src/update/distribution.rs",
+      "bytes": 1423,
+      "git_blob_sha1": "88272db31377effb566cc3a3a0dfd93caf5026f6",
+      "sha256": "d703695eca16d2f2e2067210f2950d27269063e87ebbb49186def45e0a2486df"
+    },
+    {
+      "file": "src/update/install.rs",
+      "bytes": 33574,
+      "git_blob_sha1": "1cac6fa2fce14fea08d5a057637ad435375d8dc8",
+      "sha256": "aaceed39c8401eeb210ebd404fe00cf80274494539e26adac9575c5f37fa40b8"
+    },
+    {
+      "file": "src/update/linux.rs",
+      "bytes": 17883,
+      "git_blob_sha1": "8f9c7f556c78d9a8277cd45cf63a98d4bd9a5c55",
+      "sha256": "9776dd86501cf59cad28a5a3864db7270a416713acfc0b3760657d1a2d953794"
+    },
+    {
+      "file": "src/update/linux/tests.rs",
+      "bytes": 13355,
+      "git_blob_sha1": "51eb0d8fd63292fe1037770ff0770fbb33f59a5a",
+      "sha256": "c6e809ef0f1a06c80d6c30e4e9e9f02a24c570f15474e3895eb463f57ef1ef97"
+    },
+    {
+      "file": "src/update/linux_package.rs",
+      "bytes": 7425,
+      "git_blob_sha1": "e27356e1347a9e9931dcc8185e9ce5a41d1b3162",
+      "sha256": "20ec8c3f1a27ae3d6c5fad0060c83642a783a1b56858458591fe0a1adcdcab87"
+    },
+    {
+      "file": "src/update/linux_transaction.rs",
+      "bytes": 18505,
+      "git_blob_sha1": "70bfcddfeb0ef7f3bf352bbd82c53403a069415d",
+      "sha256": "906953454087fc35c8866342f8e6d224a8f38aaef70b3e582ae7d9c1fb863bfa"
+    },
+    {
+      "file": "src/update/mod.rs",
+      "bytes": 9572,
+      "git_blob_sha1": "02b14a6fd1d3939f1eb799b71d6f73d5fba8cd84",
+      "sha256": "ca2b730910aee63fe924fc0a17d1b38eb168fd8b5270f2ecc32436c1dd8e4ea5"
+    },
+    {
+      "file": "src/update/package.rs",
+      "bytes": 25165,
+      "git_blob_sha1": "0c633816dfb43d71d4192ec64a26139ab69d8604",
+      "sha256": "251f25524070179aa8f18e3015f59cb67ce36b3d96b5669748a6c1e653bb75fc"
+    },
+    {
+      "file": "src/update/package_runtime.rs",
+      "bytes": 5325,
+      "git_blob_sha1": "c5016f837a7402f392181b1a6219f3ae881ae009",
+      "sha256": "09959047f07f56eb6d7fe1b7696bce62a4c5ccac5647a97e3d7d51723d79aeab"
+    },
+    {
+      "file": "src/update/release.rs",
+      "bytes": 23255,
+      "git_blob_sha1": "02b8404f2966dcacd7579841c81a8875c38f144a",
+      "sha256": "d390190af84b61568d7b61fb4ba6c1750a1350fc5e5b79fe546db5876d0f0270"
+    },
+    {
+      "file": "src/update/transaction.rs",
+      "bytes": 26402,
+      "git_blob_sha1": "c817767ad4282fb18e56323b91c369d4b71e3a6d",
+      "sha256": "ecb5bd571110031ac0d629ae22dda3fb30486790563ced9385cb8dad06aca3c5"
+    },
+    {
+      "file": "src/youtube.rs",
+      "bytes": 21951,
+      "git_blob_sha1": "3a9ce1f8f078cf3d9d2c2ab131f9fc76fd8dc1be",
+      "sha256": "0d3a983b3ff4c100ecbbe1f6c1cdaafea3f761a178713f6c9a673222ce172db2"
+    },
+    {
+      "file": "src/youtube_playlist.rs",
+      "bytes": 37171,
+      "git_blob_sha1": "9b284159c958d7c10809faf54d48f341c35683d4",
+      "sha256": "7213b65f084734c97cf7488b0b98f75de16d09febc73f6fa1389469cd71338b8"
+    },
+    {
+      "file": "src/youtube_runtime.rs",
+      "bytes": 22378,
+      "git_blob_sha1": "be92283ce4b74c6ce923ab5602d69b482a20e861",
+      "sha256": "a9db642cce7ee93e2c95ee054a9c310ec7f7d6901b54ee530f559563adbe8df2"
+    },
+    {
+      "file": "src/ytm_mp4.rs",
+      "bytes": 23367,
+      "git_blob_sha1": "c4d3cd4176e2deace4227425723c7736d5d1c791",
+      "sha256": "bd66efe1d6a368fc19efa075bd850e57ad5399e1ad45a4b7423490d8ed4e9896"
+    },
+    {
+      "file": "tests/audio/aac-lc-flat.m4a",
+      "bytes": 25706,
+      "git_blob_sha1": "5f7e84f3ff2b41787b83b6e180fcced553c30416",
+      "sha256": "b82c65fe55edd15e1af76829d694632aa96f1beba317519e1ec1a3ca864938f8"
+    },
+    {
+      "file": "tests/audio/aac-lc-fragmented.m4a",
+      "bytes": 26459,
+      "git_blob_sha1": "e3fc48a1efd8a107546d0f95aea0823262797b20",
+      "sha256": "1bd6344242d4d17876b832f3b90861668b66118523a0551347f72565eeead57d"
+    },
+    {
+      "file": "tests/audio/aac-lc-silence.m4a",
+      "bytes": 818,
+      "git_blob_sha1": "a2bdef90530d62603798c63dbe4157106db2b666",
+      "sha256": "c7f035e9b736e1662ec26f61b4c4ce6b704dc4474012512f412f777848bba4ca"
+    },
+    {
+      "file": "tests/gameplay/corpus-0.16.0.json",
+      "bytes": 46239,
+      "git_blob_sha1": "c9811cd4262ce53038d4ba78c4be639d0e519d67",
+      "sha256": "45d97bf767f1215293f5f4300400e0b0d3136b8b1a1948dd433ae800969dff92"
+    },
+    {
+      "file": "tests/gameplay/evaluator.rs",
+      "bytes": 21697,
+      "git_blob_sha1": "47f5ff37116f3c8ecc4bfec8754b27258bc6449f",
+      "sha256": "9527437be3e27a78ebb32b16c9d1f98dab214d30ca76c17f93b8569a5eb470ae"
+    },
+    {
+      "file": "tests/gameplay/hand-evidence-fixtures-0.20.0.json",
+      "bytes": 394569,
+      "git_blob_sha1": "b356e87cf190b7e80522cd47b6a01f7c8629f85f",
+      "sha256": "d736bdcb7728986eaaa53980b6a4b58bd038a97b076c2f718e7935c2f930c180"
+    },
+    {
+      "file": "tests/gameplay/localized-labels.json",
+      "bytes": 5225,
+      "git_blob_sha1": "edbe6b07a94b52789d707365a88e1db02aeb4aca",
+      "sha256": "a47b577e7a97d38a1affd5bf6274c04d846d8b620803b2e5603ee70ea32f3f38"
+    },
+    {
+      "file": "tests/gameplay/menu-panel-fixtures-0.20.0.json",
+      "bytes": 696238,
+      "git_blob_sha1": "4e05a5e5e9574ba0a2658f422374f3dafe4ee783",
+      "sha256": "f7fc55953763a5d9b0d23c8d995f1bd0a0bb0a2bab58472528208f7bc4591c65"
+    },
+    {
+      "file": "tests/gameplay/paused-choice-fixtures-0.20.0.json",
+      "bytes": 12006,
+      "git_blob_sha1": "b84238eed5cc20c21e981c1b8ac3a909ee2fe50e",
+      "sha256": "c74f2d5f8b09ff8cadf8ffb663bb1574efabfaa73ded6442bd0e3c335f41f2d7"
+    },
+    {
+      "file": "tests/gameplay/queue-corpus.json",
+      "bytes": 9037,
+      "git_blob_sha1": "a028298e31e1dce30bce4cf2d3e186bb878ef470",
+      "sha256": "b3d3ddb5f9d8bcb130f656d02e4ed8c9b324ad77fcd5ef949b68f079338cf78f"
+    },
+    {
+      "file": "tests/gameplay/queue_evaluator.rs",
+      "bytes": 7083,
+      "git_blob_sha1": "c3e0edf5993c54ed239aba28b6b60c1473a48a33",
+      "sha256": "a8ab7f625b7d65898f6f3c769de778177f916bcb37500dda9e0e1cf6095faee2"
+    },
+    {
+      "file": "tests/resources/mod.rs",
+      "bytes": 11084,
+      "git_blob_sha1": "7c493203852a029d1f1101dc79fdaabfa515a3f0",
+      "sha256": "fd2fc28f66f090273ea397fe54e551bbd50a8b7c6806e390c2ab17fee2c90efd"
+    },
+    {
+      "file": "tests/ui_screenshots/mod.rs",
+      "bytes": 33412,
+      "git_blob_sha1": "71c4f3b248ac77a1fc22af13da70dfeff2209feb",
+      "sha256": "d86fb840bd5eb6d49431f70108d877d9fdcd31d449b07128b52dda8c52336eec"
+    },
+    {
+      "file": "vendor/libspa/BARDWIDTH-PATCH.md",
+      "bytes": 4199,
+      "git_blob_sha1": "4d6021c622bf2b5aecbe4555eb69d19665651afc",
+      "sha256": "be008b6cd6ef523bcbc6b00d198dbe5fb632d532323398543d8b07cd7da07fe0"
+    },
+    {
+      "file": "vendor/libspa/BARDWIDTH-VALIDATION.json",
+      "bytes": 2318,
+      "git_blob_sha1": "53ec4c79f931a9e64c7ab956ebb5398ea45cacd2",
+      "sha256": "e73c6e27dae5e2a2fb284b146c0d0baac57b0ea87329498d6c05bdc8e35afec5"
+    },
+    {
+      "file": "vendor/libspa/Cargo.toml",
+      "bytes": 2018,
+      "git_blob_sha1": "4ec75194dcd1524e637cf0390008bad2182f4d6e",
+      "sha256": "5cb725e191ccffa3c5af28593ef3efcf1e151462dbd261417493f1a1d3865b03"
+    },
+    {
+      "file": "vendor/libspa/Cargo.toml.orig",
+      "bytes": 1069,
+      "git_blob_sha1": "73def081080338fdca42c2d5c4ba1f3f1bc10713",
+      "sha256": "4fbb69c6b03595374412ba93dcafaec7bbd5aa843e9a69f15bf05915835dcfde"
+    },
+    {
+      "file": "vendor/libspa/LICENSE",
+      "bytes": 1096,
+      "git_blob_sha1": "fe2024a61d22c341d390d5b5afb5c7a9c64a70c7",
+      "sha256": "c786d27ff72139f9c5dc2ff460c88fd59a6aed40be33c4d5e50bfaa2c1f43df6"
+    },
+    {
+      "file": "vendor/libspa/README.md",
+      "bytes": 432,
+      "git_blob_sha1": "bd6d4d83f794f1198347d7229f8706008e2bf6b1",
+      "sha256": "7d99b760edf7c914de31f9102e125a95543aa9a6396c2dfbd1ffe17a5bf0ca89"
+    },
+    {
+      "file": "vendor/libspa/build.rs",
+      "bytes": 1432,
+      "git_blob_sha1": "cced2439fd288389a19183d6d5b2a2c58bdcadbf",
+      "sha256": "99536bebac6224c8cc7de33543d312ad2ec1f51e1d79d94698a174dda77e5826"
+    },
+    {
+      "file": "vendor/libspa/compat/video_flags.c",
+      "bytes": 185,
+      "git_blob_sha1": "ba5116534181f773449533041db9686263a40fd8",
+      "sha256": "773eb1db465a19557309bcabae3a1745e0f51d454bd0b7202042ee5c515e8f70"
+    },
+    {
+      "file": "vendor/libspa/src/buffer/meta.rs",
+      "bytes": 17011,
+      "git_blob_sha1": "02589f5179ea70561b988955dbe6e59964bc2ff2",
+      "sha256": "593a7c313290e70e35817960660faf16d5f7d09dfedd3768e4c8e068e2a756b6"
+    },
+    {
+      "file": "vendor/libspa/src/buffer/mod.rs",
+      "bytes": 4981,
+      "git_blob_sha1": "4e49635baa8da212a4c33f48514569fa74c5c0b3",
+      "sha256": "90d72068df6f519efbac40627f656239d53bb8ee79447d2b8935ede594f521a0"
+    },
+    {
+      "file": "vendor/libspa/src/constants.rs",
+      "bytes": 205,
+      "git_blob_sha1": "77ca535751da68f425823ada5a2bf221342b7b01",
+      "sha256": "56db98103ae051bd8ca6f5980a2af1aae64dfa72a7b46f4c45a24564c615e258"
+    },
+    {
+      "file": "vendor/libspa/src/lib.rs",
+      "bytes": 349,
+      "git_blob_sha1": "1814fa8e45507ecc57e498fbb73a4799f6f682f9",
+      "sha256": "25355e34030ab7ff179716edc838929336e2b7f8e47af637c6470971b6dbd542"
+    },
+    {
+      "file": "vendor/libspa/src/node/command.rs",
+      "bytes": 2973,
+      "git_blob_sha1": "f597774fca11eb4f8abcc9fa6b04d74e1e10d1b5",
+      "sha256": "dca144d4580bfd2de8c8af6e7e990ce258185473e7f7ecd5cb2b6acfe969c9db"
+    },
+    {
+      "file": "vendor/libspa/src/node/mod.rs",
+      "bytes": 93,
+      "git_blob_sha1": "12ff2efd9ce337c6852ff31a6014e830b1675a87",
+      "sha256": "d7df8fa77a04ac6f17cc86c6933e81371c30364128f1424dad2e0bf76862e0ec"
+    },
+    {
+      "file": "vendor/libspa/src/param/audio/mod.rs",
+      "bytes": 5799,
+      "git_blob_sha1": "f6d731d807224c3b509de427c5d0931993db1964",
+      "sha256": "845c294015c45ed6c3c45f3da91e6e5c95b694ffe64b74d19e32e6207e188daf"
+    },
+    {
+      "file": "vendor/libspa/src/param/audio/raw.rs",
+      "bytes": 4847,
+      "git_blob_sha1": "11395f772625a36af522757bd4dbe879109ad1ff",
+      "sha256": "c3fa0f6ef8487acc5e38ae59d8ede3d268523df01d765477b4055c80192962e5"
+    },
+    {
+      "file": "vendor/libspa/src/param/format.rs",
+      "bytes": 13673,
+      "git_blob_sha1": "c48a09230503ed6c312a7120e233efd3e86ed731",
+      "sha256": "ae17928f444a86a2bcb32f909581b028d375eb8f2c6f406bf27d3b021909ac94"
+    },
+    {
+      "file": "vendor/libspa/src/param/format_utils.rs",
+      "bytes": 963,
+      "git_blob_sha1": "7915b4cbe6839ffa3d359d685a04bcdb4ac73097",
+      "sha256": "eedbdf36ed0207d967ada6a00f52a9a4c2da3756ad009dee29b53edcdbb6303f"
+    },
+    {
+      "file": "vendor/libspa/src/param/mod.rs",
+      "bytes": 4124,
+      "git_blob_sha1": "f231b3aaef66dad67c451da89ed6dfb54d273595",
+      "sha256": "2c17f6a4ab189e3587de760a9625d441f79c31dd15d1d8a28f7443fa0d7af8a0"
+    },
+    {
+      "file": "vendor/libspa/src/param/video/mod.rs",
+      "bytes": 101,
+      "git_blob_sha1": "2c16bf66f347737a33df7bbf41e07c0a72a58f15",
+      "sha256": "5bcd6954e527a991b5aa3fc585786a5e442c411500ccfc4f5eb63cf6f28c18f5"
+    },
+    {
+      "file": "vendor/libspa/src/param/video/raw.rs",
+      "bytes": 19390,
+      "git_blob_sha1": "e5823684f2b56591fbf9856cb150637d3ad01dab",
+      "sha256": "507516189d9ac3c425429af26a61965a804893c603f451e060eeb470e430cee5"
+    },
+    {
+      "file": "vendor/libspa/src/pod/builder.rs",
+      "bytes": 22838,
+      "git_blob_sha1": "4805bc5e49eb111c03140ea79b149ea20a06b8f9",
+      "sha256": "f160ea6fea3152aeb1793bd21f5b018a1b1f8fcb628fea5814cd9f4183203b8e"
+    },
+    {
+      "file": "vendor/libspa/src/pod/command.rs",
+      "bytes": 1377,
+      "git_blob_sha1": "8fe66e95765b52b636ee02c4cb7bb28212b84c27",
+      "sha256": "9531b9f0e313473456be0fcc0c440bbdf0029392b8a1da7fe9140f3fa445617f"
+    },
+    {
+      "file": "vendor/libspa/src/pod/deserialize.rs",
+      "bytes": 63990,
+      "git_blob_sha1": "123a167dcd19219568762778d0a4012f4c30119f",
+      "sha256": "a0fa66bcad57a98b73f43fdf900df152e80a53b08dd6bac344a5f9f9bb94b860"
+    },
+    {
+      "file": "vendor/libspa/src/pod/mod.rs",
+      "bytes": 48186,
+      "git_blob_sha1": "6b9a309f0fb93ec249b258ad5ba5674e795ad9a6",
+      "sha256": "4762f99053b19e241b0e6f6cc2683be177df87b8b25e548beeaf4a6704475ec4"
+    },
+    {
+      "file": "vendor/libspa/src/pod/parser.rs",
+      "bytes": 23546,
+      "git_blob_sha1": "a53457b708a968ad16ced06546c0532cce8a7d0b",
+      "sha256": "0f8d6ee27c23e16c5f1cc6829825a5f797137fe2dca4fb4e36963ab2e894023b"
+    },
+    {
+      "file": "vendor/libspa/src/pod/serialize.rs",
+      "bytes": 26568,
+      "git_blob_sha1": "20f9cb078c89a644467f1dd82374e7a391f20eae",
+      "sha256": "8ddc83f87c6eb68c5e6bee9fd7f8fa2a17cfaf6495cab3f163ec4ad90e2ffeec"
+    },
+    {
+      "file": "vendor/libspa/src/support/mod.rs",
+      "bytes": 92,
+      "git_blob_sha1": "908beb16aa9edd69d17fc3f41fdf285897a2546b",
+      "sha256": "28ad015b8f01eedb5c7d65dffd49cfc849c8ac4b6fb027ac4f41a676157622b6"
+    },
+    {
+      "file": "vendor/libspa/src/support/system.rs",
+      "bytes": 472,
+      "git_blob_sha1": "3420df771487e4693cd8a19b0b9fcd90b24ab8a9",
+      "sha256": "9e28818601f02ff5d5805e5d47eeb1d88ab5db41f653f230af7a4f58cb6287d1"
+    },
+    {
+      "file": "vendor/libspa/src/utils/dict.rs",
+      "bytes": 18265,
+      "git_blob_sha1": "918f9de3b1f6a9b1e4eb1ad019b77d6b2ce95f98",
+      "sha256": "527c0b200251ae27829cd2f86445277870d14f06e78655a78c9334d1ea1ec0b8"
+    },
+    {
+      "file": "vendor/libspa/src/utils/direction.rs",
+      "bytes": 1936,
+      "git_blob_sha1": "5f201db695a26faf80873897cfa511d51fcb29ad",
+      "sha256": "d57ffaefe8105eaa2817e9ef157d7922947d1e8735702a61a6640fd71cb7e28e"
+    },
+    {
+      "file": "vendor/libspa/src/utils/hook.rs",
+      "bytes": 1760,
+      "git_blob_sha1": "b6c875ccfb9e62f4d0322d3a550f8e1686ca9063",
+      "sha256": "3349dadb0cd6cc6685b318612461891f89f64fda8d933cebc12470796c5a1471"
+    },
+    {
+      "file": "vendor/libspa/src/utils/list.rs",
+      "bytes": 267,
+      "git_blob_sha1": "2e4f8e88c21feca0e0568ee62f93b7b6909aee50",
+      "sha256": "fac38448e6cdeba216cabe6f5cc3af4b32a95bf66cb127420975f9555d8eac0e"
+    },
+    {
+      "file": "vendor/libspa/src/utils/mod.rs",
+      "bytes": 9331,
+      "git_blob_sha1": "297d72cf6fd289a6a2efdeacead224c17e2887ed",
+      "sha256": "af64b42cae979e4def1e725201b810dca8657fa036a178429bee408e16fd994c"
+    },
+    {
+      "file": "vendor/libspa/src/utils/result.rs",
+      "bytes": 5593,
+      "git_blob_sha1": "49f710f4ee88ed8085499c85faf032b4c47fa70b",
+      "sha256": "9154f7e5ce586084f9f45c730febd2f4fb9db16b95f9351f16eb0c2281fbdd92"
+    },
+    {
+      "file": "vendor/libspa/tests/pod.c",
+      "bytes": 7515,
+      "git_blob_sha1": "cd14a1e1aa249d0d705dc0e8253d505caa2b0653",
+      "sha256": "e0d4994debe7843d20b17f061b581c95fec7478471088401720486a1b00673f2"
+    },
+    {
+      "file": "windows/riotgames.pem",
+      "bytes": 1518,
+      "git_blob_sha1": "009799079589283a07c4e3cf5850979ba9b89d81",
+      "sha256": "da884275737f024b33c93ae5d28bdb002768a3cb73752ab40254a32218193521"
+    }
+  ]
+}

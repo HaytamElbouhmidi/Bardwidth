@@ -1,0 +1,66 @@
+{
+  "version": "0.20.0",
+  "candidate_revision": 3,
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "status": "Frozen test-only revision, not compiled or executed. Revision2 validation is preserved with9 passes and2 failures.",
+  "baseline_commit": "c24cda8cea3c299fc6b1befa10b1892171dd001a",
+  "baseline_tree": "8ad579adc0ca7b14b5651869b7e8106ff623518a",
+  "baseline_files": {
+    "src/game_text.rs": "05b3ead3692b49c90b664e8e595668a18bd31f8b0d45623fbedf4dc3982cdbee",
+    "src/game_text/menus.rs": "8e560cbd4f42e217c26e8ff46ae08968426aba925cf80c53f88d87ca9f2ce2bd",
+    "src/game_text/menu_panels.rs": "bf16a8b23f39805ed49c06493d696ae692573e7d9dc71c015e4b16d95c6720b3",
+    "src/game_text/planning.rs": "897957601c0e724a157a8ef49877eb97d4cd37be74a40e00d120edb9f0b83246",
+    "src/game_text/context.rs": "28194e511be3a96220f6e6d089b35dcc5da0bc3730f37487bd7d71af28e40eb7"
+  },
+  "candidate_files": {
+    "candidate/src/game_text/context.rs": "28194e511be3a96220f6e6d089b35dcc5da0bc3730f37487bd7d71af28e40eb7",
+    "candidate/src/game_text/hand_layout.rs": "95af242250185e3ad8e82b05a78d19208078b3f11d76a58879adc0fd9d43dcee",
+    "candidate/src/game_text/menu_panels.rs": "eebf142abd08c3644dcc22a499e9417d8fffbed2e427fc4db6021820d20691af",
+    "candidate/src/game_text/menus.rs": "5e976ea183c04abef56d350723d6eef06571309808cdb7c9d61515b05e5a7a52",
+    "candidate/src/game_text/planning.rs": "e54b38ed0c39c45dc40c5ee8fd055197ae30efbb288b06c3e51057cb48c816d0",
+    "candidate/src/game_text/relational_test_support.rs": "9368be483d962e406170e5c2686db5d77198d59c4108b36cf346980104676947",
+    "candidate/src/game_text/shop_grid.rs": "2a7a9ad250c06306af76b0667087d9f51baf5ce3ffad05624740df0680a597b7",
+    "candidate/src/game_text.rs": "6de75677cb46cd3dbb00a20f4fdc6010a84a49ac500c90f6077869cef9d7d44b",
+    "candidate/tests/gameplay/relational-layout-fixtures-0.20.0.json": "09f8aa1cbead33dc85e8786285792ad735cf5482a25e2a72d97d918fdda7354e"
+  },
+  "patches": {
+    "patches/00-recorded-evidence.patch": "cfabf698742fac54f49e62ac83582dcc7b7adc26ced668dae25baf23546b699a",
+    "patches/01-reward-choices.patch": "bac9c3212a1083ab5370ddb52cd5aac88d2843ce57059580c511866ea616285b",
+    "patches/02-shop-grid.patch": "e4ab9670d4b65207fde086a28050604e21ddf2961bf378f08b939fa5cc020123",
+    "patches/03-relational-hand.patch": "309f3bc5099846fd25f2e49d9143f0057aa592000dac5fd11a46502b8fc85509"
+  },
+  "combined_patch_sha256": "deebd83d69d79db6d63ea179b47c50977be4ef0b91c4cfd83b9b7819ab6eefcb",
+  "readme_sha256": "75757fde680752ebfe6498bfa547e2ddb8355918029a332b76e16c320347e16a",
+  "fixture_rows": 131,
+  "non_target_controls": 121,
+  "baseline_target_exact": [
+    29,
+    144
+  ],
+  "already_fixed_since_d52bc": [
+    "1075740-6",
+    "1668690-2",
+    "2742830-2"
+  ],
+  "verification": [
+    "Rustfmt parsed and formatted only isolated candidate sources",
+    "git apply --check passed against the isolated source baseline",
+    "Production source hashes remain unchanged"
+  ],
+  "not_run": [
+    "Revision3 compile",
+    "Revision3 unit tests",
+    "Original-image candidate replay",
+    "OCR or image inference",
+    "Native Reader tests"
+  ],
+  "independent_data_access": false,
+  "previous_freeze_sha256": "6eaa334bcdd0194b8d10dd79462c8bbd02eaf90782c1ad1b2680018616b5ae76",
+  "previous_candidate_preserved": "history/v2",
+  "amendment": "Correct two unsupported test oracles without changing runtime detector code or frozen input evidence.",
+  "amendment_patch_sha256": "d21746b80d61639064d45535b4479269141eb5a0252d83066ebf155c1e33ec4c",
+  "new_test_functions": 11,
+  "amendment_rationale_sha256": "d10baab31edd0bc7348f3b76d11d6b81c54b62eb357d50125a99bc468e2b2a95",
+  "runtime_detector_unchanged_since_revision2": true,
+  "revision2_validation_sha256": "ec34e1b4914b135a8cdc46fcd79d6d3344ccdcc971ef06dfeaa515d7151d64d8"
+}

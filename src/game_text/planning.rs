@@ -61,7 +61,15 @@ pub(super) fn phase_with_details(
     let hand: Vec<_> = lines.iter().chain(details).cloned().collect();
     turn_buttons(lines)
         .into_iter()
-        .any(|button| card_hand(&hand, button) || tactical_actions(lines, button))
+        .any(|button| {
+            card_hand(&hand, button)
+                || tactical_actions(lines, button)
+                || super::hand_layout::corroborates(
+                    lines,
+                    details,
+                    [button.left, button.top, button.right, button.bottom],
+                )
+        })
         .then_some(Situation::Planning)
 }
 

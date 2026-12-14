@@ -1,0 +1,139 @@
+{
+  "version": "0.20.0",
+  "candidate_revision": 2,
+  "baseline_commit": "c24cda8cea3c299fc6b1befa10b1892171dd001a",
+  "source_freeze_sha256": "6eaa334bcdd0194b8d10dd79462c8bbd02eaf90782c1ad1b2680018616b5ae76",
+  "baseline_pin_record_sha256": "e0662310bb5ec09e13b08bf4ef4f490218d34fb7c39a5c5331c8f86205180b8d",
+  "candidate_pin_record_sha256": "f8d5d4293b7df0ad7b68a756443a60a8397d6c66535c82b66bf4aab0f79acd59",
+  "validation_script_sha256": "2de540a14771d01e3a83715b262836d610342b0c155c3ff09d2b15e4cb753eaf",
+  "profile": "release, Cargo.toml opt-level 2",
+  "target_directory": "/workspace/scratch/4afd4ce4a810/Bardwidth/target",
+  "compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+  "test_names": [
+    "game_text::menus::tests::recorded_reward_variants_need_distinct_boxes_and_an_independent_skip",
+    "game_text::menus::tests::exact_functional_reward_actions_do_not_accept_instruction_fragments",
+    "game_text::menus::tests::reward_extensions_keep_recorded_outcomes_and_all_non_target_controls",
+    "game_text::shop_grid::tests::recorded_shop_requires_exit_distinct_prices_and_named_cells",
+    "game_text::shop_grid::tests::all_recorded_non_target_passes_reject_the_shop_proof",
+    "game_text::shop_grid::tests::shop_grid_keeps_outcome_and_sticky_opponent_precedence",
+    "game_text::hand_layout::tests::recorded_rows_and_rails_keep_their_exact_turn_and_independent_support",
+    "game_text::hand_layout::tests::physical_cells_cannot_reuse_one_cost_or_resource_as_two_observations",
+    "game_text::hand_layout::tests::shifted_cost_boxes_do_not_create_independent_cells",
+    "game_text::hand_layout::tests::all_non_target_frames_keep_empty_hand_and_outcome_guards",
+    "game_text::hand_layout::tests::current_baseline_hand_recoveries_are_retained_without_new_gain_claims"
+  ],
+  "independent_data_access": false,
+  "scope": "Isolated compile and recorded-line unit checks. No original-image inference or asynchronous Reader run.",
+  "build_command": [
+    "cargo",
+    "test",
+    "--release",
+    "--locked",
+    "--offline",
+    "--no-run",
+    "--bin",
+    "bardwidth",
+    "--message-format=json-render-diagnostics"
+  ],
+  "build_exit_code": 0,
+  "build_elapsed_seconds": 251.87890644899744,
+  "build_stdout_sha256": "0daf2e8a120632bc98698a9602d8a5b9885f506825c34632587cb4e7e9b34410",
+  "build_stderr_sha256": "fbe528de972f143627ba04ff1e6fbfe96d426435471cad15bafa2aca87e7a707",
+  "binary_path": "/workspace/scratch/4afd4ce4a810/v020-relational-text-candidate/validation-v2-attempt1/bardwidth-relational-tests-v2",
+  "binary_bytes": 55738560,
+  "binary_sha256": "121c3ac607dafca70a70bec2a6c9eb32c4d239e6fd4d0525487517d21d4787f9",
+  "tests": [
+    {
+      "name": "game_text::menus::tests::recorded_reward_variants_need_distinct_boxes_and_an_independent_skip",
+      "passed": false,
+      "exit_code": 101,
+      "elapsed_seconds": 0.029247721999126952,
+      "log": "test-01.txt",
+      "log_sha256": "2796a1bb34421c84ad337ad6d57e299c6539184e9d58b9a8765ac078131c7a0b"
+    },
+    {
+      "name": "game_text::menus::tests::exact_functional_reward_actions_do_not_accept_instruction_fragments",
+      "passed": true,
+      "exit_code": 0,
+      "elapsed_seconds": 0.020128964002651628,
+      "log": "test-02.txt",
+      "log_sha256": "a6a2d2ae92c7bc4d56cd6300c17d038ad6e0a45710c9fb526f41340970b76a5a"
+    },
+    {
+      "name": "game_text::menus::tests::reward_extensions_keep_recorded_outcomes_and_all_non_target_controls",
+      "passed": false,
+      "exit_code": 101,
+      "elapsed_seconds": 0.024761429995123763,
+      "log": "test-03.txt",
+      "log_sha256": "97437c13146e0ec658459b0bd7c0fd2ee05f38b8edd719522b2f952c7e231372"
+    },
+    {
+      "name": "game_text::shop_grid::tests::recorded_shop_requires_exit_distinct_prices_and_named_cells",
+      "passed": true,
+      "exit_code": 0,
+      "elapsed_seconds": 0.02069381799810799,
+      "log": "test-04.txt",
+      "log_sha256": "bc87f1b0517c414b55dea84ab61943aace81ec49bb791e27cfdc1348d3b84ab9"
+    },
+    {
+      "name": "game_text::shop_grid::tests::all_recorded_non_target_passes_reject_the_shop_proof",
+      "passed": true,
+      "exit_code": 0,
+      "elapsed_seconds": 0.021919037004408892,
+      "log": "test-05.txt",
+      "log_sha256": "c1ea36ebc697fbb55219796dc3fabd2b2356f560826073b1cea2cd73db977f0b"
+    },
+    {
+      "name": "game_text::shop_grid::tests::shop_grid_keeps_outcome_and_sticky_opponent_precedence",
+      "passed": true,
+      "exit_code": 0,
+      "elapsed_seconds": 0.014233324996894225,
+      "log": "test-06.txt",
+      "log_sha256": "b8d0d0b951c59b066aae6b57ae48ecec2283119dea968f0d1091b3bd1e88ea95"
+    },
+    {
+      "name": "game_text::hand_layout::tests::recorded_rows_and_rails_keep_their_exact_turn_and_independent_support",
+      "passed": true,
+      "exit_code": 0,
+      "elapsed_seconds": 0.02349090100324247,
+      "log": "test-07.txt",
+      "log_sha256": "4efe0b33fe25b65feb96ebd9c5994985c6186e285f8fcafac3a5982ff77ab57e"
+    },
+    {
+      "name": "game_text::hand_layout::tests::physical_cells_cannot_reuse_one_cost_or_resource_as_two_observations",
+      "passed": true,
+      "exit_code": 0,
+      "elapsed_seconds": 0.01416493600117974,
+      "log": "test-08.txt",
+      "log_sha256": "37f1b45bc377094b6ce953c7187aa6601cbba0adc01538e6b90f03bd6550fbe7"
+    },
+    {
+      "name": "game_text::hand_layout::tests::shifted_cost_boxes_do_not_create_independent_cells",
+      "passed": true,
+      "exit_code": 0,
+      "elapsed_seconds": 0.012542596996354405,
+      "log": "test-09.txt",
+      "log_sha256": "bbb816372894e27f925570d31ddd9818c7a54dac7ba9f563c097910fc62ee09c"
+    },
+    {
+      "name": "game_text::hand_layout::tests::all_non_target_frames_keep_empty_hand_and_outcome_guards",
+      "passed": true,
+      "exit_code": 0,
+      "elapsed_seconds": 0.02915768099774141,
+      "log": "test-10.txt",
+      "log_sha256": "9b3d88b7140155d5cf1460cba915f7c9e090cfc3f923f776704e2ec589278ddb"
+    },
+    {
+      "name": "game_text::hand_layout::tests::current_baseline_hand_recoveries_are_retained_without_new_gain_claims",
+      "passed": true,
+      "exit_code": 0,
+      "elapsed_seconds": 0.019305754998640623,
+      "log": "test-11.txt",
+      "log_sha256": "7458edabc31e170806c4a5335efa9b7eabec243f6a8048b8da74aff0ac2a89d9"
+    }
+  ],
+  "passed": 9,
+  "failed": 2,
+  "post_validation_candidate_pins_match": true
+}

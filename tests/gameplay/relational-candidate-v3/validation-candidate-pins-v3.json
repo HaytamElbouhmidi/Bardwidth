@@ -1,0 +1,48 @@
+{
+  "version": "0.20.0",
+  "candidate_revision": 3,
+  "source_freeze_sha256": "952ebf7c8e1d9900e20d4f321653c6a8ef8eb2e8c0c49a1dea2ca8be3306dcd5",
+  "combined_patch_sha256": "deebd83d69d79db6d63ea179b47c50977be4ef0b91c4cfd83b9b7819ab6eefcb",
+  "baseline_pin_record": "validation-baseline-pins-v2.json",
+  "files": [
+    {
+      "file": "src/game_text/context.rs",
+      "sha256": "28194e511be3a96220f6e6d089b35dcc5da0bc3730f37487bd7d71af28e40eb7"
+    },
+    {
+      "file": "src/game_text/hand_layout.rs",
+      "sha256": "95af242250185e3ad8e82b05a78d19208078b3f11d76a58879adc0fd9d43dcee"
+    },
+    {
+      "file": "src/game_text/menu_panels.rs",
+      "sha256": "eebf142abd08c3644dcc22a499e9417d8fffbed2e427fc4db6021820d20691af"
+    },
+    {
+      "file": "src/game_text/menus.rs",
+      "sha256": "5e976ea183c04abef56d350723d6eef06571309808cdb7c9d61515b05e5a7a52"
+    },
+    {
+      "file": "src/game_text/planning.rs",
+      "sha256": "e54b38ed0c39c45dc40c5ee8fd055197ae30efbb288b06c3e51057cb48c816d0"
+    },
+    {
+      "file": "src/game_text/relational_test_support.rs",
+      "sha256": "9368be483d962e406170e5c2686db5d77198d59c4108b36cf346980104676947"
+    },
+    {
+      "file": "src/game_text/shop_grid.rs",
+      "sha256": "2a7a9ad250c06306af76b0667087d9f51baf5ce3ffad05624740df0680a597b7"
+    },
+    {
+      "file": "src/game_text.rs",
+      "sha256": "6de75677cb46cd3dbb00a20f4fdc6010a84a49ac500c90f6077869cef9d7d44b"
+    },
+    {
+      "file": "tests/gameplay/relational-layout-fixtures-0.20.0.json",
+      "sha256": "09f8aa1cbead33dc85e8786285792ad735cf5482a25e2a72d97d918fdda7354e"
+    }
+  ],
+  "all_candidate_pins_match": true,
+  "compile_or_tests_started": false,
+  "v2_failed_output_unchanged": true
+}

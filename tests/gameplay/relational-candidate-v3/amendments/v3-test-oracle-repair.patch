@@ -1,0 +1,72 @@
+--- a/src/game_text/menus.rs
++++ b/src/game_text/menus.rs
+@@ -1423,7 +1423,18 @@
+             .iter()
+             .find(|line| line.text == "bow snipe" && line.center_x() < 400)
+             .unwrap();
+-        let mut duplicate = original.clone();
++        let mut duplicate: Vec<_> = original
++            .iter()
++            .filter(|line| {
++                matches!(
++                    line.text.as_str(),
++                    "take a spell" | "skip upgrades" | "bow snipe"
++                )
++            })
++            .cloned()
++            .collect();
++        assert_eq!(duplicate.len(), 5);
++        assert!(reward_choice_menu(&duplicate));
+         for candidate in &mut duplicate {
+             if candidate.text == "bow snipe" {
+                 *candidate = first.clone();
+@@ -1466,7 +1477,7 @@
+ 
+     #[test]
+     fn reward_extensions_keep_recorded_outcomes_and_all_non_target_controls() {
+-        use crate::game_text::relational_test_support::{fixture, reading};
++        use crate::game_text::relational_test_support::{fixture, input, reading};
+         let fixture = fixture();
+         let controls: Vec<_> = fixture
+             .cases
+@@ -1486,8 +1497,27 @@
+                 case.expected,
+             );
+             if case.has_role("outcome_precedence") {
+-                assert_eq!(reading, HudText::Scene(Situation::Victory));
++                assert_eq!(case.baseline_prediction, "Abstain");
++                assert_eq!(reading, HudText::Unknown);
++                let mut explicit = input(&case.full_lines);
++                explicit.push(line("Victory", [350, 100, 650, 160]));
++                assert_eq!(
++                    classify(case.genre, explicit),
++                    HudText::Scene(Situation::Victory),
++                );
+             }
+         }
+-    }
+-}
++        let reward = fixture
++            .cases
++            .iter()
++            .find(|case| case.has_role("reward_positive"))
++            .unwrap();
++        let mut explicit = input(&reward.full_lines);
++        explicit.push(line("Victory", [350, 100, 650, 160]));
++        assert!(reward_choice_menu(&explicit));
++        assert_eq!(
++            classify(reward.genre, explicit),
++            HudText::Scene(Situation::Victory),
++        );
++    }
++}
+--- a/src/game_text/relational_test_support.rs
++++ b/src/game_text/relational_test_support.rs
+@@ -19,6 +19,7 @@
+     pub(super) id: String,
+     pub(super) genre: GameGenre,
+     pub(super) expected: String,
++    pub(super) baseline_prediction: String,
+     roles: Vec<String>,
+     pub(super) full_lines: Vec<RecordedLine>,
+     pub(super) detail_lines: Vec<RecordedLine>,

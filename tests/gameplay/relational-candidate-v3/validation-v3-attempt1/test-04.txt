@@ -1,0 +1,6 @@
+
+running 1 test
+test game_text::shop_grid::tests::recorded_shop_requires_exit_distinct_prices_and_named_cells ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 799 filtered out; finished in 0.01s
+

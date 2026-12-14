@@ -1,0 +1,79 @@
+--- a/src/game_text/hand_layout.rs
++++ b/src/game_text/hand_layout.rs
+@@ -41,14 +41,24 @@
+         && !matches!(line.text.as_str(), "end" | "turn" | "end turn")
+ }
+ 
+-fn two_distinct_markers(links: [&[usize]; 3], resource: Option<usize>) -> bool {
++fn separate_boxes(a: &HudLine, b: &HudLine) -> bool {
++    a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top
++}
++
++fn two_distinct_markers(
++    links: [&[usize]; 3],
++    numbers: &[&HudLine],
++    resource: Option<usize>,
++) -> bool {
+     for (index, first) in links.iter().enumerate() {
+         for second in links.iter().skip(index + 1) {
+             if first.iter().any(|left| {
+-                resource != Some(*left)
+-                    && second
+-                        .iter()
+-                        .any(|right| left != right && resource != Some(*right))
++                resource.is_none_or(|value| separate_boxes(numbers[*left], numbers[value]))
++                    && second.iter().any(|right| {
++                        separate_boxes(numbers[*left], numbers[*right])
++                            && resource
++                                .is_none_or(|value| separate_boxes(numbers[*right], numbers[value]))
++                    })
+             }) {
+                 return true;
+             }
+@@ -120,7 +130,11 @@
+                     (700..=980).contains(&value.center_y())
+                         && (value.right + 30 <= first.left || third.right + 30 <= value.left)
+                         && !links.iter().any(|linked| linked.contains(&resource))
+-                        && two_distinct_markers([&links[i], &links[j], &links[k]], Some(resource))
++                        && two_distinct_markers(
++                            [&links[i], &links[j], &links[k]],
++                            numbers,
++                            Some(resource),
++                        )
+                 }) {
+                     return true;
+                 }
+@@ -239,7 +253,7 @@
+                         && resource.bottom + 8 <= first.top
+                         && first.top - resource.bottom <= 180
+                         && (resource.center_x() - first.center_x()).abs() <= 180
+-                        && two_distinct_markers([&links[i], &links[j], &links[k]], *value)
++                        && two_distinct_markers([&links[i], &links[j], &links[k]], numbers, *value)
+                 }) {
+                     return true;
+                 }
+@@ -356,6 +370,24 @@
+     }
+ 
+     #[test]
++    fn shifted_cost_boxes_do_not_create_independent_cells() {
++        let button = [850, 780, 960, 820];
++        let lines = vec![
++            line("End Turn", button),
++            line("Protect", [270, 840, 320, 865]),
++            line("Strike", [380, 840, 430, 865]),
++            line("Recover", [540, 840, 590, 865]),
++            line("5/5", [65, 820, 115, 855]),
++            line("2", [290, 780, 308, 805]),
++        ];
++        let shifted = [line("2", [291, 780, 309, 805])];
++        assert!(!corroborates(&lines, &shifted, button));
++
++        let separate = [line("2", [400, 780, 418, 805])];
++        assert!(corroborates(&lines, &separate, button));
++    }
++
++    #[test]
+     fn all_non_target_frames_keep_empty_hand_and_outcome_guards() {
+         use crate::game_text::relational_test_support::reading;
+         let fixture = fixture();

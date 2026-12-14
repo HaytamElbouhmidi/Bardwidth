@@ -1,0 +1,105 @@
+{
+  "version": "0.20.0",
+  "candidate_revision": 3,
+  "based_on_failed_revision": 2,
+  "failed_execution_sha256": "ec34e1b4914b135a8cdc46fcd79d6d3344ccdcc971ef06dfeaa515d7151d64d8",
+  "failed_test_logs": {
+    "test-01.txt": "2796a1bb34421c84ad337ad6d57e299c6539184e9d58b9a8765ac078131c7a0b",
+    "test-03.txt": "97437c13146e0ec658459b0bd7c0fd2ee05f38b8edd719522b2f952c7e231372"
+  },
+  "reward_negative": {
+    "original_case": "960690-8",
+    "retained_original_boxes_before_collapse": [
+      {
+        "bounds": [
+          420,
+          247,
+          579,
+          302
+        ],
+        "text": "take a spell"
+      },
+      {
+        "bounds": [
+          475,
+          372,
+          554,
+          411
+        ],
+        "text": "bow snipe"
+      },
+      {
+        "bounds": [
+          301,
+          402,
+          367,
+          427
+        ],
+        "text": "bow snipe"
+      },
+      {
+        "bounds": [
+          656,
+          402,
+          728,
+          427
+        ],
+        "text": "bow snipe"
+      },
+      {
+        "bounds": [
+          418,
+          830,
+          578,
+          872
+        ],
+        "text": "skip upgrades"
+      }
+    ],
+    "collapsed_title_bounds": [
+      301,
+      402,
+      367,
+      427
+    ],
+    "remaining_independent_column_witness_in_old_negative": [
+      {
+        "bounds": [
+          282,
+          545,
+          355,
+          569
+        ],
+        "text": "charge and fire"
+      },
+      {
+        "bounds": [
+          639,
+          545,
+          711,
+          566
+        ],
+        "text": "charge and fire"
+      }
+    ]
+  },
+  "outcome_oracle": {
+    "original_case": "1668690-4",
+    "unchanged_image_label": "Victory",
+    "recorded_baseline_prediction": "Abstain",
+    "required_original_text_result": "Unknown",
+    "synthetic_priority_heading": {
+      "text": "Victory",
+      "bounds": [
+        350,
+        100,
+        650,
+        160
+      ]
+    }
+  },
+  "runtime_detector_code_unchanged": true,
+  "menus_runtime_prefix_sha256": "c1a951f2b370530161ef19032c7e3691b0760e645645974f53e62bba371332f3",
+  "fixture_sha256": "09f8aa1cbead33dc85e8786285792ad735cf5482a25e2a72d97d918fdda7354e",
+  "rebuild_or_replay_started": false
+}

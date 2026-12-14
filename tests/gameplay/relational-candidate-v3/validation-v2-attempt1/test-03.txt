@@ -1,0 +1,17 @@
+
+running 1 test
+test game_text::menus::tests::reward_extensions_keep_recorded_outcomes_and_all_non_target_controls ... 
+thread 'game_text::menus::tests::reward_extensions_keep_recorded_outcomes_and_all_non_target_controls' (137) panicked at src/game_text/menus.rs:1489:17:
+assertion `left == right` failed
+  left: Unknown
+ right: Scene(Victory)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    game_text::menus::tests::reward_extensions_keep_recorded_outcomes_and_all_non_target_controls
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 799 filtered out; finished in 0.01s
+

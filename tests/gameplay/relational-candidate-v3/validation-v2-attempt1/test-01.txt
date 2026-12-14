@@ -1,0 +1,15 @@
+
+running 1 test
+test game_text::menus::tests::recorded_reward_variants_need_distinct_boxes_and_an_independent_skip ... 
+thread 'game_text::menus::tests::recorded_reward_variants_need_distinct_boxes_and_an_independent_skip' (133) panicked at src/game_text/menus.rs:1432:9:
+assertion failed: !reward_choice_menu(&duplicate)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    game_text::menus::tests::recorded_reward_variants_need_distinct_boxes_and_an_independent_skip
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 799 filtered out; finished in 0.01s
+
