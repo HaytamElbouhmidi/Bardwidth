@@ -1,4 +1,4 @@
-//! Bardwidth v0.20.0 | Context-aware rotation without a wall-clock history reset.
+//! Bardwidth v0.20.1 | Cross-context rotation and conservative optional music changes.
 
 use super::{Catalog, RECENT_WINDOW};
 use crate::{
@@ -12,6 +12,16 @@ use std::{
 
 pub(super) fn seed() -> u64 {
     RandomState::new().hash_one("Bardwidth playback rotation v1")
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Purpose {
+    Continuation,
+    SceneChange,
+}
+
+fn acceptable(fit: (u8, u8, u16)) -> bool {
+    fit.0 == 0 || (fit.0 == 1 && fit.1 <= 1)
 }
 
 #[derive(Clone, Copy)]
@@ -39,12 +49,48 @@ impl Catalog {
             .is_none_or(|candidate| candidate.blocked)
     }
 
+    /// A prepared optional interruption must still pass the strict history policy.
+    pub fn automatic_scene_repeat_blocked(
+        &self,
+        song: &Track,
+        rule: SituationRule,
+        situation: Option<Situation>,
+        history: &VecDeque<String>,
+        unavailable: &BTreeSet<String>,
+    ) -> bool {
+        self.automatic_scene_pool(rule, situation, history, unavailable)
+            .iter()
+            .find(|candidate| candidate.song.id == song.id)
+            .is_none_or(|candidate| candidate.blocked)
+    }
+
     pub(super) fn automatic_pool(
         &self,
         rule: SituationRule,
         situation: Option<Situation>,
         history: &VecDeque<String>,
         unavailable: &BTreeSet<String>,
+    ) -> Vec<Candidate<'_>> {
+        self.automatic_pool_for(rule, situation, history, unavailable, Purpose::Continuation)
+    }
+
+    pub(super) fn automatic_scene_pool(
+        &self,
+        rule: SituationRule,
+        situation: Option<Situation>,
+        history: &VecDeque<String>,
+        unavailable: &BTreeSet<String>,
+    ) -> Vec<Candidate<'_>> {
+        self.automatic_pool_for(rule, situation, history, unavailable, Purpose::SceneChange)
+    }
+
+    fn automatic_pool_for(
+        &self,
+        rule: SituationRule,
+        situation: Option<Situation>,
+        history: &VecDeque<String>,
+        unavailable: &BTreeSet<String>,
+        purpose: Purpose,
     ) -> Vec<Candidate<'_>> {
         let requested: HashSet<_> = self
             .active_requests()
@@ -56,21 +102,23 @@ impl Catalog {
             .chain(requested.iter().copied())
             .filter_map(|id| self.recording_key(id))
             .collect();
-        let current = history.front().and_then(|id| self.recording_key(id));
-        let mut candidates: Vec<_> = self
-            .visible
+        let current = if let Some(id) = history.front() {
+            self.recording_key(id)
+        } else {
+            self.recent
+                .front()
+                .map(|entry| self.recording_key(&entry.id).unwrap_or(entry.key.as_str()))
+        };
+        let cached = self.cached_automatic();
+        let indices = cached.unwrap_or(self.visible.as_slice());
+        let mut candidates: Vec<_> = indices
             .iter()
             .map(|&index| &self.songs[index])
-            .filter(|song| {
-                !unavailable.contains(&song.id)
-                    && !requested.contains(song.id.as_str())
-                    && self.automatic_eligible(song)
-            })
+            .filter(|song| cached.is_some() || self.automatic_eligible(song))
             .filter_map(|song| {
-                let key = self.recording_key(&song.id)?;
-                (Some(key) != current && !reserved.contains(key)).then(|| Candidate {
+                Some(Candidate {
                     song,
-                    key,
+                    key: self.recording_key(&song.id)?,
                     fit: self.match_score(song, rule, situation),
                     last_sequence: 0,
                     blocked: false,
@@ -78,15 +126,12 @@ impl Catalog {
             })
             .collect();
 
-        // Rotate within the best available energy and mood tier. A large unrelated
-        // library must not prevent an appropriate small mood pool from playing.
-        let best_fit = candidates
-            .iter()
-            .map(|candidate| (candidate.fit.0, candidate.fit.1))
-            .min();
-        candidates.retain(|candidate| Some((candidate.fit.0, candidate.fit.1)) == best_fit);
+        // Context and preparation reservations cannot shrink the recent-history window.
         let pool: HashSet<_> = candidates.iter().map(|candidate| candidate.key).collect();
-        let window = RECENT_WINDOW.min(pool.len().saturating_sub(1));
+        let window = match purpose {
+            Purpose::Continuation => RECENT_WINDOW.min(pool.len().saturating_sub(1)),
+            Purpose::SceneChange => RECENT_WINDOW,
+        };
         let mut seen = HashSet::new();
         let mut blocked = HashSet::new();
         for key in history
@@ -123,6 +168,44 @@ impl Catalog {
             candidate.blocked = blocked.contains(candidate.key);
             candidate.last_sequence = last_sequence.get(candidate.key).copied().unwrap_or(0);
         }
+        candidates.retain(|candidate| {
+            Some(candidate.key) != current
+                && !reserved.contains(candidate.key)
+                && !unavailable.contains(&candidate.song.id)
+                && !requested.contains(candidate.song.id.as_str())
+        });
+
+        if candidates.iter().any(|candidate| acceptable(candidate.fit)) {
+            candidates.retain(|candidate| acceptable(candidate.fit));
+        } else if purpose == Purpose::Continuation {
+            // A sparse library can still start its closest available music.
+            let best_fit = candidates
+                .iter()
+                .map(|candidate| (candidate.fit.0, candidate.fit.1))
+                .min();
+            candidates.retain(|candidate| Some((candidate.fit.0, candidate.fit.1)) == best_fit);
+        } else {
+            candidates.clear();
+        }
+
+        if purpose == Purpose::Continuation
+            && candidates.iter().all(|candidate| candidate.blocked)
+            && let Some(oldest) = candidates
+                .iter()
+                .min_by_key(|candidate| {
+                    (
+                        candidate.last_sequence,
+                        candidate.fit,
+                        self.rotation_tie_break(candidate.key),
+                    )
+                })
+                .map(|candidate| candidate.key)
+        {
+            // Only natural continuation can reopen the oldest suitable recording.
+            for candidate in &mut candidates {
+                candidate.blocked = candidate.key != oldest;
+            }
+        }
         candidates
     }
 
@@ -140,7 +223,10 @@ impl Catalog {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{catalog::MusicCategory, profile::Mood};
+    use crate::{
+        catalog::MusicCategory,
+        profile::{GameGenre, Mood},
+    };
     use std::sync::Arc;
 
     fn song(index: usize, energy: u8, mood: Mood) -> Track {
@@ -182,6 +268,170 @@ mod tests {
         let mut loaded: Catalog = serde_json::from_slice(&bytes).unwrap();
         loaded.refresh();
         loaded
+    }
+
+    fn assert_uncached_selection_equivalent(catalog: &Catalog) {
+        let mut uncached = catalog.clone();
+        uncached.automatic_cache = None;
+        let history = VecDeque::from(["local-0".into(), "local-1".into()]);
+        let unavailable = BTreeSet::from(["local-4".into()]);
+        for (rule, scene) in [
+            (rule(), None),
+            (
+                Situation::Combat.default_rule(GameGenre::Moba),
+                Some(Situation::Combat),
+            ),
+            (
+                Situation::Waiting.default_rule(GameGenre::Moba),
+                Some(Situation::Waiting),
+            ),
+        ] {
+            let pool = |db: &Catalog| {
+                db.automatic_pool(rule, scene, &history, &unavailable)
+                    .into_iter()
+                    .map(|candidate| {
+                        (
+                            candidate.song.id.clone(),
+                            candidate.key.to_owned(),
+                            candidate.fit,
+                            candidate.last_sequence,
+                            candidate.blocked,
+                        )
+                    })
+                    .collect::<Vec<_>>()
+            };
+            assert_eq!(pool(catalog), pool(&uncached));
+            assert_eq!(
+                catalog
+                    .pick_for_situation(rule, scene, &history, &unavailable)
+                    .map(|song| &song.id),
+                uncached
+                    .pick_for_situation(rule, scene, &history, &unavailable)
+                    .map(|song| &song.id),
+            );
+            assert_eq!(
+                catalog.preview_for_situation(rule, scene, &history, &unavailable, 5),
+                uncached.preview_for_situation(rule, scene, &history, &unavailable, 5),
+            );
+        }
+    }
+
+    #[test]
+    fn cached_selection_matches_live_policy_after_filter_and_metadata_updates() {
+        let mut catalog = library(6);
+        catalog.merge(
+            (6..8)
+                .map(|index| {
+                    let mut track = song(index, 2, Mood::Epic);
+                    track.id = format!("yt:y{index:010}");
+                    track.path.clear();
+                    track.genre = if index == 6 {
+                        "anime soundtrack"
+                    } else {
+                        "video game soundtrack"
+                    }
+                    .into();
+                    track.duration_secs = 180.;
+                    track
+                })
+                .collect(),
+        );
+        let check = |catalog: &Catalog| {
+            assert!(catalog.cached_automatic().is_some());
+            assert_uncached_selection_equivalent(catalog);
+        };
+        check(&catalog);
+        catalog.played("local-1");
+        catalog.played("local-2");
+        catalog.queue("local-3".into(), true);
+        check(&catalog);
+        catalog.set_liked("local-0", true);
+        catalog.liked_only = true;
+        catalog.refresh();
+        check(&catalog);
+        catalog.liked_only = false;
+        catalog.set_disliked("local-1", true);
+        check(&catalog);
+        catalog.genres.insert("soundtrack".into());
+        catalog.refresh();
+        check(&catalog);
+        catalog.genres.clear();
+        catalog.set_mode(super::super::SourceMode::YouTube);
+        check(&catalog);
+        catalog.music_categories = BTreeSet::from([MusicCategory::Anime]);
+        catalog.refresh();
+        check(&catalog);
+        catalog.surprise_me = true;
+        catalog.refresh();
+        check(&catalog);
+        catalog.stream_safe = true;
+        catalog.refresh();
+        check(&catalog);
+        catalog.stream_safe = false;
+        catalog.youtube_game_music_only = true;
+        catalog.refresh();
+        check(&catalog);
+        catalog.edit(
+            "yt:y0000000006",
+            "Electronic".into(),
+            1,
+            None,
+            Some(Mood::Tense),
+        );
+        check(&catalog);
+        let mut replacement = catalog.find("yt:y0000000007").unwrap().clone();
+        replacement.title = "Seven hour continuous loop".into();
+        replacement.duration_secs = 25_200.;
+        catalog.merge(vec![replacement]);
+        check(&catalog);
+        catalog.remove("local-5");
+        check(&catalog);
+        let snapshot = serde_json::to_value(&catalog).unwrap();
+        assert!(snapshot.get("automatic_cache").is_none());
+        check(&restored(&catalog));
+    }
+
+    #[test]
+    fn direct_filter_and_copy_on_write_changes_bypass_cached_indices() {
+        let changes: [fn(&mut Catalog); 11] = [
+            |db| db.mode = super::super::SourceMode::YouTube,
+            |db| db.liked_only = true,
+            |db| db.stream_safe = true,
+            |db| db.youtube_game_music_only = true,
+            |db| db.surprise_me = true,
+            |db| {
+                db.genres.insert("soundtrack".into());
+            },
+            |db| {
+                db.disliked.insert("local-2".into());
+            },
+            |db| {
+                db.music_categories.insert(MusicCategory::Anime);
+            },
+            |db| {
+                Arc::make_mut(&mut db.liked).insert("local-2".into(), None);
+            },
+            |db| Arc::make_mut(&mut db.visible).reverse(),
+            |db| Arc::make_mut(&mut db.songs)[2].mood_override = Some(Mood::Tense),
+        ];
+        for change in changes {
+            let mut catalog = library(6);
+            assert_eq!(Arc::strong_count(&catalog.songs), 1);
+            assert_eq!(Arc::strong_count(&catalog.liked), 1);
+            assert!(catalog.cached_automatic().is_some());
+            change(&mut catalog);
+            assert!(catalog.cached_automatic().is_none());
+            assert_uncached_selection_equivalent(&catalog);
+            catalog.refresh();
+            assert!(catalog.cached_automatic().is_some());
+            assert_uncached_selection_equivalent(&catalog);
+        }
+        let original = library(6);
+        let mut clone = original.clone();
+        Arc::make_mut(&mut clone.songs)[2].energy = 2;
+        assert!(clone.cached_automatic().is_none());
+        assert!(original.cached_automatic().is_some());
+        assert_uncached_selection_equivalent(&clone);
     }
 
     #[test]
@@ -243,9 +493,10 @@ mod tests {
             catalog.played(&format!("local-{index}"));
         }
         let pool = catalog.automatic_pool(rule(), None, &VecDeque::new(), &BTreeSet::new());
+        assert!(!pool.iter().any(|candidate| candidate.song.id == "local-69"));
         assert_eq!(
             pool.iter().filter(|candidate| candidate.blocked).count(),
-            64
+            RECENT_WINDOW - 1
         );
         assert_eq!(
             catalog
@@ -259,7 +510,7 @@ mod tests {
     }
 
     #[test]
-    fn mood_pool_and_reserved_previews_allow_oldest_appropriate_rotation() {
+    fn mood_pool_and_unavailable_recordings_allow_oldest_appropriate_rotation() {
         let mut catalog = library(4);
         catalog.merge((4..34).map(|index| song(index, 2, Mood::Epic)).collect());
         for index in 0..4 {
@@ -295,25 +546,87 @@ mod tests {
         catalog.played("local-7");
         let saved = serde_json::to_vec(&catalog).unwrap();
         let preview = |catalog: &Catalog| {
-            let mut history = VecDeque::from(["local-7".into()]);
-            let mut reserved = BTreeSet::from(["local-7".into()]);
-            let mut result = Vec::new();
-            for _ in 0..5 {
-                let id = catalog
-                    .pick_for_situation(rule(), None, &history, &reserved)
-                    .unwrap()
-                    .id
-                    .clone();
-                assert!(reserved.insert(id.clone()));
-                history.push_front(id.clone());
-                result.push(id);
-            }
-            result
+            catalog.preview_for_situation(
+                rule(),
+                None,
+                &VecDeque::from(["local-7".into()]),
+                &BTreeSet::new(),
+                5,
+            )
         };
         let expected = preview(&catalog);
         assert_eq!(preview(&catalog), expected);
         assert_eq!(preview(&restored(&catalog)), expected);
         assert_eq!(serde_json::to_vec(&catalog).unwrap(), saved);
+    }
+
+    #[test]
+    fn preview_reservations_do_not_release_recent_or_requested_recordings() {
+        let mut catalog = library(7);
+        let duplicates = (0..7).map(|index| {
+            let mut duplicate = song(index, 0, Mood::Ambient);
+            duplicate.id = format!("duplicate-{index}");
+            duplicate.path = format!("/another/score-{index}.flac").into();
+            duplicate
+        });
+        catalog.merge(duplicates.collect());
+        catalog.played("local-0");
+        catalog.played("local-1");
+        catalog.queue("local-2".into(), true);
+        let history = VecDeque::from(["local-0".into(), "local-1".into()]);
+        let saved = serde_json::to_vec(&catalog).unwrap();
+        for _ in 0..5 {
+            let preview =
+                catalog.preview_for_situation(rule(), None, &history, &BTreeSet::new(), 5);
+            assert_eq!(preview.len(), 4);
+            let keys: HashSet<_> = preview
+                .iter()
+                .map(|id| catalog.recording_key(id).unwrap())
+                .collect();
+            assert_eq!(keys.len(), 4);
+            for id in ["local-0", "local-1", "local-2"] {
+                assert!(!keys.contains(catalog.recording_key(id).unwrap()));
+            }
+        }
+        assert_eq!(serde_json::to_vec(&catalog).unwrap(), saved);
+    }
+
+    #[test]
+    fn exhausted_listening_pool_reopens_only_its_oldest_preview_candidate() {
+        let mut catalog = library(4);
+        for index in 0..4 {
+            catalog.played(&format!("local-{index}"));
+        }
+        let history = VecDeque::from(["local-3".into()]);
+        let preview = catalog.preview_for_situation(rule(), None, &history, &BTreeSet::new(), 5);
+        assert_eq!(preview, ["local-0"]);
+        assert_eq!(
+            catalog
+                .pick_for_situation(rule(), None, &history, &BTreeSet::new())
+                .unwrap()
+                .id,
+            preview[0],
+        );
+        assert_eq!(
+            catalog.preview_related(
+                catalog.find("local-3").unwrap(),
+                &history,
+                &BTreeSet::new(),
+                5
+            ),
+            preview,
+        );
+        catalog.played("local-0");
+        assert_eq!(
+            catalog.preview_for_situation(
+                rule(),
+                None,
+                &VecDeque::from(["local-0".into()]),
+                &BTreeSet::new(),
+                5
+            ),
+            ["local-1"],
+        );
     }
 
     #[test]
@@ -623,5 +936,374 @@ mod tests {
         assert_eq!(catalog.recent.len(), super::super::RECENT_RECORDINGS);
         assert_eq!(catalog.recent.front().unwrap().id, "local-0");
         assert_eq!(catalog.recent.back().unwrap().sequence, 1);
+    }
+
+    #[test]
+    fn forty_four_recordings_do_not_cycle_two_small_mood_tiers_across_reloads() {
+        let mut catalog = Catalog {
+            rotation_seed: 31,
+            music_categories: BTreeSet::from([
+                MusicCategory::GameSoundtracks,
+                MusicCategory::Anime,
+            ]),
+            ..Catalog::default()
+        };
+        catalog.merge(
+            (0..44)
+                .map(|index| {
+                    let mood = match index {
+                        0..=1 => Mood::Tense,
+                        2..=3 => Mood::Ambient,
+                        _ => Mood::Epic,
+                    };
+                    let mut track = song(index, 1, mood);
+                    if index % 2 == 1 {
+                        track.id = format!("yt:r{index:010}");
+                        track.path.clear();
+                        track.genre = "Anime, J-Pop".into();
+                        track.duration_secs = 180_f32;
+                    }
+                    track
+                })
+                .collect(),
+        );
+        assert_eq!(catalog.visible.len(), 44);
+        let mut selected = HashSet::new();
+        let mut first = None;
+        for index in 0..44 {
+            let rule = SituationRule {
+                energy: 1,
+                mood: if index % 2 == 0 {
+                    Mood::Tense
+                } else {
+                    Mood::Ambient
+                },
+            };
+            let scene = Some(if index % 2 == 0 {
+                Situation::Combat
+            } else {
+                Situation::Traversal
+            });
+            let next = catalog
+                .pick_for_scene_change(rule, scene, &VecDeque::new(), &BTreeSet::new())
+                .unwrap();
+            let id = next.id.clone();
+            let key = catalog.recording_key(&id).unwrap().to_owned();
+            assert!(
+                selected.insert(key),
+                "Repeated recording at selection {index}"
+            );
+            assert!(!catalog.automatic_scene_repeat_blocked(
+                next,
+                rule,
+                scene,
+                &VecDeque::new(),
+                &BTreeSet::new(),
+            ));
+            first.get_or_insert_with(|| id.clone());
+            catalog.played(&id);
+            Arc::make_mut(&mut catalog.recent)
+                .front_mut()
+                .unwrap()
+                .played_at = if index % 2 == 0 { 0 } else { u64::MAX };
+            catalog = restored(&catalog);
+        }
+        assert_eq!(selected.len(), 44);
+        let rule = SituationRule {
+            energy: 1,
+            mood: Mood::Tense,
+        };
+        assert!(
+            catalog
+                .pick_for_scene_change(
+                    rule,
+                    Some(Situation::Combat),
+                    &VecDeque::new(),
+                    &BTreeSet::new()
+                )
+                .is_none()
+        );
+        let continuation = catalog
+            .pick_for_situation(
+                rule,
+                Some(Situation::Combat),
+                &VecDeque::new(),
+                &BTreeSet::new(),
+            )
+            .unwrap();
+        assert_eq!(continuation.id, first.unwrap());
+        assert!(catalog.automatic_scene_repeat_blocked(
+            continuation,
+            rule,
+            Some(Situation::Combat),
+            &VecDeque::new(),
+            &BTreeSet::new()
+        ));
+        assert!(!catalog.automatic_repeat_blocked(
+            continuation,
+            rule,
+            Some(Situation::Combat),
+            &VecDeque::new(),
+            &BTreeSet::new()
+        ));
+    }
+
+    #[test]
+    fn two_prepared_recordings_cannot_unlock_recent_scene_music_or_its_alias() {
+        let mut catalog = library(4);
+        catalog.merge((4..44).map(|index| song(index, 2, Mood::Epic)).collect());
+        let mut alias = catalog.find("local-2").unwrap().clone();
+        alias.id = "yt:a0123456789".into();
+        alias.path.clear();
+        alias.duration_secs = 180_f32;
+        catalog.merge(vec![alias]);
+        catalog.played("local-0");
+        catalog.played("local-1");
+        let history = VecDeque::from(["local-1".into()]);
+        let preview = catalog.preview_for_situation(rule(), None, &history, &BTreeSet::new(), 5);
+        let keys: HashSet<_> = preview
+            .iter()
+            .map(|id| catalog.recording_key(id).unwrap())
+            .collect();
+        assert_eq!(keys.len(), 2);
+        assert!(keys.contains(catalog.recording_key("local-2").unwrap()));
+        assert!(keys.contains(catalog.recording_key("local-3").unwrap()));
+        let prepared = BTreeSet::from(["local-2".into(), "local-3".into()]);
+        assert!(
+            catalog
+                .pick_for_scene_change(rule(), None, &history, &prepared)
+                .is_none()
+        );
+        assert!(catalog.automatic_scene_repeat_blocked(
+            catalog.find("yt:a0123456789").unwrap(),
+            rule(),
+            None,
+            &history,
+            &prepared
+        ));
+        assert!(catalog.automatic_scene_repeat_blocked(
+            catalog.find("local-0").unwrap(),
+            rule(),
+            None,
+            &history,
+            &prepared
+        ));
+        assert_eq!(
+            catalog.preview_for_situation(rule(), None, &history, &BTreeSet::new(), 5),
+            preview
+        );
+    }
+
+    #[test]
+    fn true_two_recording_exhaustion_waits_for_completion_or_an_explicit_request() {
+        let mut catalog = library(2);
+        catalog.played("local-0");
+        catalog.played("local-1");
+        catalog = restored(&catalog);
+        let history = VecDeque::from(["local-1".into()]);
+        assert!(
+            catalog
+                .pick_for_scene_change(rule(), None, &history, &BTreeSet::new())
+                .is_none()
+        );
+        let next = catalog
+            .pick_for_situation(rule(), None, &history, &BTreeSet::new())
+            .unwrap();
+        assert_eq!(next.id, "local-0");
+        assert!(!catalog.automatic_repeat_blocked(next, rule(), None, &history, &BTreeSet::new()));
+        assert!(catalog.automatic_scene_repeat_blocked(
+            next,
+            rule(),
+            None,
+            &history,
+            &BTreeSet::new()
+        ));
+        catalog.queue("local-1".into(), true);
+        assert_eq!(
+            catalog
+                .pick_for_situation(rule(), None, &history, &BTreeSet::new())
+                .unwrap()
+                .id,
+            "local-1"
+        );
+        assert!(
+            catalog
+                .pick_for_scene_change(rule(), None, &history, &BTreeSet::new())
+                .is_none()
+        );
+        catalog.set_disliked("local-1", true);
+        assert!(catalog.active_requests().next().is_none());
+    }
+
+    #[test]
+    fn scene_adjacency_is_bounded_while_sparse_natural_playback_can_continue() {
+        let mut catalog = Catalog::default();
+        catalog.merge(vec![
+            song(0, 0, Mood::Tense),
+            song(1, 1, Mood::Ambient),
+            song(2, 1, Mood::Epic),
+            song(3, 2, Mood::Ambient),
+        ]);
+        let strict = catalog.automatic_scene_pool(rule(), None, &VecDeque::new(), &BTreeSet::new());
+        let accepted: HashSet<_> = strict
+            .iter()
+            .map(|candidate| candidate.song.id.as_str())
+            .collect();
+        assert_eq!(accepted, HashSet::from(["local-0", "local-1"]));
+        let unavailable = BTreeSet::from(["local-0".into(), "local-1".into(), "local-2".into()]);
+        assert!(
+            catalog
+                .pick_for_scene_change(rule(), None, &VecDeque::new(), &unavailable)
+                .is_none()
+        );
+        assert_eq!(
+            catalog
+                .pick_for_situation(rule(), None, &VecDeque::new(), &unavailable)
+                .unwrap()
+                .id,
+            "local-3"
+        );
+    }
+
+    #[test]
+    fn an_acoustic_alias_discovered_after_preparation_still_blocks_a_scene_repeat() {
+        let mut catalog = library(3);
+        let analysis = crate::audio_analysis::Analysis {
+            level: crate::audio::AudioLevel::default(),
+            recording: Some(serde_json::from_value(serde_json::json!({
+                "version": 1,
+                "words": (0..240_u32).map(|index| index.wrapping_mul(1_234_567)).collect::<Vec<_>>(),
+                "duration": 180.0
+            })).unwrap()),
+        };
+        catalog.record_analysis("local-0", analysis.clone());
+        catalog.played("local-0");
+        let old = catalog.find("local-1").unwrap();
+        assert!(!catalog.automatic_scene_repeat_blocked(
+            old,
+            rule(),
+            None,
+            &VecDeque::new(),
+            &BTreeSet::new()
+        ));
+        catalog.record_analysis("local-1", analysis);
+        assert_eq!(
+            catalog.recording_key("local-0"),
+            catalog.recording_key("local-1")
+        );
+        assert!(catalog.cached_automatic().is_some());
+        assert!(catalog.automatic_scene_repeat_blocked(
+            catalog.find("local-1").unwrap(),
+            rule(),
+            None,
+            &VecDeque::new(),
+            &BTreeSet::new()
+        ));
+        assert_eq!(
+            catalog
+                .pick_for_scene_change(rule(), None, &VecDeque::new(), &BTreeSet::new())
+                .unwrap()
+                .id,
+            "local-2"
+        );
+    }
+
+    #[test]
+    fn eligibility_cache_rebuilds_when_bounded_analysis_evicts_an_alias() {
+        let mut catalog = library(3);
+        let key = catalog.recording_key("local-0").unwrap().to_owned();
+        Arc::make_mut(&mut catalog.audio_aliases).insert("local-1".into(), key);
+        let analysis = crate::audio_analysis::Analysis {
+            level: crate::audio::AudioLevel::default(),
+            recording: None,
+        };
+        let entries = Arc::make_mut(&mut catalog.analysis);
+        entries.insert("local-1".into(), analysis.clone());
+        for index in 0..255 {
+            entries.insert(format!("zz-{index:03}"), analysis.clone());
+        }
+        catalog.set_disliked("local-0", true);
+        assert!(!catalog.automatic_eligible(catalog.find("local-1").unwrap()));
+        assert!(catalog.cached_automatic().is_some());
+        catalog.record_analysis("new-analysis", analysis.clone());
+        assert!(!catalog.audio_aliases.contains_key("local-1"));
+        assert!(catalog.cached_automatic().is_some());
+        assert!(catalog.automatic_eligible(catalog.find("local-1").unwrap()));
+        assert_uncached_selection_equivalent(&catalog);
+        catalog.record_analysis("new-analysis", analysis);
+        assert!(catalog.cached_automatic().is_some());
+        assert_uncached_selection_equivalent(&catalog);
+    }
+
+    #[test]
+    fn reload_does_not_automatically_resume_its_only_exact_match() {
+        let mut catalog = Catalog::default();
+        catalog.merge(
+            std::iter::once(song(0, 1, Mood::Tense))
+                .chain((1..44).map(|index| song(index, 0, Mood::Ambient)))
+                .collect(),
+        );
+        catalog.played("local-0");
+        catalog = restored(&catalog);
+        assert_eq!(catalog.visible.len(), 44);
+        let wanted = SituationRule {
+            energy: 1,
+            mood: Mood::Tense,
+        };
+        let empty = VecDeque::new();
+        let unavailable = BTreeSet::new();
+        assert!(catalog.automatic_repeat_blocked(
+            catalog.find("local-0").unwrap(),
+            wanted,
+            None,
+            &empty,
+            &unavailable
+        ));
+        assert!(
+            catalog
+                .pick_for_scene_change(wanted, None, &empty, &unavailable)
+                .is_none()
+        );
+        assert_ne!(
+            catalog
+                .pick_for_situation(wanted, None, &empty, &unavailable)
+                .unwrap()
+                .id,
+            "local-0"
+        );
+        catalog.queue("local-0".into(), true);
+        assert_eq!(
+            catalog
+                .pick_for_situation(wanted, None, &empty, &unavailable)
+                .unwrap()
+                .id,
+            "local-0"
+        );
+
+        let mut single = library(1);
+        single.played("local-0");
+        single = restored(&single);
+        assert!(
+            single
+                .pick_for_situation(rule(), None, &empty, &unavailable)
+                .is_none()
+        );
+        assert!(
+            single
+                .pick_for_scene_change(rule(), None, &empty, &unavailable)
+                .is_none()
+        );
+        assert_eq!(
+            single.replay_candidate(&unavailable, None).unwrap().id,
+            "local-0"
+        );
+        single.queue("local-0".into(), true);
+        assert_eq!(
+            single
+                .pick_for_situation(rule(), None, &empty, &unavailable)
+                .unwrap()
+                .id,
+            "local-0"
+        );
     }
 }

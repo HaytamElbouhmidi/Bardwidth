@@ -1,4 +1,4 @@
-//! Bardwidth v0.20.0 | Provisional song suggestions and visible adaptive playback.
+//! Bardwidth v0.20.1 | Provisional song suggestions and clear playback feedback.
 use crate::{
     appearance::{
         self, Mode as AppearanceMode, Preferences as AppearancePreferences,
@@ -14,7 +14,12 @@ use crate::{
     scene_ui::{ProfileEditor, choose_game_executables},
 };
 use eframe::egui::{self, *};
-use std::{collections::HashSet, path::PathBuf, sync::Arc, time::Duration};
+use std::{
+    collections::HashSet,
+    path::PathBuf,
+    sync::Arc,
+    time::{Duration, Instant},
+};
 
 const BARS: [i32; 5] = [16, 30, 20, 38, 24];
 pub fn icon() -> IconData {
@@ -296,6 +301,7 @@ pub struct App {
     appearance_hex: String,
     appearance_hex_source: Option<[u8; 3]>,
     appearance_hex_error: bool,
+    diagnostics_copied_at: Option<Instant>,
 }
 
 impl App {
@@ -323,6 +329,7 @@ impl App {
             appearance_hex: String::new(),
             appearance_hex_source: None,
             appearance_hex_error: false,
+            diagnostics_copied_at: None,
         }
     }
     fn send(&self, cmd: Command) {
@@ -590,7 +597,7 @@ impl App {
                         self.send(Command::Fade(fade));
                     }
                     ui.label(
-                        RichText::new("Match starts and urgent events use a fade of up to 0.75 s once the next song is ready.")
+                        RichText::new("Match starts fade over up to 2 s. Urgent changes use up to 3 s. Other changes use your crossfade setting.")
                             .size(13.)
                             .color(p.navy),
                     );
@@ -1802,8 +1809,28 @@ impl App {
         ui.add_space(8.);
         ui.label(RichText::new("Troubleshooting").strong());
         ui.label(RichText::new("Copy a diagnostic report with playback, filters, capture status and recent state changes. Screen contents, document titles, song identities, device names and personal paths are omitted.").size(13.).color(p.navy));
-        if ui.add(action(ui, "Copy diagnostic report")).clicked() {
+        let copied = self
+            .diagnostics_copied_at
+            .is_some_and(|when| when.elapsed() < Duration::from_secs(3));
+        if ui
+            .add(action(
+                ui,
+                if copied {
+                    "Copied"
+                } else {
+                    "Copy diagnostic report"
+                },
+            ))
+            .clicked()
+        {
             ui.ctx().copy_text(crate::diagnostics::report(v));
+            self.diagnostics_copied_at = Some(Instant::now());
+            ui.ctx().request_repaint_after(Duration::from_secs(3));
+        }
+        if copied {
+            ui.label(
+                RichText::new("Diagnostic report copied to the clipboard.").color(p.accent_text),
+            );
         }
         if !v.retry_message.is_empty() {
             ui.label(&v.retry_message);

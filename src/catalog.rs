@@ -1,6 +1,7 @@
-//! Bardwidth v0.20.0 | Durable playback rotation and saved library preferences.
+//! Bardwidth v0.20.1 | Durable playback rotation and saved library preferences.
 mod recording;
 mod rotation;
+mod selection_cache;
 pub use crate::music_match::MusicCategory;
 use crate::{
     engine::SceneSettings,
@@ -179,6 +180,8 @@ pub struct Catalog {
     music: Arc<Vec<MusicMatch>>,
     #[serde(skip)]
     recordings: Arc<Vec<String>>,
+    #[serde(skip)]
+    automatic_cache: Option<Arc<selection_cache::AutomaticCache>>,
 }
 
 impl Default for Catalog {
@@ -232,6 +235,7 @@ impl Default for Catalog {
             discovered: Arc::default(),
             music: Arc::default(),
             recordings: Arc::default(),
+            automatic_cache: None,
         }
     }
 }
@@ -430,6 +434,10 @@ impl Catalog {
         })
     }
 
+    pub fn recent_recording_count(&self) -> usize {
+        self.recent.len()
+    }
+
     /// Keep external discovery from fetching another recent upload of the same recording.
     pub fn recently_played(&self, song: &Track) -> bool {
         let key = self
@@ -480,16 +488,19 @@ impl Catalog {
         }
         let matched = matched.or_else(|| aliases.get(id).cloned());
         let cached = Arc::make_mut(&mut self.analysis);
+        let mut evicted_alias = false;
         if cached.len() >= 256
             && !cached.contains_key(id)
             && let Some(oldest) = cached.keys().next().cloned()
         {
             cached.remove(&oldest);
-            aliases.remove(&oldest);
+            evicted_alias = aliases.remove(&oldest).is_some();
         }
         cached.insert(id.to_owned(), analysis);
-        if self.audio_aliases.get(id) != previous_alias.as_ref() {
+        if evicted_alias || self.audio_aliases.get(id) != previous_alias.as_ref() {
             self.refresh();
+        } else if self.cached_automatic().is_none() {
+            self.refresh_automatic_cache();
         }
         matched.is_some_and(|key| {
             self.recent
@@ -779,10 +790,11 @@ impl Catalog {
     pub fn automatic_eligible(&self, song: &Track) -> bool {
         self.eligible(song)
             && crate::youtube_playlist::automatic_candidate(song)
-            && !self.disliked_playback.contains(&playback_key(song))
-            && self
-                .recording_key(&song.id)
-                .is_none_or(|key| !self.disliked_playback.contains(key))
+            && (self.disliked_playback.is_empty()
+                || (!self.disliked_playback.contains(&playback_key(song))
+                    && self
+                        .recording_key(&song.id)
+                        .is_none_or(|key| !self.disliked_playback.contains(key))))
     }
 
     fn category_allows(&self, song: &Track) -> bool {
@@ -880,6 +892,7 @@ impl Catalog {
                     .is_some_and(|key| queued_recordings.insert(key))
         });
         self.requests = queue;
+        self.refresh_automatic_cache();
     }
 
     /// Search results remain in memory unless the user saves or likes a track.
@@ -1224,6 +1237,23 @@ impl Catalog {
         self.pick_with_anchor(rule, situation, None, history, unavailable)
     }
 
+    /// Optional interruptions require fresh acceptable music and never release recent history.
+    pub fn pick_for_scene_change(
+        &self,
+        rule: SituationRule,
+        situation: Option<Situation>,
+        history: &VecDeque<String>,
+        unavailable: &BTreeSet<String>,
+    ) -> Option<&Track> {
+        self.best_automatic(
+            self.automatic_scene_pool(rule, situation, history, unavailable)
+                .into_iter(),
+            None,
+            history,
+        )
+        .map(|candidate| candidate.song)
+    }
+
     pub fn pick_related(
         &self,
         anchor: &Track,
@@ -1427,8 +1457,7 @@ impl Catalog {
             .filter(|candidate| !candidate.blocked)
             .min_by_key(|candidate| {
                 (
-                    // The pool already shares the closest energy and mood. Visit
-                    // those recordings before repeating a favorite lyric match.
+                    // Visit fresh acceptable recordings before replaying a favorite theme match.
                     candidate.last_sequence,
                     candidate.fit,
                     variety(candidate.song),

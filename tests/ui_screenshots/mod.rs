@@ -1,4 +1,4 @@
-//! Bardwidth v0.20.0 | Native adaptive-queue samples and actual settings interactions.
+//! Bardwidth v0.20.1 | Native adaptive-queue samples and actual settings interactions.
 
 use super::*;
 use crate::{
@@ -398,6 +398,7 @@ fn fixture_app(ctx: &Context, view: &View) -> App {
         appearance_hex: String::new(),
         appearance_hex_source: None,
         appearance_hex_error: false,
+        diagnostics_copied_at: None,
     }
 }
 

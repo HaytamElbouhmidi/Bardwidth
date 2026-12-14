@@ -1,8 +1,10 @@
 # Bardwidth
 
-**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip)** · **[Linux setup](#linux-setup)** · **[Appearance](#appearance)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.20.0
+**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip)** · **[Linux setup](#linux-setup)** · **[Appearance](#appearance)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.20.1 development
 
 Bardwidth is a Rust music player that follows the pace of your game. A quiet stretch of exploration can bring in a slower song. When the action picks up, Bardwidth can crossfade to something faster.
+
+This development branch contains the [v0.20.1 corrective changes](docs/release-v0.20.1.md) for music continuity, repeat selection and Windows capture. Validation is in progress. The download links still point to the published v0.20.0 release.
 
 ![Bardwidth in dark mode with a queue, song selection reasons and current mood](docs/queue-dark-v0.20.0.png)
 
@@ -120,6 +122,8 @@ Use **Reset appearance** to restore the original light mode and green accent. Ap
 ## Start playing
 
 Open your game, then press **Play** in Bardwidth. A new session starts with a fresh selection for the current game or app. Your listening history survives closing the app, so reopening it does not reset the rotation. To continue exactly where you left off, choose **Resume last song** in **Queue** or **Settings**. Pausing and pressing Play again during the same session resumes the current song.
+
+Fresh Play excludes the immediately previous saved recording even when the new session has no in-memory history. If the active restrictions leave no other choice, Bardwidth keeps that limitation visible and preserves the explicit resume and replay controls.
 
 During automatic queue startup, a missing or unreadable local file can trigger a limited retry with another eligible song. If an explicitly resumed song cannot open, playback returns to selection for the current context. A failed direct song selection keeps the file's playback error visible. Switching to a local song cancels an earlier online start that is still being prepared.
 
@@ -299,11 +303,15 @@ Matchmaking distinguishes **Waiting for match**, **Ready check**, **Character or
 
 Other supported phases include dialogue, cinematics, being downed, death, respawning, spectating, defeat, results, reconnecting, planning, crafting and explicit idle screens. These use specific supported text, layout or health evidence. A corroborated scorecard can establish **Results** without guessing which side won when the heading is obscured. Winning while dead remains a victory, and a finished match's zero-health feed cannot restore a death cue after the result. Old combat, health and motion observations are cleared when a corroborated lifecycle panel replaces them.
 
-With **Keep a visible game in context for brief app or monitor switches** enabled, a fully visible native game can remain the source for up to 5 seconds. It must stay on the selected monitor. A partial overlay can preserve identity for that bounded interval, but covered pixels do not count as a fresh scene. The configured Alt+Tab policy applies after the interval. If a specifically selected monitor disappears, choose another monitor explicitly. Bardwidth does not silently analyze a different screen.
+With **Keep a visible game in context for brief app or monitor switches** enabled, a fully visible native game can remain the source for up to 5 seconds. It must stay on the selected monitor. A partial overlay can preserve identity for that bounded interval, but covered pixels do not count as a fresh scene. The configured Alt+Tab policy applies after the interval. If a specifically selected monitor disappears, Bardwidth waits for that display to return or for another display to be selected. It does not silently analyze a different screen.
 
-The text reader prepares its models while automatic game detection is enabled and processes one snapshot at a time. It requests new readings at intervals between 0.75 and 2 seconds, adjusted to the time the last read took. A useful first cue can update Current mood before a song changes. Confirmed matchmaking, match entry and urgent scenes can change the soundtrack during a song. Once a suitable song is ready, these transitions use a fade of up to 0.75 seconds. Detection, confirmation and an uncached online song can add time. The current song keeps playing during preparation, and the new choice is checked again before it starts. Dialogue uses your interruption preference. Explicit song choices and **Play next** requests retain their priority.
+The text reader prepares its models while automatic game detection is enabled and processes one snapshot at a time. It requests new readings at intervals between 0.75 and 2 seconds, adjusted to the time the last read took. A useful first cue can update Current mood before a song changes. Music changes have separate continuity and minimum song-residence guards. Brief quiet gaps do not immediately replace combat music, and death, respawn and recovery stay within the current match. Ordinary quiet changes require 20 seconds of sustained context and at least 30 seconds in the current song. Confirmed urgent scenes have an 8-second residence floor, while genuine match entry can use a shorter response.
+
+The current song keeps playing when it already fits the scene and while another song is being prepared. Ordinary changes use the configured crossfade, which defaults to 4 seconds. Genuine match entry caps that setting at 2 seconds, and confirmed urgent changes cap it at 3 seconds. Detection, confirmation and an uncached online song can add time. The new choice is checked again before it starts. Dialogue uses your interruption preference. Explicit song choices and **Play next** requests retain their priority. The [corrective release notes](docs/release-v0.20.1.md) record the timing and lifecycle distinctions.
 
 On Windows, League of Legends can also use fresh data from its local game client. Health loss, personal combat events, death and respawn support the soundtrack alongside screen cues. This works from the reported player state without requiring a particular HUD or a whitelist of game modes, so ARAM: Mayhem uses the same path. A fresh running-match reading can establish a provisional game baseline when pixels are unavailable. It does not turn an idle player or an unrelated kill elsewhere on the map into a combat cue. Open **Profiles → League game data** to disable this connection. An existing explicit choice to disable it stays disabled.
+
+Raw combat evidence still expires after 1.5 seconds without a new supported observation. The music continuity guard does not extend that evidence lifetime. When a delayed personal event and newer material health loss arrive together, the newer valid observation is retained. Repeated event history or unchanged health cannot renew it.
 
 Games with a hidden HUD, blocked capture, or some localized and custom layouts can still have cues that go unrecognized. You can start without collecting examples or teaching the app a cue. Optional profiles help when the built-in signals are insufficient. For a specific game, open **Profiles** and select its executable. Leave **Intensity** on **Automatic** or override it with **Calm**, **Steady** or **Intense**. Other games retain their own settings.
 
@@ -321,7 +329,7 @@ For a game outside the supported launcher libraries, use **Selected games** to a
 
 ### Choose a monitor
 
-In **Games → Monitor to follow**, **Follow the game's display (automatic)** follows the active game window across displays. Choose a named monitor to limit capture to that display. Use **Refresh monitors** after connecting or disconnecting a display. If a saved display is unavailable, choose another monitor explicitly. Changing this setting clears the previous game context immediately.
+In **Games → Monitor to follow**, **Follow the game's display (automatic)** follows the active game window across displays. Choose a named monitor to limit capture to that display. Use **Refresh monitors** after connecting or disconnecting a display. If a saved display is unavailable, Bardwidth waits for it to return or for another display to be selected. Changing this setting clears the previous game context immediately.
 
 For native Wayland, use the desktop sharing picker to choose the window or display. An active shared source takes precedence over the ordinary monitor selector until you stop sharing.
 
@@ -355,7 +363,7 @@ Switching between two matching apps keeps game sync active. Selecting **Calm**, 
 
 The **Possible next songs** list is a flexible shortlist. A new scene can reorder it, bring in another eligible song, or trigger a crossfade before the current song ends. **Current suggestion** shows the present choice without reserving it. Use **Play next** to make a suggestion an explicit request, or its thumbs-down button to exclude it. Your manual requests appear above the automatic list. Changing the automatic queue mode does not remove them.
 
-Automatic choices skip the current recording and active queued copies. A saved history of up to **1,024 recordings** tracks play order across sessions without a four-hour reset. Selection rotates among songs at the best available energy and mood match, preferring recordings you have not heard or have not heard for the longest time. A small suitable pool can revisit its oldest song without waiting for a timer or silently loosening your filters. Suggested songs do not count as listened to.
+Automatic choices skip the current recording and active queued copies. A saved history of up to **1,024 recordings** tracks play order across sessions without a four-hour reset. A bounded exclusion of up to **64 recent eligible recordings** is applied before mood ranking and preparation reservations, so moving between contexts does not create a separate repeat window. Optional scene changes do not reopen those recent recordings and can leave the current song playing. Normal end-of-song rotation can use the oldest suitable recording after its fresh choices are exhausted, with a closest-available fallback for a sparse library. Your source, category and permission filters remain in force. Suggested songs do not count as listened to.
 
 Playback matching ignores common upload labels such as Official Audio when the artist and song can be identified. It keeps distinct performances, remixes and unrelated generic soundtrack titles separate. Buffered tracks and prepared local files also receive a bounded local audio fingerprint. A sufficiently long, close match can identify the same recording under misleading titles. Silence, short samples and weak matches do not establish a duplicate. A ready buffer is rechecked against history and the current scene before automatic playback. Explicit song choices remain available. Fingerprints are compact local summaries, with no audio submitted to an identification service. This improves duplicate detection but does not establish universal matching across altered recordings.
 
@@ -404,7 +412,9 @@ Enter comma-separated genres in **Filters** or choose **More → Block** on a so
 
 Bardwidth samples motion at 64 × 36 and reads HUD geometry at 384 × 216 up to four times per second. On-device text recognition uses separate snapshots of the followed window or the source you shared through the desktop picker. If a game blocks screen capture, try borderless mode. Bardwidth loads art for visible tracks and caches up to 96 small thumbnails in memory. For YouTube links, it requests the image for the saved video ID from `i.ytimg.com`. The YouTube label stays visible if the image is unavailable. Personal files are read locally.
 
-The default local crossfade is 4 seconds, adjustable from 0.5 to 12 seconds. Confirmed urgent events and match entry can use a fade of up to 0.75 seconds once the next song is ready. Sustained motion changes use a slower response. Short songs can shorten the overlap. Fades follow elapsed time without beat matching.
+On Windows, a desktop-compositor fallback can supply the verified visible game client when ordinary client capture returns no usable pixels. It preserves the selected display, visibility, focus and capture-restriction checks before and after copying. A continuously verified unchanged desktop is counted separately from a newly presented frame. Source changes or gaps in verification discard retained pixel state. Previous OCR results are not reused as new readings.
+
+The default local crossfade is 4 seconds, adjustable from 0.5 to 12 seconds. Confirmed urgent changes cap the configured fade at 3 seconds, and genuine match entry caps it at 2 seconds once the next song is ready. Lower configured fades remain lower. Ordinary changes use the configured fade after their continuity guards. Short songs can shorten the overlap. Fades follow elapsed time without beat matching.
 
 Windows stores settings, queue and library entries in `%LOCALAPPDATA%\Bardwidth\library.json`. On Linux, they are in `$XDG_STATE_HOME/Bardwidth/library.json` or `~/.local/state/Bardwidth/library.json`. A second instance has read-only access to saved settings.
 
@@ -416,9 +426,11 @@ Windows outputs with unique device names use their stable endpoint identity, wit
 
 Open **Settings → Library backup and recovery** to export, import or restore a library backup. Successful saves retain a valid previous snapshot. A damaged or missing primary file with a saved backup opens a recovery session instead of overwriting that backup. Explicit restore preserves the pre-restore file. A second Bardwidth window cannot restore over the window holding the library writer lock, and exports cannot target the active data folder.
 
-**Copy diagnostic report** creates a report you can review and share yourself. It includes version, output scope, automatic or fixed display selection, successful capture counts, mood, filter counts, buffering state, local League data availability and automatic music decisions. It keeps up to 256 recent changes with a heartbeat every 30 seconds, so a long unchanged reading remains visible. Song-selection decisions are separate from pause and volume handling. It omits screen images, OCR text, document titles, song identities, personal paths, device names and account details.
+**Copy diagnostic report** creates a report you can review and share yourself. The button shows **Copied** and a clipboard confirmation for 3 seconds. Report version **3** includes the evidence source, configured and last automatic-transition fades, saved recording-history count, output scope, automatic or fixed display selection, capture counts, mood, filter counts, buffering state, local League data availability and automatic music decisions. Windows compositor attempts, new frames and verified unchanged checks are separate counters. It keeps up to 256 recent changes with a heartbeat every 30 seconds, so a long unchanged reading remains visible. Song-selection decisions are separate from pause and volume handling. It omits screen images, OCR text, document titles, song identities, personal paths, device names and account details.
 
 ## What has been verified
+
+The **v0.20.1 development corrections are still under validation**. The completed records below belong to their stated historical sources. They do not establish a live ARAM: Mayhem capture fix or repeat-free session for the new patch.
 
 **Broad visual scene recognition remains incomplete.** v0.20.0 adds persistent music rotation, faster adaptive transitions, automatic display following and local League signals. These changes improve the response to available evidence without establishing recognition of every unfamiliar layout. The [v0.20.0 release record](docs/release-v0.20.0.md) separates those checks from screenshot-recognition coverage and live-game limitations.
 

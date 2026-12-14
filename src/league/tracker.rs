@@ -1,4 +1,4 @@
-//! Bardwidth v0.20.0 | Stateful local evidence without historical event replay.
+//! Bardwidth v0.20.1 | Preserve the newest local evidence without historical event replay.
 
 use super::protocol::{Health, Snapshot};
 use super::{CueReason, LeagueCue, LeagueObservation, PlayerState};
@@ -160,25 +160,30 @@ impl Tracker {
             if health_loss {
                 self.damage_baseline = snapshot.health.map(|health| (observed_at, health));
             }
-            let new_combat = event_cue.or_else(|| {
-                if score_increased {
-                    Some(cue(
-                        Situation::Combat,
-                        CueReason::ScoreTakedown,
-                        observed_at,
-                        COMBAT_HOLD,
-                    ))
-                } else if health_loss {
-                    Some(cue(
-                        Situation::Combat,
-                        CueReason::HealthLoss,
-                        observed_at,
-                        COMBAT_HOLD,
-                    ))
-                } else {
-                    None
+            let sample_cue = if score_increased {
+                Some(cue(
+                    Situation::Combat,
+                    CueReason::ScoreTakedown,
+                    observed_at,
+                    COMBAT_HOLD,
+                ))
+            } else if health_loss {
+                Some(cue(
+                    Situation::Combat,
+                    CueReason::HealthLoss,
+                    observed_at,
+                    COMBAT_HOLD,
+                ))
+            } else {
+                None
+            };
+            let new_combat = match (event_cue, sample_cue) {
+                (Some(event), Some(sample)) if sample.observed_at > event.observed_at => {
+                    Some(sample)
                 }
-            });
+                (Some(event), _) => Some(event),
+                (None, sample) => sample,
+            };
             if let Some(new) = new_combat
                 && self
                     .combat
@@ -431,6 +436,52 @@ mod tests {
         let mut resized = snapshot(14.0, 700.0);
         resized.health.as_mut().unwrap().maximum = 800.0;
         assert!(accept(&mut tracker, now, 4000, resized).cue.is_none());
+    }
+
+    #[test]
+    fn fresh_damage_is_not_hidden_by_a_delayed_takedown() {
+        let now = Instant::now();
+        let mut tracker = Tracker::default();
+        accept(&mut tracker, now, 0, snapshot(30.0, 900.0));
+        let earlier = accept(&mut tracker, now, 500, snapshot(30.5, 830.0))
+            .cue
+            .unwrap();
+        assert_eq!(earlier.observed_at, now + Duration::from_millis(500));
+
+        let mut overlap = kill(31.0, 1, 30.2);
+        overlap.health.as_mut().unwrap().current = 760.0;
+        let newest = accept(&mut tracker, now, 1000, overlap).cue.unwrap();
+        assert_eq!(newest.situation, Situation::Combat);
+        assert_eq!(newest.reason, CueReason::HealthLoss);
+        assert_eq!(newest.observed_at, now + Duration::from_millis(1000));
+        assert_eq!(newest.expires_at, newest.observed_at + COMBAT_HOLD);
+        assert_eq!(COMBAT_HOLD, Duration::from_millis(1500));
+    }
+
+    #[test]
+    fn overlap_evidence_expires_without_renewal_from_repeated_history_or_health() {
+        let now = Instant::now();
+        let mut tracker = Tracker::default();
+        accept(&mut tracker, now, 0, snapshot(30.0, 900.0));
+        let first = accept(&mut tracker, now, 500, kill(30.5, 1, 30.2))
+            .cue
+            .unwrap();
+        assert_eq!(first.reason, CueReason::HealthLoss);
+        assert_eq!(first.observed_at, now + Duration::from_millis(500));
+        assert_eq!(first.expires_at, now + Duration::from_millis(2000));
+        for offset in [1000, 1500, 2000, 2500] {
+            let repeated = accept(
+                &mut tracker,
+                now,
+                offset,
+                kill(30.0 + offset as f64 / 1000.0, 1, 30.2),
+            );
+            if offset < 2000 {
+                assert_eq!(repeated.cue, Some(first));
+            } else {
+                assert!(repeated.cue.is_none());
+            }
+        }
     }
 
     #[test]

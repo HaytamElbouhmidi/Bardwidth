@@ -1,4 +1,4 @@
-//! Bardwidth v0.20.0 | Private capture, rotation and adaptive-transition diagnostics.
+//! Bardwidth v0.20.1 | Private capture, music continuity and transition diagnostics.
 
 use crate::engine::View;
 use serde_json::{Value, json};
@@ -51,11 +51,12 @@ impl History {
 
     fn observe_at(&mut self, view: &View, now: Instant) -> Arc<VecDeque<String>> {
         let current = format!(
-            "capture={:?}/{:?}, activity={}, scene={:?}, interruption={:?}/{:?}, adaptive={:?}, music={}/{:?}, starts={}, switches={}, playing={}, paused={}, error={}",
+            "capture={:?}/{:?}, activity={}, scene={:?}, evidence={}, interruption={:?}/{:?}, adaptive={:?}, music={}/{:?}, starts={}, switches={}, playing={}, paused={}, error={}",
             view.capture_status.mode,
             view.capture_status.issue,
             view.live_reading.activity,
             view.live_reading.scene,
+            view.live_reading.source,
             view.playback_response.reason,
             view.playback_response.action,
             view.adaptive_response,
@@ -94,7 +95,7 @@ impl History {
 
 fn state(view: &View) -> Value {
     json!({
-        "report_version": 2,
+        "report_version": 3,
         "app_version": env!("CARGO_PKG_VERSION"),
         "platform": std::env::consts::OS,
         "architecture": std::env::consts::ARCH,
@@ -121,6 +122,7 @@ fn state(view: &View) -> Value {
             "mood": view.live_reading.mood,
             "energy": view.live_reading.energy,
             "scene": view.live_reading.scene,
+            "evidence": view.live_reading.source,
             "provisional": view.live_reading.provisional,
         },
         "playback": {
@@ -148,6 +150,9 @@ fn state(view: &View) -> Value {
             "tracks_started_this_session": view.tracks_started,
             "scene_transitions_this_session": view.automatic_transitions,
             "local_match_data_ready": view.league_signal_ready,
+            "configured_crossfade_s": view.db.fade,
+            "last_transition_fade_s": view.last_transition_fade,
+            "saved_recording_history": view.db.recent_recording_count(),
             "current_song_age_s": view.elapsed.max(0.0).round(),
             "current_song_length_s": view.length.max(0.0).round(),
         },
@@ -187,6 +192,10 @@ mod tests {
         view.output_device_name = private.into();
         view.pinned_source = Some(private.into());
         view.current = Some(private.into());
+        view.capture_diagnostics.windows_gpu_attempts = 17;
+        view.capture_diagnostics.windows_gpu_new_frames = 4;
+        view.capture_diagnostics.windows_gpu_unchanged_checks = 9;
+        view.last_transition_fade = Some(3.0);
         Arc::make_mut(&mut view.db).output_device = Some(private.into());
         Arc::make_mut(&mut view.db).capture_monitor = Some(private.into());
         let mut history = History::default();
@@ -194,7 +203,13 @@ mod tests {
         let text = report(&view);
         assert!(!text.contains(private));
         assert!(text.contains(env!("CARGO_PKG_VERSION")));
-        assert!(serde_json::from_str::<Value>(&text).is_ok());
+        let parsed = serde_json::from_str::<Value>(&text).unwrap();
+        assert_eq!(parsed["report_version"], 3);
+        let observations = &parsed["capture"]["observations"];
+        assert_eq!(observations["windows_gpu_attempts"], 17);
+        assert_eq!(observations["windows_gpu_new_frames"], 4);
+        assert_eq!(observations["windows_gpu_unchanged_checks"], 9);
+        assert_eq!(parsed["adaptive_music"]["last_transition_fade_s"], 3.0);
     }
 
     #[test]
