@@ -1,13 +1,13 @@
-# Bardwidth v0.20.0 resource workload
+# Bardwidth v0.20.1 resource workload
 
 Author: Haytam Elbouhmidi
 
 This isolated release test measures the production catalog selector, recording exclusions, queue operations, persistent playback history and audio analyzer using controlled local fixtures. It never opens an audio device, captures a display or starts a network request.
 
-The historical v0.16.0 run is recorded in the [results interpretation](REPORT-0.16.0.md) and [raw JSON](results-0.16.0.json). The current workload uses the same 5,000-song fixture with the production flexible-preview selector and persistent 1,024-recording history. The [v0.20.0 raw report](results-0.20.0.json) comes from source `c3b37e2cfc069e0b9e854425d6bea9e9514c8f43` in [native workflow run 49203402385](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/49203402385), artifact **Bardwidth-Resources-0.20.0**. Its archive SHA-256 is `0b5eee578013daa3be0e6fb395fb73b83a3dc57fe4e1a8dd0da693e567d4a2a5`.
+The historical v0.16.0 run is recorded in the [results interpretation](REPORT-0.16.0.md) and [raw JSON](results-0.16.0.json). The current workload uses the same 5,000-song fixture with the production flexible-preview selector and persistent 1,024-recording history. The [v0.20.1 raw report](results-0.20.1.json) comes from source `cab4aa24a3d6dead374f8d9abcd3772d8415900e` in [native workflow run 49216443572](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/49216443572), artifact **Bardwidth-Resources-0.20.1**. Its archive SHA-256 is `c04b4e368bc4df7fc27eb0cae959a7f3ca9636d6702670808256f8060ee0308d`. The [v0.20.0 report](results-0.20.0.json) remains available as historical evidence.
 
 ```sh
-BARDWIDTH_RESOURCE_REPORT=tests/resources/results-0.20.0.json \
+BARDWIDTH_RESOURCE_REPORT=tests/resources/results-0.20.1.json \
   cargo test --release controlled_queue_history_and_audio_resources \
   -- --ignored --nocapture --test-threads=1
 ```

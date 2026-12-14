@@ -1,0 +1,54 @@
+{
+  "architecture": "x86_64",
+  "audio_analysis": {
+    "cancellation_requested_after_frames": 4096,
+    "cancelled_elapsed_ms": 0.19572599999999998,
+    "cancelled_result_frames": 0,
+    "cancelled_source_frames_consumed": 8192,
+    "elapsed_ms": 8.909021,
+    "frames_analyzed": 441000,
+    "recording_signature": true,
+    "source_channels": 1,
+    "source_completed": true,
+    "source_rate_hz": 11025,
+    "source_seconds": 40
+  },
+  "distinct_selected_recordings": 1000,
+  "elapsed_ms": 47887.483253,
+  "explicit_next_requests": 40,
+  "fixture_songs": 5000,
+  "history_update": {
+    "maximum_ms": 0.993855,
+    "median_ms": 0.467418,
+    "p95_ms": 0.862817,
+    "samples": 1000
+  },
+  "memory_note": "Linux VmHWM is the process lifetime peak, including fixture construction and JSON snapshot validation. It is not incremental app memory. Other platforms report null.",
+  "persistent_history_entries": 1000,
+  "platform": "linux",
+  "process_peak_after_kib": 42372,
+  "process_peak_before_kib": 11772,
+  "profile": "release",
+  "queue_length": 5,
+  "queue_refill": {
+    "maximum_ms": 29.003232999999998,
+    "median_ms": 21.562822999999998,
+    "p95_ms": 26.378194,
+    "samples": 1000
+  },
+  "scope": "Controlled local fixture workload. No network, playback device or screen capture. No gameplay frame-rate claim.",
+  "serialized_snapshot_bytes": 2299979,
+  "setup_ms": 19.257241,
+  "short_history_entries": 12,
+  "simulated_selections": 1000,
+  "simulated_skips": 500,
+  "simulation_elapsed_ms": 47808.627072999996,
+  "simulation_note": "Logical completion and Skip both record a played song. No audio playback is timed.",
+  "song_selection": {
+    "maximum_ms": 20.168831,
+    "median_ms": 13.788329000000001,
+    "p95_ms": 15.035788,
+    "samples": 1000
+  },
+  "version": "0.20.1"
+}
