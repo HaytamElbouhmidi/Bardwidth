@@ -1,0 +1,15 @@
+{
+  "version": "0.20.0",
+  "recorded_before_predictions": true,
+  "note": "The fixed first-raster policy selected7of8requested frames. OpenStreetMap has only one eligible source image and no replacement was added. The draw.io source yielded a network-symbol palette and a network-template gallery, rather than full diagram canvases. Both remain retained ordinary application controls with explicit narrower scope. The other5frames show3geographic maps and2circuit/PCBeditors. No image or label was selected from model predictions.",
+  "retained_frames": 7,
+  "graphical_map_or_schematic_frames": 5,
+  "network_tool_ui_frames": 2,
+  "source_shortfalls": [
+    {
+      "source": "osm-export",
+      "requested": 2,
+      "selected": 1
+    }
+  ]
+}

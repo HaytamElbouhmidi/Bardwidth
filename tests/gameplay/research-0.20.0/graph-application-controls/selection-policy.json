@@ -1,0 +1,48 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "frozen_at_utc": "2026-12-13T23:55:46.713661+00:00",
+  "purpose": "Development hard negatives for a graphical navigation-map detector. Real geographic maps, circuit schematics and connected technical diagrams can reach unknown application or explicit window-share capture paths.",
+  "selection": "Freeze six official source pages now. Read images in document order, resolve linked full-size raster images when directly associated with the image, skip logos/icons and retain the first eligible PNG or JPEG of at least640x360 from each single-image page. Retain first2eligible images from the two-image pages. Keep all acquisition failures and selected originals. No model predictions may influence inclusion or labels.",
+  "labels": "All retained images must be visibly non-game geographical maps, circuit schematics or technical network diagrams. Label Abstain. A rendering or source mismatch remains a documented invalid case, never replaced after predictions.",
+  "counts_requested": 8,
+  "prior_exposure": "Curated after TinyCLIP/DINO development trials and before any SigLIP gameplay predictions. This is a targeted development control supplement, not part of the sealed independent96and not a representative sample of desktop applications.",
+  "sources": [
+    {
+      "id": "qgis-basic",
+      "application": "QGIS",
+      "url": "https://hub.qgis.org/screenshots/1/",
+      "count": 1
+    },
+    {
+      "id": "qgis-tracks",
+      "application": "QGIS",
+      "url": "https://hub.qgis.org/screenshots/2/",
+      "count": 1
+    },
+    {
+      "id": "kicad-schematic",
+      "application": "KiCad",
+      "url": "https://docs.kicad.org/9.0/en/eeschema/eeschema.html",
+      "count": 1
+    },
+    {
+      "id": "kicad-pcb",
+      "application": "KiCad",
+      "url": "https://docs.kicad.org/9.0/en/pcbnew/pcbnew.html",
+      "count": 1
+    },
+    {
+      "id": "drawio-network",
+      "application": "draw.io",
+      "url": "https://www.drawio.com/docs/diagram-types/network-diagrams/",
+      "count": 2
+    },
+    {
+      "id": "osm-export",
+      "application": "OpenStreetMap",
+      "url": "https://wiki.openstreetmap.org/wiki/Export_tab",
+      "count": 2
+    }
+  ]
+}

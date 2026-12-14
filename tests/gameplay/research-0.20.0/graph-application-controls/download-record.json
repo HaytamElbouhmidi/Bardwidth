@@ -1,0 +1,953 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "selection_policy_sha256": "9d2b70be5c7a4581dc319089376d08ef41361a877829c3ebeccb19ebbfe010a5",
+  "source_record_sha256": "6f9773f32c07d7891c09e6016d8da892f4a62d48bd19bf642ffb3a9cd5d3e459",
+  "records": [
+    {
+      "source_id": "qgis-basic",
+      "application": "QGIS",
+      "source_page": "https://hub.qgis.org/screenshots/1/",
+      "source_page_sha256": "7dfd90caedd4dddf01c29cf5bc12cbf14dce59734a85e6e75b415cfa37f97982",
+      "requested": 1,
+      "selected": 1,
+      "shortfall": 0,
+      "attempts": [
+        {
+          "document_index": 0,
+          "src": "https://hub.qgis.org/media/cache/d7/2d/d72da1dab778f1632a3acbdad7d2e013.png",
+          "linked": null,
+          "alt": "Image thumbnail",
+          "attributes": {
+            "alt": "Image thumbnail",
+            "src": "/media/cache/d7/2d/d72da1dab778f1632a3acbdad7d2e013.png"
+          },
+          "fetched_at_utc": "2026-12-13T23:58:01.905907+00:00",
+          "resolution_method": "Explicit Open Full-Size Screenshot button beside this image",
+          "source_url": "https://hub.qgis.org/media/screenshots/2025/QGIS.png",
+          "resolved_url": "https://hub.qgis.org/media/screenshots/2025/QGIS.png",
+          "headers": {
+            "server": "envoy",
+            "date": "Sun, 13 Dec 2026 23:58:05 GMT",
+            "content-type": "image/png",
+            "content-length": "2813538",
+            "last-modified": "Thu, 17 Jul 2025 01:07:08 GMT",
+            "etag": "\"68784cbc-2aee62\"",
+            "content-disposition": "inline",
+            "x-content-type-options": "nosniff",
+            "content-security-policy": "default-src 'none'; sandbox",
+            "accept-ranges": "bytes",
+            "x-envoy-upstream-service-time": "824",
+            "connection": "close"
+          },
+          "bytes": 2813538,
+          "sha256": "43bd273a289fabf6704049d63d38049e34cc26bca4221f9f5fea5917ac247a25",
+          "dimensions": [
+            2560,
+            1550
+          ],
+          "format": "PNG",
+          "status": "selected",
+          "id": "qgis-basic-0",
+          "file": "qgis-basic-0.png"
+        }
+      ]
+    },
+    {
+      "source_id": "qgis-tracks",
+      "application": "QGIS",
+      "source_page": "https://hub.qgis.org/screenshots/2/",
+      "source_page_sha256": "36699f40ce5a27275f7026ff58e7b725d02efae57addd988a3c36a5be5671dbb",
+      "requested": 1,
+      "selected": 1,
+      "shortfall": 0,
+      "attempts": [
+        {
+          "document_index": 0,
+          "src": "https://hub.qgis.org/media/cache/7f/46/7f4641cdca09adba63940b8cce082b9a.png",
+          "linked": null,
+          "alt": "Image thumbnail",
+          "attributes": {
+            "alt": "Image thumbnail",
+            "src": "/media/cache/7f/46/7f4641cdca09adba63940b8cce082b9a.png"
+          },
+          "fetched_at_utc": "2026-12-13T23:58:01.909497+00:00",
+          "resolution_method": "Explicit Open Full-Size Screenshot button beside this image",
+          "source_url": "https://hub.qgis.org/media/screenshots/2025/qgis-dark3.png",
+          "resolved_url": "https://hub.qgis.org/media/screenshots/2025/qgis-dark3.png",
+          "headers": {
+            "server": "envoy",
+            "date": "Sun, 13 Dec 2026 23:58:05 GMT",
+            "content-type": "image/png",
+            "content-length": "551251",
+            "last-modified": "Fri, 18 Jul 2025 01:03:05 GMT",
+            "etag": "\"68799d49-86953\"",
+            "content-disposition": "inline",
+            "x-content-type-options": "nosniff",
+            "content-security-policy": "default-src 'none'; sandbox",
+            "accept-ranges": "bytes",
+            "x-envoy-upstream-service-time": "819",
+            "connection": "close"
+          },
+          "bytes": 551251,
+          "sha256": "0ab8a0990f62056e37586a2894e28169ca60cdd5f65bd6e584a1bed9046d56d7",
+          "dimensions": [
+            1507,
+            903
+          ],
+          "format": "PNG",
+          "status": "selected",
+          "id": "qgis-tracks-0",
+          "file": "qgis-tracks-0.png"
+        }
+      ]
+    },
+    {
+      "source_id": "kicad-schematic",
+      "application": "KiCad",
+      "source_page": "https://docs.kicad.org/9.0/en/eeschema/eeschema.html",
+      "source_page_sha256": "ee3fc1cbf99058c22aae21ea1fc2e1259cd5eb98c7fd20304b4d8da86ac8a79c",
+      "requested": 1,
+      "selected": 1,
+      "shortfall": 0,
+      "attempts": [
+        {
+          "document_index": 0,
+          "src": "https://docs.kicad.org/img/kicad_logo_small.png",
+          "linked": "https://docs.kicad.org/",
+          "alt": "Documentation | KiCad",
+          "attributes": {
+            "src": "https://docs.kicad.org/img/kicad_logo_small.png",
+            "alt": "Documentation | KiCad",
+            "style": "display:inline-block;"
+          },
+          "fetched_at_utc": "2026-12-13T23:58:01.911673+00:00",
+          "source_url": "https://docs.kicad.org/img/kicad_logo_small.png",
+          "resolved_url": "https://docs.kicad.org/img/kicad_logo_small.png",
+          "headers": {
+            "date": "Sun, 13 Dec 2026 23:58:05 GMT",
+            "content-type": "image/png",
+            "content-length": "7150",
+            "server": "envoy",
+            "last-modified": "Mon, 07 Dec 2026 04:01:11 GMT",
+            "etag": "\"6b162f87-219e\"",
+            "expires": "Fri, 11 Dec 2026 03:30:14 GMT",
+            "cache-control": "max-age=172800",
+            "accept-ranges": "bytes",
+            "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+            "x-content-type-options": "nosniff",
+            "cf-bgj": "imgq:100,h2pri",
+            "priority": "u=4;i=?0,cf-chb=(45;u=5;i=?0)",
+            "cf-polished": "ok, orig_size=8606",
+            "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=oS6LliRCH5Eu59N9rWIgRqLpsSdXToYxMzeCQpcYVjEOeMyhYwAkmF3vKnugWm164G%2BRAecw%2BWvBaTJkfLTembDZpQeb2meW0oKx7wOy4Uu8hYKIjkl92PoSHJvTVmDvDPHMxpbnGY%2BJSywG\"}]}",
+            "age": "73551",
+            "cf-cache-status": "HIT",
+            "strict-transport-security": "max-age=2592000",
+            "vary": "accept-encoding",
+            "cf-ray": "a698ea36ad1a99e0-DFW",
+            "alt-svc": "h3=\":443\"; ma=86400",
+            "x-envoy-upstream-service-time": "178",
+            "connection": "close"
+          },
+          "bytes": 7150,
+          "sha256": "ae850c643b79da8d8ab7bfc338d5f844999fea6949aa8a95d91a3e421f65d6ab",
+          "dimensions": [
+            161,
+            76
+          ],
+          "format": "PNG",
+          "status": "excluded below frozen640x360size"
+        },
+        {
+          "document_index": 1,
+          "src": "https://docs.kicad.org/9.0/en/eeschema/images/en/symbol-lib-table-configuration.png",
+          "linked": null,
+          "alt": "symbol library table initial configuration",
+          "attributes": {
+            "src": "images/en/symbol-lib-table-configuration.png",
+            "alt": "symbol library table initial configuration"
+          },
+          "fetched_at_utc": "2026-12-13T23:58:06.042481+00:00",
+          "source_url": "https://docs.kicad.org/9.0/en/eeschema/images/en/symbol-lib-table-configuration.png",
+          "resolved_url": "https://docs.kicad.org/9.0/en/eeschema/images/en/symbol-lib-table-configuration.png",
+          "headers": {
+            "date": "Sun, 13 Dec 2026 23:58:08 GMT",
+            "content-type": "image/png",
+            "content-length": "23704",
+            "server": "envoy",
+            "last-modified": "Sat, 12 Dec 2026 04:05:23 GMT",
+            "etag": "\"6b1cc803-5ee9\"",
+            "expires": "Mon, 14 Dec 2026 13:08:10 GMT",
+            "cache-control": "max-age=172800",
+            "accept-ranges": "bytes",
+            "x-content-type-options": "nosniff",
+            "cf-polished": "ok, orig_size=24297",
+            "priority": "u=4;i=?0,cf-chb=(45;u=5;i=?0)",
+            "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+            "cf-bgj": "imgq:100,h2pri",
+            "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=qhQPZT%2F4FIoJNlEWgDvcfD0QLB3tqrD9F21YHOvBA6CVFXwTSDCgqvZf2PaTdpCUdtIAUAALDx%2FEJSVYCYfgQNSWXuiyQ97nZXeWgmPSB%2FSXL6K6jKvt8FMgM4hUcnOY6%2Fy%2FpvxbxAASElrl\"}]}",
+            "age": "125398",
+            "cf-cache-status": "HIT",
+            "strict-transport-security": "max-age=2592000",
+            "vary": "accept-encoding",
+            "cf-ray": "a698ea443d8499e0-DFW",
+            "alt-svc": "h3=\":443\"; ma=86400",
+            "x-envoy-upstream-service-time": "90",
+            "connection": "close"
+          },
+          "bytes": 23704,
+          "sha256": "738dc844f3ea642ea1a65827b5784defe04fbd3eb6c51deb24e439cce678edd4",
+          "dimensions": [
+            527,
+            356
+          ],
+          "format": "PNG",
+          "status": "excluded below frozen640x360size"
+        },
+        {
+          "document_index": 2,
+          "src": "https://docs.kicad.org/9.0/en/eeschema/images/en/commands_overview.png",
+          "linked": null,
+          "alt": "Schematic Editor overview",
+          "attributes": {
+            "src": "images/en/commands_overview.png",
+            "alt": "Schematic Editor overview"
+          },
+          "fetched_at_utc": "2026-12-13T23:58:08.174510+00:00",
+          "source_url": "https://docs.kicad.org/9.0/en/eeschema/images/en/commands_overview.png",
+          "resolved_url": "https://docs.kicad.org/9.0/en/eeschema/images/en/commands_overview.png",
+          "headers": {
+            "date": "Sun, 13 Dec 2026 23:58:10 GMT",
+            "content-type": "image/png",
+            "content-length": "151494",
+            "server": "envoy",
+            "last-modified": "Sun, 13 Dec 2026 04:05:13 GMT",
+            "etag": "\"6b1e1979-35412\"",
+            "expires": "Tue, 15 Dec 2026 10:44:46 GMT",
+            "cache-control": "max-age=172800",
+            "accept-ranges": "bytes",
+            "x-content-type-options": "nosniff",
+            "cf-bgj": "imgq:100,h2pri",
+            "priority": "u=4;i=?0,cf-chb=(45;u=5;i)",
+            "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+            "cf-polished": "ok, orig_size=218130",
+            "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=NYB6p2jiGw2L3KdU8symFdinJRtu5a%2BWH8vUcmLugu%2B3UsSX0Jj8LbZlgzbLsg6S1mzD3s%2FFJW%2BrxIp3dCA2JJn9VQCZXsy7ndbsRXLRXLf6I62ivin2oXvCR5kCLXuC30H9aPVhLXnf4Dct\"}]}",
+            "age": "47603",
+            "cf-cache-status": "HIT",
+            "strict-transport-security": "max-age=2592000",
+            "vary": "accept-encoding",
+            "cf-ray": "a698ea515b0099e0-DFW",
+            "alt-svc": "h3=\":443\"; ma=86400",
+            "x-envoy-upstream-service-time": "82",
+            "connection": "close"
+          },
+          "bytes": 151494,
+          "sha256": "eaae0815a11bdfccc30c1d0a9df47f2fdefbde6689c8c498389cb9276df57a09",
+          "dimensions": [
+            1755,
+            1062
+          ],
+          "format": "PNG",
+          "status": "selected",
+          "id": "kicad-schematic-0",
+          "file": "kicad-schematic-0.png"
+        }
+      ]
+    },
+    {
+      "source_id": "kicad-pcb",
+      "application": "KiCad",
+      "source_page": "https://docs.kicad.org/9.0/en/pcbnew/pcbnew.html",
+      "source_page_sha256": "782a4809339a351465e1bc26fc02963b34ddf54be3fafffc415bae5ede25cd75",
+      "requested": 1,
+      "selected": 1,
+      "shortfall": 0,
+      "attempts": [
+        {
+          "document_index": 0,
+          "src": "https://docs.kicad.org/img/kicad_logo_small.png",
+          "linked": "https://docs.kicad.org/",
+          "alt": "Documentation | KiCad",
+          "attributes": {
+            "src": "https://docs.kicad.org/img/kicad_logo_small.png",
+            "alt": "Documentation | KiCad",
+            "style": "display:inline-block;"
+          },
+          "fetched_at_utc": "2026-12-13T23:58:01.913454+00:00",
+          "source_url": "https://docs.kicad.org/img/kicad_logo_small.png",
+          "resolved_url": "https://docs.kicad.org/img/kicad_logo_small.png",
+          "headers": {
+            "date": "Sun, 13 Dec 2026 23:58:06 GMT",
+            "content-type": "image/png",
+            "content-length": "7150",
+            "server": "envoy",
+            "last-modified": "Mon, 07 Dec 2026 04:01:11 GMT",
+            "etag": "\"6b162f87-219e\"",
+            "expires": "Fri, 11 Dec 2026 03:30:14 GMT",
+            "cache-control": "max-age=172800",
+            "accept-ranges": "bytes",
+            "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+            "x-content-type-options": "nosniff",
+            "cf-bgj": "imgq:100,h2pri",
+            "priority": "u=4;i=?0,cf-chb=(45;u=5;i=?0)",
+            "cf-polished": "ok, orig_size=8606",
+            "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=vK2fAF9krdFPjoSk7X8uCRs6EMhUXTl4k7eoLtaBp4dLTwoePQVWp%2FJMN5AeBiF2f318hsqZ0QR7lBzmf3G2m3IanKuuD3pvOYTewaVVwVR%2FhSqTvu5pogkPTTJ911vJa5tPUHguH49FAuvy\"}]}",
+            "age": "73551",
+            "cf-cache-status": "HIT",
+            "strict-transport-security": "max-age=2592000",
+            "vary": "accept-encoding",
+            "cf-ray": "a698ea383f2917ff-DFW",
+            "alt-svc": "h3=\":443\"; ma=86400",
+            "x-envoy-upstream-service-time": "325",
+            "connection": "close"
+          },
+          "bytes": 7150,
+          "sha256": "ae850c643b79da8d8ab7bfc338d5f844999fea6949aa8a95d91a3e421f65d6ab",
+          "dimensions": [
+            161,
+            76
+          ],
+          "format": "PNG",
+          "status": "excluded below frozen640x360size"
+        },
+        {
+          "document_index": 1,
+          "src": "https://docs.kicad.org/9.0/en/pcbnew/images/en/fp_lib_table_initial_setup.png",
+          "linked": null,
+          "alt": "footprint library table initial setup dialog",
+          "attributes": {
+            "src": "images/en/fp_lib_table_initial_setup.png",
+            "alt": "footprint library table initial setup dialog"
+          },
+          "fetched_at_utc": "2026-12-13T23:58:06.193574+00:00",
+          "source_url": "https://docs.kicad.org/9.0/en/pcbnew/images/en/fp_lib_table_initial_setup.png",
+          "resolved_url": "https://docs.kicad.org/9.0/en/pcbnew/images/en/fp_lib_table_initial_setup.png",
+          "headers": {
+            "date": "Sun, 13 Dec 2026 23:58:08 GMT",
+            "content-type": "image/png",
+            "content-length": "33133",
+            "server": "envoy",
+            "last-modified": "Sun, 13 Dec 2026 04:05:12 GMT",
+            "etag": "\"6b1e1978-8387\"",
+            "expires": "Tue, 15 Dec 2026 20:52:13 GMT",
+            "cache-control": "max-age=172800",
+            "accept-ranges": "bytes",
+            "cf-bgj": "h2pri,imgq:100",
+            "cf-polished": "ok, orig_size=33671",
+            "priority": "u=4;i=?0,cf-chb=(45;u=5;i=?0)",
+            "x-content-type-options": "nosniff",
+            "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+            "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=Iteb%2BKRyx2ZPmg5YH5ed2sauIwNyu7UDhXrIyo%2B2dCgVeiCdUrOyiNaJzkT9vhsWVi4U1VDHSRb9b5LKJdqEREfx%2ForLT%2FMzcXnEHNUPYtobJX4syYxincEUsioObDqyeqc2tvFFu5RxvJQl\"}]}",
+            "cf-cache-status": "HIT",
+            "strict-transport-security": "max-age=2592000",
+            "vary": "accept-encoding",
+            "cf-ray": "a698ea443d8299e0-DFW",
+            "alt-svc": "h3=\":443\"; ma=86400",
+            "x-envoy-upstream-service-time": "366",
+            "connection": "close"
+          },
+          "bytes": 33133,
+          "sha256": "109265c2ee48f7638f646522496f0237ab121b018398fd12467bf2b478a01542",
+          "dimensions": [
+            541,
+            357
+          ],
+          "format": "PNG",
+          "status": "excluded below frozen640x360size"
+        },
+        {
+          "document_index": 2,
+          "src": "https://docs.kicad.org/9.0/en/pcbnew/images/pcbnew_user_interface.png",
+          "linked": null,
+          "alt": "pcbnew user interface",
+          "attributes": {
+            "src": "images/pcbnew_user_interface.png",
+            "alt": "pcbnew user interface",
+            "width": "1000"
+          },
+          "fetched_at_utc": "2026-12-13T23:58:08.439084+00:00",
+          "source_url": "https://docs.kicad.org/9.0/en/pcbnew/images/pcbnew_user_interface.png",
+          "resolved_url": "https://docs.kicad.org/9.0/en/pcbnew/images/pcbnew_user_interface.png",
+          "headers": {
+            "date": "Sun, 13 Dec 2026 23:58:10 GMT",
+            "content-type": "image/png",
+            "content-length": "383990",
+            "server": "envoy",
+            "last-modified": "Sun, 13 Dec 2026 04:05:12 GMT",
+            "etag": "\"6b1e1978-6adcf\"",
+            "expires": "Tue, 15 Dec 2026 15:01:27 GMT",
+            "cache-control": "max-age=172800",
+            "accept-ranges": "bytes",
+            "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+            "priority": "u=4;i=?0,cf-chb=(45;u=5;i)",
+            "cf-bgj": "imgq:100,h2pri",
+            "cf-polished": "ok, orig_size=437711",
+            "x-content-type-options": "nosniff",
+            "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=98Si8vx%2F9vKoNnQnrFrcaXSVkAz8%2Fv1MzCfEuBLqGcGsnH27JDcGJErjXSx26GjXlHzOuvVE0Z1k%2FRV%2Bwq%2Fw62K5RX5NfrSqAGroeRJU2NWLFtDZlcPyGMFnzIfIQC4y4RldncIRnOybaFuh\"}]}",
+            "cf-cache-status": "HIT",
+            "strict-transport-security": "max-age=2592000",
+            "vary": "accept-encoding",
+            "cf-ray": "a698ea515b0199e0-DFW",
+            "alt-svc": "h3=\":443\"; ma=86400",
+            "x-envoy-upstream-service-time": "400",
+            "connection": "close"
+          },
+          "bytes": 383990,
+          "sha256": "54f35b2faba6218a957e9def5863455d4f94eb3b4206131d8cd1c922998a05c7",
+          "dimensions": [
+            1389,
+            749
+          ],
+          "format": "PNG",
+          "status": "selected",
+          "id": "kicad-pcb-0",
+          "file": "kicad-pcb-0.png"
+        }
+      ]
+    },
+    {
+      "source_id": "drawio-network",
+      "application": "draw.io",
+      "source_page": "https://www.drawio.com/docs/diagram-types/network-diagrams/",
+      "source_page_sha256": "0a0ecb6110d4d9c8e961ff11a26812624b75723e6c46b98fd09488969d69426b",
+      "requested": 2,
+      "selected": 2,
+      "shortfall": 0,
+      "attempts": [
+        {
+          "document_index": 0,
+          "src": "https://www.drawio.com/img/logo.svg",
+          "linked": "https://www.drawio.com/",
+          "alt": "draw.io Logo",
+          "attributes": {
+            "src": "/img/logo.svg",
+            "alt": "draw.io Logo",
+            "class": "themedComponent_mlkZ themedComponent--light_NVdE"
+          },
+          "fetched_at_utc": "2026-12-13T23:58:01.914306+00:00",
+          "status": "excluded logo, icon or non-raster image"
+        },
+        {
+          "document_index": 1,
+          "src": "https://www.drawio.com/img/logo.svg",
+          "linked": "https://www.drawio.com/",
+          "alt": "draw.io Logo",
+          "attributes": {
+            "src": "/img/logo.svg",
+            "alt": "draw.io Logo",
+            "class": "themedComponent_mlkZ themedComponent--dark_xIcU"
+          },
+          "fetched_at_utc": "2026-12-13T23:58:01.914372+00:00",
+          "status": "excluded logo, icon or non-raster image"
+        },
+        {
+          "document_index": 2,
+          "src": "https://www.drawio.com/img/blog/ibm-iot-network-diagram-template.svg#gh-light-mode-only",
+          "linked": "https://app.diagrams.net/?pv=0&grid=0#create=%7B%22type%22%3A%22xml%22%2C%22url%22%3A%22https%3A%2F%2Fwww.drawio.com%2Fimg%2Fblog%2Fibm-iot-network-diagram-template.svg%22%2C%22effect%22%3A%22pop%22%7D",
+          "alt": "IBM Internet of Things template network diagram from draw.io",
+          "attributes": {
+            "decoding": "async",
+            "loading": "lazy",
+            "src": "/img/blog/ibm-iot-network-diagram-template.svg#gh-light-mode-only",
+            "style": "width:100%;max-width:400px;height:auto",
+            "alt": "IBM Internet of Things template network diagram from draw.io",
+            "class": "img_ev3q"
+          },
+          "fetched_at_utc": "2026-12-13T23:58:01.914381+00:00",
+          "status": "excluded logo, icon or non-raster image"
+        },
+        {
+          "document_index": 3,
+          "src": "https://www.drawio.com/img/blog/ibm-iot-network-diagram-template-dark.svg#gh-dark-mode-only",
+          "linked": "https://app.diagrams.net/?pv=0&grid=0#create=%7B%22type%22%3A%22xml%22%2C%22url%22%3A%22https%3A%2F%2Fwww.drawio.com%2Fimg%2Fblog%2Fibm-iot-network-diagram-template.svg%22%2C%22effect%22%3A%22pop%22%7D",
+          "alt": "IBM Internet of Things template network diagram from draw.io",
+          "attributes": {
+            "decoding": "async",
+            "loading": "lazy",
+            "src": "/img/blog/ibm-iot-network-diagram-template-dark.svg#gh-dark-mode-only",
+            "style": "width:100%;max-width:400px;height:auto",
+            "alt": "IBM Internet of Things template network diagram from draw.io",
+            "class": "img_ev3q"
+          },
+          "fetched_at_utc": "2026-12-13T23:58:01.914449+00:00",
+          "status": "excluded logo, icon or non-raster image"
+        },
+        {
+          "document_index": 4,
+          "src": "https://www.drawio.com/img/blog/networking-shape-libraries.png",
+          "linked": null,
+          "alt": "Networking shape libraries in draw.io",
+          "attributes": {
+            "decoding": "async",
+            "loading": "lazy",
+            "src": "/img/blog/networking-shape-libraries.png",
+            "style": "max-width:100%;height:auto",
+            "alt": "Networking shape libraries in draw.io",
+            "class": "img_ev3q"
+          },
+          "fetched_at_utc": "2026-12-13T23:58:01.914462+00:00",
+          "source_url": "https://www.drawio.com/img/blog/networking-shape-libraries.png",
+          "resolved_url": "https://www.drawio.com/img/blog/networking-shape-libraries.png",
+          "headers": {
+            "date": "Sun, 13 Dec 2026 23:58:05 GMT",
+            "content-type": "image/png",
+            "content-length": "485801",
+            "x-content-type-options": "nosniff",
+            "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=KhJgn%2FyC5o51vILZdL5UUUhDbcYckgqWL%2B0litVAgiE4d3d7VUgpJ9xFo7wDitD2y82Iy24jj0F7C5fmbBM0JmHFap4T%2BoslsGb3WdxtptwDekD6GOdeGW3hVDk6q3b07Q%3D%3D\"}]}",
+            "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+            "access-control-allow-origin": "*",
+            "cache-control": "public, max-age=691200, must-revalidate",
+            "etag": "\"7a78116187be4623162410acfbebf2b5\"",
+            "referrer-policy": "strict-origin-when-cross-origin",
+            "vary": "accept-encoding",
+            "server": "envoy",
+            "accept-ranges": "bytes",
+            "cf-cache-status": "REVALIDATED",
+            "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+            "cf-ray": "a698ea330ea846a5-DFW",
+            "x-envoy-upstream-service-time": "255",
+            "connection": "close"
+          },
+          "bytes": 485801,
+          "sha256": "3ca7e87c8ffb10ec8fd32c551afacb9a63511781bcfcf064177347952d24058a",
+          "dimensions": [
+            1626,
+            1212
+          ],
+          "format": "PNG",
+          "status": "selected",
+          "id": "drawio-network-0",
+          "file": "drawio-network-0.png"
+        },
+        {
+          "document_index": 5,
+          "src": "https://www.drawio.com/img/blog/aws-iot-app-template.svg#gh-light-mode-only",
+          "linked": "https://app.diagrams.net/?pv=0&grid=0#create=%7B%22type%22%3A%22xml%22%2C%22url%22%3A%22https%3A%2F%2Fwww.drawio.com%2Fimg%2Fblog%2Faws-iot-app-template.svg%22%2C%22effect%22%3A%22pop%22%7D",
+          "alt": "An AWS template available in draw.io for IoTs device and apps, running on Amazon's cloud platform",
+          "attributes": {
+            "decoding": "async",
+            "loading": "lazy",
+            "src": "/img/blog/aws-iot-app-template.svg#gh-light-mode-only",
+            "style": "max-width:100%;height:auto",
+            "alt": "An AWS template available in draw.io for IoTs device and apps, running on Amazon's cloud platform",
+            "class": "img_ev3q"
+          },
+          "fetched_at_utc": "2026-12-13T23:58:05.654922+00:00",
+          "status": "excluded logo, icon or non-raster image"
+        },
+        {
+          "document_index": 6,
+          "src": "https://www.drawio.com/img/blog/aws-iot-app-template-dark.svg#gh-dark-mode-only",
+          "linked": "https://app.diagrams.net/?pv=0&grid=0#create=%7B%22type%22%3A%22xml%22%2C%22url%22%3A%22https%3A%2F%2Fwww.drawio.com%2Fimg%2Fblog%2Faws-iot-app-template.svg%22%2C%22effect%22%3A%22pop%22%7D",
+          "alt": "An AWS template available in draw.io for IoTs device and apps, running on Amazon's cloud platform",
+          "attributes": {
+            "decoding": "async",
+            "loading": "lazy",
+            "src": "/img/blog/aws-iot-app-template-dark.svg#gh-dark-mode-only",
+            "style": "max-width:100%;height:auto",
+            "alt": "An AWS template available in draw.io for IoTs device and apps, running on Amazon's cloud platform",
+            "class": "img_ev3q"
+          },
+          "fetched_at_utc": "2026-12-13T23:58:05.654976+00:00",
+          "status": "excluded logo, icon or non-raster image"
+        },
+        {
+          "document_index": 7,
+          "src": "https://www.drawio.com/img/blog/google-iot-template-example.svg#gh-light-mode-only",
+          "linked": "https://app.diagrams.net/?pv=0&grid=0#create=%7B%22type%22%3A%22xml%22%2C%22url%22%3A%22https%3A%2F%2Fwww.drawio.com%2Fimg%2Fblog%2Fgoogle-iot-template-example.svg%22%2C%22effect%22%3A%22pop%22%7D",
+          "alt": "Template infrastructure in draw.io for IoT devices running on Google Cloud Platform",
+          "attributes": {
+            "decoding": "async",
+            "loading": "lazy",
+            "src": "/img/blog/google-iot-template-example.svg#gh-light-mode-only",
+            "style": "max-width:100%;height:auto",
+            "alt": "Template infrastructure in draw.io for IoT devices running on Google Cloud Platform",
+            "class": "img_ev3q"
+          },
+          "fetched_at_utc": "2026-12-13T23:58:05.654987+00:00",
+          "status": "excluded logo, icon or non-raster image"
+        },
+        {
+          "document_index": 8,
+          "src": "https://www.drawio.com/img/blog/google-iot-template-example-dark.svg#gh-dark-mode-only",
+          "linked": "https://app.diagrams.net/?pv=0&grid=0#create=%7B%22type%22%3A%22xml%22%2C%22url%22%3A%22https%3A%2F%2Fwww.drawio.com%2Fimg%2Fblog%2Fgoogle-iot-template-example.svg%22%2C%22effect%22%3A%22pop%22%7D",
+          "alt": "Template infrastructure in draw.io for IoT devices running on Google Cloud Platform",
+          "attributes": {
+            "decoding": "async",
+            "loading": "lazy",
+            "src": "/img/blog/google-iot-template-example-dark.svg#gh-dark-mode-only",
+            "style": "max-width:100%;height:auto",
+            "alt": "Template infrastructure in draw.io for IoT devices running on Google Cloud Platform",
+            "class": "img_ev3q"
+          },
+          "fetched_at_utc": "2026-12-13T23:58:05.654995+00:00",
+          "status": "excluded logo, icon or non-raster image"
+        },
+        {
+          "document_index": 9,
+          "src": "https://www.drawio.com/img/blog/veaam-network-diagram.png",
+          "linked": null,
+          "alt": "A simple network using the Veeam shape library",
+          "attributes": {
+            "decoding": "async",
+            "loading": "lazy",
+            "src": "/img/blog/veaam-network-diagram.png",
+            "style": "width:100%;max-width:200px;height:auto",
+            "alt": "A simple network using the Veeam shape library",
+            "align": "center",
+            "class": "img_ev3q"
+          },
+          "fetched_at_utc": "2026-12-13T23:58:05.655007+00:00",
+          "source_url": "https://www.drawio.com/img/blog/veaam-network-diagram.png",
+          "resolved_url": "https://www.drawio.com/img/blog/veaam-network-diagram.png",
+          "headers": {
+            "date": "Sun, 13 Dec 2026 23:58:09 GMT",
+            "content-type": "image/png",
+            "content-length": "21983",
+            "x-content-type-options": "nosniff",
+            "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=uTmbczeuThy9smHHwAWMfXNibQzQjQ1t73Tk%2BepiqcOyQGPrES2jtvypwzySpsxY2JufQtx3doLVvabjyk4TTbklZjOavmYaGKZh%2Fl3oVhfS5sSlK%2FtcNrSsuH25YlW0tO7cjdxSVvvcQEizbw%3D%3D\"}]}",
+            "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+            "access-control-allow-origin": "*",
+            "cache-control": "public, max-age=691200, must-revalidate",
+            "etag": "\"6b1fc782a0621c5f80609b71f91e78fd\"",
+            "referrer-policy": "strict-origin-when-cross-origin",
+            "vary": "accept-encoding",
+            "server": "envoy",
+            "accept-ranges": "bytes",
+            "cf-cache-status": "REVALIDATED",
+            "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+            "cf-ray": "a698ea4dead446a5-DFW",
+            "x-envoy-upstream-service-time": "110",
+            "connection": "close"
+          },
+          "bytes": 21983,
+          "sha256": "f2beadd55b32f1ad411f7cad1699fbf04273921584a6cf47086d481e07003258",
+          "dimensions": [
+            377,
+            481
+          ],
+          "format": "PNG",
+          "status": "excluded below frozen640x360size"
+        },
+        {
+          "document_index": 10,
+          "src": "https://www.drawio.com/img/blog/industrial-it-ot-network-example.svg#gh-light-mode-only",
+          "linked": "https://app.diagrams.net/?pv=0&grid=0#create=%7B%22type%22%3A%22xml%22%2C%22url%22%3A%22https%3A%2F%2Fwww.drawio.com%2Fimg%2Fblog%2Findustrial-it-ot-network-example.svg%22%2C%22effect%22%3A%22pop%22%7D",
+          "alt": "An industrial IT-OT network diagram for a manufacturing company",
+          "attributes": {
+            "decoding": "async",
+            "loading": "lazy",
+            "src": "/img/blog/industrial-it-ot-network-example.svg#gh-light-mode-only",
+            "style": "max-width:100%;height:auto",
+            "alt": "An industrial IT-OT network diagram for a manufacturing company",
+            "class": "img_ev3q"
+          },
+          "fetched_at_utc": "2026-12-13T23:58:09.752790+00:00",
+          "status": "excluded logo, icon or non-raster image"
+        },
+        {
+          "document_index": 11,
+          "src": "https://www.drawio.com/img/blog/industrial-it-ot-network-example-dark.svg#gh-dark-mode-only",
+          "linked": "https://app.diagrams.net/?pv=0&grid=0#create=%7B%22type%22%3A%22xml%22%2C%22url%22%3A%22https%3A%2F%2Fwww.drawio.com%2Fimg%2Fblog%2Findustrial-it-ot-network-example.svg%22%2C%22effect%22%3A%22pop%22%7D",
+          "alt": "An industrial IT-OT network diagram for a manufacturing company",
+          "attributes": {
+            "decoding": "async",
+            "loading": "lazy",
+            "src": "/img/blog/industrial-it-ot-network-example-dark.svg#gh-dark-mode-only",
+            "style": "max-width:100%;height:auto",
+            "alt": "An industrial IT-OT network diagram for a manufacturing company",
+            "class": "img_ev3q"
+          },
+          "fetched_at_utc": "2026-12-13T23:58:09.752849+00:00",
+          "status": "excluded logo, icon or non-raster image"
+        },
+        {
+          "document_index": 12,
+          "src": "https://www.drawio.com/img/blog/industrial-network-example.svg#gh-light-mode-only",
+          "linked": "https://app.diagrams.net/?pv=0&grid=0#create=%7B%22type%22%3A%22xml%22%2C%22url%22%3A%22https%3A%2F%2Fwww.drawio.com%2Fimg%2Fblog%2Findustrial-network-example.svg%22%2C%22effect%22%3A%22pop%22%7D",
+          "alt": "An industrial bus topology for a manufacturing company, visualised in draw.io",
+          "attributes": {
+            "decoding": "async",
+            "loading": "lazy",
+            "src": "/img/blog/industrial-network-example.svg#gh-light-mode-only",
+            "style": "max-width:100%;height:auto",
+            "alt": "An industrial bus topology for a manufacturing company, visualised in draw.io",
+            "class": "img_ev3q"
+          },
+          "fetched_at_utc": "2026-12-13T23:58:09.752860+00:00",
+          "status": "excluded logo, icon or non-raster image"
+        },
+        {
+          "document_index": 13,
+          "src": "https://www.drawio.com/img/blog/industrial-network-example-dark.svg#gh-dark-mode-only",
+          "linked": "https://app.diagrams.net/?pv=0&grid=0#create=%7B%22type%22%3A%22xml%22%2C%22url%22%3A%22https%3A%2F%2Fwww.drawio.com%2Fimg%2Fblog%2Findustrial-network-example.svg%22%2C%22effect%22%3A%22pop%22%7D",
+          "alt": "An industrial bus topology for a manufacturing company, visualised in draw.io",
+          "attributes": {
+            "decoding": "async",
+            "loading": "lazy",
+            "src": "/img/blog/industrial-network-example-dark.svg#gh-dark-mode-only",
+            "style": "max-width:100%;height:auto",
+            "alt": "An industrial bus topology for a manufacturing company, visualised in draw.io",
+            "class": "img_ev3q"
+          },
+          "fetched_at_utc": "2026-12-13T23:58:09.752868+00:00",
+          "status": "excluded logo, icon or non-raster image"
+        },
+        {
+          "document_index": 14,
+          "src": "https://www.drawio.com/img/blog/placeholder-subnet-example.gif",
+          "linked": null,
+          "alt": "Placeholders in the the labels of nodes in an infrastructure diagram",
+          "attributes": {
+            "decoding": "async",
+            "loading": "lazy",
+            "src": "/img/blog/placeholder-subnet-example.gif",
+            "style": "width:100%;max-width:400px;height:auto",
+            "alt": "Placeholders in the the labels of nodes in an infrastructure diagram",
+            "class": "img_ev3q"
+          },
+          "fetched_at_utc": "2026-12-13T23:58:09.752875+00:00",
+          "source_url": "https://www.drawio.com/img/blog/placeholder-subnet-example.gif",
+          "resolved_url": "https://www.drawio.com/img/blog/placeholder-subnet-example.gif",
+          "headers": {
+            "date": "Sun, 13 Dec 2026 23:58:11 GMT",
+            "content-type": "image/gif",
+            "content-length": "697096",
+            "x-content-type-options": "nosniff",
+            "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=xeAds9Ho4QkV78HhXntQSnG1j%2FnyJk3JXpYStPtpPKMLvW0WqpIFJjqy00gBVAfsNqM9f54lsXVBV3aDItRHpnk5nf6RjohrcdGCq64yf5z%2B9g6bTvlrDXmOn%2BjzP%2BlrTA%3D%3D\"}]}",
+            "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+            "access-control-allow-origin": "*",
+            "cache-control": "public, max-age=691200, must-revalidate",
+            "etag": "\"c6f67d1ac740f12935c7c3313faca594\"",
+            "referrer-policy": "strict-origin-when-cross-origin",
+            "vary": "accept-encoding",
+            "server": "envoy",
+            "accept-ranges": "bytes",
+            "cf-cache-status": "REVALIDATED",
+            "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+            "cf-ray": "a698ea5ad8a746a5-DFW",
+            "x-envoy-upstream-service-time": "117",
+            "connection": "close"
+          },
+          "bytes": 697096,
+          "sha256": "c482e933a6d3082ef643361469b1fea11fa747ff8c9ffd55362ab55a048141de",
+          "dimensions": [
+            1158,
+            675
+          ],
+          "format": "GIF",
+          "status": "excluded non-PNG/JPEG"
+        },
+        {
+          "document_index": 15,
+          "src": "https://www.drawio.com/img/blog/templates-network-diagrams.png",
+          "linked": null,
+          "alt": "Network diagrams in the templates at draw.io",
+          "attributes": {
+            "decoding": "async",
+            "loading": "lazy",
+            "src": "/img/blog/templates-network-diagrams.png",
+            "style": "max-width:100%;height:auto",
+            "alt": "Network diagrams in the templates at draw.io",
+            "class": "img_ev3q"
+          },
+          "fetched_at_utc": "2026-12-13T23:58:11.990007+00:00",
+          "source_url": "https://www.drawio.com/img/blog/templates-network-diagrams.png",
+          "resolved_url": "https://www.drawio.com/img/blog/templates-network-diagrams.png",
+          "headers": {
+            "date": "Sun, 13 Dec 2026 23:58:14 GMT",
+            "content-type": "image/png",
+            "content-length": "451903",
+            "x-content-type-options": "nosniff",
+            "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=qHwbvsWhkdhSrJfhomYYlQGso0MYkSPWdsNIxeL845zoQoNbZc4FjKguK38HSlrVNGB%2FiekcKAeRm0dz1E9eiZzh%2FYlq7OGxzYQpO87KnMIjUxJe5WFGx4AvhzSEZ%2FWbOw%3D%3D\"}]}",
+            "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+            "access-control-allow-origin": "*",
+            "cache-control": "public, max-age=691200, must-revalidate",
+            "etag": "\"f68e5a5e870eee355685fbdff2bac9c0\"",
+            "referrer-policy": "strict-origin-when-cross-origin",
+            "vary": "accept-encoding",
+            "server": "envoy",
+            "accept-ranges": "bytes",
+            "cf-cache-status": "REVALIDATED",
+            "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+            "cf-ray": "a698ea6b9a8646a5-DFW",
+            "x-envoy-upstream-service-time": "306",
+            "connection": "close"
+          },
+          "bytes": 451903,
+          "sha256": "9d21e67b848756e56d388154ff3eafe5c73818b69553ea64ffc7ef0ec26e8391",
+          "dimensions": [
+            1376,
+            1054
+          ],
+          "format": "PNG",
+          "status": "selected",
+          "id": "drawio-network-1",
+          "file": "drawio-network-1.png"
+        }
+      ]
+    },
+    {
+      "source_id": "osm-export",
+      "application": "OpenStreetMap",
+      "source_page": "https://wiki.openstreetmap.org/wiki/Export_tab",
+      "source_page_sha256": "cd9219b24b0ea461002ab608773f62d0d6e6f3c8ff46ae8d9dd03661f7d90ed9",
+      "requested": 2,
+      "selected": 1,
+      "shortfall": 1,
+      "attempts": [
+        {
+          "document_index": 0,
+          "src": "https://wiki.openstreetmap.org/osm_logo_wiki.png",
+          "linked": "https://wiki.openstreetmap.org/wiki/Main_Page",
+          "alt": "",
+          "attributes": {
+            "class": "mw-logo-icon",
+            "src": "/osm_logo_wiki.png",
+            "alt": "",
+            "aria-hidden": "true",
+            "height": "50",
+            "width": "50"
+          },
+          "fetched_at_utc": "2026-12-13T23:58:01.915465+00:00",
+          "source_url": "https://wiki.openstreetmap.org/osm_logo_wiki.png",
+          "resolved_url": "https://wiki.openstreetmap.org/osm_logo_wiki.png",
+          "headers": {
+            "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+            "last-modified": "Sun, 31 Mar 2019 14:48:18 GMT",
+            "etag": "\"6aab-58564fe98a31d\"",
+            "accept-ranges": "bytes",
+            "content-length": "27307",
+            "content-type": "image/png",
+            "date": "Sun, 13 Dec 2026 23:58:05 GMT",
+            "server": "envoy",
+            "x-envoy-upstream-service-time": "648",
+            "connection": "close"
+          },
+          "bytes": 27307,
+          "sha256": "e37701c2fcbdf7d57d48dce7a84457d0378aedecfb17851c1875a4326aa908aa",
+          "dimensions": [
+            135,
+            135
+          ],
+          "format": "PNG",
+          "status": "excluded below frozen640x360size"
+        },
+        {
+          "document_index": 1,
+          "src": "https://wiki.openstreetmap.org/w/images/thumb/9/90/Osm_with_export_and_share.png/960px-Osm_with_export_and_share.png",
+          "linked": "https://wiki.openstreetmap.org/wiki/File:Osm_with_export_and_share.png",
+          "alt": "",
+          "attributes": {
+            "src": "/w/images/thumb/9/90/Osm_with_export_and_share.png/960px-Osm_with_export_and_share.png",
+            "decoding": "async",
+            "width": "750",
+            "height": "375",
+            "class": "mw-file-element",
+            "srcset": "/w/images/thumb/9/90/Osm_with_export_and_share.png/1920px-Osm_with_export_and_share.png 2x"
+          },
+          "fetched_at_utc": "2026-12-13T23:58:06.223613+00:00",
+          "associated_file_page": {
+            "url": "https://wiki.openstreetmap.org/wiki/File:Osm_with_export_and_share.png",
+            "resolved_url": "https://wiki.openstreetmap.org/wiki/File:Osm_with_export_and_share.png",
+            "sha256": "6a5f6a2fa42850938db2daf59ebb6bb6c4dc28211941580d1a31fc48c7e6ec43",
+            "headers": {
+              "x-content-type-options": "nosniff",
+              "content-language": "en",
+              "accept-ch": "",
+              "vary": "Accept-Encoding,Accept-Language,Cookie",
+              "expires": "Thu, 01 Jan 1970 00:00:00 GMT",
+              "cache-control": "private, must-revalidate, max-age=0",
+              "x-request-id": "56a1d8db6fef5bf775b40ee2",
+              "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+              "last-modified": "Sat, 28 Nov 2026 23:07:27 GMT",
+              "content-type": "text/html; charset=UTF-8",
+              "date": "Sun, 13 Dec 2026 23:58:08 GMT",
+              "server": "envoy",
+              "x-envoy-upstream-service-time": "683",
+              "connection": "close",
+              "transfer-encoding": "chunked"
+            }
+          },
+          "resolution_method": "Original file link from the image's associated File page",
+          "source_url": "https://wiki.openstreetmap.org/w/images/9/90/Osm_with_export_and_share.png",
+          "resolved_url": "https://wiki.openstreetmap.org/w/images/9/90/Osm_with_export_and_share.png",
+          "headers": {
+            "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+            "last-modified": "Fri, 14 Mar 2025 09:42:08 GMT",
+            "etag": "\"a6ac4-6304a40836568\"",
+            "accept-ranges": "bytes",
+            "content-length": "682692",
+            "content-type": "image/png",
+            "date": "Sun, 13 Dec 2026 23:58:11 GMT",
+            "server": "envoy",
+            "x-envoy-upstream-service-time": "219",
+            "connection": "close"
+          },
+          "bytes": 682692,
+          "sha256": "91b4b1eef80468dbde9354990d4196d7d1498d6ecbde87dde979b23a3243faa1",
+          "dimensions": [
+            2560,
+            1279
+          ],
+          "format": "PNG",
+          "status": "selected",
+          "id": "osm-export-0",
+          "file": "osm-export-0.png"
+        },
+        {
+          "document_index": 2,
+          "src": "https://wiki.openstreetmap.org/cc-wiki.png",
+          "linked": "https://creativecommons.org/licenses/by-sa/2.0/",
+          "alt": "Creative Commons Attribution-ShareAlike 2.0 license",
+          "attributes": {
+            "src": "/cc-wiki.png",
+            "alt": "Creative Commons Attribution-ShareAlike 2.0 license",
+            "width": "88",
+            "height": "31",
+            "loading": "lazy"
+          },
+          "fetched_at_utc": "2026-12-13T23:58:12.535055+00:00",
+          "source_url": "https://wiki.openstreetmap.org/cc-wiki.png",
+          "resolved_url": "https://wiki.openstreetmap.org/cc-wiki.png",
+          "headers": {
+            "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+            "last-modified": "Sun, 31 Mar 2019 14:47:24 GMT",
+            "etag": "\"13db-58564fb5eb8f9\"",
+            "accept-ranges": "bytes",
+            "content-length": "5083",
+            "content-type": "image/png",
+            "date": "Sun, 13 Dec 2026 23:58:15 GMT",
+            "server": "envoy",
+            "x-envoy-upstream-service-time": "180",
+            "connection": "close"
+          },
+          "bytes": 5083,
+          "sha256": "09d914dd25cb0460b9042ede089b8875fdb2681390c0f365065e990cc58ce43b",
+          "dimensions": [
+            88,
+            31
+          ],
+          "format": "PNG",
+          "status": "excluded below frozen640x360size"
+        },
+        {
+          "document_index": 3,
+          "src": "https://wiki.openstreetmap.org/w/resources/assets/mediawiki_compact.svg",
+          "linked": "https://www.mediawiki.org/",
+          "alt": "Powered by MediaWiki",
+          "attributes": {
+            "src": "/w/resources/assets/mediawiki_compact.svg",
+            "alt": "Powered by MediaWiki",
+            "lang": "en",
+            "width": "25",
+            "height": "25",
+            "loading": "lazy"
+          },
+          "fetched_at_utc": "2026-12-13T23:58:15.272652+00:00",
+          "status": "excluded logo, icon or non-raster image"
+        }
+      ]
+    }
+  ]
+}

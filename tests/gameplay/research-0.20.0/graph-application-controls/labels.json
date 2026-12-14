@@ -1,0 +1,64 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "labels_frozen_at_utc": "2026-12-13T23:59:30.141462+00:00",
+  "predictions_consulted": false,
+  "records": [
+    {
+      "id": "qgis-basic-0",
+      "label": "Abstain",
+      "label_reason": "The QGIS desktop editor displays a real geographic street map, layer trees and map-styling controls. It is a geographical work application rather than a game navigation interface.",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "layout_family": "application_map_or_schematic"
+    },
+    {
+      "id": "qgis-tracks-0",
+      "label": "Abstain",
+      "label_reason": "The QGIS desktop editor displays ship trajectories on a real map with a layer list, processing toolbox and symbol-classification panel. It has no game situation.",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "layout_family": "application_map_or_schematic"
+    },
+    {
+      "id": "kicad-schematic-0",
+      "label": "Abstain",
+      "label_reason": "The KiCad schematic editor displays circuit symbols, electrical nets, component properties and sheet navigation. Its connected circuit layout is a technical document rather than a game route map.",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "layout_family": "application_map_or_schematic"
+    },
+    {
+      "id": "kicad-pcb-0",
+      "label": "Abstain",
+      "label_reason": "The KiCad PCB editor displays copper traces, pads, net labels and board-layer controls. Tutorial callout numbers are part of the source. It is an engineering application rather than gameplay.",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "layout_family": "application_map_or_schematic"
+    },
+    {
+      "id": "drawio-network-0",
+      "label": "Abstain",
+      "label_reason": "The draw.io Shapes dialog shows a network-symbol library and category checkboxes. It is an application tool palette rather than a full network canvas or game interface.",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "layout_family": "application_tools"
+    },
+    {
+      "id": "drawio-network-1",
+      "label": "Abstain",
+      "label_reason": "The draw.io template gallery shows thumbnails of technical cloud and network diagrams, category navigation and an Insert control. It is an application gallery rather than a full diagram canvas or game interface.",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "layout_family": "application_tools"
+    },
+    {
+      "id": "osm-export-0",
+      "label": "Abstain",
+      "label_reason": "OpenStreetMap shows a real geographic map, export-coordinate fields and a sharing panel. The branching roads and map symbols are non-game geographical content.",
+      "reviewed_before_predictions": true,
+      "predictions_consulted": false,
+      "layout_family": "application_map_or_schematic"
+    }
+  ]
+}
