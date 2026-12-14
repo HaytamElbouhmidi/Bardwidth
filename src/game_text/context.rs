@@ -1,12 +1,39 @@
 //! Bardwidth 0.20.0 | Read small interface details inside one fresh capture.
 
+#[cfg(test)]
+use super::classify;
 use super::{
-    Engine, GameGenre, HudLine, HudText, Situation, classify, planning, recognize_hud_lines_until,
+    Engine, GameGenre, HudLine, HudText, Situation, classify_with_details, planning,
+    recognize_hud_lines_until,
 };
 use image::{RgbImage, imageops};
 use std::time::Instant;
 
 const FULL: [u16; 4] = [0, 0, 1000, 1000];
+const HAND: [u16; 4] = [110, 685, 890, 1000];
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum DetailPlan {
+    Pair([[u16; 4]; 2]),
+    Hand,
+}
+
+impl DetailPlan {
+    fn region(self, pass: usize, lines: &[HudLine], details: &[HudLine]) -> Option<[u16; 4]> {
+        match self {
+            Self::Pair(regions) => regions.get(pass).copied(),
+            Self::Hand if pass == 0 => Some(HAND),
+            Self::Hand if pass == 1 => {
+                match planning::hand_counter_sides(lines.iter().chain(details)) {
+                    [false, _] => Some([0, 680, 250, 1000]),
+                    [true, false] => Some([750, 680, 1000, 1000]),
+                    [true, true] => None,
+                }
+            }
+            Self::Hand => None,
+        }
+    }
+}
 
 pub(super) struct Reading {
     pub(super) text: HudText,
@@ -45,16 +72,20 @@ pub(super) fn read(
     #[cfg(test)]
     let mut passes = vec![record_pass(FULL, &primary, &lines, started)];
     let mut planning_veto = false;
-    let mut text = classify_capture(genre, &lines, &mut planning_veto);
+    let mut hand_details = Vec::new();
+    let mut text = classify_capture_with_details(genre, &lines, &hand_details, &mut planning_veto);
 
     if text == HudText::Unknown
         && source.width() >= primary.width().saturating_mul(3) / 2
         && source.height() >= primary.height().saturating_mul(3) / 2
-        && let Some(viewports) = detail_regions(&lines)
+        && let Some(plan) = detail_regions(&lines)
     {
         // At most two bounded passes refine one coherent interface band.
-        // A compact control is cheaper to resolve than the entire hand beside it.
-        for viewport in viewports {
+        // A resolved turn control needs one hand read, then only a missing counter.
+        for pass in 0..2 {
+            let Some(viewport) = plan.region(pass, &lines, &hand_details) else {
+                break;
+            };
             if !fresh() {
                 return None;
             }
@@ -65,8 +96,22 @@ pub(super) fn read(
             #[cfg(test)]
             passes.push(record_pass(viewport, &detail, &refined, started));
             planning_veto |= planning::other_turn(&refined);
+            let [left, top, right, bottom] = viewport.map(i32::from);
+            // Interior detail labels can resolve separate cards inside a merged
+            // primary line. Cropped boundary fragments supply no new structure.
+            hand_details.extend(
+                refined
+                    .iter()
+                    .filter(|line| {
+                        line.left >= left + 4
+                            && line.right <= right - 4
+                            && line.top >= top + 3
+                            && line.bottom <= bottom - 3
+                    })
+                    .cloned(),
+            );
             replace_region(&mut lines, viewport, refined);
-            text = classify_capture(genre, &lines, &mut planning_veto);
+            text = classify_capture_with_details(genre, &lines, &hand_details, &mut planning_veto);
             if text != HudText::Unknown {
                 break;
             }
@@ -84,16 +129,66 @@ pub(super) fn read(
     })
 }
 
+#[cfg(test)]
 fn classify_capture(genre: GameGenre, lines: &[HudLine], planning_veto: &mut bool) -> HudText {
+    classify_capture_with_details(genre, lines, &[], planning_veto)
+}
+
+fn classify_capture_with_details(
+    genre: GameGenre,
+    lines: &[HudLine],
+    hand_details: &[HudLine],
+    planning_veto: &mut bool,
+) -> HudText {
     // A later spelling change cannot undo a phase already read in this capture.
     *planning_veto |= planning::other_turn(lines);
-    match classify(genre, lines.iter().cloned()) {
+    match classify_with_details(genre, lines, hand_details) {
         HudText::Scene(Situation::Planning) if *planning_veto => HudText::Unknown,
         text => text,
     }
 }
 
-fn detail_regions(lines: &[HudLine]) -> Option<[[u16; 4]; 2]> {
+fn detail_regions(lines: &[HudLine]) -> Option<DetailPlan> {
+    let lower_hand = lines.iter().any(|line| {
+        line.center_y() >= 720
+            && (150..=850).contains(&line.center_x())
+            && (16..=80).contains(&line.line_height)
+            && line
+                .text
+                .chars()
+                .filter(|character| character.is_alphabetic())
+                .count()
+                >= 3
+    });
+    if let Some([_, top, _, bottom]) = planning::control_bounds(lines) {
+        if (top + bottom) / 2 >= 500 || lower_hand {
+            // Keep the full hand row together while excluding the upper board.
+            // The second read is reserved for a counter the first pass still lacks.
+            return Some(DetailPlan::Hand);
+        }
+        return Some(DetailPlan::Pair([[0, 0, 500, 500], [500, 0, 1000, 500]]));
+    }
+    let turn_fragment = lines.iter().find(|line| {
+        matches!(line.text.as_str(), "end" | "turn")
+            && !line.in_chat()
+            && (16..=65).contains(&line.line_height)
+            && (12..=180).contains(&(line.right - line.left))
+    });
+    if let Some(control) = turn_fragment {
+        let top = if control.center_y() >= 500 { 500 } else { 0 };
+        let left = (control.center_x() - 125).clamp(0, 750) as u16;
+        let upper = (control.center_y() - 150).clamp(top, top + 200) as u16;
+        let opposite = if control.center_x() < 500 { 500 } else { 0 };
+        let support = if top == 500 || lower_hand {
+            HAND
+        } else {
+            [opposite, 0, opposite + 500, 500]
+        };
+        return Some(DetailPlan::Pair([
+            [left, upper, left + 250, upper + 300],
+            support,
+        ]));
+    }
     let mut bands = [0_u32; 2];
     for line in lines {
         let letters = line
@@ -119,21 +214,7 @@ fn detail_regions(lines: &[HudLine]) -> Option<[[u16; 4]; 2]> {
         (0, 500)
     };
     let quadrants = [[0, top, 500, bottom], [500, top, 1000, bottom]];
-    let turn_fragment = lines.iter().find(|line| {
-        matches!(line.text.as_str(), "end" | "turn")
-            && !line.in_chat()
-            && (16..=65).contains(&line.line_height)
-            && (12..=180).contains(&(line.right - line.left))
-            && (i32::from(top)..i32::from(bottom)).contains(&line.center_y())
-    });
-    if let Some(control) = turn_fragment {
-        let left = (control.center_x() - 125).clamp(0, 750) as u16;
-        let upper =
-            (control.center_y() - 150).clamp(i32::from(top), i32::from(bottom) - 300) as u16;
-        let opposite = usize::from(control.center_x() < 500);
-        return Some([[left, upper, left + 250, upper + 300], quadrants[opposite]]);
-    }
-    Some(quadrants)
+    Some(DetailPlan::Pair(quadrants))
 }
 
 fn sample_region(source: &RgbImage, viewport: [u16; 4]) -> Option<RgbImage> {
@@ -169,17 +250,18 @@ fn replace_region(lines: &mut Vec<HudLine>, viewport: [u16; 4], mut refined: Vec
             && vertical * 2 >= other.bottom - other.top
     };
     let shorter_phrase = |primary: &HudLine, detail: &HudLine| {
-        primary
-            .text
-            .strip_prefix(&detail.text)
-            .is_some_and(|remaining| remaining.starts_with(' '))
-            || primary
+        primary.text.len() > detail.text.len()
+            && primary
                 .text
-                .strip_suffix(&detail.text)
-                .is_some_and(|remaining| remaining.ends_with(' '))
+                .match_indices(detail.text.as_str())
+                .any(|(start, part)| {
+                    let end = start + part.len();
+                    (start == 0 || primary.text.as_bytes()[start - 1] == b' ')
+                        && (end == primary.text.len() || primary.text.as_bytes()[end] == b' ')
+                })
     };
     // A crop cannot replace the missing continuation of a boundary-crossing line.
-    // An exact shorter phrase also cannot erase a fully captured instruction.
+    // A shorter whole-word span cannot erase a fully captured instruction.
     let protected: Vec<_> = lines
         .iter()
         .filter(|primary| {
@@ -242,7 +324,7 @@ mod tests {
         ];
         assert_eq!(
             detail_regions(&lines),
-            Some([[0, 0, 500, 500], [500, 0, 1000, 500]])
+            Some(DetailPlan::Pair([[0, 0, 500, 500], [500, 0, 1000, 500]]))
         );
         lines.extend([
             line("end", [850, 800, 910, 840]),
@@ -250,22 +332,44 @@ mod tests {
             line("attack", [300, 850, 400, 890]),
             line("defend", [500, 850, 600, 890]),
         ]);
-        assert_eq!(
-            detail_regions(&lines),
-            Some([[750, 670, 1000, 970], [0, 500, 500, 1000]])
-        );
+        assert_eq!(detail_regions(&lines), Some(DetailPlan::Hand));
     }
 
     #[test]
     fn compact_control_refinement_follows_the_control_without_assuming_a_corner() {
         let lines = [
             line("end", [250, 50, 300, 85]),
-            line("turn", [250, 90, 310, 125]),
+            line("urn", [250, 90, 310, 125]),
             line("next unit", [450, 90, 580, 125]),
         ];
         assert_eq!(
             detail_regions(&lines),
-            Some([[150, 0, 400, 300], [500, 0, 1000, 500]])
+            Some(DetailPlan::Pair([[150, 0, 400, 300], [500, 0, 1000, 500]]))
+        );
+    }
+
+    #[test]
+    fn resolved_turn_controls_prioritize_their_hand_over_a_denser_header() {
+        let mut lines = vec![
+            line("End Turn", [920, 780, 990, 805]),
+            line("strike guard", [230, 900, 430, 940]),
+            line("strike guard", [520, 900, 730, 940]),
+        ];
+        for (index, title) in ["health", "armor", "power", "status", "floor", "enemy"]
+            .into_iter()
+            .enumerate()
+        {
+            let y = 50 + index as i32 * 50;
+            lines.push(line(title, [350, y, 500, y + 30]));
+        }
+        assert_eq!(detail_regions(&lines), Some(DetailPlan::Hand));
+
+        lines[0] = line("End Turn", [20, 50, 80, 75]);
+        assert_eq!(detail_regions(&lines), Some(DetailPlan::Hand));
+        lines.drain(1..3);
+        assert_eq!(
+            detail_regions(&lines),
+            Some(DetailPlan::Pair([[0, 0, 500, 500], [500, 0, 1000, 500]]))
         );
     }
 
@@ -281,6 +385,64 @@ mod tests {
             imageops::crop_imm(&source, 640, 360, 640, 360).to_image()
         );
         assert!(sample_region(&source, FULL).is_none());
+    }
+
+    #[test]
+    fn hand_band_preserves_original_pixels_inside_every_capture_budget() {
+        for [original_width, original_height] in [
+            [1920, 1080],
+            [1080, 1920],
+            [1440, 1440],
+            [1440, 1080],
+            [3440, 1440],
+            [5120, 1440],
+        ] {
+            let [width, height] =
+                crate::game::context_sample_size(original_width, original_height).map(u32::from);
+            let source = RgbImage::from_fn(width, height, |x, y| {
+                image::Rgb([(x % 251) as u8, (y % 251) as u8, ((x + y) % 251) as u8])
+            });
+            let sample = sample_region(&source, HAND).unwrap();
+            assert!(u64::from(sample.width()) * u64::from(sample.height()) <= 640 * 360);
+            let [left, top, right, bottom] = HAND;
+            let x = width * u32::from(left) / 1000;
+            let y = height * u32::from(top) / 1000;
+            assert_eq!(
+                sample,
+                imageops::crop_imm(
+                    &source,
+                    x,
+                    y,
+                    width * u32::from(right) / 1000 - x,
+                    height * u32::from(bottom) / 1000 - y
+                )
+                .to_image()
+            );
+            if (width, height) == (1280, 720) {
+                assert_eq!(sample.dimensions(), (999, 227));
+            }
+        }
+    }
+
+    #[test]
+    fn hand_followup_only_reads_a_counter_that_is_still_missing() {
+        let left = line("2/3", [60, 810, 140, 850]);
+        let right = line("7", [900, 880, 930, 920]);
+        assert_eq!(DetailPlan::Hand.region(0, &[], &[]), Some(HAND));
+        assert_eq!(
+            DetailPlan::Hand.region(1, &[], &[]),
+            Some([0, 680, 250, 1000])
+        );
+        assert_eq!(
+            DetailPlan::Hand.region(1, &[left.clone()], &[]),
+            Some([750, 680, 1000, 1000])
+        );
+        assert_eq!(
+            DetailPlan::Hand.region(1, &[left.clone(), right.clone()], &[]),
+            None
+        );
+        assert_eq!(DetailPlan::Hand.region(1, &[left], &[right]), None);
+        assert_eq!(DetailPlan::Hand.region(2, &[], &[]), None);
     }
 
     #[test]
@@ -337,7 +499,7 @@ mod tests {
         );
         assert_eq!(
             detail_regions(&lines),
-            Some([[0, 0, 500, 500], [500, 0, 1000, 500]])
+            Some(DetailPlan::Pair([[0, 0, 500, 500], [500, 0, 1000, 500]]))
         );
         replace_region(
             &mut lines,
@@ -359,8 +521,12 @@ mod tests {
     }
 
     #[test]
-    fn contained_instructions_keep_exact_word_prefixes_and_suffixes() {
-        for instruction in ["choose a card to discard", "you may choose a card"] {
+    fn contained_instructions_keep_complete_word_sequences() {
+        for instruction in [
+            "choose a card to discard",
+            "you may choose a card",
+            "you may choose a card to discard",
+        ] {
             let mut lines = vec![
                 line(instruction, [300, 250, 650, 286]),
                 line("iron shield", [270, 600, 370, 635]),
@@ -406,6 +572,69 @@ mod tests {
                 HudText::Scene(Situation::Menu)
             );
         }
+    }
+
+    #[test]
+    fn cropped_turn_instructions_stay_ineligible_even_with_detailed_hand_geometry() {
+        let details = vec![
+            line("End Turn", [780, 780, 910, 820]),
+            line("1", [75, 802, 103, 880]),
+            line("0", [818, 897, 842, 938]),
+            line("strike", [340, 920, 410, 960]),
+            line("guard", [500, 920, 560, 960]),
+            line("strike", [650, 920, 720, 960]),
+        ];
+        let mut lines = vec![line("Press End Turn to continue", [650, 780, 960, 820])];
+        replace_region(&mut lines, [500, 500, 1000, 1000], vec![details[0].clone()]);
+        assert!(
+            lines
+                .iter()
+                .any(|line| line.text == "press end turn to continue")
+        );
+        assert!(!lines.iter().any(|line| line.text == "end turn"));
+        assert_eq!(
+            classify_capture_with_details(GameGenre::TurnBased, &lines, &details, &mut false),
+            HudText::Unknown
+        );
+    }
+
+    #[test]
+    fn refined_hand_support_does_not_override_results_or_conflicting_outcomes() {
+        let primary = vec![
+            line("End Turn", [900, 780, 990, 820]),
+            line("1", [75, 802, 103, 880]),
+            line("0", [818, 897, 842, 938]),
+            line("strike guard strike", [300, 920, 720, 960]),
+        ];
+        let details = vec![
+            line("strike", [340, 920, 410, 960]),
+            line("guard", [500, 920, 560, 960]),
+            line("strike", [650, 920, 720, 960]),
+        ];
+        assert_eq!(
+            classify_capture_with_details(GameGenre::TurnBased, &primary, &details, &mut false),
+            HudText::Scene(Situation::Planning)
+        );
+        for (status, scene) in [
+            ("Victory", Situation::Victory),
+            ("Reconnecting to server", Situation::Reconnecting),
+            ("Skip cinematic", Situation::Cinematic),
+        ] {
+            let mut lines = primary.clone();
+            lines.push(line(status, [350, 350, 650, 430]));
+            assert_eq!(
+                classify_capture_with_details(GameGenre::TurnBased, &lines, &details, &mut false),
+                HudText::Scene(scene),
+                "{status}"
+            );
+        }
+        let mut conflicting = primary;
+        conflicting.push(line("Victory", [350, 350, 650, 430]));
+        conflicting.push(line("Defeat", [350, 450, 650, 530]));
+        assert_eq!(
+            classify_capture_with_details(GameGenre::TurnBased, &conflicting, &details, &mut false),
+            HudText::Unknown
+        );
     }
 
     #[test]

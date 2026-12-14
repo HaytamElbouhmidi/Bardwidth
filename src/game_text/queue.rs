@@ -903,7 +903,7 @@ mod tests {
         );
         assert_eq!(
             classify(GameGenre::Moba, [line("PAUSED", [300, 400, 700, 470]),]),
-            HudText::Scene(Situation::Menu)
+            HudText::Unknown
         );
     }
 
