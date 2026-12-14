@@ -1,0 +1,59 @@
+# Bardwidth v0.20.0
+name: Frozen development recognition replay
+
+on:
+  push:
+    branches: [evaluation-adaptive-playback-v0.20.0]
+    paths:
+      - .github/workflows/recognition-evaluation.yml
+      - tools/gameplay/replay_development.py
+      - tests/gameplay/layout-development-corpus-0.20.0.json
+      - tests/gameplay/layout-development-supplement-0.20.0.json
+      - tests/gameplay/application-controls-0.20.0.json
+
+permissions:
+  contents: read
+
+jobs:
+  development-replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Restore existing release dependencies
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target/release
+          key: ${{ runner.os }}-bardwidth-release-v1-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bardwidth-release-v1-
+      - name: Install native link dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libgl1-mesa-dev libssl-dev libpipewire-0.3-dev libspa-0.2-dev libpulse-dev libclang-dev pkg-config
+      - name: Verify the frozen selection and fetch exact public inputs
+        run: |
+          python3 tools/gameplay/replay_development.py prepare --cache-dir "$RUNNER_TEMP/bardwidth-development-inputs" --output-dir artifacts/development-replay
+      - name: Build the current evaluator once
+        run: |
+          cargo test --release --locked --bin bardwidth --no-run --message-format=json > artifacts/development-replay/build-artifacts.jsonl 2> artifacts/development-replay/build-log.txt
+      - name: Replay all 265 selected development images
+        run: |
+          python3 tools/gameplay/replay_development.py run --cache-dir "$RUNNER_TEMP/bardwidth-development-inputs" --output-dir artifacts/development-replay --build-artifacts artifacts/development-replay/build-artifacts.jsonl
+      - name: Preserve reports and failures
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bardwidth-Development-Replay-0.20.0-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            artifacts/development-replay/*.json
+            artifacts/development-replay/*.jsonl
+            artifacts/development-replay/*.txt
+          if-no-files-found: error
+          retention-days: 30
