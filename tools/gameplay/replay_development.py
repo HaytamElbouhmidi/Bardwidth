@@ -13,9 +13,9 @@ import time
 
 
 VERSION = "0.20.0"
-REPLAY_REVISION = 2
+REPLAY_REVISION = 3
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE_BASE = "de2761520049ebc730a969637419b371a5a46974"
+SOURCE_BASE = "d52bc10f0e42363e87b065b740ee51cd7bc9b3c9"
 TEST = "game_text::gameplay_evaluation::publisher_gameplay_corpus"
 DATASETS = (
     ("development-main", "layout-development-corpus-0.20.0.json", 211,
@@ -49,6 +49,8 @@ SOURCE_FIELDS = {
 SUPPLEMENTAL_SOURCE_PATHS = (
     "src/game_text/menu_panels.rs",
     "tests/gameplay/menu-panel-fixtures-0.20.0.json",
+    "src/game_text/paused_choices.rs",
+    "tests/gameplay/paused-choice-fixtures-0.20.0.json",
 )
 MODEL_FIELDS = {
     "detector_source_model_sha256": (

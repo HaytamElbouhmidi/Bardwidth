@@ -801,6 +801,125 @@ mod tests {
         );
     }
 
+    #[test]
+    #[ignore = "requires the original menu screenshots and release OCR models"]
+    fn warmed_reader_confirms_recorded_paused_decision_choices() {
+        measure_recorded_game(
+            "212680-2.jpg",
+            228_689,
+            "f6612aeb7c3094f9f60d42755172494576c07d68fac17f11e155183f80f6271f",
+            (1280, 720),
+            (1280, 720),
+            GameGenre::Strategy,
+            HudText::Scene(Situation::Menu),
+        );
+    }
+
+    #[test]
+    #[ignore = "requires the original menu screenshots and release OCR models"]
+    fn warmed_reader_rejects_recorded_paused_single_continue() {
+        measure_recorded_game(
+            "212680-8.jpg",
+            249_733,
+            "b2a966aad2de42230cad0af3fb26a199125653dfac70a96460d131cec5b08044",
+            (1280, 720),
+            (1280, 720),
+            GameGenre::Strategy,
+            HudText::Unknown,
+        );
+    }
+
+    #[test]
+    #[ignore = "requires the original menu screenshots and release OCR models"]
+    fn warmed_reader_confirms_recorded_run_configuration() {
+        measure_recorded_card_game(
+            "1102190-7.jpg",
+            322_941,
+            "0b93020f6986a2619a36f0949427ab1aaf2fe935edad5a21646c1796379a430c",
+            (1920, 1080),
+            (1280, 720),
+            HudText::Scene(Situation::Menu),
+        );
+    }
+
+    #[test]
+    #[ignore = "requires the original menu screenshots and release OCR models"]
+    fn warmed_reader_confirms_recorded_character_navigation() {
+        measure_recorded_card_game(
+            "1385380-10.jpg",
+            389_908,
+            "08d6e28703ce18a62bff83745538eee06d710b1f1c7138f445963829b9676f92",
+            (1920, 1080),
+            (1280, 720),
+            HudText::Scene(Situation::Menu),
+        );
+    }
+
+    #[test]
+    #[ignore = "requires the original menu screenshots and release OCR models"]
+    fn warmed_reader_confirms_recorded_collection_navigation() {
+        measure_recorded_card_game(
+            "681730-2.jpg",
+            592_516,
+            "3bf2589fbe292f2dd26051dbc52d2064085be974e4f0666a225676e2580341fe",
+            (1920, 1080),
+            (1280, 720),
+            HudText::Scene(Situation::Menu),
+        );
+    }
+
+    #[test]
+    #[ignore = "requires the original menu screenshots and release OCR models"]
+    fn warmed_reader_confirms_recorded_purchase_confirmation() {
+        measure_recorded_card_game(
+            "1075740-2.jpg",
+            275_376,
+            "5861ab3ae468dd60eb4c288a0e264b8c2d552b0ea3b3cc4e2bd4b3804997e4e1",
+            (1920, 1080),
+            (1280, 720),
+            HudText::Scene(Situation::Menu),
+        );
+    }
+
+    #[test]
+    #[ignore = "requires the original menu screenshots and release OCR models"]
+    fn warmed_reader_confirms_recorded_upgrade_grid() {
+        measure_recorded_card_game(
+            "1394130-6.jpg",
+            632_666,
+            "6d1346feac013f30a8c029153f175506e0bddd6e6cddf443ac8da7f0a973d512",
+            (1920, 1080),
+            (1280, 720),
+            HudText::Scene(Situation::Menu),
+        );
+    }
+
+    #[test]
+    #[ignore = "requires the original menu screenshots and release OCR models"]
+    fn warmed_reader_confirms_recorded_slay_hand_counters() {
+        measure_recorded_card_game(
+            "646570-1.jpg",
+            308_360,
+            "c17f51c280502584fd54e78a78c8b8c8e6567192a38b61e3a9227572c88a1b5a",
+            (1920, 1080),
+            (1280, 720),
+            HudText::Scene(Situation::Planning),
+        );
+    }
+
+    #[test]
+    #[ignore = "requires the original menu screenshots and release OCR models"]
+    fn warmed_reader_confirms_recorded_monster_train_two_hand_refinement() {
+        measure_recorded_card_game(
+            "2742830-2.jpg",
+            621_119,
+            "474dfafa8579ef9b6e3bbea7f509236ad16750f40fc46aecb031e84585abf27b",
+            (1920, 1080),
+            (1280, 720),
+            HudText::Scene(Situation::Planning),
+        );
+    }
+
     fn measure_recorded_card_game(
         name: &str,
         expected_bytes: usize,
@@ -809,13 +928,33 @@ mod tests {
         capture_size: (u32, u32),
         expected: HudText,
     ) {
+        measure_recorded_game(
+            name,
+            expected_bytes,
+            expected_sha256,
+            dimensions,
+            capture_size,
+            GameGenre::TurnBased,
+            expected,
+        );
+    }
+
+    fn measure_recorded_game(
+        name: &str,
+        expected_bytes: usize,
+        expected_sha256: &str,
+        dimensions: (u32, u32),
+        capture_size: (u32, u32),
+        genre: GameGenre,
+        expected: HudText,
+    ) {
         let original = recorded_reader_image(name, expected_bytes, expected_sha256, dimensions);
         let region = crate::game::TextRegion::Full;
         let frame = sample_frame(&original, region);
         assert_eq!(frame.dimensions(), capture_size);
         measure_two_readings(
             frame,
-            GameGenre::TurnBased,
+            genre,
             expected,
             region.viewport(),
             &format!(
@@ -1004,6 +1143,7 @@ mod tests {
                 "fixture": fixture,
                 "steps": steps.iter().map(|step| serde_json::json!({
                     "viewport": step.viewport,
+                    "genre": format!("{:?}", step.genre),
                     "ocr_size": [step.frame.width(), step.frame.height()],
                     "expected": format!("{:?}", step.expected),
                 })).collect::<Vec<_>>(),

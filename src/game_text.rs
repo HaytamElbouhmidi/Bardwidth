@@ -666,6 +666,7 @@ mod queue;
 mod lifecycle;
 mod menu_panels;
 mod menus;
+mod paused_choices;
 mod planning;
 
 #[cfg(test)]

@@ -156,9 +156,16 @@ fn numeric_counter(line: &HudLine) -> bool {
                     && number(capacity.trim())
                     && capacity.trim().bytes().any(|byte| byte != b'0')
             });
+    // A single narrow glyph can be smaller than a multi-digit counter.
+    // Admit narrower digits only at suitable heights, retaining existing widths.
+    let minimum_width = if line.text.len() == 1 {
+        ((line.line_height + 3) / 4).clamp(8, 12)
+    } else {
+        12
+    };
     value
         && (20..=100).contains(&line.line_height)
-        && (12..=120).contains(&(line.right - line.left))
+        && (minimum_width..=120).contains(&(line.right - line.left))
         && (730..=980).contains(&line.center_y())
 }
 
@@ -312,6 +319,51 @@ mod tests {
             Some(Situation::Planning)
         );
         assert_eq!(phase(GameGenre::Shooter, &hand), None);
+    }
+
+    #[test]
+    fn narrow_single_digit_counters_keep_their_scale_and_hand_requirements() {
+        assert!(numeric_counter(&line("1", [929, 850, 941, 930])));
+        let mut hand = recorded_hand(0);
+        hand[3] = line("7", [929, 941, 940, 965]);
+        assert_eq!(
+            phase(GameGenre::TurnBased, &hand),
+            Some(Situation::Planning)
+        );
+        for counter in [
+            line("7", [929, 941, 936, 965]),
+            line("1", [929, 850, 940, 930]),
+            line("17", [929, 941, 940, 965]),
+            line("7", [500, 941, 511, 965]),
+            line("7", [929, 500, 940, 524]),
+        ] {
+            hand[3] = counter;
+            assert_eq!(phase(GameGenre::TurnBased, &hand), None);
+        }
+    }
+
+    #[test]
+    fn refined_narrow_counter_preserves_the_recorded_curved_hand() {
+        let mut hand = vec![
+            line("End Turn", [826, 797, 882, 819]),
+            line("13", [96, 808, 120, 836]),
+            line("7", [929, 941, 940, 965]),
+            line("1strike", [244, 852, 319, 881]),
+            line("strike", [485, 804, 515, 820]),
+            line("dualcasto1", [577, 817, 655, 854]),
+            line("defends", [673, 847, 719, 880]),
+        ];
+        assert_eq!(
+            phase(GameGenre::TurnBased, &hand),
+            Some(Situation::Planning)
+        );
+        hand.remove(0);
+        assert_eq!(phase(GameGenre::TurnBased, &hand), None);
+        hand.insert(0, line("Press End Turn to continue", [650, 797, 950, 819]));
+        assert_eq!(phase(GameGenre::TurnBased, &hand), None);
+        hand[0] = line("End Turn", [826, 797, 882, 819]);
+        hand.push(line("Opponent turn", [350, 350, 650, 390]));
+        assert_eq!(phase(GameGenre::TurnBased, &hand), None);
     }
 
     #[test]

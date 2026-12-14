@@ -12,6 +12,7 @@ pub(super) fn structured_menu(lines: &[HudLine]) -> bool {
         || collection_navigation(lines)
         || purchase_confirmation(lines)
         || upgrade_grid(lines)
+        || super::paused_choices::menu(lines)
 }
 
 fn short_control(line: &HudLine) -> bool {
