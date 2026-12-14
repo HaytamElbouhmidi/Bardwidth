@@ -1,0 +1,231 @@
+{
+  "version": "0.20.0",
+  "replay_revision": 2,
+  "source_base_commit": "de2761520049ebc730a969637419b371a5a46974",
+  "checkout_commit": "06249458df940c7f587503d97fd8d6230f0e15e7",
+  "source_matches_base": true,
+  "source_sha256": {
+    "recognizer_adapter_sha256": "4b9182226b42cf38233b9e0dcff0601848ddd054bff535119da0c1b1eede67ee",
+    "recognizer_primary_dictionary_sha256": "c5cbe34ef40c29c4df07ed012bf96569cb69a2d2a01a07027e9f13cb832bd9cd",
+    "recognizer_fallback_model_sha256": "b5f833dfc5d0eb71da397b4efa06ebeee9b431b690a47d6af40d77d8eabc557f",
+    "recognizer_fallback_dictionary_sha256": "e025a66d31f327ba0c232e03f407ae8d105e1e709e7ccb3f408aa778c24e70d6",
+    "layout_source_sha256": "a54a5c80a3ab23d6177fbd1bcec1bddb9f009dd26f0950cc6e23e903a505b5ad",
+    "context_source_sha256": "7b82283d30fe074e9db14a633ae3592652125126230e29172f6d8fbc8343ed59",
+    "planning_classifier_sha256": "cc4d8ad466c7f89cf701e2e52c0e7b0902ce2f4ac971abb71e111e9ef09f1122",
+    "sidebar_adapter_sha256": "5eae8b5032ce3d37f92940c006d857d6787e8aa67fa186ec72174cf7e64bb1a8",
+    "game_text_sha256": "52dca1a662d8aee212662e3d6e3863574d1dc7c2b82d8c1497b8435115456e82",
+    "detector_adapter_sha256": "44a25d14d5b5c5576cdbfd2c51d0b18db82f98b1937add727953bb40b75f75a6",
+    "menu_classifier_sha256": "8e560cbd4f42e217c26e8ff46ae08968426aba925cf80c53f88d87ca9f2ce2bd",
+    "queue_classifier_sha256": "a3cba5c58a3da215ea04a12321f0fed39a6349fdbf0cbe8b2ec70f2535e59f00",
+    "lifecycle_classifier_sha256": "220a028fa02bf1e9633915d6434d5817ef41e493b078c05794a8198c9fcdf40e",
+    "profile_sha256": "5afa88c135a37a5ec0f52a003079e9d558771934a2857e74dcac74fe186145b3",
+    "capture_geometry_source_sha256": "7a501dec8508c53cfde9d5984163f57f404ddc8bd67ff309141dd48a6ab8b3b2",
+    "evaluator_sha256": "9527437be3e27a78ebb32b16c9d1f98dab214d30ca76c17f93b8569a5eb470ae",
+    "auto_cues_sha256": "8a865356d9a07aaa1c874c210591b58f018d6980a305bef0faea6da99cff41e6",
+    "visual_health_detector_sha256": "2e4fdabc47c9c6e906f4bb2f89f8341cac4726d93128daf2fbf41169d04b23cd",
+    "visual_combat_detector_sha256": "eee2f901e6f70bfeb3e97c0d56b745d7639380e0339ad62103def9607b6e51f1"
+  },
+  "supplemental_source_sha256": {
+    "src/game_text/menu_panels.rs": "6355ecfb1427da14f1b989ff3b63adc5d62e8d50d9eb49acc38d38385b169d85",
+    "tests/gameplay/menu-panel-fixtures-0.20.0.json": "f7fc55953763a5d9b0d23c8d995f1bd0a0bb0a2bab58472528208f7bc4591c65"
+  },
+  "cargo_lock_sha256": "448cfba0b58ffd750a3ea7d9c0d9df9032daec18d8f328b5441c4dff93d07f4f",
+  "cargo_manifest_sha256": "6d7ef20531d59111da97b1b7455b11a9a61cd9714a14cf07d32ba5cff43211c1",
+  "harness_sha256": "4a5798649a7e4908028302699d1d761fea50911e290d66b55c48da0cfcc17b8e",
+  "binary_sha256": "9c732644ab0836f620cfc3067654b58e52c3da96500f611a99c9170dd94ff577",
+  "selected_total": 265,
+  "environment": {
+    "rustc_verbose_version": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5",
+    "cargo_version": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+    "platform": "Linux",
+    "kernel": "7.0.0-1020-azure",
+    "architecture": "x86_64",
+    "libc": [
+      "glibc",
+      "2.43"
+    ],
+    "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+    "logical_cpu_count": 4,
+    "allowed_cpu_count": 4,
+    "build_profile": "release",
+    "rten_num_threads": 1,
+    "build_command": [
+      "cargo",
+      "test",
+      "--release",
+      "--locked",
+      "--bin",
+      "bardwidth",
+      "--no-run",
+      "--message-format=json"
+    ]
+  },
+  "command": [
+    "game_text::gameplay_evaluation::publisher_gameplay_corpus",
+    "--ignored",
+    "--exact",
+    "--nocapture",
+    "--test-threads=1"
+  ],
+  "scope": "Exposed development data only. Sequential unchanged-image discovery with no live capture or Reader freshness claim. Accuracy misses remain in the reports.",
+  "datasets": [
+    {
+      "dataset": "development-main",
+      "selected": 211,
+      "manifest_sha256": "f7a56da03913ea9804422384e7c8e7db9588cded83cf7a8b39ab05b492860fd1",
+      "exit_code": 0,
+      "elapsed_seconds": 220.68354468400003,
+      "complete": true,
+      "frames": 211,
+      "positive_cases": 140,
+      "positive_matches": 20,
+      "abstention_cases": 71,
+      "false_triggers": 0,
+      "menu_planning_cases": 118,
+      "menu_planning_exact_matches": 19,
+      "non_menu_planning_cases": 93,
+      "false_menu_planning_triggers": 0,
+      "categories": [
+        {
+          "cases": 71,
+          "label": "Abstain",
+          "matches": 71,
+          "misses": 0
+        },
+        {
+          "cases": 1,
+          "label": "Boss",
+          "matches": 0,
+          "misses": 1
+        },
+        {
+          "cases": 13,
+          "label": "Combat",
+          "matches": 0,
+          "misses": 13
+        },
+        {
+          "cases": 2,
+          "label": "Defeat",
+          "matches": 1,
+          "misses": 1
+        },
+        {
+          "cases": 2,
+          "label": "Dialogue",
+          "matches": 0,
+          "misses": 2
+        },
+        {
+          "cases": 2,
+          "label": "LowHealth",
+          "matches": 0,
+          "misses": 2
+        },
+        {
+          "cases": 85,
+          "label": "Menu",
+          "matches": 10,
+          "misses": 75
+        },
+        {
+          "cases": 33,
+          "label": "Planning",
+          "matches": 9,
+          "misses": 24
+        },
+        {
+          "cases": 2,
+          "label": "Victory",
+          "matches": 0,
+          "misses": 2
+        }
+      ],
+      "report_sha256": "6f8ece6d5d7b90c3c3bfb860260b9104c0bde6174fb8461b63bcf7f37a7b1fba"
+    },
+    {
+      "dataset": "development-supplement",
+      "selected": 36,
+      "manifest_sha256": "cd30f73b763bf0099f84ca80e9d598297557010475b7b142cab891782ede5b3e",
+      "exit_code": 0,
+      "elapsed_seconds": 38.14904469300001,
+      "complete": true,
+      "frames": 36,
+      "positive_cases": 34,
+      "positive_matches": 4,
+      "abstention_cases": 2,
+      "false_triggers": 0,
+      "menu_planning_cases": 26,
+      "menu_planning_exact_matches": 3,
+      "non_menu_planning_cases": 10,
+      "false_menu_planning_triggers": 0,
+      "categories": [
+        {
+          "cases": 2,
+          "label": "Abstain",
+          "matches": 2,
+          "misses": 0
+        },
+        {
+          "cases": 6,
+          "label": "Combat",
+          "matches": 0,
+          "misses": 6
+        },
+        {
+          "cases": 1,
+          "label": "Dialogue",
+          "matches": 0,
+          "misses": 1
+        },
+        {
+          "cases": 18,
+          "label": "Menu",
+          "matches": 2,
+          "misses": 16
+        },
+        {
+          "cases": 8,
+          "label": "Planning",
+          "matches": 1,
+          "misses": 7
+        },
+        {
+          "cases": 1,
+          "label": "Victory",
+          "matches": 1,
+          "misses": 0
+        }
+      ],
+      "report_sha256": "b2faab0a674adf68384ef507a2b1d8979dd140a3e7465bf3d8ac51493d3f7edb"
+    },
+    {
+      "dataset": "application-controls",
+      "selected": 18,
+      "manifest_sha256": "e8cfb14544adcf146e897abd2a64bb5d916a40f2e0d10424efbb78becbfcef2a",
+      "exit_code": 0,
+      "elapsed_seconds": 19.066727528,
+      "complete": true,
+      "frames": 18,
+      "positive_cases": 0,
+      "positive_matches": 0,
+      "abstention_cases": 18,
+      "false_triggers": 0,
+      "menu_planning_cases": 0,
+      "menu_planning_exact_matches": 0,
+      "non_menu_planning_cases": 18,
+      "false_menu_planning_triggers": 0,
+      "categories": [
+        {
+          "cases": 18,
+          "label": "Abstain",
+          "matches": 18,
+          "misses": 0
+        }
+      ],
+      "report_sha256": "779fbe224a5a10387b5a3a25ca38f1920e7b712b740802d9edf00e576e6bde0f"
+    }
+  ],
+  "complete": true,
+  "verified_report_frames": 265
+}

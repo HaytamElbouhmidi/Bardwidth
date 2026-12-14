@@ -1,0 +1,1206 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "workflow_id": 49191868663,
+  "source_commit": "de2761520049ebc730a969637419b371a5a46974",
+  "evaluation_commit": "06249458df940c7f587503d97fd8d6230f0e15e7",
+  "artifact_id": 16708916999,
+  "artifact_sha256": "76cd17ac2f22cd6deb237c78cedb2001b13d39bd4eb459951a838c15703b5386",
+  "scope": "Fixed exposed265 development originals, unchanged labels, source hashes and order. This source precedes the separate paused-choice repair and expanded Reader fixtures. It is not independent coverage or live Reader latency evidence.",
+  "verification": {
+    "selected_rows": 265,
+    "verified_originals": 265,
+    "complete_reports": 3,
+    "execution_failures": 0,
+    "row_identity_and_labels_match_baseline_and_manifest": true,
+    "source_and_model_report_checks_passed": true
+  },
+  "baseline": {
+    "rows": 265,
+    "Menu": {
+      "cases": 103,
+      "exact": 6
+    },
+    "Planning": {
+      "cases": 41,
+      "exact": 7
+    },
+    "target_cases": 144,
+    "target_exact": 13,
+    "non_target_cases": 121,
+    "false_target_on_non_target": 1,
+    "abstain_cases": 91,
+    "false_scenes_on_abstain": 1,
+    "correct_other_events": 2
+  },
+  "candidate": {
+    "rows": 265,
+    "Menu": {
+      "cases": 103,
+      "exact": 12
+    },
+    "Planning": {
+      "cases": 41,
+      "exact": 10
+    },
+    "target_cases": 144,
+    "target_exact": 22,
+    "non_target_cases": 121,
+    "false_target_on_non_target": 0,
+    "abstain_cases": 91,
+    "false_scenes_on_abstain": 0,
+    "correct_other_events": 2
+  },
+  "datasets": [
+    {
+      "dataset": "development-main",
+      "baseline": {
+        "rows": 211,
+        "Menu": {
+          "cases": 85,
+          "exact": 5
+        },
+        "Planning": {
+          "cases": 33,
+          "exact": 7
+        },
+        "target_cases": 118,
+        "target_exact": 12,
+        "non_target_cases": 93,
+        "false_target_on_non_target": 1,
+        "abstain_cases": 71,
+        "false_scenes_on_abstain": 1,
+        "correct_other_events": 1
+      },
+      "candidate": {
+        "rows": 211,
+        "Menu": {
+          "cases": 85,
+          "exact": 10
+        },
+        "Planning": {
+          "cases": 33,
+          "exact": 9
+        },
+        "target_cases": 118,
+        "target_exact": 19,
+        "non_target_cases": 93,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 71,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 1
+      }
+    },
+    {
+      "dataset": "development-supplement",
+      "baseline": {
+        "rows": 36,
+        "Menu": {
+          "cases": 18,
+          "exact": 1
+        },
+        "Planning": {
+          "cases": 8,
+          "exact": 0
+        },
+        "target_cases": 26,
+        "target_exact": 1,
+        "non_target_cases": 10,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 2,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 1
+      },
+      "candidate": {
+        "rows": 36,
+        "Menu": {
+          "cases": 18,
+          "exact": 2
+        },
+        "Planning": {
+          "cases": 8,
+          "exact": 1
+        },
+        "target_cases": 26,
+        "target_exact": 3,
+        "non_target_cases": 10,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 2,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 1
+      }
+    },
+    {
+      "dataset": "application-controls",
+      "baseline": {
+        "rows": 18,
+        "Menu": {
+          "cases": 0,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 0,
+          "exact": 0
+        },
+        "target_cases": 0,
+        "target_exact": 0,
+        "non_target_cases": 18,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 18,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      },
+      "candidate": {
+        "rows": 18,
+        "Menu": {
+          "cases": 0,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 0,
+          "exact": 0
+        },
+        "target_cases": 0,
+        "target_exact": 0,
+        "non_target_cases": 18,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 18,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      }
+    }
+  ],
+  "gained_exact_targets": [
+    {
+      "id": "1102190-7",
+      "game": "Monster Train",
+      "expected": "Menu",
+      "baseline": "Abstain",
+      "candidate": "Menu",
+      "source_sha256": "0b93020f6986a2619a36f0949427ab1aaf2fe935edad5a21646c1796379a430c",
+      "layout_family": "settings_configuration"
+    },
+    {
+      "id": "1385380-10",
+      "game": "Across the Obelisk",
+      "expected": "Menu",
+      "baseline": "Abstain",
+      "candidate": "Menu",
+      "source_sha256": "08d6e28703ce18a62bff83745538eee06d710b1f1c7138f445963829b9676f92",
+      "layout_family": "collection_inventory"
+    },
+    {
+      "id": "1385380-14",
+      "game": "Across the Obelisk",
+      "expected": "Menu",
+      "baseline": "Abstain",
+      "candidate": "Menu",
+      "source_sha256": "f93d2de3c700893fde89f17199f06464bc30f7a78ed8fbc42340628813ff633a",
+      "layout_family": "collection_inventory"
+    },
+    {
+      "id": "601840-7",
+      "game": "Griftlands",
+      "expected": "Menu",
+      "baseline": "Abstain",
+      "candidate": "Menu",
+      "source_sha256": "33d2d97a1bc53fd35ff1b8680640a1479cbab467a6a1941b7eeb589916043e17",
+      "layout_family": "settings_configuration"
+    },
+    {
+      "id": "601840-9",
+      "game": "Griftlands",
+      "expected": "Planning",
+      "baseline": "Abstain",
+      "candidate": "Planning",
+      "source_sha256": "2404b2d2d2beb8100348aef06cb6441335439c46ef687abeede50cba852cf56b",
+      "layout_family": "card_hand"
+    },
+    {
+      "id": "1075740-2",
+      "game": "Banners of Ruin",
+      "expected": "Menu",
+      "baseline": "Abstain",
+      "candidate": "Menu",
+      "source_sha256": "5861ab3ae468dd60eb4c288a0e264b8c2d552b0ea3b3cc4e2bd4b3804997e4e1",
+      "layout_family": "shop"
+    },
+    {
+      "id": "1394130-0",
+      "game": "Breach Wanderers",
+      "expected": "Planning",
+      "baseline": "Abstain",
+      "candidate": "Planning",
+      "source_sha256": "306e7ae059857b39af66a9945c27777cdc54123c2296eede450f771806cc8cbd",
+      "layout_family": "card_hand"
+    },
+    {
+      "id": "1394130-5",
+      "game": "Breach Wanderers",
+      "expected": "Planning",
+      "baseline": "Abstain",
+      "candidate": "Planning",
+      "source_sha256": "12e6c65333cd2f9a79ef46f9c2a3495eb0adae3da29d4bfe4e286d560d5b5f0f",
+      "layout_family": "card_hand"
+    },
+    {
+      "id": "1394130-6",
+      "game": "Breach Wanderers",
+      "expected": "Menu",
+      "baseline": "Abstain",
+      "candidate": "Menu",
+      "source_sha256": "6d1346feac013f30a8c029153f175506e0bddd6e6cddf443ac8da7f0a973d512",
+      "layout_family": "shop"
+    },
+    {
+      "id": "2742830-0",
+      "game": "Monster Train 2",
+      "expected": "Planning",
+      "baseline": "Abstain",
+      "candidate": "Planning",
+      "source_sha256": "fa7c9d4d3196dc709a62a2534eb9109af205cbe195a316717cc094510bab2ba7",
+      "layout_family": "card_hand"
+    },
+    {
+      "id": "681730-2",
+      "game": "Nowhere Prophet",
+      "expected": "Menu",
+      "baseline": "Abstain",
+      "candidate": "Menu",
+      "source_sha256": "3bf2589fbe292f2dd26051dbc52d2064085be974e4f0666a225676e2580341fe",
+      "layout_family": "collection_inventory"
+    }
+  ],
+  "lost_exact_targets": [
+    {
+      "id": "212680-2",
+      "game": "FTL: Faster Than Light",
+      "expected": "Menu",
+      "baseline": "Menu",
+      "candidate": "Abstain",
+      "source_sha256": "f6612aeb7c3094f9f60d42755172494576c07d68fac17f11e155183f80f6271f",
+      "layout_family": "choice"
+    },
+    {
+      "id": "646570-1",
+      "game": "Slay the Spire",
+      "expected": "Planning",
+      "baseline": "Planning",
+      "candidate": "Abstain",
+      "source_sha256": "c17f51c280502584fd54e78a78c8b8c8e6567192a38b61e3a9227572c88a1b5a",
+      "layout_family": "card_hand"
+    }
+  ],
+  "changed_predictions": [
+    {
+      "id": "212680-2",
+      "game": "FTL: Faster Than Light",
+      "expected": "Menu",
+      "baseline": "Menu",
+      "candidate": "Abstain",
+      "source_sha256": "f6612aeb7c3094f9f60d42755172494576c07d68fac17f11e155183f80f6271f",
+      "layout_family": "choice"
+    },
+    {
+      "id": "212680-8",
+      "game": "FTL: Faster Than Light",
+      "expected": "Abstain",
+      "baseline": "Menu",
+      "candidate": "Abstain",
+      "source_sha256": "b2a966aad2de42230cad0af3fb26a199125653dfac70a96460d131cec5b08044",
+      "layout_family": "gameplay_hud"
+    },
+    {
+      "id": "646570-1",
+      "game": "Slay the Spire",
+      "expected": "Planning",
+      "baseline": "Planning",
+      "candidate": "Abstain",
+      "source_sha256": "c17f51c280502584fd54e78a78c8b8c8e6567192a38b61e3a9227572c88a1b5a",
+      "layout_family": "card_hand"
+    },
+    {
+      "id": "1102190-7",
+      "game": "Monster Train",
+      "expected": "Menu",
+      "baseline": "Abstain",
+      "candidate": "Menu",
+      "source_sha256": "0b93020f6986a2619a36f0949427ab1aaf2fe935edad5a21646c1796379a430c",
+      "layout_family": "settings_configuration"
+    },
+    {
+      "id": "1385380-10",
+      "game": "Across the Obelisk",
+      "expected": "Menu",
+      "baseline": "Abstain",
+      "candidate": "Menu",
+      "source_sha256": "08d6e28703ce18a62bff83745538eee06d710b1f1c7138f445963829b9676f92",
+      "layout_family": "collection_inventory"
+    },
+    {
+      "id": "1385380-14",
+      "game": "Across the Obelisk",
+      "expected": "Menu",
+      "baseline": "Abstain",
+      "candidate": "Menu",
+      "source_sha256": "f93d2de3c700893fde89f17199f06464bc30f7a78ed8fbc42340628813ff633a",
+      "layout_family": "collection_inventory"
+    },
+    {
+      "id": "601840-7",
+      "game": "Griftlands",
+      "expected": "Menu",
+      "baseline": "Abstain",
+      "candidate": "Menu",
+      "source_sha256": "33d2d97a1bc53fd35ff1b8680640a1479cbab467a6a1941b7eeb589916043e17",
+      "layout_family": "settings_configuration"
+    },
+    {
+      "id": "601840-9",
+      "game": "Griftlands",
+      "expected": "Planning",
+      "baseline": "Abstain",
+      "candidate": "Planning",
+      "source_sha256": "2404b2d2d2beb8100348aef06cb6441335439c46ef687abeede50cba852cf56b",
+      "layout_family": "card_hand"
+    },
+    {
+      "id": "1075740-2",
+      "game": "Banners of Ruin",
+      "expected": "Menu",
+      "baseline": "Abstain",
+      "candidate": "Menu",
+      "source_sha256": "5861ab3ae468dd60eb4c288a0e264b8c2d552b0ea3b3cc4e2bd4b3804997e4e1",
+      "layout_family": "shop"
+    },
+    {
+      "id": "1394130-0",
+      "game": "Breach Wanderers",
+      "expected": "Planning",
+      "baseline": "Abstain",
+      "candidate": "Planning",
+      "source_sha256": "306e7ae059857b39af66a9945c27777cdc54123c2296eede450f771806cc8cbd",
+      "layout_family": "card_hand"
+    },
+    {
+      "id": "1394130-5",
+      "game": "Breach Wanderers",
+      "expected": "Planning",
+      "baseline": "Abstain",
+      "candidate": "Planning",
+      "source_sha256": "12e6c65333cd2f9a79ef46f9c2a3495eb0adae3da29d4bfe4e286d560d5b5f0f",
+      "layout_family": "card_hand"
+    },
+    {
+      "id": "1394130-6",
+      "game": "Breach Wanderers",
+      "expected": "Menu",
+      "baseline": "Abstain",
+      "candidate": "Menu",
+      "source_sha256": "6d1346feac013f30a8c029153f175506e0bddd6e6cddf443ac8da7f0a973d512",
+      "layout_family": "shop"
+    },
+    {
+      "id": "2742830-0",
+      "game": "Monster Train 2",
+      "expected": "Planning",
+      "baseline": "Abstain",
+      "candidate": "Planning",
+      "source_sha256": "fa7c9d4d3196dc709a62a2534eb9109af205cbe195a316717cc094510bab2ba7",
+      "layout_family": "card_hand"
+    },
+    {
+      "id": "681730-2",
+      "game": "Nowhere Prophet",
+      "expected": "Menu",
+      "baseline": "Abstain",
+      "candidate": "Menu",
+      "source_sha256": "3bf2589fbe292f2dd26051dbc52d2064085be974e4f0666a225676e2580341fe",
+      "layout_family": "collection_inventory"
+    }
+  ],
+  "false_target_controls": [],
+  "families": {
+    "['card_hand', 'tactical_board']": {
+      "baseline": {
+        "rows": 2,
+        "Menu": {
+          "cases": 0,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 2,
+          "exact": 1
+        },
+        "target_cases": 2,
+        "target_exact": 1,
+        "non_target_cases": 0,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 0,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      },
+      "candidate": {
+        "rows": 2,
+        "Menu": {
+          "cases": 0,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 2,
+          "exact": 1
+        },
+        "target_cases": 2,
+        "target_exact": 1,
+        "non_target_cases": 0,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 0,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      }
+    },
+    "['navigation_map', 'choice']": {
+      "baseline": {
+        "rows": 1,
+        "Menu": {
+          "cases": 1,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 0,
+          "exact": 0
+        },
+        "target_cases": 1,
+        "target_exact": 0,
+        "non_target_cases": 0,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 0,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      },
+      "candidate": {
+        "rows": 1,
+        "Menu": {
+          "cases": 1,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 0,
+          "exact": 0
+        },
+        "target_cases": 1,
+        "target_exact": 0,
+        "non_target_cases": 0,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 0,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      }
+    },
+    "['shop', 'collection_inventory']": {
+      "baseline": {
+        "rows": 1,
+        "Menu": {
+          "cases": 1,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 0,
+          "exact": 0
+        },
+        "target_cases": 1,
+        "target_exact": 0,
+        "non_target_cases": 0,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 0,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      },
+      "candidate": {
+        "rows": 1,
+        "Menu": {
+          "cases": 1,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 0,
+          "exact": 0
+        },
+        "target_cases": 1,
+        "target_exact": 0,
+        "non_target_cases": 0,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 0,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      }
+    },
+    "['tactical_board', 'card_hand']": {
+      "baseline": {
+        "rows": 4,
+        "Menu": {
+          "cases": 0,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 4,
+          "exact": 1
+        },
+        "target_cases": 4,
+        "target_exact": 1,
+        "non_target_cases": 0,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 0,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      },
+      "candidate": {
+        "rows": 4,
+        "Menu": {
+          "cases": 0,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 4,
+          "exact": 1
+        },
+        "target_cases": 4,
+        "target_exact": 1,
+        "non_target_cases": 0,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 0,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      }
+    },
+    "ambiguous_action": {
+      "baseline": {
+        "rows": 18,
+        "Menu": {
+          "cases": 0,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 0,
+          "exact": 0
+        },
+        "target_cases": 0,
+        "target_exact": 0,
+        "non_target_cases": 18,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 18,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      },
+      "candidate": {
+        "rows": 18,
+        "Menu": {
+          "cases": 0,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 0,
+          "exact": 0
+        },
+        "target_cases": 0,
+        "target_exact": 0,
+        "non_target_cases": 18,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 18,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      }
+    },
+    "card_hand": {
+      "baseline": {
+        "rows": 33,
+        "Menu": {
+          "cases": 0,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 33,
+          "exact": 5
+        },
+        "target_cases": 33,
+        "target_exact": 5,
+        "non_target_cases": 0,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 0,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      },
+      "candidate": {
+        "rows": 33,
+        "Menu": {
+          "cases": 0,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 33,
+          "exact": 8
+        },
+        "target_cases": 33,
+        "target_exact": 8,
+        "non_target_cases": 0,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 0,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      }
+    },
+    "choice": {
+      "baseline": {
+        "rows": 24,
+        "Menu": {
+          "cases": 24,
+          "exact": 4
+        },
+        "Planning": {
+          "cases": 0,
+          "exact": 0
+        },
+        "target_cases": 24,
+        "target_exact": 4,
+        "non_target_cases": 0,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 0,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      },
+      "candidate": {
+        "rows": 24,
+        "Menu": {
+          "cases": 24,
+          "exact": 3
+        },
+        "Planning": {
+          "cases": 0,
+          "exact": 0
+        },
+        "target_cases": 24,
+        "target_exact": 3,
+        "non_target_cases": 0,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 0,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      }
+    },
+    "collection_inventory": {
+      "baseline": {
+        "rows": 22,
+        "Menu": {
+          "cases": 22,
+          "exact": 2
+        },
+        "Planning": {
+          "cases": 0,
+          "exact": 0
+        },
+        "target_cases": 22,
+        "target_exact": 2,
+        "non_target_cases": 0,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 0,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      },
+      "candidate": {
+        "rows": 22,
+        "Menu": {
+          "cases": 22,
+          "exact": 5
+        },
+        "Planning": {
+          "cases": 0,
+          "exact": 0
+        },
+        "target_cases": 22,
+        "target_exact": 5,
+        "non_target_cases": 0,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 0,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      }
+    },
+    "decorative_diagram": {
+      "baseline": {
+        "rows": 1,
+        "Menu": {
+          "cases": 0,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 0,
+          "exact": 0
+        },
+        "target_cases": 0,
+        "target_exact": 0,
+        "non_target_cases": 1,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 1,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      },
+      "candidate": {
+        "rows": 1,
+        "Menu": {
+          "cases": 0,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 0,
+          "exact": 0
+        },
+        "target_cases": 0,
+        "target_exact": 0,
+        "non_target_cases": 1,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 1,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      }
+    },
+    "gameplay_hud": {
+      "baseline": {
+        "rows": 24,
+        "Menu": {
+          "cases": 0,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 0,
+          "exact": 0
+        },
+        "target_cases": 0,
+        "target_exact": 0,
+        "non_target_cases": 24,
+        "false_target_on_non_target": 1,
+        "abstain_cases": 24,
+        "false_scenes_on_abstain": 1,
+        "correct_other_events": 0
+      },
+      "candidate": {
+        "rows": 24,
+        "Menu": {
+          "cases": 0,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 0,
+          "exact": 0
+        },
+        "target_cases": 0,
+        "target_exact": 0,
+        "non_target_cases": 24,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 24,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      }
+    },
+    "navigation_map": {
+      "baseline": {
+        "rows": 19,
+        "Menu": {
+          "cases": 19,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 0,
+          "exact": 0
+        },
+        "target_cases": 19,
+        "target_exact": 0,
+        "non_target_cases": 0,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 0,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      },
+      "candidate": {
+        "rows": 19,
+        "Menu": {
+          "cases": 19,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 0,
+          "exact": 0
+        },
+        "target_cases": 19,
+        "target_exact": 0,
+        "non_target_cases": 0,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 0,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      }
+    },
+    "ordinary_application": {
+      "baseline": {
+        "rows": 18,
+        "Menu": {
+          "cases": 0,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 0,
+          "exact": 0
+        },
+        "target_cases": 0,
+        "target_exact": 0,
+        "non_target_cases": 18,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 18,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      },
+      "candidate": {
+        "rows": 18,
+        "Menu": {
+          "cases": 0,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 0,
+          "exact": 0
+        },
+        "target_cases": 0,
+        "target_exact": 0,
+        "non_target_cases": 18,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 18,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      }
+    },
+    "other_control": {
+      "baseline": {
+        "rows": 14,
+        "Menu": {
+          "cases": 0,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 0,
+          "exact": 0
+        },
+        "target_cases": 0,
+        "target_exact": 0,
+        "non_target_cases": 14,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 14,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      },
+      "candidate": {
+        "rows": 14,
+        "Menu": {
+          "cases": 0,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 0,
+          "exact": 0
+        },
+        "target_cases": 0,
+        "target_exact": 0,
+        "non_target_cases": 14,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 14,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      }
+    },
+    "other_event": {
+      "baseline": {
+        "rows": 30,
+        "Menu": {
+          "cases": 0,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 0,
+          "exact": 0
+        },
+        "target_cases": 0,
+        "target_exact": 0,
+        "non_target_cases": 30,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 0,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 2
+      },
+      "candidate": {
+        "rows": 30,
+        "Menu": {
+          "cases": 0,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 0,
+          "exact": 0
+        },
+        "target_cases": 0,
+        "target_exact": 0,
+        "non_target_cases": 30,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 0,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 2
+      }
+    },
+    "other_menu": {
+      "baseline": {
+        "rows": 9,
+        "Menu": {
+          "cases": 9,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 0,
+          "exact": 0
+        },
+        "target_cases": 9,
+        "target_exact": 0,
+        "non_target_cases": 0,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 0,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      },
+      "candidate": {
+        "rows": 9,
+        "Menu": {
+          "cases": 9,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 0,
+          "exact": 0
+        },
+        "target_cases": 9,
+        "target_exact": 0,
+        "non_target_cases": 0,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 0,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      }
+    },
+    "settings_configuration": {
+      "baseline": {
+        "rows": 14,
+        "Menu": {
+          "cases": 14,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 0,
+          "exact": 0
+        },
+        "target_cases": 14,
+        "target_exact": 0,
+        "non_target_cases": 0,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 0,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      },
+      "candidate": {
+        "rows": 14,
+        "Menu": {
+          "cases": 14,
+          "exact": 2
+        },
+        "Planning": {
+          "cases": 0,
+          "exact": 0
+        },
+        "target_cases": 14,
+        "target_exact": 2,
+        "non_target_cases": 0,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 0,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      }
+    },
+    "shop": {
+      "baseline": {
+        "rows": 13,
+        "Menu": {
+          "cases": 13,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 0,
+          "exact": 0
+        },
+        "target_cases": 13,
+        "target_exact": 0,
+        "non_target_cases": 0,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 0,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      },
+      "candidate": {
+        "rows": 13,
+        "Menu": {
+          "cases": 13,
+          "exact": 2
+        },
+        "Planning": {
+          "cases": 0,
+          "exact": 0
+        },
+        "target_cases": 13,
+        "target_exact": 2,
+        "non_target_cases": 0,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 0,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      }
+    },
+    "tactical_board": {
+      "baseline": {
+        "rows": 2,
+        "Menu": {
+          "cases": 0,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 2,
+          "exact": 0
+        },
+        "target_cases": 2,
+        "target_exact": 0,
+        "non_target_cases": 0,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 0,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      },
+      "candidate": {
+        "rows": 2,
+        "Menu": {
+          "cases": 0,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 2,
+          "exact": 0
+        },
+        "target_cases": 2,
+        "target_exact": 0,
+        "non_target_cases": 0,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 0,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      }
+    },
+    "world_view": {
+      "baseline": {
+        "rows": 16,
+        "Menu": {
+          "cases": 0,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 0,
+          "exact": 0
+        },
+        "target_cases": 0,
+        "target_exact": 0,
+        "non_target_cases": 16,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 16,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      },
+      "candidate": {
+        "rows": 16,
+        "Menu": {
+          "cases": 0,
+          "exact": 0
+        },
+        "Planning": {
+          "cases": 0,
+          "exact": 0
+        },
+        "target_cases": 0,
+        "target_exact": 0,
+        "non_target_cases": 16,
+        "false_target_on_non_target": 0,
+        "abstain_cases": 16,
+        "false_scenes_on_abstain": 0,
+        "correct_other_events": 0
+      }
+    }
+  },
+  "environment": {
+    "rustc_verbose_version": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5",
+    "cargo_version": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+    "platform": "Linux",
+    "kernel": "7.0.0-1020-azure",
+    "architecture": "x86_64",
+    "libc": [
+      "glibc",
+      "2.43"
+    ],
+    "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+    "logical_cpu_count": 4,
+    "allowed_cpu_count": 4,
+    "build_profile": "release",
+    "rten_num_threads": 1,
+    "build_command": [
+      "cargo",
+      "test",
+      "--release",
+      "--locked",
+      "--bin",
+      "bardwidth",
+      "--no-run",
+      "--message-format=json"
+    ]
+  },
+  "binary_sha256": "9c732644ab0836f620cfc3067654b58e52c3da96500f611a99c9170dd94ff577",
+  "report_files": [
+    {
+      "scope": "baseline",
+      "file": "/workspace/scratch/4afd4ce4a810/v020-development-ci-49182812725/reports/development-main-0.20.0.json",
+      "sha256": "253c80e185e87cdb57b19e0e0eb9189b094ce6697fd151cb266f2eb6540db13e"
+    },
+    {
+      "scope": "candidate",
+      "file": "/workspace/scratch/4afd4ce4a810/v020-text-refinement-ci-49191868663/reports/development-main-0.20.0.json",
+      "sha256": "6f8ece6d5d7b90c3c3bfb860260b9104c0bde6174fb8461b63bcf7f37a7b1fba"
+    },
+    {
+      "scope": "baseline",
+      "file": "/workspace/scratch/4afd4ce4a810/v020-development-ci-49182812725/reports/development-supplement-0.20.0.json",
+      "sha256": "ca7c6dd6f0e409240d36d19d91dcf3216c1a3773939010ac10efbd1ea37a95bc"
+    },
+    {
+      "scope": "candidate",
+      "file": "/workspace/scratch/4afd4ce4a810/v020-text-refinement-ci-49191868663/reports/development-supplement-0.20.0.json",
+      "sha256": "b2faab0a674adf68384ef507a2b1d8979dd140a3e7465bf3d8ac51493d3f7edb"
+    },
+    {
+      "scope": "baseline",
+      "file": "/workspace/scratch/4afd4ce4a810/v020-development-ci-49182812725/reports/application-controls-0.20.0.json",
+      "sha256": "33d8e6d082c256e9f314498d417cce9e7e3463f312b8f3d5035797c4045f3013"
+    },
+    {
+      "scope": "candidate",
+      "file": "/workspace/scratch/4afd4ce4a810/v020-text-refinement-ci-49191868663/reports/application-controls-0.20.0.json",
+      "sha256": "779fbe224a5a10387b5a3a25ca38f1920e7b712b740802d9edf00e576e6bde0f"
+    }
+  ]
+}

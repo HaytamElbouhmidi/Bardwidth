@@ -1,0 +1,74 @@
+{
+  "version": "0.20.0",
+  "replay_revision": 2,
+  "source_base_commit": "de2761520049ebc730a969637419b371a5a46974",
+  "checkout_commit": "06249458df940c7f587503d97fd8d6230f0e15e7",
+  "source_matches_base": true,
+  "source_sha256": {
+    "recognizer_adapter_sha256": "4b9182226b42cf38233b9e0dcff0601848ddd054bff535119da0c1b1eede67ee",
+    "recognizer_primary_dictionary_sha256": "c5cbe34ef40c29c4df07ed012bf96569cb69a2d2a01a07027e9f13cb832bd9cd",
+    "recognizer_fallback_model_sha256": "b5f833dfc5d0eb71da397b4efa06ebeee9b431b690a47d6af40d77d8eabc557f",
+    "recognizer_fallback_dictionary_sha256": "e025a66d31f327ba0c232e03f407ae8d105e1e709e7ccb3f408aa778c24e70d6",
+    "layout_source_sha256": "a54a5c80a3ab23d6177fbd1bcec1bddb9f009dd26f0950cc6e23e903a505b5ad",
+    "context_source_sha256": "7b82283d30fe074e9db14a633ae3592652125126230e29172f6d8fbc8343ed59",
+    "planning_classifier_sha256": "cc4d8ad466c7f89cf701e2e52c0e7b0902ce2f4ac971abb71e111e9ef09f1122",
+    "sidebar_adapter_sha256": "5eae8b5032ce3d37f92940c006d857d6787e8aa67fa186ec72174cf7e64bb1a8",
+    "game_text_sha256": "52dca1a662d8aee212662e3d6e3863574d1dc7c2b82d8c1497b8435115456e82",
+    "detector_adapter_sha256": "44a25d14d5b5c5576cdbfd2c51d0b18db82f98b1937add727953bb40b75f75a6",
+    "menu_classifier_sha256": "8e560cbd4f42e217c26e8ff46ae08968426aba925cf80c53f88d87ca9f2ce2bd",
+    "queue_classifier_sha256": "a3cba5c58a3da215ea04a12321f0fed39a6349fdbf0cbe8b2ec70f2535e59f00",
+    "lifecycle_classifier_sha256": "220a028fa02bf1e9633915d6434d5817ef41e493b078c05794a8198c9fcdf40e",
+    "profile_sha256": "5afa88c135a37a5ec0f52a003079e9d558771934a2857e74dcac74fe186145b3",
+    "capture_geometry_source_sha256": "7a501dec8508c53cfde9d5984163f57f404ddc8bd67ff309141dd48a6ab8b3b2",
+    "evaluator_sha256": "9527437be3e27a78ebb32b16c9d1f98dab214d30ca76c17f93b8569a5eb470ae",
+    "auto_cues_sha256": "8a865356d9a07aaa1c874c210591b58f018d6980a305bef0faea6da99cff41e6",
+    "visual_health_detector_sha256": "2e4fdabc47c9c6e906f4bb2f89f8341cac4726d93128daf2fbf41169d04b23cd",
+    "visual_combat_detector_sha256": "eee2f901e6f70bfeb3e97c0d56b745d7639380e0339ad62103def9607b6e51f1"
+  },
+  "supplemental_source_sha256": {
+    "src/game_text/menu_panels.rs": "6355ecfb1427da14f1b989ff3b63adc5d62e8d50d9eb49acc38d38385b169d85",
+    "tests/gameplay/menu-panel-fixtures-0.20.0.json": "f7fc55953763a5d9b0d23c8d995f1bd0a0bb0a2bab58472528208f7bc4591c65"
+  },
+  "cargo_lock_sha256": "448cfba0b58ffd750a3ea7d9c0d9df9032daec18d8f328b5441c4dff93d07f4f",
+  "cargo_manifest_sha256": "6d7ef20531d59111da97b1b7455b11a9a61cd9714a14cf07d32ba5cff43211c1",
+  "harness_sha256": "4a5798649a7e4908028302699d1d761fea50911e290d66b55c48da0cfcc17b8e",
+  "selected_total": 265,
+  "datasets": [
+    {
+      "dataset": "development-main",
+      "manifest_sha256": "f7a56da03913ea9804422384e7c8e7db9588cded83cf7a8b39ab05b492860fd1",
+      "selected": 211,
+      "verified": 211,
+      "fetch_exit_code": 0,
+      "missing_or_changed": []
+    },
+    {
+      "dataset": "development-supplement",
+      "manifest_sha256": "cd30f73b763bf0099f84ca80e9d598297557010475b7b142cab891782ede5b3e",
+      "selected": 36,
+      "verified": 36,
+      "fetch_exit_code": 0,
+      "missing_or_changed": []
+    },
+    {
+      "dataset": "application-controls",
+      "manifest_sha256": "e8cfb14544adcf146e897abd2a64bb5d916a40f2e0d10424efbb78becbfcef2a",
+      "selected": 18,
+      "verified": 18,
+      "fetch_exit_code": 0,
+      "missing_or_changed": []
+    }
+  ],
+  "complete": true,
+  "models": {
+    "text-detection.onnx": {
+      "expected_sha256": "a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe",
+      "actual_sha256": "a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe"
+    },
+    "text-recognition.onnx": {
+      "expected_sha256": "9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6",
+      "actual_sha256": "9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6"
+    }
+  },
+  "verified_total": 265
+}
