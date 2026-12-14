@@ -1,4 +1,4 @@
-//! Bardwidth v0.20.1 | Stable music choices and optional detailed diagnostics.
+//! Bardwidth v0.21.0 | Clear navigation, focused playback and optional interface motion.
 use crate::{
     appearance::{
         self, Mode as AppearanceMode, Preferences as AppearancePreferences,
@@ -15,6 +15,12 @@ use crate::{
 };
 use eframe::egui::{self, *};
 use std::{collections::HashSet, path::PathBuf, sync::Arc, time::Duration};
+
+mod navigation;
+mod settings;
+
+#[cfg(all(test, target_os = "linux"))]
+mod navigation_tests;
 
 const BARS: [i32; 5] = [16, 30, 20, 38, 24];
 pub fn icon() -> IconData {
@@ -83,8 +89,8 @@ fn style(ctx: &Context) {
     for theme in [egui::Theme::Light, egui::Theme::Dark] {
         ctx.style_mut_of(theme, |s| {
             s.spacing.item_spacing = vec2(8., 8.);
-            s.spacing.button_padding = vec2(10., 7.);
-            s.spacing.interact_size.y = 28.;
+            s.spacing.button_padding = vec2(12., 8.);
+            s.spacing.interact_size.y = 32.;
             s.text_styles
                 .insert(TextStyle::Body, FontId::proportional(15.));
             s.text_styles
@@ -125,15 +131,6 @@ fn compact_text(ui: &mut Ui, text: &str, color: Color32, max_rows: usize) {
     job.wrap.max_rows = max_rows;
     ui.add(Label::new(job).wrap()).on_hover_text(text);
 }
-fn selection_reason(ui: &mut Ui, reason: &str, color: Color32) {
-    let reason = reason.trim();
-    let reason = if reason.is_empty() {
-        "Your queue"
-    } else {
-        reason
-    };
-    compact_text(ui, &format!("Why this song  ·  {reason}"), color, 2);
-}
 fn queue_reason<'a>(view: &'a View, id: &str) -> &'a str {
     view.queue_reasons
         .get(id)
@@ -147,59 +144,39 @@ fn queue_reason<'a>(view: &'a View, id: &str) -> &'a str {
             }
         })
 }
-fn live_mood(ui: &mut Ui, reading: &crate::engine::LiveReading) {
-    let p = appearance::palette(ui);
-    Frame::new()
-        .fill(p.pale)
-        .stroke(Stroke::new(1_f32, p.rule))
-        .corner_radius(5)
-        .inner_margin(10)
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.spacing_mut().item_spacing.y = 4.;
-            ui.label(caption(ui, "Current mood"));
-            let mood = reading
-                .mood
-                .filter(|mood| *mood != Mood::Any)
-                .map(Mood::label)
-                .or_else(|| {
-                    reading
-                        .energy
-                        .and_then(|level| ENERGY.get(level as usize).copied())
-                })
-                .unwrap_or("Reading the screen");
-            ui.label(RichText::new(mood).size(16.).strong().color(p.accent_text));
-            if !reading.status.is_empty() {
-                ui.label(RichText::new(reading.status).size(12.).color(p.navy));
-            }
-            if let Some(energy) = reading.energy.and_then(|level| ENERGY.get(level as usize)) {
-                ui.label(
-                    RichText::new(format!("Energy  ·  {energy}"))
-                        .size(13.)
-                        .color(p.navy),
-                );
-            }
-            if !reading.activity.is_empty() {
-                compact_text(
-                    ui,
-                    &format!("Situation  ·  {}", reading.activity),
-                    p.navy,
-                    2,
-                );
-            }
-            if !reading.source.trim().is_empty() {
-                compact_text(ui, &format!("From {}", reading.source), p.navy, 2);
-            }
-        });
-}
 fn time(secs: f32) -> String {
     let s = secs as u32;
     format!("{}:{:02}", s / 60, s % 60)
 }
 
-#[derive(Clone, Copy, PartialEq, Default)]
+fn capture_attention(ui: &mut Ui, v: &View) {
+    use crate::game::{CaptureIssue, CaptureMode};
+    if !v.db.adaptive {
+        return;
+    }
+    let expected = matches!(
+        v.capture_status.issue,
+        CaptureIssue::Disabled
+            | CaptureIssue::SessionInactive
+            | CaptureIssue::NotSelected
+            | CaptureIssue::Excluded
+    ) || (v.capture_status.issue == CaptureIssue::None
+        && (v.capture_status.mode != CaptureMode::Unavailable || v.game.is_none()));
+    if !expected {
+        let p = appearance::palette(ui);
+        ui.label(
+            RichText::new(v.capture_status.label())
+                .size(13.)
+                .color(p.warning),
+        )
+        .on_hover_text(v.capture_status.detail());
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, Default)]
 enum Tab {
     #[default]
+    NowPlaying,
     Library,
     Playlists,
     Queue,
@@ -208,6 +185,15 @@ enum Tab {
     Games,
     Profiles,
     Settings,
+}
+
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, Default)]
+enum SettingsSection {
+    #[default]
+    Appearance,
+    Audio,
+    Support,
+    Updates,
 }
 
 enum Dialog {
@@ -284,6 +270,7 @@ pub struct App {
     profiles: ProfileEditor,
     last_scan: Arc<Vec<PathBuf>>,
     tab: Tab,
+    settings_section: SettingsSection,
     dialog: Option<Dialog>,
     search: Search,
     playlist: PlaylistSelection,
@@ -311,7 +298,8 @@ impl App {
             covers: Covers::default(),
             profiles: ProfileEditor::default(),
             last_scan: Arc::default(),
-            tab: Tab::Library,
+            tab: Tab::NowPlaying,
+            settings_section: SettingsSection::default(),
             dialog: None,
             search: Search::default(),
             playlist: PlaylistSelection::default(),
@@ -358,402 +346,28 @@ impl App {
         });
     }
 
-    fn header(&mut self, ctx: &Context, v: &View) {
-        let p = appearance::current(ctx);
-        TopBottomPanel::top("brand")
-            .frame(
-                Frame::new()
-                    .fill(p.header)
-                    .inner_margin(Margin::symmetric(24, 14)),
-            )
-            .show(ctx, |ui| {
-                ui.horizontal(|ui| {
-                    let (rect, _) = ui.allocate_exact_size(vec2(40., 36.), Sense::hover());
-                    for (i, &h) in BARS.iter().enumerate() {
-                        let x = rect.left() + 4. + 8. * i as f32;
-                        let height = h as f32 * 0.4;
-                        let y = rect.center().y;
-                        ui.painter().line_segment(
-                            [pos2(x, y - height), pos2(x, y + height)],
-                            Stroke::new(4_f32, p.header_accent_text),
-                        );
-                    }
-                    ui.label(
-                        RichText::new("Bardwidth")
-                            .size(26.)
-                            .strong()
-                            .color(p.header_text),
-                    );
-                    ui.add_space(4.);
-                    ui.label(
-                        RichText::new(concat!("v", env!("CARGO_PKG_VERSION")))
-                            .color(p.header_muted)
-                            .size(13.),
-                    );
-                    ui.add_space(14.);
-                    ui.label(RichText::new("Source").color(p.header_muted).size(13.));
-                    for (mode, name, help) in [
-                        (SourceMode::Personal, "Personal", "Use local music only"),
-                        (
-                            SourceMode::YouTube,
-                            "YouTube",
-                            "Find music automatically and play saved YouTube links",
-                        ),
-                        (
-                            SourceMode::Both,
-                            "Both",
-                            "Use personal tracks and automatically find YouTube music",
-                        ),
-                    ] {
-                        let selected = mode == v.db.mode;
-                        let button = Button::new(RichText::new(name).color(if selected {
-                            p.on_accent
-                        } else {
-                            p.header_text
-                        }))
-                        .fill(if selected { p.accent } else { p.header_surface })
-                        .stroke(if selected {
-                            Stroke::new(1_f32, p.on_accent)
-                        } else {
-                            Stroke::new(1_f32, p.header_muted)
-                        })
-                        .corner_radius(5);
-                        if ui.add(button).on_hover_text(help).clicked() && !selected {
-                            self.search = Search::default();
-                            self.send(Command::Mode(mode));
-                        }
-                    }
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if ui
-                            .add_enabled(
-                                !v.scanning,
-                                primary(
-                                    ui,
-                                    if v.scanning {
-                                        "Scanning…"
-                                    } else {
-                                        "+  Add music"
-                                    },
-                                ),
-                            )
-                            .clicked()
-                        {
-                            self.draft = None;
-                            self.dialog = Some(Dialog::Add);
-                        }
-                        let list = Button::new(RichText::new("+  Playlist").color(p.header_text))
-                            .fill(p.header_surface)
-                            .stroke(Stroke::new(1_f32, p.header_muted));
-                        if ui.add_enabled(!v.importing_playlist, list).clicked() {
-                            self.playlist_dialog();
-                        }
-                        let link =
-                            Button::new(RichText::new("+  YouTube link").color(p.header_text))
-                                .fill(p.header_surface)
-                                .stroke(Stroke::new(1_f32, p.header_muted));
-                        if ui.add(link).clicked() {
-                            self.link_dialog();
-                        }
-                    });
-                });
-            });
-    }
-
-    fn sidebar(&mut self, ctx: &Context, v: &View) {
-        let p = appearance::current(ctx);
-        SidePanel::right("game")
-            .resizable(false)
-            .exact_width(280.)
-            .frame(Frame::new().fill(p.subtle).inner_margin(20))
-            .show(ctx, |ui| {
-                ScrollArea::vertical().id_salt("settings").show(ui, |ui| {
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new("Game sync").size(20.).strong());
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            let mut active = v.db.adaptive;
-                            if ui.checkbox(&mut active, "Auto").changed() {
-                                self.send(Command::Adaptive(active));
-                            }
-                        });
-                    });
-                    ui.add_space(4.);
-                    ui.horizontal(|ui| {
-                        for (idx, name) in ENERGY.iter().enumerate() {
-                            let active = v.energy as usize == idx;
-                            let b = if active { primary(ui, name) } else { action(ui, name) };
-                            if ui
-                                .add_sized([71., 32.], b)
-                                .on_hover_text("Set a fixed energy level")
-                                .clicked()
-                            {
-                                self.send(Command::Level(idx as u8));
-                            }
-                        }
-                    });
-                    if v.db.adaptive {
-                        let activity = v.motion.unwrap_or(0.);
-                        ui.add_space(4.);
-                        ui.add(
-                            ProgressBar::new(activity)
-                                .fill(p.accent)
-                                .desired_height(6.)
-                                .corner_radius(4),
-                        );
-                        let label = match (v.motion, &v.game) {
-                            (Some(_), Some(name)) => {
-                                format!("{name}  ·  {:.0}% motion", activity * 100.)
-                            }
-                            _ if v.away_paused => "Paused while away".to_owned(),
-                            _ if v.away && v.db.away == AwayMode::Continue => {
-                                "Holding the last game energy".to_owned()
-                            }
-                            (_, Some(name)) => name.clone(),
-                            _ => v.live_reading.activity.to_owned(),
-                        };
-                        line(ui, RichText::new(label).size(14.).color(p.navy));
-                        if let Some(ready) = v.league_signal_ready {
-                            let (label, detail) = if ready {
-                                (
-                                    "Following League match data",
-                                    "Fresh local player state and match events support the soundtrack alongside screen cues, including when screen capture briefly fails.",
-                                )
-                            } else {
-                                (
-                                    "League match data unavailable",
-                                    "Local match data becomes available in an active game. Screen recognition continues while the connection is unavailable.",
-                                )
-                            };
-                            ui.label(RichText::new(label).size(13.).color(p.navy))
-                                .on_hover_text(detail);
-                        }
-                        let scope = match v.db.target_mode.unwrap_or_default() {
-                            TargetMode::Automatic => "Automatic game detection".to_owned(),
-                            TargetMode::Selected => format!("{} selected apps", v.targets.len()),
-                            TargetMode::Fullscreen => "Fullscreen and borderless apps".to_owned(),
-                            TargetMode::Any => "Any window".to_owned(),
-                        };
-                        ui.label(RichText::new(scope).color(p.navy).size(13.));
-                        let behavior = match v.db.away {
-                            AwayMode::Pause => "Fade and pause",
-                            AwayMode::Continue => "Keep playing",
-                            AwayMode::Follow => "Follow new app",
-                        };
-                        ui.label(
-                            RichText::new(format!("Alt+Tab  ·  {behavior}"))
-                                .color(p.navy)
-                                .size(13.),
-                        );
-                    } else {
-                        ui.label(
-                            RichText::new(
-                                "Enable Auto to match music to game situations and activity.",
-                            )
-                            .color(p.navy)
-                            .size(14.),
-                        );
-                    }
-                    live_mood(ui, &v.live_reading);
-                    if !v.playback_response.label().is_empty() {
-                        ui.label(RichText::new(v.playback_response.label()).color(p.navy).size(13.));
-                    }
-                    if v.db.adaptive {
-                        ui.label(RichText::new(v.capture_status.label()).color(p.navy).size(12.))
-                            .on_hover_text(v.capture_status.detail());
-                        ui.label(RichText::new(v.adaptive_response.label()).color(p.navy).size(12.));
-                    }
-                    ui.horizontal(|ui| {
-                        if ui.add(action(ui, "Game settings")).clicked() {
-                            self.tab = Tab::Games;
-                        }
-                        if ui.add(action(ui, "Profiles")).clicked() {
-                            self.tab = Tab::Profiles;
-                        }
-                    });
-                    ui.add_space(4.);
-                    ui.separator();
-                    ui.add_space(4.);
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new("Crossfade").strong());
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            ui.label(RichText::new(format!("{:.1} s", v.db.fade)).color(p.accent_text));
-                        });
-                    });
-                    ui.spacing_mut().slider_width = ui.available_width() - 6.;
-                    let mut fade = v.db.fade;
-                    if ui
-                        .add(
-                            Slider::new(&mut fade, 0.5..=12.)
-                                .step_by(0.5)
-                                .show_value(false)
-                                .trailing_fill(true),
-                        )
-                        .changed()
-                    {
-                        self.send(Command::Fade(fade));
-                    }
-                    ui.label(
-                        RichText::new("Automatic changes use this duration. The outgoing song fades down as the next song fades in.")
-                            .size(13.)
-                            .color(p.navy),
-                    );
-                    ui.add_space(8.);
-                    ui.separator();
-                    ui.add_space(4.);
-                    let explicit_next = v.next.as_ref().is_some_and(|id| {
-                        v.db.active_requests().any(|request| request.next && &request.id == id)
-                    });
-                    ui.label(RichText::new(if explicit_next { "Up next" } else { "Current suggestion" }).size(19.).strong());
-                    if !explicit_next && v.db.auto_queue {
-                        ui.label(RichText::new("The game can change this choice at any time.").color(p.navy).size(12.));
-                    }
-                    if let Some(next) = v.next.as_deref().and_then(|id| v.db.playable(id)) {
-                        ui.horizontal(|ui| {
-                            self.thumbnail(ui, next, 40., false);
-                            ui.vertical(|ui| {
-                                ui.spacing_mut().item_spacing.y = 2.;
-                                line(ui, RichText::new(&next.title).strong().size(15.));
-                                line(ui, RichText::new(details(next)).color(p.navy).size(13.));
-                            });
-                        });
-                        let source = if next.video_id().is_some() {
-                            "YouTube  ·  "
-                        } else {
-                            ""
-                        };
-                        ui.label(
-                            RichText::new(format!(
-                                "{source}{}",
-                                ENERGY[next.energy as usize]
-                            ))
-                            .color(p.accent_text)
-                            .size(13.),
-                        );
-                        selection_reason(ui, queue_reason(v, &next.id), p.accent_text);
-                    } else {
-                        ui.label(
-                            RichText::new(if v.db.auto_queue {
-                                "Press Play to start the automatic queue."
-                            } else {
-                                "Your queued songs will appear here."
-                            })
-                                .color(p.navy)
-                                .size(14.),
-                        );
-                    }
-                });
-            });
-    }
-
-    fn tabs(&mut self, ui: &mut Ui, v: &View) {
+    fn library(&mut self, ui: &mut Ui, v: &View) {
         let p = appearance::palette(ui);
         ui.horizontal_wrapped(|ui| {
-            let tabs = [
-                (Tab::Library, format!("Library  {}", v.db.visible.len())),
-                (Tab::Playlists, "Playlists".to_owned()),
-                (
-                    Tab::Queue,
-                    format!(
-                        "Queue  {}",
-                        v.db.active_requests().count() + v.auto_queue.len()
-                    ),
-                ),
-                (Tab::Folders, "Folders".to_owned()),
-                (Tab::Games, "Games".to_owned()),
-                (Tab::Profiles, "Profiles".to_owned()),
-                (Tab::Filters, "Filters".to_owned()),
-                (Tab::Settings, "Settings".to_owned()),
-            ];
-            for (tab, label) in tabs {
-                let selected = self.tab == tab;
-                let text = RichText::new(label).strong().size(16.).color(if selected {
-                    p.accent_text
-                } else {
-                    p.text
-                });
-                let btn = Button::new(text)
-                    .fill(if selected { p.pale } else { p.canvas })
-                    .corner_radius(6);
-                if ui.add(btn).clicked() {
-                    if tab == Tab::Settings && !selected {
-                        self.send(Command::RefreshOutputDevices);
-                    }
-                    self.tab = tab;
-                }
-            }
-            if self.tab == Tab::Library && !v.db.songs.is_empty() {
-                let changed = ui
-                    .add_sized(
-                        [ui.available_width().clamp(180., 265.), 32.],
-                        TextEdit::singleline(&mut self.search.text)
-                            .font(TextStyle::Body)
-                            .hint_text("Search songs, albums or genres"),
-                    )
-                    .changed();
-                self.search.update(&v.db, changed);
+            let changed = ui
+                .add_sized(
+                    [ui.available_width().min(420.), 34.],
+                    TextEdit::singleline(&mut self.search.text)
+                        .font(TextStyle::Body)
+                        .hint_text("Search songs, artists or genres"),
+                )
+                .changed();
+            self.search.update(&v.db, changed);
+            ui.label(
+                RichText::new(format!("{} songs", self.search.matches.len()))
+                    .size(13.)
+                    .color(p.muted),
+            );
+            if v.db.liked_only {
+                ui.label(RichText::new("Liked only").size(12.).color(p.accent_text));
             }
         });
         ui.add_space(8.);
-        #[cfg(any(windows, target_os = "linux", test))]
-        if self.tab != Tab::Settings
-            && let crate::update::Status::Available(release) = &self.updates.status
-        {
-            let notice = format!("Bardwidth v{} is available.", release.version);
-            ui.horizontal_wrapped(|ui| {
-                ui.colored_label(p.accent_text, notice);
-                if ui.add(action(ui, "View update")).clicked() {
-                    self.tab = Tab::Settings;
-                    self.send(Command::RefreshOutputDevices);
-                }
-            });
-        }
-        if v.importing_playlist {
-            ui.horizontal(|ui| {
-                ui.spinner();
-                ui.label("Importing YouTube playlist");
-                if ui.add(action(ui, "Cancel")).clicked() {
-                    self.send(Command::CancelPlaylistImport);
-                }
-            });
-        }
-        if !v.storage_error.is_empty() {
-            ui.colored_label(p.error, &v.storage_error);
-        }
-        if !v.message.is_empty() {
-            Frame::new()
-                .fill(p.pale)
-                .corner_radius(4)
-                .inner_margin(Margin::symmetric(8, 4))
-                .show(ui, |ui| {
-                    ui.set_width(ui.available_width());
-                    ui.horizontal(|ui| {
-                        if ui.small_button("Dismiss").clicked() {
-                            self.send(Command::ClearNotice);
-                        }
-                        ui.label(RichText::new(&v.message).size(13.).color(p.accent_text));
-                    });
-                });
-        }
-        match self.tab {
-            Tab::Library => self.library(ui, v),
-            Tab::Playlists => self.playlists(ui, v),
-            Tab::Queue => self.queue(ui, v),
-            Tab::Filters => self.filters(ui, v),
-            Tab::Folders => self.folders(ui, v),
-            Tab::Games => self.games(ui, v),
-            Tab::Settings => self.settings(ui, v),
-            Tab::Profiles => {
-                ScrollArea::vertical()
-                    .id_salt("game_profiles")
-                    .show(ui, |ui| {
-                        if let Some(command) = self.profiles.show(ui, v) {
-                            self.send(command);
-                        }
-                    });
-            }
-        }
-    }
-    fn library(&mut self, ui: &mut Ui, v: &View) {
-        let p = appearance::palette(ui);
         self.search.update(&v.db, false);
         if self.search.matches.is_empty() {
             let empty = !v.db.songs.iter().any(|song| v.db.in_source(song));
@@ -802,7 +416,7 @@ impl App {
                         self.send(Command::Toggle);
                     }
                     ui.label(
-                        RichText::new("You can also add a favorite song or playlist above.")
+                        RichText::new("Add a favorite song or playlist from Add music.")
                             .color(p.navy)
                             .size(13.),
                     );
@@ -841,80 +455,42 @@ impl App {
     fn library_row(&mut self, ui: &mut Ui, song: &Track, v: &View) {
         let p = appearance::palette(ui);
         let playing = v.current.as_ref() == Some(&song.id);
-        let bg = if playing { p.pale } else { p.surface };
-        let pending = v.db.requests.iter().find(|r| r.id == song.id);
+        let pending = v.db.requests.iter().any(|r| r.id == song.id);
         Frame::new()
-            .fill(bg)
+            .fill(if playing { p.pale } else { p.surface })
             .inner_margin(Margin::symmetric(10, 6))
-            .corner_radius(5)
+            .corner_radius(6)
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 ui.allocate_ui_with_layout(
                     vec2(ui.available_width(), 48.),
                     Layout::left_to_right(Align::Center),
                     |ui| {
-                        let glyph = if playing && !v.paused && !v.away_paused {
-                            Glyph::Pause
-                        } else {
-                            Glyph::Play
-                        };
-                        if transport(ui, glyph, 30., false)
-                            .on_hover_text("Play this selection")
-                            .clicked()
-                        {
-                            if playing {
-                                self.send(Command::Toggle);
-                            } else {
-                                self.send(Command::Play(song.id.clone()));
-                            }
+                        let glyph = if playing && !v.paused && !v.away_paused { Glyph::Pause } else { Glyph::Play };
+                        if transport(ui, glyph, 30., false).on_hover_text("Play or pause this song").clicked() {
+                            self.send(if playing { Command::Toggle } else { Command::Play(song.id.clone()) });
                         }
                         self.thumbnail(ui, song, 42., true);
-                        let title_width = (ui.available_width() - 348.).max(78.);
-                        ui.allocate_ui_with_layout(
-                            vec2(title_width, 44.),
-                            Layout::top_down(Align::Min),
-                            |ui| {
-                                ui.set_width(title_width);
-                                ui.spacing_mut().item_spacing.y = 2.;
-                                line(
-                                    ui,
-                                    RichText::new(&song.title).color(p.text).strong().size(16.),
-                                );
-                                line(ui, RichText::new(credit(song)).size(13.).color(p.navy));
-                            },
-                        );
-                        ui.add_sized(
-                            [64., 28.],
-                            Label::new(
-                                RichText::new(ENERGY[song.energy as usize])
-                                    .color(p.teal)
-                                    .size(13.),
-                            )
-                            .truncate(),
-                        );
-                        let next = if pending.is_some_and(|r| r.next) {
-                            primary(ui, "Play next")
-                        } else {
-                            action(ui, "Play next")
-                        };
-                        if ui
-                            .add_sized([82., 32.], next)
-                            .on_hover_text("Reserve the very next slot")
+                        let show_energy = ui.available_width() > 650.;
+                        let reserved = if show_energy { 332. } else { 260. };
+                        let title_width = (ui.available_width() - reserved).max(100.);
+                        ui.allocate_ui_with_layout(vec2(title_width, 44.), Layout::top_down(Align::Min), |ui| {
+                            ui.set_width(title_width);
+                            ui.spacing_mut().item_spacing.y = 2.;
+                            line(ui, RichText::new(&song.title).strong().size(16.).color(p.text));
+                            line(ui, RichText::new(credit(song)).size(13.).color(p.muted));
+                        });
+                        if show_energy {
+                            ui.add_sized([64., 28.], Label::new(RichText::new(ENERGY[song.energy.min(2) as usize]).color(p.teal).size(12.)).truncate());
+                        }
+                        if let Some(command) = song_reactions(ui, song, &v.db) {
+                            self.send(command);
+                        }
+                        if ui.add_sized([82., 32.], if pending { primary(ui, "Queued") } else { action(ui, "Play next") })
+                            .on_hover_text("Reserve the next slot. More has an option to wait for matching energy.")
                             .clicked()
                         {
                             self.send(Command::Queue(song.id.clone(), true));
-                        }
-                        let fit = if pending.is_some_and(|r| !r.next) {
-                            primary(ui, "When it fits")
-                        } else {
-                            action(ui, "When it fits")
-                        };
-                        if ui
-                            .add_sized([100., 32.], fit)
-                            .on_hover_text("Wait for matching energy or three selections")
-                            .clicked()
-                        {
-                            self.send(Command::Queue(song.id.clone(), false));
                         }
                         ui.menu_button("More", |ui| self.row_menu(ui, song, v));
                     },
@@ -922,6 +498,19 @@ impl App {
             });
     }
     fn row_menu(&mut self, ui: &mut Ui, song: &Track, v: &View) {
+        if ui.button("Play next").clicked() {
+            self.send(Command::Queue(song.id.clone(), true));
+            ui.close_menu();
+        }
+        if ui
+            .button("Queue when it fits")
+            .on_hover_text("Wait for matching energy or three selections")
+            .clicked()
+        {
+            self.send(Command::Queue(song.id.clone(), false));
+            ui.close_menu();
+        }
+        ui.separator();
         if let Some(url) = song.link()
             && ui.button("Copy YouTube link").clicked()
         {
@@ -1098,7 +687,7 @@ impl App {
                 (
                     PlaylistAction::Dislike,
                     "Dislike selected",
-                    "Hide these songs. Restore them in Filters.",
+                    "Hide these songs. Restore them in Library > Music filters.",
                 ),
                 (
                     PlaylistAction::QueueNext,
@@ -1132,7 +721,7 @@ impl App {
         });
         ui.separator();
         if rows.is_empty() {
-            ui.label("No tracks available. You can restore disliked songs in Filters.");
+            ui.label("No tracks available. Restore disliked songs in Library > Music filters.");
         }
         ScrollArea::vertical()
             .id_salt(("playlist_members", &playlist.id))
@@ -1186,7 +775,10 @@ impl App {
                             |ui| {
                                 ui.set_width(width);
                                 ui.spacing_mut().item_spacing.y = 2.;
-                                line(ui, RichText::new(&song.title).size(16.).strong());
+                                line(
+                                    ui,
+                                    RichText::new(&song.title).size(16.).strong().color(p.text),
+                                );
                                 let details = details(song);
                                 let summary = if song.artist.is_empty() {
                                     details
@@ -1212,37 +804,31 @@ impl App {
     fn queue(&mut self, ui: &mut Ui, v: &View) {
         let p = appearance::palette(ui);
         self.auto_queue_controls(ui, v);
-        ui.horizontal_wrapped(|ui| {
-            if ui
-                .add_enabled(
-                    v.db.auto_queue || !v.db.requests.is_empty() || !v.auto_queue.is_empty(),
-                    action(ui, "Clear queue"),
-                )
-                .on_hover_text("Remove every upcoming song and turn off Auto queue. The current song keeps playing.")
-                .clicked()
-            {
-                self.send(Command::ClearQueue);
-            }
-            ui.label(RichText::new("Clear upcoming songs and stop automatic refilling.").size(14.).color(p.navy));
-        });
         ui.add_space(4.);
         ui.separator();
         let active: Vec<_> = v.db.active_requests().collect();
         let hidden = v.db.requests.len() - active.len();
         ScrollArea::vertical().id_salt("requests").show(ui, |ui| {
-            ui.label(RichText::new("Your requests").size(19.).strong());
-            ui.label(RichText::new("Play next takes priority. When it fits requests wait for matching energy or three selections.").color(p.navy).size(14.));
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(format!("Your requests  ·  {}", active.len())).size(17.).strong())
+                    .on_hover_text("Play next takes priority. When it fits waits for matching energy or three selections.");
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if ui.add_enabled(v.db.auto_queue || !v.db.requests.is_empty() || !v.auto_queue.is_empty(), action(ui, "Clear queue"))
+                        .on_hover_text("Remove upcoming songs and turn off Auto queue. The current song keeps playing.")
+                        .clicked()
+                    {
+                        self.send(Command::ClearQueue);
+                    }
+                });
+            });
             if hidden > 0 {
-                ui.label(format!("Requests on hold while their source is off  ·  {hidden}"));
+                ui.label(RichText::new(format!("{hidden} requests on hold while their source is off")).size(12.).color(p.muted));
             }
             if active.is_empty() {
-                ui.label("No manual requests. Use Play next on any song to choose it yourself.");
+                ui.label(RichText::new("Use Play next on a song to add your own request.").size(13.).color(p.muted));
             }
-            for req in active {
-                self.request_row(ui, v, req);
-            }
+            for req in active { self.request_row(ui, v, req); }
             ui.add_space(8.);
-            ui.separator();
             self.automatic_queue_rows(ui, v);
         });
     }
@@ -1277,7 +863,10 @@ impl App {
                             |ui| {
                                 ui.set_width(width);
                                 ui.spacing_mut().item_spacing.y = 2.;
-                                line(ui, RichText::new(&song.title).size(16.).strong());
+                                line(
+                                    ui,
+                                    RichText::new(&song.title).size(16.).strong().color(p.text),
+                                );
                                 line(ui, RichText::new(credit(song)).color(p.navy).size(13.));
                             },
                         );
@@ -1336,86 +925,95 @@ impl App {
                         });
                     },
                 );
-                selection_reason(ui, queue_reason(v, &req.id), p.accent_text);
+                // Details remain available without increasing every row's height.
+                ui.response().on_hover_text(queue_reason(v, &req.id));
             });
     }
 
     fn auto_queue_controls(&self, ui: &mut Ui, v: &View) {
         let p = appearance::palette(ui);
-        if v.current.is_none() && v.db.resume.is_some() {
-            ui.horizontal_wrapped(|ui| {
-                ui.label(
-                    RichText::new("Play starts a fresh selection for the current context.")
-                        .size(13.)
-                        .color(p.navy),
-                );
+        ui.horizontal_wrapped(|ui| {
+            let mut enabled = v.db.auto_queue;
+            if ui
+                .checkbox(&mut enabled, "Auto queue")
+                .on_hover_text("Keep finding songs after your requests")
+                .changed()
+            {
+                self.send(Command::AutoQueue(enabled));
+            }
+            let mut mode = v.db.auto_queue_mode;
+            ui.add_enabled_ui(enabled, |ui| {
+                ComboBox::from_id_salt("automatic-queue-mode")
+                    .selected_text(if mode == AutoQueueMode::Context {
+                        "Follow game & screen"
+                    } else {
+                        "Related music"
+                    })
+                    .show_ui(ui, |ui| {
+                        ui.selectable_value(
+                            &mut mode,
+                            AutoQueueMode::Context,
+                            "Follow game & screen",
+                        );
+                        ui.selectable_value(&mut mode, AutoQueueMode::Related, "Related music");
+                    });
+            });
+            if mode != v.db.auto_queue_mode {
+                self.send(Command::AutoQueueMode(mode));
+            }
+        });
+        CollapsingHeader::new("Queue options")
+            .id_salt("auto-queue-options")
+            .show(ui, |ui| {
+                let mut variety = v.db.variety;
                 if ui
-                    .add_enabled(
-                        !v.pending_playback && !v.discovering && v.loading.is_none(),
-                        action(ui, "Resume last song"),
-                    )
-                    .clicked()
+                    .checkbox(&mut variety, "Vary artists and soundtracks")
+                    .on_hover_text("Prefer variety when the mood fits")
+                    .changed()
+                {
+                    self.send(Command::Variety(variety));
+                }
+                ui.label(
+                    RichText::new(if !v.db.auto_queue {
+                        "Playback ends after your queued requests."
+                    } else if v.db.auto_queue_mode == AutoQueueMode::Related {
+                        "Find music related to the current song, within your filters."
+                    } else {
+                        "Suggestions adapt to fresh game cues and your music filters."
+                    })
+                    .size(13.)
+                    .color(p.muted),
+                );
+                if v.current.is_none()
+                    && v.db.resume.is_some()
+                    && ui
+                        .add_enabled(
+                            !v.pending_playback && !v.discovering && v.loading.is_none(),
+                            action(ui, "Resume last song"),
+                        )
+                        .clicked()
                 {
                     self.send(Command::ResumePrevious);
                 }
             });
-        }
-        ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new("Automatic queue").size(20.).strong());
-            let mut enabled = v.db.auto_queue;
-            if ui.checkbox(&mut enabled, "Auto queue").changed() {
-                self.send(Command::AutoQueue(enabled));
-            }
-        });
-        let mut mode = v.db.auto_queue_mode;
-        ui.add_enabled_ui(v.db.auto_queue, |ui| {
-            ui.horizontal_wrapped(|ui| {
-                ui.selectable_value(&mut mode, AutoQueueMode::Context, "Follow screen");
-                ui.selectable_value(&mut mode, AutoQueueMode::Related, "Related to current song");
-            });
-        });
-        if mode != v.db.auto_queue_mode {
-            self.send(Command::AutoQueueMode(mode));
-        }
-        let detail = if !v.db.auto_queue {
-            "Finish the current song and your manual requests, then stop."
-        } else if mode == AutoQueueMode::Related {
-            "Keep finding songs related to the current music. Your playback filters still apply."
-        } else {
-            "Respond to the game as it changes, including during a song. Upcoming suggestions adapt to fresh cues and your playback filters."
-        };
-        ui.label(RichText::new(detail).size(14.).color(p.navy));
-        let mut variety = v.db.variety;
-        if ui
-            .checkbox(
-                &mut variety,
-                "Vary artists and soundtracks when the mood fits",
-            )
-            .changed()
-        {
-            self.send(Command::Variety(variety));
-        }
         if v.can_replay_recent {
             ui.horizontal_wrapped(|ui| {
-                ui.label("The matching songs were played recently.");
+                ui.label(RichText::new("Matching songs were played recently.").color(p.muted));
                 if ui.add(action(ui, "Replay least recent song")).clicked() {
                     self.send(Command::ReplayRecent);
                 }
             });
-            ui.label(
-                RichText::new(
-                    "Replay keeps your filters and repeat history. You can also add more music.",
-                )
-                .color(p.navy)
-                .size(13.),
-            );
         }
     }
 
     fn automatic_queue_rows(&mut self, ui: &mut Ui, v: &View) {
         let p = appearance::palette(ui);
-        ui.label(RichText::new("Possible next songs").size(19.).strong());
-        ui.label(RichText::new("A flexible shortlist. New game events can change the order or bring in another song, including before the current song ends.").size(13.).color(p.navy));
+        ui.label(
+            RichText::new(format!("Suggestions  ·  {}", v.auto_queue.len()))
+                .size(17.)
+                .strong(),
+        )
+        .on_hover_text("The game can change this shortlist. Use Play next to reserve a song.");
         if v.buffered_tracks > 0 || v.preparing_tracks > 0 {
             ui.label(
                 RichText::new(format!(
@@ -1460,7 +1058,10 @@ impl App {
                             |ui| {
                                 ui.set_width(width);
                                 ui.spacing_mut().item_spacing.y = 2.;
-                                line(ui, RichText::new(&song.title).size(16.).strong());
+                                line(
+                                    ui,
+                                    RichText::new(&song.title).size(16.).strong().color(p.text),
+                                );
                                 line(
                                     ui,
                                     RichText::new(format!(
@@ -1482,612 +1083,145 @@ impl App {
                             }
                         });
                     });
-                    selection_reason(ui, queue_reason(v, id), p.accent_text);
+                    ui.response().on_hover_text(queue_reason(v, id));
                 });
         }
     }
 
     fn games(&mut self, ui: &mut Ui, v: &View) {
-        let scroll = ScrollArea::vertical().id_salt("game_settings");
-        scroll.show(ui, |ui| self.game_controls(ui, v));
-    }
-
-    fn settings(&mut self, ui: &mut Ui, v: &View) {
         ScrollArea::vertical()
-            .id_salt("bardwidth-settings")
-            .show(ui, |ui| {
-                self.appearance_settings(ui, v);
-                ui.add_space(8.);
-                ui.separator();
-                ui.add_space(8.);
-                self.auto_queue_controls(ui, v);
-                ui.add_space(8.);
-                ui.separator();
-                ui.add_space(8.);
-                self.output_settings(ui, v);
-                self.playback_settings(ui, v);
-                self.recovery_settings(ui, v);
-                #[cfg(any(windows, target_os = "linux", test))]
-                self.update_settings(ui, v);
-            });
-    }
-
-    fn appearance_settings(&mut self, ui: &mut Ui, v: &View) {
-        let p = appearance::palette(ui);
-        let mut preferences = self.appearance_pending.unwrap_or(v.db.appearance);
-        let previous = preferences;
-        ui.label(RichText::new("Appearance").size(20.).strong());
-        ui.label("Choose the look of Bardwidth. Changes apply immediately and save automatically.");
-        ui.add_space(4.);
-        ui.horizontal_wrapped(|ui| {
-            ui.label(caption(ui, "Mode"));
-            for mode in AppearanceMode::ALL {
-                ui.selectable_value(&mut preferences.mode, mode, mode.label());
-            }
-        });
-        if preferences.mode == AppearanceMode::System {
-            ui.label(RichText::new("Follows your desktop appearance. Uses Light when the desktop does not report a preference.").size(13.).color(p.navy));
-        }
-        ui.horizontal_wrapped(|ui| {
-            ui.label(caption(ui, "Theme"));
-            for theme in AppearanceTheme::ALL {
-                let selected = preferences.theme == theme && preferences.custom_accent.is_none();
-                if ui.selectable_label(selected, theme.label()).clicked() {
-                    preferences.theme = theme;
-                    preferences.custom_accent = None;
-                    self.appearance_hex_error = false;
-                }
-            }
-        });
-        let mut custom = preferences.custom_accent.is_some();
-        if ui.checkbox(&mut custom, "Custom accent color").changed() {
-            preferences.custom_accent = custom.then(|| preferences.accent());
-            self.appearance_hex_error = false;
-        }
-        if let Some(mut rgb) = preferences.custom_accent {
-            if self.appearance_hex_source != Some(rgb) {
-                self.appearance_hex = appearance::hex(rgb);
-                self.appearance_hex_source = Some(rgb);
-                self.appearance_hex_error = false;
-            }
-            ui.horizontal_wrapped(|ui| {
-                ui.label(caption(ui, "Accent"));
-                if ui.color_edit_button_srgb(&mut rgb).changed() {
-                    preferences.custom_accent = Some(rgb);
-                    self.appearance_hex = appearance::hex(rgb);
-                    self.appearance_hex_source = Some(rgb);
-                    self.appearance_hex_error = false;
-                }
-                ui.label("Hex");
-                let edit = ui.add(
-                    TextEdit::singleline(&mut self.appearance_hex)
-                        .id_salt("appearance-accent-hex")
-                        .desired_width(100.)
-                        .char_limit(7)
-                        .hint_text("#00843D"),
-                );
-                let enter = edit.lost_focus() && ui.input(|input| input.key_pressed(Key::Enter));
-                if ui.add(action(ui, "Apply color")).clicked() || enter {
-                    if let Some(value) = appearance::parse_hex(&self.appearance_hex) {
-                        preferences.custom_accent = Some(value);
-                        self.appearance_hex = appearance::hex(value);
-                        self.appearance_hex_source = Some(value);
-                        self.appearance_hex_error = false;
-                    } else {
-                        self.appearance_hex_error = true;
-                    }
-                }
-            });
-            if self.appearance_hex_error {
-                ui.colored_label(p.error, "Enter a hex color such as #00843D or #F80.");
-            }
-            ui.label(
-                RichText::new(
-                    "The accent keeps your chosen color. Text and icons adjust to stay readable.",
-                )
-                .size(13.)
-                .color(p.navy),
-            );
-        } else {
-            self.appearance_hex_source = None;
-        }
-        ui.add_space(4.);
-        Frame::new()
-            .fill(p.subtle)
-            .stroke(Stroke::new(1_f32, p.rule))
-            .corner_radius(5)
-            .inner_margin(10)
-            .show(ui, |ui| {
-                ui.horizontal_wrapped(|ui| {
-                    ui.label(caption(ui, "Preview"));
-                    let _ = ui.add(primary(ui, "Primary button"));
-                    let _ = ui.add(action(ui, "Secondary button"));
-                    let _ = ui.selectable_label(true, "Selected item");
-                    ui.label(RichText::new("Accent text").color(p.accent_text));
-                });
-            });
-        ui.horizontal_wrapped(|ui| {
-            if ui.add(action(ui, "Reset appearance")).clicked() {
-                preferences = AppearancePreferences::default();
-                self.appearance_hex.clear();
-                self.appearance_hex_source = None;
-                self.appearance_hex_error = false;
-            }
-            ui.label(
-                RichText::new("Restores Light mode and the Green theme.")
-                    .size(13.)
-                    .color(p.navy),
-            );
-        });
-        if preferences != previous {
-            self.appearance_pending = Some(preferences);
-            appearance::apply(ui.ctx(), preferences);
-            self.send(Command::Appearance(preferences));
-            ui.ctx().request_repaint();
-        }
-    }
-
-    fn playback_settings(&self, ui: &mut Ui, v: &View) {
-        let p = appearance::palette(ui);
-        ui.add_space(12.);
-        ui.separator();
-        ui.add_space(8.);
-        ui.label(
-            RichText::new("Playback during other activity")
-                .size(20.)
-                .strong(),
-        );
-        if !v.db.adaptive {
-            ui.label(RichText::new("Other-app audio handling requires Auto game sync to separate game audio. Call and session handling still use available system signals.").size(13.).color(p.navy));
-        }
-        let mut preferences = v.db.playback.clone();
-        ui.checkbox(
-            &mut preferences.consistent_volume,
-            "Keep track volumes more consistent",
-        );
-        ui.label(RichText::new("Uses a measured level for each song. Your volume and the song's dynamics stay under your control.").size(13.).color(p.navy));
-        ui.horizontal_wrapped(|ui| {
-            ui.label("Watch other audio on");
-            ComboBox::from_id_salt("observed_audio_scope")
-                .selected_text(preferences.audio_scope.label())
-                .show_ui(ui, |ui| {
-                    for scope in crate::system_context::AudioScope::ALL {
-                        ui.selectable_value(&mut preferences.audio_scope, scope, scope.label());
-                    }
-                });
-        });
-        ui.label(RichText::new("Use the selected output for separate game, chat and virtual audio routes. Recognized calls remain a separate signal.").size(13.).color(p.navy));
-        for (id, label, value) in [
-            (
-                "speech-response",
-                "Dialogue, cinematics and calls",
-                &mut preferences.speech,
-            ),
-            (
-                "media-response",
-                "Other apps playing audio",
-                &mut preferences.other_audio,
-            ),
-        ] {
-            ui.horizontal_wrapped(|ui| {
-                ui.label(label);
-                ComboBox::from_id_salt(id)
-                    .selected_text(value.label())
-                    .show_ui(ui, |ui| {
-                        for action in PlaybackAction::ALL {
-                            ui.selectable_value(value, action, action.label());
-                        }
-                    });
-            });
-        }
-        ui.add(
-            Slider::new(&mut preferences.lowered_volume, 0.05..=0.8)
-                .text("Volume while lowered")
-                .custom_formatter(|value, _| format!("{:.0}%", value * 100.0)),
-        );
-        ui.label(RichText::new("Lowering is relative to your normal volume. The volume slider stays where you set it.").size(13.).color(p.navy));
-        ui.checkbox(
-            &mut preferences.pause_on_lock,
-            "Pause when the computer locks",
-        );
-        ui.checkbox(
-            &mut preferences.resume_after_unlock,
-            "Resume automatically after unlocking or waking",
-        );
-        let mut idle = preferences.idle_after_minutes > 0;
-        if ui
-            .checkbox(&mut idle, "Pause after input inactivity")
-            .changed()
-        {
-            preferences.idle_after_minutes = if idle { 10 } else { 0 };
-        }
-        if idle {
-            ui.add(Slider::new(&mut preferences.idle_after_minutes, 1..=120).text("minutes"));
-            if !v.controller_status.is_empty() {
-                ui.label(RichText::new(&v.controller_status).size(13.).color(p.navy));
-            }
-            ui.label(RichText::new("Supported controller input also resets the timer. Leave this off when watching without input. A still picture alone never means you are away.").size(13.).color(p.navy));
-        }
-        ui.add_space(8.);
-        ui.label(RichText::new("Audio device changes").strong());
-        ui.checkbox(
-            &mut preferences.allow_default_fallback,
-            "Allow switching to System default if the output changes or disconnects",
-        );
-        ui.checkbox(
-            &mut preferences.resume_when_device_returns,
-            "Resume when the selected audio device returns",
-        );
-        ui.label(RichText::new("With switching off, playback waits for the chosen device. You can select another output above.").size(13.).color(p.navy));
-        ui.add_space(8.);
-        ui.checkbox(
-            &mut preferences.context_continuity,
-            "Keep a visible game in context for brief app or monitor switches",
-        );
-        ui.label(RichText::new("The game must remain visible on the selected monitor. This lasts up to 5 seconds, then your Alt+Tab setting applies.").size(13.).color(p.navy));
-        if !v.system_status.is_empty() {
-            ui.add_space(4.);
-            ui.label(RichText::new(&v.system_status).size(13.).color(p.navy));
-        }
-        if preferences != v.db.playback {
-            self.send(Command::PlaybackPreferences(preferences));
-        }
-    }
-
-    fn recovery_settings(&mut self, ui: &mut Ui, v: &View) {
-        let p = appearance::palette(ui);
-        ui.add_space(12.);
-        ui.separator();
-        ui.label(
-            RichText::new("Library backup and recovery")
-                .size(20.)
-                .strong(),
-        );
-        ui.label(RichText::new("Backups include music locations, playlists, likes, preferences and recent history. Restoring replaces the active library and preserves the previous file.").size(13.).color(p.navy));
-        let ready = v.library_writable
-            && !v.scanning
-            && !v.scanning_games
-            && !v.importing_playlist
-            && !v.teaching;
-        ui.horizontal_wrapped(|ui| {
-            if ui.add(action(ui, "Export library backup")).clicked()
-                && let Some(path) = rfd::FileDialog::new()
-                    .add_filter("Library backup", &["json"])
-                    .set_file_name("Bardwidth-library-backup.json")
-                    .save_file()
-            {
-                self.send(Command::ExportLibrary(path));
-            }
-            if ui
-                .add_enabled(ready, action(ui, "Import library backup"))
-                .clicked()
-                && let Some(path) = rfd::FileDialog::new()
-                    .add_filter("Library backup", &["json"])
-                    .pick_file()
-            {
-                self.appearance_pending = None;
-                self.send(Command::ImportLibrary(path));
-            }
-            if ui
-                .add_enabled(
-                    ready && v.backup.is_some(),
-                    action(ui, "Restore last saved backup"),
-                )
-                .clicked()
-            {
-                self.appearance_pending = None;
-                self.send(Command::RestoreLibrary);
-            }
-        });
-        if let Some(backup) = &v.backup {
-            ui.label(
-                RichText::new(format!(
-                    "A valid local backup is available ({:.1} KiB).",
-                    backup.bytes as f64 / 1024.
-                ))
-                .size(13.)
-                .color(p.accent_text),
-            );
-        } else {
-            ui.label(
-                RichText::new("A backup is created after the library saves successfully.")
-                    .size(13.)
-                    .color(p.navy),
-            );
-        }
-        if !v.library_writable {
-            ui.colored_label(
-                p.error,
-                "Close the other Bardwidth window before restoring.",
-            );
-        }
-        ui.add_space(8.);
-        ui.label(RichText::new("Troubleshooting").strong());
-        ui.label(RichText::new("Copy a diagnostic report with playback, filters, capture status and recent state changes. Screen contents, document titles, song identities, device names and personal paths are omitted.").size(13.).color(p.navy));
-        self.diagnostic_copy_controls(ui, v);
-        if !v.retry_message.is_empty() {
-            ui.label(&v.retry_message);
-            if ui.add(action(ui, "Retry playback now")).clicked() {
-                self.send(Command::RetryPlayback);
-            }
-        }
-    }
-
-    fn diagnostic_copy_controls(&mut self, ui: &mut Ui, v: &View) {
-        let mut verbose_logging = v.db.verbose_logging;
-        if ui
-            .checkbox(&mut verbose_logging, "Verbose logging")
-            .changed()
-        {
-            self.send(Command::VerboseLogging(verbose_logging));
-        }
-        ui.label(RichText::new("While enabled, keeps a limited local history of detailed song changes and game capture decisions for copied reports. Songs use anonymous labels. Turn this on before reproducing a problem. Turning it off clears this history.").size(13.).color(appearance::palette(ui).navy));
-        let now = ui.input(|input| input.time);
-        let copied = self
-            .diagnostic_copied_until
-            .is_some_and(|until| now < until);
-        if !copied {
-            self.diagnostic_copied_until = None;
-        }
-        ui.horizontal_wrapped(|ui| {
-            let label = if copied {
-                "Copied"
-            } else {
-                "Copy diagnostic report"
-            };
-            if ui.add(action(ui, label)).clicked() {
-                ui.ctx().copy_text(crate::diagnostics::report(v));
-                self.diagnostic_copied_until = Some(now + 4.0);
-                ui.ctx().request_repaint();
-            }
-            if let Some(until) = self.diagnostic_copied_until {
-                ui.colored_label(
-                    appearance::palette(ui).accent_text,
-                    "Diagnostic report copied to clipboard.",
-                );
-                ui.ctx()
-                    .request_repaint_after(Duration::from_secs_f64((until - now).max(0.0)));
-            }
-        });
-    }
-
-    #[cfg(any(windows, target_os = "linux", test))]
-    fn update_settings(&mut self, ui: &mut Ui, v: &View) {
-        let p = appearance::palette(ui);
-        use crate::update::Status;
-        ui.add_space(12.);
-        ui.separator();
-        ui.add_space(8.);
-        ui.label(RichText::new("App updates").size(20.).strong());
-        if matches!(self.updates.status, Status::PackageManaged) {
-            #[cfg(windows)]
-            ui.label("Updates are managed by Microsoft Store or the package provider.");
-            #[cfg(target_os = "linux")]
-            ui.label("This copy is managed by your Linux package manager. Use your distribution's software updater to update Bardwidth.");
-            return;
-        }
-        if !self.updates.portable_allowed() {
-            if let Status::Error(error) = &self.updates.status {
-                ui.colored_label(p.error, error);
-            }
-            return;
-        }
-        ui.horizontal_wrapped(|ui| {
-            ui.label(concat!("Installed version  ", env!("CARGO_PKG_VERSION")));
-            if ui
-                .add_enabled(!self.updates.busy(), action(ui, "Check for updates"))
-                .clicked()
-            {
-                self.updates.check(ui.ctx());
-            }
-        });
-        let mut automatic = self.updates.automatic;
-        if ui
-            .checkbox(&mut automatic, "Check automatically when Bardwidth starts")
-            .changed()
-        {
-            self.updates.set_automatic(automatic);
-        }
-        ui.label(RichText::new("Bardwidth only downloads and installs an update when you choose Update and restart.").size(14.).color(p.navy));
-        if self.updates.preference_error {
-            ui.colored_label(
-                p.error,
-                "Could not save your choice. The previous setting still applies.",
-            );
-        }
-        ui.add_space(4.);
-        match &self.updates.status {
-            Status::Idle | Status::PackageManaged => {}
-            Status::Checking => {
-                ui.label("Checking GitHub for updates…");
-            }
-            Status::Current => {
-                ui.colored_label(p.accent_text, "Bardwidth is up to date.");
-            }
-            Status::Available(release) => {
-                ui.colored_label(
-                    p.accent_text,
-                    format!("Version {} is available.", release.version),
-                );
-                ui.label("Playback will stop when the update is ready. Your library and settings will be kept.");
-                let ready = v.library_writable
-                    && !v.scanning
-                    && !v.scanning_games
-                    && !v.importing_playlist
-                    && !v.teaching
-                    && v.storage_error.is_empty();
-                if ui
-                    .add_enabled(ready, primary(ui, "Update and restart"))
-                    .clicked()
-                {
-                    self.updates.install(ui.ctx());
-                }
-                if !ready {
-                    ui.label("Finish any scans or imports, or resolve the library warning before updating.");
-                }
-            }
-            Status::Installing => {
-                ui.label("Downloading and checking the Bardwidth update…");
-            }
-            Status::Restarting => {
-                ui.label("Restarting Bardwidth…");
-            }
-            Status::Error(error) => {
-                ui.colored_label(p.error, error);
-            }
-        }
-    }
-
-    fn output_settings(&self, ui: &mut Ui, v: &View) {
-        let p = appearance::palette(ui);
-        ui.label(RichText::new("Playback device").size(20.).strong());
-        let preferred = v.db.output_device.as_deref();
-        let preferred_device = v.audio_devices.iter().find(|device| {
-            Some(device.id.as_str()) == preferred || Some(device.name.as_str()) == preferred
-        });
-        let label = match (preferred, preferred_device) {
-            (None, _) => "System default",
-            (Some(_), Some(device)) => device.name.as_str(),
-            (Some(_), None) => "Saved device unavailable",
-        };
-        ui.horizontal_wrapped(|ui| {
-            ComboBox::from_id_salt("playback_device")
-                .width(ui.available_width().min(320.))
-                .truncate()
-                .selected_text(label)
-                .show_ui(ui, |ui| {
-                    if ui
-                        .selectable_label(preferred.is_none(), "System default")
-                        .clicked()
-                    {
-                        self.send(Command::SetOutputDevice(None));
-                    }
-                    for device in v.audio_devices.iter() {
-                        let selected = preferred == Some(device.id.as_str())
-                            || preferred == Some(device.name.as_str());
-                        if ui.selectable_label(selected, &device.name).clicked() {
-                            self.send(Command::SetOutputDevice(Some(device.id.clone())));
-                        }
-                    }
-                });
-            if ui.add(action(ui, "Refresh devices")).clicked() {
-                self.send(Command::RefreshOutputDevices);
-            }
-        });
-        if !v.audio_device_error.is_empty() {
-            ui.colored_label(p.error, &v.audio_device_error);
-        } else if preferred.is_some() && preferred_device.is_none() {
-            ui.label("Connect the saved device, then refresh.");
-        }
-        if !v.output_device_name.is_empty() {
-            ui.label(
-                RichText::new(format!("Current output  ·  {}", v.output_device_name))
-                    .size(13.)
-                    .color(p.navy),
-            );
-        }
+            .id_salt("game_settings")
+            .show(ui, |ui| self.game_controls(ui, v));
     }
 
     fn game_controls(&mut self, ui: &mut Ui, v: &View) {
         let p = appearance::palette(ui);
-        self.monitor_controls(ui, v);
-        ui.add_space(8.);
-        ui.separator();
-        ui.add_space(8.);
-        ui.horizontal(|ui| {
-            ui.label(
-                RichText::new("Which apps should drive the music?")
-                    .strong()
-                    .size(20.),
-            );
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                let mut auto = v.db.adaptive;
-                if ui.checkbox(&mut auto, "Enable game sync").changed() {
-                    self.send(Command::Adaptive(auto));
-                }
-            });
-        });
-        let selected = v.db.target_mode.unwrap_or_default();
-        ui.horizontal_wrapped(|ui| {
-            for (mode, label) in [
-                (TargetMode::Automatic, "Automatic"),
-                (TargetMode::Fullscreen, "Fullscreen / borderless"),
-                (TargetMode::Selected, "Selected games"),
-                (TargetMode::Any, "Any active window"),
-            ] {
-                let button = if mode == selected {
-                    primary(ui, label)
-                } else {
-                    action(ui, label)
-                };
-                if ui.add(button).clicked() && selected != mode {
-                    self.send(Command::Target(mode, normalize_targets(&v.db.game)));
-                }
-            }
-        });
-        ui.add_space(4.);
-        match selected {
-            TargetMode::Automatic => {
-                ui.label("Recognize games in fullscreen, borderless or windowed mode. Music starts from the game's style, then follows recognized cues.");
-            }
-            TargetMode::Fullscreen => {
-                ui.label("Follow the focused app when it fills a monitor, including borderless fullscreen games.");
-            }
-            TargetMode::Selected => self.selected_games(ui, v),
-            TargetMode::Any => {
-                ui.label("Follow the active window, including windowed apps. Switching between eligible windows updates the music.");
-            }
-        }
-        ui.add_space(8.);
-        ui.separator();
-        ui.add_space(4.);
-        self.installed_games(ui, v);
-        #[cfg(any(target_os = "linux", test))]
-        self.screen_sharing(ui, v);
-        ui.add_space(8.);
-        ui.separator();
-        ui.add_space(4.);
-        ui.label(RichText::new("When I Alt+Tab away").strong().size(19.));
-        if v.screen_share.active || v.screen_share.pending {
-            ui.label(RichText::new("Screen sharing stays on your selected source when you Alt+Tab. These controls apply to automatic foreground capture after sharing stops.").size(14.).color(p.navy));
-        }
-        for (mode, label, detail) in [
-            (
-                AwayMode::Pause,
-                "Fade and pause",
-                "Fade out over 0.65 s and fade back in when I return.",
-            ),
-            (
-                AwayMode::Continue,
-                "Keep playing",
-                "Hold the last game energy while I use another app.",
-            ),
-            (
-                AwayMode::Follow,
-                "Follow new app",
-                "Use motion in the new window to choose the next transition.",
-            ),
-        ] {
-            let active = v.db.away == mode;
-            let fill = if active { p.pale } else { p.surface };
-            Frame::new()
-                .fill(fill)
-                .corner_radius(5)
-                .inner_margin(Margin::symmetric(10, 4))
-                .show(ui, |ui| {
-                    ui.set_width(ui.available_width());
-                    ui.horizontal(|ui| {
+        capture_attention(ui, v);
+        Frame::new()
+            .fill(p.surface)
+            .stroke(Stroke::new(1_f32, p.rule))
+            .corner_radius(8)
+            .inner_margin(16)
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new("Follow these apps").strong().size(18.));
+                    let mut auto = v.db.adaptive;
+                    if ui.checkbox(&mut auto, "Enable game sync").changed() {
+                        self.send(Command::Adaptive(auto));
+                    }
+                });
+                let selected = v.db.target_mode.unwrap_or_default();
+                ui.horizontal_wrapped(|ui| {
+                    for (mode, label, detail) in [
+                        (
+                            TargetMode::Automatic,
+                            "Automatic",
+                            "Recognize games in fullscreen, borderless or windowed mode",
+                        ),
+                        (
+                            TargetMode::Fullscreen,
+                            "Fullscreen",
+                            "Follow apps that fill a monitor, including borderless games",
+                        ),
+                        (
+                            TargetMode::Selected,
+                            "Selected games",
+                            "Only follow the games you choose",
+                        ),
+                        (
+                            TargetMode::Any,
+                            "Any window",
+                            "Follow the active app, including windowed apps",
+                        ),
+                    ] {
                         if ui
-                            .add_sized([160., 30.], RadioButton::new(active, label))
+                            .selectable_label(mode == selected, label)
+                            .on_hover_text(detail)
+                            .clicked()
+                            && mode != selected
+                        {
+                            self.send(Command::Target(mode, normalize_targets(&v.db.game)));
+                        }
+                    }
+                });
+                if selected == TargetMode::Selected {
+                    self.selected_games(ui, v);
+                }
+                ui.add_space(8.);
+                self.monitor_controls(ui, v);
+            });
+        ui.add_space(8.);
+        Frame::new()
+            .fill(p.surface)
+            .stroke(Stroke::new(1_f32, p.rule))
+            .corner_radius(8)
+            .inner_margin(16)
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.label(RichText::new("When I Alt+Tab away").strong().size(18.));
+                if v.screen_share.active || v.screen_share.pending {
+                    ui.label(
+                        RichText::new("Screen sharing keeps following your selected source.")
+                            .size(13.)
+                            .color(p.muted),
+                    );
+                }
+                ui.horizontal_wrapped(|ui| {
+                    for (mode, label, detail) in [
+                        (
+                            AwayMode::Pause,
+                            "Fade and pause",
+                            "Fade out over 0.65 s, then fade back in when you return",
+                        ),
+                        (
+                            AwayMode::Continue,
+                            "Keep playing",
+                            "Keep the last game energy while you use another app",
+                        ),
+                        (
+                            AwayMode::Follow,
+                            "Follow new app",
+                            "Let the new app guide the soundtrack",
+                        ),
+                    ] {
+                        if ui
+                            .selectable_label(v.db.away == mode, label)
+                            .on_hover_text(detail)
                             .clicked()
                         {
                             self.send(Command::Away(mode));
                         }
-                        ui.label(RichText::new(detail).size(14.).color(p.navy));
-                    });
+                    }
                 });
-        }
-        ui.add_space(4.);
+            });
+        ui.add_space(8.);
+        CollapsingHeader::new(format!(
+            "Installed games  ·  {}",
+            v.db.detected_games
+                .len()
+                .saturating_sub(v.db.excluded_games.len())
+        ))
+        .id_salt("installed-games-section")
+        .show(ui, |ui| self.installed_games(ui, v));
+        #[cfg(any(target_os = "linux", test))]
+        CollapsingHeader::new("Screen sharing (Wayland)")
+            .id_salt("screen-sharing-section")
+            .default_open(v.screen_share.active || v.screen_share.pending)
+            .show(ui, |ui| self.screen_sharing(ui, v));
+        CollapsingHeader::new("Live detection details")
+            .id_salt("game-status-details")
+            .show(ui, |ui| {
+                ui.label(v.capture_status.label())
+                    .on_hover_text(v.capture_status.detail());
+                ui.label(v.adaptive_response.label());
+                if !v.live_reading.activity.is_empty() {
+                    ui.label(v.live_reading.activity);
+                }
+                if !v.live_reading.source.is_empty() {
+                    ui.label(v.live_reading.source);
+                }
+            });
     }
 
     fn installed_games(&self, ui: &mut Ui, v: &View) {
@@ -2101,7 +1235,7 @@ impl App {
                 self.send(Command::ScanGames);
             }
             if v.scanning_games {
-                ui.spinner();
+                appearance::busy_indicator(ui);
                 ui.label("Scanning…");
             }
         });
@@ -2194,7 +1328,7 @@ impl App {
 
     fn monitor_controls(&self, ui: &mut Ui, v: &View) {
         let p = appearance::palette(ui);
-        ui.label(RichText::new("Monitor to follow").strong().size(20.));
+        ui.label(RichText::new("Monitor to follow").strong());
         let preferred = v.db.capture_monitor.as_deref();
         let selected = preferred.and_then(|id| v.monitors.iter().find(|monitor| monitor.id == id));
         let label = match (preferred, selected) {
@@ -2241,8 +1375,20 @@ impl App {
         } else {
             "Automatic follows the game's window across displays. Choose a specific monitor to keep capture on that display."
         };
-        ui.label(RichText::new(detail).size(14.).color(p.navy));
+        ui.label(
+            RichText::new(if v.screen_share.active || v.screen_share.pending {
+                "Using your shared source"
+            } else if preferred.is_some() {
+                "Capture is limited to the selected monitor"
+            } else {
+                "Automatic follows the game's display"
+            })
+            .size(12.)
+            .color(p.muted),
+        )
+        .on_hover_text(detail);
         if !v.screen_share.active && !v.screen_share.pending {
+            CollapsingHeader::new("Follow a specific window").id_salt("pin-window-settings").default_open(v.following_pin).show(ui, |ui| {
             ui.add_space(8.);
             ui.label(RichText::new("Window to follow").strong());
             ui.horizontal_wrapped(|ui| {
@@ -2276,7 +1422,9 @@ impl App {
                         }
                     });
             }
-            ui.label(RichText::new("A selected window stays in context while you use another app. New readings require it to be visible. Automatic display selection follows the window when it moves. Choosing a fixed monitor clears the window selection.").size(13.).color(p.navy));
+            ui.label(RichText::new("Keep this window visible so Bardwidth can read it.").size(13.).color(p.muted))
+                .on_hover_text("The selected window stays in context when you switch apps. Automatic display selection follows it across monitors. Choosing a fixed monitor clears the window selection.");
+            });
         }
     }
 
@@ -2320,7 +1468,7 @@ impl App {
                 self.send(Command::StopScreenShare);
             }
             if v.screen_share.pending {
-                ui.spinner();
+                appearance::busy_indicator(ui);
             }
         });
         if !v.screen_share.message.is_empty() {
@@ -2482,8 +1630,10 @@ impl App {
         );
         if v.db.mode == SourceMode::YouTube {
             ui.label(
-                RichText::new("Switch the source to Personal or Both to include these songs.")
-                    .color(p.accent_text),
+                RichText::new(
+                    "Choose Local music or Local + YouTube in Music source to include these songs.",
+                )
+                .color(p.accent_text),
             );
         }
         ui.add_space(4.);
@@ -2549,10 +1699,10 @@ impl App {
                 });
         }
         ui.add_space(8.);
-        ui.label(RichText::new("Bardwidth checks linked folders at startup. Use Rescan to pick up new songs during a session. Unlinking keeps the files on disk.").size(14.).color(p.navy));
-        ui.add_space(4.);
-        ui.label(RichText::new("Song energy").size(17.).strong());
-        ui.label("Mood, tempo and genre tags set each song’s energy. Use More > Edit song details to adjust it.");
+        CollapsingHeader::new("About linked music").show(ui, |ui| {
+            ui.label("Folders are checked at startup. Rescan picks up new music during a session. Unlink keeps your files on disk.");
+            ui.label("To change a song's energy, open Songs > More > Edit song details.");
+        });
     }
 
     fn filters(&mut self, ui: &mut Ui, v: &View) {
@@ -2728,7 +1878,7 @@ impl App {
             .frame(
                 Frame::new()
                     .fill(p.header_surface)
-                    .inner_margin(Margin::symmetric(24, 16)),
+                    .inner_margin(Margin::symmetric(20, 12)),
             )
             .show(ctx, |ui| {
                 let active = v.track();
@@ -2944,33 +2094,30 @@ impl App {
                 {
                     self.send(Command::ReplayRecent);
                 }
-                if active.is_some() {
-                    selection_reason(ui, &v.current_selection_reason, p.header_accent_text);
-                    if !v.stream_credit.trim().is_empty() {
-                        ui.horizontal(|ui| {
-                            let width = (ui.available_width() - 116.).max(100.);
-                            ui.allocate_ui_with_layout(
-                                vec2(width, 28.),
-                                Layout::top_down(Align::Min),
-                                |ui| {
-                                    ui.set_width(width);
-                                    compact_text(
-                                        ui,
-                                        &format!("Stream credit  ·  {}", v.stream_credit),
-                                        p.header_muted,
-                                        2,
-                                    );
-                                },
-                            );
-                            if ui
-                                .add(action(ui, "Copy credit"))
-                                .on_hover_text("Copy the full streaming credit")
-                                .clicked()
-                            {
-                                ui.ctx().copy_text(v.stream_credit.clone());
-                            }
-                        });
-                    }
+                if active.is_some() && !v.stream_credit.trim().is_empty() {
+                    ui.horizontal(|ui| {
+                        let width = (ui.available_width() - 116.).max(100.);
+                        ui.allocate_ui_with_layout(
+                            vec2(width, 28.),
+                            Layout::top_down(Align::Min),
+                            |ui| {
+                                ui.set_width(width);
+                                compact_text(
+                                    ui,
+                                    &format!("Stream credit  ·  {}", v.stream_credit),
+                                    p.header_muted,
+                                    2,
+                                );
+                            },
+                        );
+                        if ui
+                            .add(action(ui, "Copy credit"))
+                            .on_hover_text("Copy the full streaming credit")
+                            .clicked()
+                        {
+                            ui.ctx().copy_text(v.stream_credit.clone());
+                        }
+                    });
                 }
             });
     }
@@ -3190,10 +2337,10 @@ impl App {
         }
         self.header(ctx, v);
         self.player(ctx, v);
-        self.sidebar(ctx, v);
+        self.navigation(ctx, v);
         CentralPanel::default()
             .frame(Frame::new().fill(p.canvas).inner_margin(20))
-            .show(ctx, |ui| self.tabs(ui, v));
+            .show(ctx, |ui| self.content(ui, v));
         self.dialogs(ctx);
     }
 }
@@ -3403,6 +2550,15 @@ fn reaction(ui: &mut Ui, up: bool, selected: bool) -> Response {
 fn transport(ui: &mut Ui, glyph: Glyph, size: f32, dark: bool) -> Response {
     let p = appearance::palette(ui);
     let (rect, response) = ui.allocate_exact_size(Vec2::splat(size), Sense::click());
+    let label = match glyph {
+        Glyph::Play => "Play",
+        Glyph::Pause => "Pause",
+        Glyph::Cancel => "Cancel loading",
+        Glyph::Next => "Next song",
+        Glyph::Stop => "Stop playback",
+    };
+    response.widget_info(|| WidgetInfo::labeled(WidgetType::Button, ui.is_enabled(), label));
+    let hover = appearance::animate_bool(ui.ctx(), response.id.with("hover"), response.hovered());
     let c = rect.center();
     let r = size * 0.5;
     let paint = ui.painter();
@@ -3422,7 +2578,7 @@ fn transport(ui: &mut Ui, glyph: Glyph, size: f32, dark: bool) -> Response {
             (false, true) => p.subtle,
             (false, false) => p.pale,
         };
-        paint.circle_filled(c, r, bg);
+        paint.circle_filled(c, r - 1. + hover, bg);
         if dark {
             paint.circle_stroke(c, r - 0.5, Stroke::new(1_f32, p.header_accent_text));
         }
@@ -3468,6 +2624,13 @@ fn transport(ui: &mut Ui, glyph: Glyph, size: f32, dark: bool) -> Response {
         Glyph::Stop => {
             paint.rect_filled(Rect::from_center_size(c, Vec2::splat(0.8 * r)), 1, ink);
         }
+    }
+    if response.has_focus() {
+        paint.circle_stroke(
+            c,
+            r - 1.,
+            Stroke::new(2_f32, if dark { p.header_text } else { p.accent_text }),
+        );
     }
     response.on_hover_cursor(CursorIcon::PointingHand)
 }

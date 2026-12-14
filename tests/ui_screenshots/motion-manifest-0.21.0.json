@@ -1,0 +1,65 @@
+{
+  "version": "0.21.0",
+  "author": "Haytam Elbouhmidi",
+  "sample_data": true,
+  "renderer": "eframe / egui Glow",
+  "capture": "ViewportCommand::Screenshot and Event::Screenshot",
+  "viewport_pixels": [
+    1160,
+    740
+  ],
+  "encoding": "192 color global GIF palette, observed frame timing and an 800 ms end hold",
+  "recordings": [
+    {
+      "file": "navigation.gif",
+      "description": "Actual pointer clicks move through the six primary destinations with short page and navigation transitions.",
+      "native_frames": 108,
+      "gif_frames": 27,
+      "bytes": 695496,
+      "sha256": "6ec52f421dc4e04efe56dd67a2f38d91d37e8500545f8abf5f005b6b7f154398",
+      "repository_file": "docs/navigation-v0.21.0.gif"
+    },
+    {
+      "file": "panel-animation.gif",
+      "description": "Actual pointer clicks open and close the Appearance preview with interface animations enabled.",
+      "native_frames": 79,
+      "gif_frames": 14,
+      "bytes": 157457,
+      "sha256": "8507de6ed10cc1a787c6541e653c079c5898e43640665bc3b7a7c0c287ede09a",
+      "repository_file": "docs/panel-animation-v0.21.0.gif"
+    },
+    {
+      "file": "disable-animations.gif",
+      "description": "The actual Interface animations checkbox is turned off, then the preview opens and closes without a transition.",
+      "native_frames": 91,
+      "gif_frames": 5,
+      "bytes": 78661,
+      "sha256": "5cb480c7ab101bf3f80f3810ae2b4f83f1719dd5a06b4b44af470f5cc24c3d31",
+      "repository_file": "docs/disable-animations-v0.21.0.gif"
+    }
+  ],
+  "limits": "These recordings show actual native UI transitions with sample data. They do not measure game or audio performance.",
+  "provenance": {
+    "base_commit": "70f3ca6df3f47111206d734c6f90cfc4c1e4b736",
+    "state": "Local v0.21.0 changes before the release commit",
+    "source_file_sha256": {
+      "Cargo.toml": "5023877c2c876f9d2f9a5f20890558a1f3264837cb437a52cc0aeab41bf752bd",
+      "Cargo.lock": "199ce2f1253e9e8125c589b7393f19183883c28445ebdba2725bb31c034f52ad",
+      "src/ui.rs": "72e2ebc22144e3d42ae17129202a25d0ab92cbbd9d872d997528a4bc2ed99ce4",
+      "src/ui/navigation.rs": "378ddfb16906521a9b3f4f050db9765595641016e4e700b142efdf2a1bc36b68",
+      "src/ui/settings.rs": "6effd92d62f5ed314c87614c7cfb9111544d40d960d184009f7b3599914454a0",
+      "src/appearance.rs": "49274806fee4d591d4156509760e3be599855b7872d20183d4361fad5134cfcd",
+      "src/scene_ui.rs": "c4db42df32f19aaf9d3e56c3c39db3d8969693c5e14803781aceeddbb76b12b2",
+      "tests/ui_screenshots/mod.rs": "f5d2f993b39ed26f81c48358c287b5d6d3e72cbb6f605a52664a25de4b43005b",
+      "tests/ui_screenshots/motion.rs": "d06f05d3334ba8cbb1258ba7d659c38ed369c492aec6b999b1b1948454be3dec",
+      "tools/ui/make_gifs.py": "38fab9ca2d7e9fdd7199cefd7bbb43b8b3845d53de1a15ff7dc73d1be227f357"
+    },
+    "environment": {
+      "platform": "Linux",
+      "display": "Xvfb",
+      "renderer": "Glow with Mesa software rendering",
+      "pixels_per_point": 1
+    }
+  },
+  "generated_at_utc": "2026-12-14T06:00:31.057738+00:00"
+}

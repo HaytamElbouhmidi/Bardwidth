@@ -1,25 +1,60 @@
-# Bardwidth v0.20.0 native UI screenshots
+# Bardwidth v0.21.0 native UI captures
 
 Author: Haytam Elbouhmidi
 
-These screenshots render the production `App::paint` interface in an eframe window with the Glow renderer. The test requests each image through `ViewportCommand::Screenshot` and saves the returned `Event::Screenshot` pixels as a PNG at 1160 × 740 pixels.
+These images render the production `App::paint` interface in an eframe window using Glow. The screenshots come directly from `ViewportCommand::Screenshot` and `Event::Screenshot`. They include the normal 1160 × 740 pixel window and the supported 960 × 600 pixel minimum size.
 
-The library, song metadata, matchmaking reading, launcher reports, output device and controller status are explicit sample data. The app displays a sample-data notice in every image. This test does not read a real library, start the playback engine, check for updates, fetch artwork or open a screen capture source. It does not establish recognition quality or verify physical audio and controller hardware.
+The sample library, playlists, folder paths, game reading and device status are labeled as sample data in the interface. The capture fixture does not start the playback engine, load a personal library, request online artwork or open a real screen source.
 
-The generated files show the native light and dark appearances, appearance controls and a custom accent alongside the player. Existing feature captures cover the automatic queue and current mood, expanded launcher scan reports, playback preferences, and music category filters. Settings and game reports use actual scroll input. Expandable sections use actual pointer input against text laid out by the app. No replacement interface is drawn for the screenshots.
+## Screenshot coverage
 
-## Generate on Linux
+| Area | Captures |
+| --- | --- |
+| Now playing | Light, Dark and the minimum window size |
+| Library | Songs, folders, filters, excluded music and song actions |
+| Imports | Local music, a YouTube song and a YouTube playlist |
+| Playlists and queue | Individual selections, actual Select all, manual requests and suggestions |
+| Game sync | Detection, expanded launcher reports and game rules |
+| Settings | Appearance, custom accent, audio, backups, diagnostics and updates |
+| Motion | The actual animation setting turned off |
 
-Install Xvfb and an OpenGL implementation such as Mesa, then run:
+The tests use actual pointer input to expand sections, select playlist tracks, enable verbose logging, copy diagnostics and turn off interface animations. Separate interaction tests check that the grouped navigation works at the minimum window size and that a color reset keeps the saved motion setting. The native motion tour rejects unexpected playback commands.
+
+## Generate screenshots
+
+On Linux, install Xvfb, Xauth and an OpenGL implementation such as Mesa, then run from the repository root:
 
 ```bash
 xvfb-run -a -s "-screen 0 1280x800x24" env \
   LIBGL_ALWAYS_SOFTWARE=1 \
-  BARDWIDTH_SCREENSHOT_DIR="$PWD/artifacts/ui-0.20.0" \
+  BARDWIDTH_SCREENSHOT_DIR="$PWD/artifacts/ui-0.21.0" \
   cargo test --locked ui::screenshots::native_ui_screenshots \
   -- --ignored --exact --test-threads=1
 ```
 
-The output directory contains PNG images and a JSON manifest with the version, renderer, viewport size, sample descriptions and validation limits. The test fails if the renderer returns the wrong image dimensions, an expandable control is unavailable, a screenshot cannot be saved, or rendering exceeds its time limit.
+The output includes PNGs and `manifest.json`, which records the source, version, sample descriptions and viewport size of every capture. The test fails when a required control is unavailable, an actual interaction fails, the renderer returns unexpected dimensions or an image cannot be saved.
 
-The **Bardwidth-UI-0.20.0** artifact from the **Desktop builds** workflow contains the current generated images. The reviewed captures in `docs` are labeled v0.20.0 and include the flexible **Possible next songs** list. Their [v0.20.0 manifest](manifest-0.20.0.json) records the original hashes, exact tested source and workflow provenance. A viewport screenshot does not verify an operating system's title-bar decoration. The historical manifests retain the hashes and provenance of earlier screenshots.
+## Record animations
+
+The motion test records native frames while clicking through navigation and opening the color preview. A third recording turns off **Interface animations** using the real checkbox, then opens and closes the same panel without a transition. Frame images are encoded after the native recording so PNG compression does not interrupt the transitions.
+
+```bash
+xvfb-run -a -s "-screen 0 1280x800x24" env \
+  LIBGL_ALWAYS_SOFTWARE=1 \
+  BARDWIDTH_MOTION_DIR="$PWD/artifacts/ui-motion-0.21.0" \
+  cargo test --locked ui::screenshots::native_motion_recordings \
+  -- --ignored --exact --test-threads=1
+
+python3 -m pip install Pillow==13.0.0
+python3 tools/ui/make_gifs.py \
+  artifacts/ui-motion-0.21.0 \
+  artifacts/ui-0.21.0
+```
+
+The encoder preserves the observed frame timing, uses one GIF palette to avoid color flicker and adds an 800 ms hold before each loop. `motion-manifest.json` records the frame counts and final file hashes. GIFs demonstrate interface behavior, not application resource use or gameplay performance.
+
+## Published images
+
+The current README uses the reviewed [v0.21.0 screenshots](../../docs/now-playing-dark-v0.21.0.png) and native GIF recordings in `docs`. Old UI PNGs are removed from the current tree. Historical JSON manifests retain the provenance of screenshots in earlier commits.
+
+The captures show the native Linux interface. Shared navigation, music controls, themes and motion settings use the same production UI on Windows. Platform-specific device and update text follows the system running the capture. These fixtures do not verify operating system title bars, live recognition, physical audio devices or controllers.

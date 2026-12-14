@@ -2235,6 +2235,7 @@ mod tests {
             mode: Mode::Dark,
             theme: Theme::Teal,
             custom_accent: Some([23, 183, 220]),
+            animations_enabled: false,
         };
         let loaded: Catalog = serde_json::from_slice(&serde_json::to_vec(&db).unwrap()).unwrap();
         assert_eq!(loaded.appearance, db.appearance);

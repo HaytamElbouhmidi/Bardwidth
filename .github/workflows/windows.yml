@@ -1,4 +1,4 @@
-# Bardwidth v0.20.1
+# Bardwidth v0.21.0
 name: Desktop builds
 on:
   push:
@@ -132,7 +132,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: Bardwidth-Reader-Windows-0.20.1
+          name: Bardwidth-Reader-Windows-0.21.0
           path: artifacts/reader/windows.txt
           if-no-files-found: warn
       - uses: actions/upload-artifact@v4
@@ -182,15 +182,25 @@ jobs:
         run: xvfb-run -a -s '-screen 0 960x540x24' cargo test --locked linux_can_capture_an_active_x11_window -- --ignored
       - name: Verify external audio activity and game exclusions
         run: bash linux/test-pulse-context.sh
+      - name: Set up Python for UI and Reader captures
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Install the pinned image decoder
+        run: |
+          python3 -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: -r tools/gameplay/requirements-reader-ci.txt
       - name: Render the current native interface
         if: ${{ !cancelled() }}
         run: |
-          xvfb-run -a -s '-screen 0 1280x800x24' env LIBGL_ALWAYS_SOFTWARE=1 BARDWIDTH_SCREENSHOT_DIR="$PWD/artifacts/ui-0.20.1" cargo test --locked ui::screenshots::native_ui_screenshots -- --ignored --exact --test-threads=1
+          xvfb-run -a -s '-screen 0 1280x800x24' env LIBGL_ALWAYS_SOFTWARE=1 BARDWIDTH_SCREENSHOT_DIR="$PWD/artifacts/ui-0.21.0" cargo test --locked ui::screenshots::native_ui_screenshots -- --ignored --exact --test-threads=1
+          xvfb-run -a -s '-screen 0 1280x800x24' env LIBGL_ALWAYS_SOFTWARE=1 BARDWIDTH_MOTION_DIR="$PWD/artifacts/ui-motion-0.21.0" cargo test --locked ui::screenshots::native_motion_recordings -- --ignored --exact --test-threads=1
+          python3 tools/ui/make_gifs.py artifacts/ui-motion-0.21.0 artifacts/ui-0.21.0
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: Bardwidth-UI-0.20.1
-          path: artifacts/ui-0.20.1
+          name: Bardwidth-UI-0.21.0
+          path: artifacts/ui-0.21.0
           if-no-files-found: error
       - name: Verify automatic YouTube setup on Linux
         continue-on-error: true
@@ -200,11 +210,11 @@ jobs:
       - name: Check bounded playback selection resources
         run: |
           mkdir -p artifacts/resources
-          BARDWIDTH_RESOURCE_REPORT="$PWD/artifacts/resources/rotation-0.20.1.json" cargo test --release --locked controlled_queue_history_and_audio_resources -- --ignored --nocapture --test-threads=1
+          BARDWIDTH_RESOURCE_REPORT="$PWD/artifacts/resources/rotation-0.21.0.json" cargo test --release --locked controlled_queue_history_and_audio_resources -- --ignored --nocapture --test-threads=1
       - uses: actions/upload-artifact@v4
         with:
-          name: Bardwidth-Resources-0.20.1
-          path: artifacts/resources/rotation-0.20.1.json
+          name: Bardwidth-Resources-0.21.0
+          path: artifacts/resources/rotation-0.21.0.json
           if-no-files-found: error
       - name: Prepare the portable Linux archive
         run: |
@@ -213,7 +223,9 @@ jobs:
           mkdir -p "$folder/vision"
           install -m 755 target/release/bardwidth "$folder/bardwidth-bin"
           install -m 755 linux/Bardwidth "$folder/Bardwidth"
-          cp -r README.md LICENSE THIRD-PARTY-NOTICES.md docs "$folder/"
+          cp README.md LICENSE THIRD-PARTY-NOTICES.md "$folder/"
+          mkdir -p "$folder/docs"
+          cp docs/*.md docs/*.png "$folder/docs/"
           python3 - "$folder" <<'PY'
           import hashlib
           import json
@@ -251,14 +263,6 @@ jobs:
           tar -czf "$folder.tar.gz" "$folder"
           BARDWIDTH_TEST_LINUX_ARCHIVE="$PWD/$folder.tar.gz" cargo test --release --locked update::linux::tests::published_linux_archive_is_validated -- --ignored --exact
           BARDWIDTH_TEST_LINUX_ARCHIVE="$PWD/$folder.tar.gz" python3 linux/test_install_portable.py
-      - name: Set up Python for verified Reader fixtures
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
-        with:
-          python-version: '3.12'
-          architecture: x64
-      - name: Install the pinned Reader image decoder
-        run: |
-          python3 -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: -r tools/gameplay/requirements-reader-ci.txt
       - name: Verify original-image Reader sequences
         run: |
           set -euo pipefail
@@ -268,7 +272,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: Bardwidth-Reader-Linux-0.20.1
+          name: Bardwidth-Reader-Linux-0.21.0
           path: artifacts/reader/linux.txt
           if-no-files-found: warn
       - uses: actions/upload-artifact@v4

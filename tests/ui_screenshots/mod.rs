@@ -1,4 +1,4 @@
-//! Bardwidth v0.20.1 | Native settings, verbose logging and diagnostic copy interactions.
+//! Bardwidth v0.21.0 | Native navigation, settings, screenshots and motion captures.
 
 use super::*;
 use crate::{
@@ -20,24 +20,57 @@ use std::{
 };
 use winit::platform::x11::EventLoopBuilderExtX11;
 
+mod motion;
+
 const WIDTH: usize = 1160;
 const HEIGHT: usize = 740;
+
+#[derive(Clone, Copy, Debug)]
+enum SampleDialog {
+    LocalMusic,
+    YouTubeLink,
+    Playlist,
+    SongDetails,
+}
 
 #[derive(Clone, Copy)]
 struct Screen {
     file: &'static str,
     tab: Tab,
+    settings: SettingsSection,
     scroll: f32,
+    scroll_anchor: Option<&'static str>,
+    first_click: Option<&'static str>,
     expand: Option<&'static str>,
     description: &'static str,
     appearance: AppearancePreferences,
-    dialog: bool,
+    dialog: Option<SampleDialog>,
+    size: [usize; 2],
+}
+
+impl Screen {
+    const fn new(file: &'static str, tab: Tab, description: &'static str) -> Self {
+        Self {
+            file,
+            tab,
+            settings: SettingsSection::Appearance,
+            scroll: 0.,
+            scroll_anchor: None,
+            first_click: None,
+            expand: None,
+            description,
+            appearance: LIGHT_GREEN,
+            dialog: None,
+            size: [WIDTH, HEIGHT],
+        }
+    }
 }
 
 const LIGHT_GREEN: AppearancePreferences = AppearancePreferences {
     mode: AppearanceMode::Light,
     theme: AppearanceTheme::Green,
     custom_accent: None,
+    animations_enabled: true,
 };
 const DARK_GREEN: AppearancePreferences = AppearancePreferences {
     mode: AppearanceMode::Dark,
@@ -48,123 +81,213 @@ const DARK_CUSTOM: AppearancePreferences = AppearancePreferences {
     ..DARK_GREEN
 };
 
-const SCREENS: [Screen; 12] = [
+const SCREENS: &[Screen] = &[
     Screen {
-        file: "queue-and-mood.png",
-        tab: Tab::Queue,
-        scroll: 0.,
-        expand: None,
-        description: "Flexible automatic suggestions, selection reasons and a League matchmaking reading.",
-        appearance: LIGHT_GREEN,
-        dialog: false,
-    },
-    Screen {
-        file: "game-scan.png",
-        tab: Tab::Games,
-        scroll: -440.,
-        expand: Some("Launcher scan details"),
-        description: "Sample launcher reports and saved games, including one unavailable library.",
-        appearance: LIGHT_GREEN,
-        dialog: false,
-    },
-    Screen {
-        file: "playback-settings.png",
-        tab: Tab::Settings,
-        scroll: -560.,
-        expand: None,
-        description: "Measured volume, output scope and independent playback interruption preferences.",
-        appearance: LIGHT_GREEN,
-        dialog: false,
-    },
-    Screen {
-        file: "music-filters.png",
-        tab: Tab::Filters,
-        scroll: 0.,
-        expand: Some("Why songs are excluded"),
-        description: "Video game and anime categories with the actual eligibility explanation controls.",
-        appearance: LIGHT_GREEN,
-        dialog: false,
-    },
-    Screen {
-        file: "queue-light.png",
-        tab: Tab::Queue,
-        scroll: 0.,
-        expand: None,
-        description: "The native player and queue in Light mode with the Green theme.",
-        appearance: LIGHT_GREEN,
-        dialog: false,
-    },
-    Screen {
-        file: "queue-dark.png",
-        tab: Tab::Queue,
-        scroll: 0.,
-        expand: None,
-        description: "The same native player and queue in Dark mode with the Green theme.",
         appearance: DARK_GREEN,
-        dialog: false,
+        ..Screen::new(
+            "now-playing-dark.png",
+            Tab::NowPlaying,
+            "The focused player, current game situation and upcoming music in Dark mode.",
+        )
     },
+    Screen::new(
+        "now-playing-light.png",
+        Tab::NowPlaying,
+        "The focused player in Light mode with the Green theme.",
+    ),
     Screen {
-        file: "appearance-dark.png",
-        tab: Tab::Settings,
-        scroll: 0.,
-        expand: None,
-        description: "Dark mode with native mode controls, five presets and the appearance preview.",
         appearance: DARK_GREEN,
-        dialog: false,
+        size: [960, 600],
+        ..Screen::new(
+            "now-playing-compact.png",
+            Tab::NowPlaying,
+            "The player at the supported minimum window size of 960 by 600 pixels.",
+        )
     },
+    Screen::new(
+        "library.png",
+        Tab::Library,
+        "The searchable song library with rating and queue controls.",
+    ),
+    Screen::new(
+        "library-folders.png",
+        Tab::Folders,
+        "Music folders grouped under Library with three clearly labeled sample paths.",
+    ),
     Screen {
-        file: "appearance-custom.png",
-        tab: Tab::Settings,
-        scroll: 0.,
-        expand: None,
-        description: "A custom warm amber accent with the color picker, hex value and readable preview.",
-        appearance: DARK_CUSTOM,
-        dialog: false,
-    },
-    Screen {
-        file: "filters-teal-light.png",
-        tab: Tab::Filters,
-        scroll: 0.,
         expand: Some("Why songs are excluded"),
-        description: "The Teal preset in Light mode with the music category and exclusion controls.",
-        appearance: AppearancePreferences {
-            theme: AppearanceTheme::Teal,
-            ..LIGHT_GREEN
-        },
-        dialog: false,
+        ..Screen::new(
+            "library-filters.png",
+            Tab::Filters,
+            "Music categories and the actual expandable filter explanation.",
+        )
     },
     Screen {
-        file: "profiles-navy-dark.png",
-        tab: Tab::Profiles,
-        scroll: 0.,
-        expand: None,
-        description: "The Navy preset in Dark mode with the production per-game soundtrack rules.",
-        appearance: AppearancePreferences {
-            theme: AppearanceTheme::Navy,
-            ..DARK_GREEN
-        },
-        dialog: false,
+        scroll: -420.,
+        scroll_anchor: Some("Excluded genres"),
+        ..Screen::new(
+            "filters-exclusions.png",
+            Tab::Filters,
+            "Excluded genre tags and a sample disliked song with its restore control.",
+        )
+    },
+    Screen::new(
+        "playlists.png",
+        Tab::Playlists,
+        "An imported sample playlist with its individual selection controls.",
+    ),
+    Screen {
+        expand: Some("Select all"),
+        ..Screen::new(
+            "playlist-selection.png",
+            Tab::Playlists,
+            "The production Select all button selects the sample playlist for bulk like, dislike and queue actions.",
+        )
     },
     Screen {
-        file: "dialog-slate-dark.png",
-        tab: Tab::Library,
-        scroll: 0.,
-        expand: None,
-        description: "The Slate preset in Dark mode with the production song editing dialog.",
+        dialog: Some(SampleDialog::Playlist),
+        ..Screen::new(
+            "playlist-import.png",
+            Tab::Playlists,
+            "The native playlist import dialog with ordered and adaptive playback choices.",
+        )
+    },
+    Screen {
+        dialog: Some(SampleDialog::YouTubeLink),
+        ..Screen::new(
+            "youtube-link.png",
+            Tab::Library,
+            "The native YouTube link dialog with sample title, artist, genre and tempo fields.",
+        )
+    },
+    Screen {
+        dialog: Some(SampleDialog::LocalMusic),
+        ..Screen::new(
+            "add-music.png",
+            Tab::Library,
+            "The native file and folder import dialog. No file picker is opened.",
+        )
+    },
+    Screen::new(
+        "queue.png",
+        Tab::Queue,
+        "Manual requests and adaptive suggestions share a dedicated queue screen.",
+    ),
+    Screen {
+        appearance: DARK_GREEN,
+        ..Screen::new(
+            "queue-dark.png",
+            Tab::Queue,
+            "The dedicated queue in Dark mode with the Green theme.",
+        )
+    },
+    Screen {
+        expand: Some("More"),
+        ..Screen::new(
+            "song-menu.png",
+            Tab::Library,
+            "The actual song menu opened by a pointer click, including ratings and song details.",
+        )
+    },
+    Screen {
         appearance: AppearancePreferences {
             theme: AppearanceTheme::Slate,
             ..DARK_GREEN
         },
-        dialog: true,
+        dialog: Some(SampleDialog::SongDetails),
+        ..Screen::new(
+            "song-details.png",
+            Tab::Library,
+            "The native song editor in Dark mode with the Slate theme.",
+        )
+    },
+    Screen::new(
+        "game-sync.png",
+        Tab::Games,
+        "Game detection and screen source controls grouped under Game sync.",
+    ),
+    Screen {
+        scroll: -440.,
+        scroll_anchor: Some("Installed games"),
+        first_click: Some("Installed games  ·  3"),
+        expand: Some("Launcher scan details"),
+        ..Screen::new(
+            "game-scan.png",
+            Tab::Games,
+            "Sample launcher reports and saved games, including one unavailable library.",
+        )
     },
     Screen {
-        file: "diagnostics-copied.png",
-        tab: Tab::Settings,
-        scroll: -5000.,
-        expand: Some("Copy diagnostic report"),
-        description: "Verbose logging is enabled through its actual checkbox before the diagnostic copy button confirms the report was copied.",
+        appearance: AppearancePreferences {
+            theme: AppearanceTheme::Navy,
+            ..DARK_GREEN
+        },
+        ..Screen::new(
+            "game-rules.png",
+            Tab::Profiles,
+            "Per-game soundtrack rules within Game sync in the Navy theme.",
+        )
+    },
+    Screen {
         appearance: DARK_GREEN,
-        dialog: false,
+        ..Screen::new(
+            "settings-appearance.png",
+            Tab::Settings,
+            "Appearance controls in the dedicated settings section with motion preferences.",
+        )
+    },
+    Screen {
+        appearance: DARK_CUSTOM,
+        ..Screen::new(
+            "settings-custom-accent.png",
+            Tab::Settings,
+            "The custom accent picker, hex value and readable preview in Dark mode.",
+        )
+    },
+    Screen {
+        settings: SettingsSection::Audio,
+        ..Screen::new(
+            "settings-audio.png",
+            Tab::Settings,
+            "Audio output and playback preferences in a dedicated settings section.",
+        )
+    },
+    Screen {
+        settings: SettingsSection::Support,
+        appearance: DARK_GREEN,
+        ..Screen::new(
+            "settings-support.png",
+            Tab::Settings,
+            "Troubleshooting and diagnostics grouped in Support.",
+        )
+    },
+    Screen {
+        settings: SettingsSection::Support,
+        appearance: DARK_GREEN,
+        first_click: Some("Verbose logging"),
+        expand: Some("Copy diagnostic report"),
+        ..Screen::new(
+            "diagnostics-copied.png",
+            Tab::Settings,
+            "Verbose logging is enabled through its checkbox before diagnostic copy confirms the report was copied.",
+        )
+    },
+    Screen {
+        settings: SettingsSection::Updates,
+        ..Screen::new(
+            "settings-updates.png",
+            Tab::Settings,
+            "The production Linux update controls with automatic checks disabled.",
+        )
+    },
+    Screen {
+        appearance: DARK_GREEN,
+        expand: Some("Interface animations"),
+        ..Screen::new(
+            "animations-off.png",
+            Tab::Settings,
+            "The actual interface animation checkbox is turned off and the saved preference is acknowledged.",
+        )
     },
 ];
 
@@ -252,6 +375,16 @@ fn sample_view() -> View {
     let mut db = Catalog::default();
     db.mode = SourceMode::Both;
     db.songs = Arc::new(songs);
+    db.folders = vec![
+        PathBuf::from("/Sample Music/Game Soundtracks"),
+        PathBuf::from("/Sample Music/Anime Scores"),
+        PathBuf::from("/Sample Music/Evening Mix"),
+    ];
+    db.playlists = Arc::new(vec![crate::catalog::SavedPlaylist {
+        id: "sample:evening".into(),
+        title: "Evening Soundtracks".into(),
+        track_ids: db.songs.iter().map(|song| song.id.clone()).collect(),
+    }]);
     db.detected_games = vec![league.clone(), minecraft.clone(), steam.clone()];
     db.music_categories = BTreeSet::from([MusicCategory::GameSoundtracks, MusicCategory::Anime]);
     db.youtube_game_music_only = true;
@@ -263,6 +396,7 @@ fn sample_view() -> View {
     db.playback.speech = PlaybackAction::Lower;
     db.playback.other_audio = PlaybackAction::Pause;
     db.refresh();
+    db.set_liked("sample:harbor", true);
     for id in [
         "sample:harbor",
         "sample:lobby",
@@ -394,7 +528,8 @@ fn fixture_app(ctx: &Context, view: &View) -> App {
         covers: Covers::default(),
         profiles: ProfileEditor::default(),
         last_scan: Arc::default(),
-        tab: Tab::Queue,
+        tab: Tab::NowPlaying,
+        settings_section: SettingsSection::Appearance,
         dialog: None,
         search: Search::default(),
         playlist: PlaylistSelection::default(),
@@ -424,20 +559,31 @@ fn shape_text_position(shape: &Shape, label: &str) -> Option<Pos2> {
 }
 
 fn text_position(ctx: &Context, label: &str) -> Option<Pos2> {
+    let mut layers = ctx.memory(|memory| memory.layer_ids().collect::<Vec<_>>());
+    layers.push(LayerId::background());
+    let layers: Vec<_> = layers
+        .into_iter()
+        .map(|layer| {
+            (
+                layer,
+                ctx.layer_transform_to_global(layer).unwrap_or_default(),
+            )
+        })
+        .collect();
     ctx.graphics(|graphics| {
-        graphics
-            .get(LayerId::background())?
-            .all_entries()
-            .find_map(|clipped| {
+        layers.into_iter().rev().find_map(|(layer, transform)| {
+            graphics.get(layer)?.all_entries().find_map(|clipped| {
                 shape_text_position(&clipped.shape, label)
                     .filter(|point| clipped.clip_rect.contains(*point))
+                    .map(|point| transform * point)
             })
+        })
     })
 }
 
 #[derive(Default)]
 struct ResultState {
-    files: Vec<String>,
+    files: Vec<(String, AppearancePreferences)>,
     error: Option<String>,
 }
 
@@ -460,10 +606,10 @@ impl CaptureApp {
     }
 
     fn save_screenshot(&self, image: &ColorImage, screen: Screen) -> Result<(), String> {
-        if image.size != [WIDTH, HEIGHT] {
+        if image.size != screen.size {
             return Err(format!(
-                "Expected {WIDTH} × {HEIGHT} client pixels, got {:?}.",
-                image.size
+                "Expected {:?} client pixels, got {:?}.",
+                screen.size, image.size
             ));
         }
         let colors = Palette::new(
@@ -495,8 +641,8 @@ impl CaptureApp {
         image::save_buffer_with_format(
             self.output.join(screen.file),
             &bytes,
-            WIDTH as u32,
-            HEIGHT as u32,
+            screen.size[0] as u32,
+            screen.size[1] as u32,
             image::ColorType::Rgba8,
             image::ImageFormat::Png,
         )
@@ -514,8 +660,11 @@ impl eframe::App for CaptureApp {
             ctx.send_viewport_cmd(ViewportCommand::Close);
             return;
         }
-        if self.started.elapsed() > Duration::from_secs(60) {
-            self.fail(ctx, "Native screenshot capture exceeded 60 seconds.".into());
+        if self.started.elapsed() > Duration::from_secs(120) {
+            self.fail(
+                ctx,
+                "Native screenshot capture exceeded 120 seconds.".into(),
+            );
             return;
         }
         let screenshots = ctx.input(|input| {
@@ -547,7 +696,11 @@ impl eframe::App for CaptureApp {
                 self.fail(ctx, error);
                 return;
             }
-            self.result.lock().unwrap().files.push(screen.file.into());
+            self.result
+                .lock()
+                .unwrap()
+                .files
+                .push((screen.file.into(), self.view.db.appearance));
             self.page += 1;
             self.frames = 0;
             if self.page == SCREENS.len() {
@@ -560,39 +713,68 @@ impl eframe::App for CaptureApp {
             // Each image starts with independent scroll and expansion state.
             ctx.memory_mut(|memory| memory.data.clear());
             self.view = sample_view();
+            Arc::make_mut(&mut self.view.db).appearance = screen.appearance;
             self.app.appearance_pending = None;
             self.app.appearance_hex.clear();
             self.app.appearance_hex_source = None;
             self.app.appearance_hex_error = false;
             self.app.diagnostic_copied_until = None;
-            self.app.dialog = screen
-                .dialog
-                .then(|| Dialog::Edit(self.view.db.songs[0].clone()));
+            self.app.settings_section = screen.settings;
+            self.app.playlist = PlaylistSelection::default();
+            self.app.search = Search::default();
+            self.app.dialog = screen.dialog.map(|dialog| match dialog {
+                SampleDialog::LocalMusic => Dialog::Add,
+                SampleDialog::YouTubeLink => Dialog::Link {
+                    url: "https://music.youtube.com/watch?v=sample00001".into(),
+                    track: self.view.db.songs[0].clone(),
+                    invalid: false,
+                },
+                SampleDialog::Playlist => Dialog::Playlist {
+                    url: "https://www.youtube.com/playlist?list=PL_SAMPLE_SOUNDTRACKS".into(),
+                    placement: PlaylistPlacement::Adaptive,
+                    invalid: false,
+                },
+                SampleDialog::SongDetails => Dialog::Edit(self.view.db.songs[0].clone()),
+            });
+            if screen.file == "filters-exclusions.png" {
+                let db = Arc::make_mut(&mut self.view.db);
+                db.set_disliked("sample:drive", true);
+                db.genres.insert("heavy metal".into());
+                db.refresh();
+                self.view.filter_counts = Arc::new(db.filter_counts());
+            }
+            if screen.tab == Tab::Queue {
+                Arc::make_mut(&mut self.view.db).queue("sample:trail".into(), true);
+            }
             if screen.tab == Tab::Profiles {
                 self.view.game = Some("league of legends.exe".into());
             }
+            ctx.send_viewport_cmd(ViewportCommand::InnerSize(vec2(
+                screen.size[0] as f32,
+                screen.size[1] as f32,
+            )));
         }
-        Arc::make_mut(&mut self.view.db).appearance = screen.appearance;
         self.app.tab = screen.tab;
         self.app.paint(ctx, &self.view);
         for command in self.commands.try_iter() {
             // Publish the clicked preference as the worker does in a live session.
-            if let Command::VerboseLogging(enabled) = command {
-                Arc::make_mut(&mut self.view.db).verbose_logging = enabled;
+            match command {
+                Command::VerboseLogging(enabled) => {
+                    Arc::make_mut(&mut self.view.db).verbose_logging = enabled;
+                }
+                Command::Appearance(preferences) => {
+                    Arc::make_mut(&mut self.view.db).appearance = preferences;
+                }
+                _ => {}
             }
         }
         self.frames += 1;
-        if matches!(self.frames, 3 | 20) && screen.scroll != 0. {
-            let anchor = match screen.tab {
-                Tab::Games => "Installed games",
-                Tab::Settings if screen.file == "diagnostics-copied.png" => "Troubleshooting",
-                Tab::Settings => "Playback during other activity",
-                _ => "",
-            };
+        if matches!(self.frames, 3 | 32 | 50) && screen.scroll != 0. {
+            let anchor = screen.scroll_anchor.unwrap_or("");
             let position = text_position(ctx, anchor);
             let scroll = position.map_or_else(
                 || if self.frames == 3 { screen.scroll } else { 0. },
-                |position| 185. - position.y,
+                |position| 280. - position.y,
             );
             self.input.extend([
                 Event::PointerMoved(pos2(350., 350.)),
@@ -603,9 +785,9 @@ impl eframe::App for CaptureApp {
                 },
             ]);
         }
-        let click = if self.frames == 26 && screen.file == "diagnostics-copied.png" {
-            Some("Verbose logging")
-        } else if self.frames == 30 {
+        let click = if self.frames == 20 {
+            screen.first_click
+        } else if self.frames == 42 {
             if screen.file == "diagnostics-copied.png" && !self.view.db.verbose_logging {
                 self.fail(
                     ctx,
@@ -635,10 +817,27 @@ impl eframe::App for CaptureApp {
                 });
             }
         }
-        if self.frames == 32 {
+        if self.frames == 44 {
             self.input.push(Event::PointerMoved(pos2(3., 3.)));
         }
-        if self.frames == 60 {
+        let capture_frame = if screen.scroll == 0. { 60 } else { 80 };
+        if self.frames == capture_frame {
+            if screen.file == "animations-off.png" && self.view.db.appearance.animations_enabled {
+                self.fail(
+                    ctx,
+                    "The animation checkbox did not disable animations.".into(),
+                );
+                return;
+            }
+            if screen.file == "playlist-selection.png"
+                && self.app.playlist.tracks.len() != self.view.db.playlists[0].track_ids.len()
+            {
+                self.fail(
+                    ctx,
+                    "The Select all action did not select the sample playlist.".into(),
+                );
+                return;
+            }
             if screen.file == "diagnostics-copied.png"
                 && text_position(ctx, "Diagnostic report copied to clipboard.").is_none()
             {
@@ -654,12 +853,15 @@ impl eframe::App for CaptureApp {
     }
 }
 
-fn write_manifest(output: &Path) {
+fn write_manifest(output: &Path, captured: &ResultState) {
     let manifest = serde_json::json!({
         "version": env!("CARGO_PKG_VERSION"), "author": "Haytam Elbouhmidi", "sample_data": true,
         "renderer": "eframe / egui Glow", "capture": "ViewportCommand::Screenshot and Event::Screenshot",
-        "viewport_pixels": [WIDTH, HEIGHT], "source": "src/ui.rs App::paint",
-        "screens": SCREENS.iter().map(|screen| serde_json::json!({"file": screen.file, "description": screen.description, "appearance": screen.appearance, "dialog": screen.dialog})).collect::<Vec<_>>(),
+        "source": "src/ui.rs App::paint",
+        "screens": SCREENS.iter().map(|screen| {
+            let appearance = captured.files.iter().find(|(file, _)| file == screen.file).unwrap().1;
+            serde_json::json!({"file": screen.file, "description": screen.description, "viewport_pixels": screen.size, "appearance": appearance, "dialog": screen.dialog.map(|dialog| format!("{dialog:?}"))})
+        }).collect::<Vec<_>>(),
         "limits": "These are rendered UI fixtures. They do not demonstrate live game recognition, installed games, audio playback or controller hardware."
     });
     std::fs::write(
@@ -906,6 +1108,106 @@ fn diagnostic_copy_emits_report_and_visible_confirmation_then_expires() {
     ));
 }
 
+fn interaction_frame(
+    ctx: &Context,
+    app: &mut App,
+    view: &View,
+    events: Vec<Event>,
+    size: Vec2,
+) -> FullOutput {
+    ctx.run(
+        RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, size)),
+            events,
+            focused: true,
+            ..RawInput::default()
+        },
+        |ctx| app.paint(ctx, view),
+    )
+}
+
+fn click_visible_label(ctx: &Context, app: &mut App, view: &View, label: &str, size: Vec2) {
+    let output = interaction_frame(ctx, app, view, Vec::new(), size);
+    let position = output
+        .shapes
+        .iter()
+        .find_map(|clipped| {
+            shape_text_position(&clipped.shape, label)
+                .filter(|point| clipped.clip_rect.contains(*point))
+        })
+        .unwrap_or_else(|| panic!("The {size:?} interface did not expose {label:?}."));
+    let _ = interaction_frame(ctx, app, view, vec![Event::PointerMoved(position)], size);
+    for pressed in [true, false] {
+        let _ = interaction_frame(
+            ctx,
+            app,
+            view,
+            vec![Event::PointerButton {
+                pos: position,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers: Modifiers::default(),
+            }],
+            size,
+        );
+    }
+}
+
+#[test]
+fn motion_checkbox_saves_immediately_and_color_reset_keeps_it_disabled() {
+    let ctx = Context::default();
+    let mut view = sample_view();
+    let mut app = fixture_app(&ctx, &view);
+    app.tab = Tab::Settings;
+    let (tx, commands) = mpsc::channel();
+    app.engine.tx = tx;
+    click_visible_label(
+        &ctx,
+        &mut app,
+        &view,
+        "Interface animations",
+        vec2(WIDTH as f32, HEIGHT as f32),
+    );
+    let Command::Appearance(preferences) = commands.try_recv().unwrap() else {
+        panic!("The motion checkbox must send a saved appearance preference.");
+    };
+    assert!(!preferences.animations_enabled);
+    assert_eq!(ctx.style().animation_time, 0.);
+    Arc::make_mut(&mut view.db).appearance = preferences;
+    let _ = interaction_frame(
+        &ctx,
+        &mut app,
+        &view,
+        Vec::new(),
+        vec2(WIDTH as f32, HEIGHT as f32),
+    );
+    assert!(app.appearance_pending.is_none());
+    click_visible_label(
+        &ctx,
+        &mut app,
+        &view,
+        "Navy",
+        vec2(WIDTH as f32, HEIGHT as f32),
+    );
+    let Command::Appearance(preferences) = commands.try_recv().unwrap() else {
+        panic!("Changing the theme must save its appearance preference.");
+    };
+    Arc::make_mut(&mut view.db).appearance = preferences;
+    click_visible_label(
+        &ctx,
+        &mut app,
+        &view,
+        "Reset appearance",
+        vec2(WIDTH as f32, HEIGHT as f32),
+    );
+    let Command::Appearance(preferences) = commands.try_recv().unwrap() else {
+        panic!("Resetting colors must save its appearance preference.");
+    };
+    assert!(!preferences.animations_enabled);
+    assert_eq!(preferences.theme, AppearanceTheme::Green);
+    assert_eq!(ctx.style().animation_time, 0.);
+}
+
 #[test]
 #[ignore = "Requires an X11 display, OpenGL and BARDWIDTH_SCREENSHOT_DIR"]
 fn native_ui_screenshots() {
@@ -965,5 +1267,11 @@ fn native_ui_screenshots() {
         SCREENS.len(),
         "The native renderer did not return every requested screenshot."
     );
-    write_manifest(&output);
+    write_manifest(&output, &result);
+}
+
+#[test]
+#[ignore = "Requires an X11 display, OpenGL and BARDWIDTH_MOTION_DIR"]
+fn native_motion_recordings() {
+    motion::capture();
 }

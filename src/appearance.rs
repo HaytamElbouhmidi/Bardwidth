@@ -1,4 +1,4 @@
-//! Bardwidth v0.17.1 | Saved appearance, native theme selection and readable custom accents.
+//! Bardwidth v0.21.0 | Saved appearance, readable accents and optional interface motion.
 use eframe::egui::{
     self, Color32, Context, CornerRadius, FontId, Id, Stroke, TextStyle, ThemePreference, Ui,
     Visuals,
@@ -77,12 +77,24 @@ impl Theme {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(default)]
 pub struct Preferences {
     pub mode: Mode,
     pub theme: Theme,
     pub custom_accent: Option<[u8; 3]>,
+    pub animations_enabled: bool,
+}
+
+impl Default for Preferences {
+    fn default() -> Self {
+        Self {
+            mode: Mode::default(),
+            theme: Theme::default(),
+            custom_accent: None,
+            animations_enabled: true,
+        }
+    }
 }
 
 impl Preferences {
@@ -98,6 +110,7 @@ const WHITE: Color32 = Color32::WHITE;
 // A very dark foreground closes the contrast gap on medium custom colors.
 const DEEP_INK: Color32 = Color32::from_rgb(4, 6, 5);
 const TEXT_CONTRAST: f32 = 4.5;
+const MOTION_SECONDS: f32 = 0.16;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Palette {
@@ -307,6 +320,11 @@ pub fn apply(ctx: &Context, preferences: Preferences) -> Palette {
     {
         previous
     } else {
+        if previous.is_some_and(|value| {
+            value.preferences.animations_enabled != preferences.animations_enabled
+        }) {
+            ctx.clear_animations();
+        }
         let applied = Applied {
             preferences,
             light: Palette::new(preferences, false),
@@ -318,6 +336,17 @@ pub fn apply(ctx: &Context, preferences: Preferences) -> Palette {
         ] {
             ctx.style_mut_of(theme, |style| {
                 style.visuals = palette.visuals();
+                style.visuals.text_cursor.blink = preferences.animations_enabled;
+                style.animation_time = if preferences.animations_enabled {
+                    MOTION_SECONDS
+                } else {
+                    0.
+                };
+                style.scroll_animation = if preferences.animations_enabled {
+                    egui::style::ScrollAnimation::duration(MOTION_SECONDS)
+                } else {
+                    egui::style::ScrollAnimation::none()
+                };
                 style.spacing.item_spacing = egui::vec2(8., 8.);
                 style.spacing.button_padding = egui::vec2(10., 7.);
                 style.spacing.interact_size.y = 28.;
@@ -351,6 +380,44 @@ pub fn current(ctx: &Context) -> Palette {
 
 pub fn palette(ui: &Ui) -> Palette {
     current(ui.ctx())
+}
+
+pub fn animations_enabled(ctx: &Context) -> bool {
+    ctx.data(|data| data.get_temp::<Applied>(cache_id()))
+        .map_or_else(
+            || Preferences::default().animations_enabled,
+            |saved| saved.preferences.animations_enabled,
+        )
+}
+
+/// Animate a state change briefly, with no repaint requests once it settles.
+pub fn animate_bool(ctx: &Context, id: Id, target: bool) -> f32 {
+    if animations_enabled(ctx) {
+        ctx.animate_bool_with_time_and_easing(
+            id,
+            target,
+            MOTION_SECONDS,
+            egui::emath::easing::cubic_out,
+        )
+    } else if target {
+        1.
+    } else {
+        0.
+    }
+}
+
+/// Keep pending work visible without a continuously repainted spinner when motion is off.
+pub fn busy_indicator(ui: &mut Ui) -> egui::Response {
+    if animations_enabled(ui.ctx()) {
+        ui.spinner()
+    } else {
+        let size = ui.spacing().interact_size.y.min(20.);
+        let (rect, response) = ui.allocate_exact_size(egui::vec2(size, size), egui::Sense::hover());
+        let palette = palette(ui);
+        ui.painter()
+            .circle_stroke(rect.center(), size * 0.3, Stroke::new(2_f32, palette.muted));
+        response
+    }
 }
 
 pub fn parse_hex(value: &str) -> Option<[u8; 3]> {
@@ -535,10 +602,12 @@ mod tests {
         );
         assert_eq!(Preferences::default().mode, Mode::Light);
         assert_eq!(Preferences::default().theme, Theme::Green);
+        assert!(Preferences::default().animations_enabled);
         let custom = Preferences {
             mode: Mode::System,
             theme: Theme::Teal,
             custom_accent: Some([3, 146, 254]),
+            animations_enabled: false,
         };
         let encoded = serde_json::to_string(&custom).unwrap();
         assert_eq!(
@@ -549,6 +618,129 @@ mod tests {
         let future =
             serde_json::from_str::<Preferences>(r#"{"mode":"future","theme":"future"}"#).unwrap();
         assert_eq!(future, Preferences::default());
+    }
+
+    #[test]
+    fn existing_appearance_files_keep_their_theme_and_enable_motion() {
+        let saved = serde_json::from_str::<Preferences>(
+            r#"{"mode":"dark","theme":"navy","custom_accent":[220,150,40]}"#,
+        )
+        .unwrap();
+        assert_eq!(saved.mode, Mode::Dark);
+        assert_eq!(saved.theme, Theme::Navy);
+        assert_eq!(saved.custom_accent, Some([220, 150, 40]));
+        assert!(saved.animations_enabled);
+
+        let disabled = Preferences {
+            animations_enabled: false,
+            ..saved
+        };
+        let reloaded =
+            serde_json::from_str::<Preferences>(&serde_json::to_string(&disabled).unwrap())
+                .unwrap();
+        assert_eq!(reloaded, disabled);
+        assert!(!reloaded.animations_enabled);
+        assert_eq!(Palette::new(reloaded, true), Palette::new(saved, true));
+    }
+
+    fn motion_frame(
+        ctx: &Context,
+        preferences: Preferences,
+        time: f64,
+        target: bool,
+    ) -> (f32, std::time::Duration) {
+        let mut value = 0.;
+        let output = ctx.run(
+            egui::RawInput {
+                time: Some(time),
+                predicted_dt: 1. / 60.,
+                ..Default::default()
+            },
+            |ctx| {
+                apply(ctx, preferences);
+                value = animate_bool(ctx, Id::new("motion-test"), target);
+            },
+        );
+        (
+            value,
+            output.viewport_output[&egui::ViewportId::ROOT].repaint_delay,
+        )
+    }
+
+    #[test]
+    fn disabling_motion_settles_an_active_transition_and_both_native_styles() {
+        let ctx = Context::default();
+        let mut preferences = Preferences::default();
+        assert_eq!(motion_frame(&ctx, preferences, 0., false).0, 0.);
+        let in_progress = motion_frame(&ctx, preferences, 1. / 60., true).0;
+        assert!(in_progress > 0. && in_progress < 1.);
+
+        preferences.animations_enabled = false;
+        assert_eq!(motion_frame(&ctx, preferences, 2. / 60., true).0, 1.);
+        for theme in [egui::Theme::Light, egui::Theme::Dark] {
+            let style = ctx.style_of(theme);
+            assert_eq!(style.animation_time, 0.);
+            assert!(!style.visuals.text_cursor.blink);
+            assert_eq!(style.scroll_animation, egui::style::ScrollAnimation::none());
+        }
+        for frame in 3..8 {
+            let target = frame % 2 == 0;
+            let (value, repaint) = motion_frame(&ctx, preferences, f64::from(frame) / 60., target);
+            assert_eq!(value, if target { 1. } else { 0. });
+            if frame >= 5 {
+                assert_eq!(repaint, std::time::Duration::MAX);
+            }
+        }
+
+        preferences.animations_enabled = true;
+        assert_eq!(motion_frame(&ctx, preferences, 8. / 60., true).0, 1.);
+        for theme in [egui::Theme::Light, egui::Theme::Dark] {
+            let style = ctx.style_of(theme);
+            assert!(style.animation_time > 0.);
+            assert!(style.visuals.text_cursor.blink);
+        }
+        let resumed = motion_frame(&ctx, preferences, 9. / 60., false).0;
+        assert!(resumed > 0. && resumed < 1.);
+    }
+
+    #[test]
+    fn navigation_motion_stops_requesting_frames_after_it_settles() {
+        let ctx = Context::default();
+        let preferences = Preferences::default();
+        motion_frame(&ctx, preferences, 0., false);
+        let mut settled = (0., std::time::Duration::ZERO);
+        for frame in 1..25 {
+            settled = motion_frame(&ctx, preferences, f64::from(frame) / 60., true);
+        }
+        assert_eq!(settled.0, 1.);
+        assert_eq!(settled.1, std::time::Duration::MAX);
+    }
+
+    #[test]
+    fn static_busy_indicator_does_not_keep_the_interface_repainting() {
+        let ctx = Context::default();
+        let preferences = Preferences {
+            animations_enabled: false,
+            ..Preferences::default()
+        };
+        let mut delay = std::time::Duration::ZERO;
+        for frame in 0..8 {
+            let output = ctx.run(
+                egui::RawInput {
+                    time: Some(f64::from(frame) / 60.),
+                    ..Default::default()
+                },
+                |ctx| {
+                    apply(ctx, preferences);
+                    egui::CentralPanel::default().show(ctx, |ui| {
+                        busy_indicator(ui);
+                        ui.label("Loading music");
+                    });
+                },
+            );
+            delay = output.viewport_output[&egui::ViewportId::ROOT].repaint_delay;
+        }
+        assert_eq!(delay, std::time::Duration::MAX);
     }
 
     fn assert_readable(palette: Palette) {

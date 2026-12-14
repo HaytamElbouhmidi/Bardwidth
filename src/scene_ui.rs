@@ -1,4 +1,4 @@
-//! Bardwidth v0.20.0 | Soundtrack rules and automatic local game-data settings.
+//! Bardwidth v0.21.0 | Grouped game rules and optional visual cue tuning.
 
 use crate::{
     appearance::palette,
@@ -10,21 +10,66 @@ use crate::{
     scenes::{profile_exe, profile_key, profile_title},
 };
 use eframe::egui::{
-    self, Align, Button, ComboBox, DragValue, Grid, Key, Label, Layout, Margin, Rect, RichText,
-    ScrollArea, Sense, Stroke, StrokeKind, TextEdit, Ui, pos2, vec2,
+    self, Align, Button, CollapsingHeader, ComboBox, DragValue, Frame, Grid, Key, Label, Layout,
+    Margin, Rect, RichText, ScrollArea, Sense, Stroke, StrokeKind, TextEdit, Ui, pos2, vec2,
 };
 use std::{collections::BTreeSet, path::PathBuf};
 
 const LEAGUE_EXE: &str = "league of legends.exe";
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Page {
-    Rules,
-    Cues,
-}
+const RULE_GROUPS: &[(&str, &[Situation])] = &[
+    (
+        "Lobby & menus",
+        &[
+            Situation::Waiting,
+            Situation::ReadyCheck,
+            Situation::Selection,
+            Situation::Preparation,
+            Situation::Loading,
+            Situation::Menu,
+        ],
+    ),
+    (
+        "Exploration & story",
+        &[
+            Situation::Exploration,
+            Situation::Traversal,
+            Situation::Stealth,
+            Situation::Planning,
+            Situation::Crafting,
+            Situation::Dialogue,
+            Situation::Cinematic,
+        ],
+    ),
+    (
+        "Combat & pressure",
+        &[
+            Situation::Combat,
+            Situation::Boss,
+            Situation::LowHealth,
+            Situation::ObjectiveDefense,
+            Situation::RacePressure,
+        ],
+    ),
+    (
+        "Results & recovery",
+        &[
+            Situation::Victory,
+            Situation::Defeat,
+            Situation::Results,
+            Situation::Downed,
+            Situation::Death,
+            Situation::Respawning,
+            Situation::Spectating,
+            Situation::Recovery,
+        ],
+    ),
+    (
+        "Connection & idle",
+        &[Situation::Reconnecting, Situation::Idle],
+    ),
+];
 
 pub struct ProfileEditor {
-    page: Page,
     selected: String,
     recent_game: Option<String>,
     typed_exe: String,
@@ -39,7 +84,6 @@ pub struct ProfileEditor {
 impl Default for ProfileEditor {
     fn default() -> Self {
         Self {
-            page: Page::Rules,
             selected: String::new(),
             recent_game: None,
             typed_exe: String::new(),
@@ -63,68 +107,106 @@ impl ProfileEditor {
     }
 
     fn show_profile(&mut self, ui: &mut Ui, view: &View) -> Option<Command> {
-        ui.label(RichText::new("Game profiles").strong().size(20.));
-        ui.label(small(
-            ui,
-            "Bardwidth chooses soundtrack rules automatically. You can adjust them for each game.",
-        ));
-        let exe = self.choose_game(ui, view)?;
+        let (selected, command) = section(ui)
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.label(RichText::new("Game rules").strong().size(18.));
+                let Some(exe) = self.choose_game(ui, view) else {
+                    ui.label(small(
+                        ui,
+                        "Start a game or choose one above to customize its music.",
+                    ));
+                    return (None, None);
+                };
+                let preset = SceneSettings::default();
+                let settings = view.db.profiles.get(&exe).unwrap_or(&preset);
+                let mut command = None;
+                if view.db.target_mode == Some(TargetMode::Selected)
+                    && !view
+                        .targets
+                        .iter()
+                        .any(|target| target == profile_exe(&exe))
+                    && ui
+                        .add(action(ui, "Watch this game"))
+                        .on_hover_text(
+                            "Include this game in the selected apps that drive your music.",
+                        )
+                        .clicked()
+                {
+                    let mut targets = view.targets.as_ref().clone();
+                    targets.push(profile_exe(&exe).to_owned());
+                    command = Some(Command::Target(TargetMode::Selected, targets));
+                }
+                ui.add_space(4.);
+                ui.separator();
+                if ui.available_width() >= 620. {
+                    ui.columns(2, |columns| {
+                        command = self
+                            .choose_genre(&mut columns[0], &exe, settings)
+                            .or(command.take());
+                        command = self
+                            .choose_intensity(&mut columns[1], &exe, settings.fixed_intensity)
+                            .or(command.take());
+                    });
+                } else {
+                    command = self.choose_genre(ui, &exe, settings).or(command.take());
+                    command = self
+                        .choose_intensity(ui, &exe, settings.fixed_intensity)
+                        .or(command.take());
+                }
+                (Some(exe), command)
+            })
+            .inner;
+        if command.is_some() {
+            return command;
+        }
+        let exe = selected?;
         let base_exe = profile_exe(&exe);
         let preset = SceneSettings::default();
         let settings = view.db.profiles.get(&exe).unwrap_or(&preset);
-        if view.db.target_mode == Some(TargetMode::Selected)
-            && !view.targets.iter().any(|target| target == base_exe)
-            && ui
-                .add(action(ui, "Watch this game"))
-                .on_hover_text("Add this game to your watched list")
-                .clicked()
-        {
-            let mut targets = view.targets.as_ref().clone();
-            targets.push(base_exe.to_owned());
-            return Some(Command::Target(TargetMode::Selected, targets));
-        }
-        if let Some(command) = self.choose_genre(ui, &exe, settings) {
-            return Some(command);
-        }
-        if let Some(command) = self.choose_intensity(ui, &exe, settings.fixed_intensity) {
-            return Some(command);
-        }
-
-        ui.separator();
-        ui.horizontal(|ui| {
-            for (page, label) in [
-                (Page::Rules, "Soundtrack rules"),
-                (Page::Cues, "Visual cue tuning"),
-            ] {
-                let button = if self.page == page {
-                    primary(ui, label)
-                } else {
-                    action(ui, label)
-                };
-                if ui.add(button).clicked() {
-                    self.page = page;
-                }
-            }
-        });
-        let command = match self.page {
-            Page::Rules => self.show_rules(ui, &exe, settings),
-            Page::Cues => self.show_cues(ui, &exe, settings, view.teaching),
-        };
-        if command.is_some() || base_exe != LEAGUE_EXE {
+        ui.add_space(8.);
+        let command = section(ui)
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.label(RichText::new("Soundtrack rules").strong().size(18.));
+                ui.label(small(
+                    ui,
+                    "Automatic defaults are ready. Open a group to make changes.",
+                ));
+                self.show_rules(ui, &exe, settings)
+            })
+            .inner;
+        if command.is_some() {
             return command;
         }
-
-        ui.collapsing("League game data", |ui| {
-            let mut health_enabled = settings.league_health.unwrap_or(true);
-            ui.checkbox(&mut health_enabled, "Follow local match events and player state")
-                .on_hover_text(
-                    "Use the local game client's fresh health, combat, death and respawn signals alongside screen cues. Enabled automatically for League. No account sign-in is needed.",
-                )
-                .changed()
-                .then_some(Command::LeagueHealth(exe, health_enabled))
-        })
-        .body_returned
-        .flatten()
+        ui.add_space(8.);
+        section(ui)
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                let command = CollapsingHeader::new("Visual cue tuning (optional)")
+                    .id_salt(("visual-cue-tuning", &exe))
+                    .default_open(false)
+                    .show(ui, |ui| self.show_cues(ui, &exe, settings, view.teaching))
+                    .body_returned
+                    .flatten();
+                if command.is_some() || base_exe != LEAGUE_EXE {
+                    return command;
+                }
+                CollapsingHeader::new("League match data")
+                    .id_salt(("league-match-data", &exe))
+                    .show(ui, |ui| {
+                        let mut health_enabled = settings.league_health.unwrap_or(true);
+                        ui.checkbox(&mut health_enabled, "Follow match events and player state")
+                            .on_hover_text(
+                                "Use fresh health, combat, death and respawn signals from the local League client alongside screen cues. No sign-in is needed.",
+                            )
+                            .changed()
+                            .then_some(Command::LeagueHealth(exe.clone(), health_enabled))
+                    })
+                    .body_returned
+                    .flatten()
+            })
+            .inner
     }
 
     fn choose_game(&mut self, ui: &mut Ui, view: &View) -> Option<String> {
@@ -147,12 +229,12 @@ impl ProfileEditor {
             .collect();
 
         ui.horizontal_wrapped(|ui| {
-            ui.label("Game profile");
+            ui.label("Game");
             let previous = self.selected.clone();
             let label = if self.selected.is_empty() {
                 running
                     .as_deref()
-                    .map_or_else(|| "No game in focus".to_owned(), game_name)
+                    .map_or_else(|| "Choose a game".to_owned(), game_name)
             } else {
                 game_name(&self.selected)
             };
@@ -172,7 +254,7 @@ impl ProfileEditor {
                 self.invalid_game = false;
             }
         });
-        ui.collapsing("Select another game", |ui| {
+        ui.collapsing("Choose another game", |ui| {
             let current = if self.selected.is_empty() {
                 running.as_deref().unwrap_or_default()
             } else {
@@ -197,7 +279,7 @@ impl ProfileEditor {
                 );
                 let enter = (exe_field.lost_focus() || title_field.lost_focus())
                     && ui.input(|input| input.key_pressed(Key::Enter));
-                if enter || ui.add(action(ui, "Select profile")).clicked() {
+                if enter || ui.add(action(ui, "Use this game")).clicked() {
                     self.select_profile(&current);
                 }
                 if cfg!(any(windows, target_os = "linux"))
@@ -210,13 +292,11 @@ impl ProfileEditor {
             });
             ui.label(small(
                 ui,
-                "Use part of the window title for games that share an executable, such as an emulator.",
-            ));
+                "For emulators, add part of the game title.",
+            ))
+            .on_hover_text("A title filter keeps separate music rules for games that share the same program.");
             if self.invalid_game {
-                ui.label(small(
-                    ui,
-                    "Enter one executable name and an optional title fragment.",
-                ));
+                ui.colored_label(palette(ui).error, "Enter one game program name to continue.");
             }
         });
         if self.selected.is_empty() {
@@ -252,22 +332,24 @@ impl ProfileEditor {
 
     fn choose_genre(&self, ui: &mut Ui, exe: &str, settings: &SceneSettings) -> Option<Command> {
         let mut genre = settings.profile.genre;
-        ui.horizontal_wrapped(|ui| {
-            ui.label("Game genre");
+        ui.vertical(|ui| {
+            ui.label(small(ui, "Game type").strong());
             ComboBox::from_id_salt(("profile-genre", exe))
                 .selected_text(genre.label())
-                .width(152.)
+                .width(180.)
                 .show_ui(ui, |ui| {
                     for item in GameGenre::ALL {
                         ui.selectable_value(&mut genre, item, item.label());
                     }
-                });
+                })
+                .response
+                .on_hover_text("Automatic chooses a starting soundtrack from the game's type. Choose a type to override it for this game.");
             if genre == GameGenre::Auto {
                 let inferred = settings.profile.effective_genre(profile_exe(exe));
                 let detail = if inferred == GameGenre::Auto {
-                    "Using general rules".to_owned()
+                    "General defaults".to_owned()
                 } else {
-                    format!("Using {} rules", inferred.label())
+                    format!("{} defaults", inferred.label())
                 };
                 ui.label(small(ui, detail));
             }
@@ -277,11 +359,11 @@ impl ProfileEditor {
 
     fn choose_intensity(&self, ui: &mut Ui, exe: &str, fixed: Option<u8>) -> Option<Command> {
         let mut selected = fixed.map(|level| level.min(2));
-        ui.horizontal_wrapped(|ui| {
-            ui.label("Game intensity");
+        ui.vertical(|ui| {
+            ui.label(small(ui, "Music energy").strong());
             ComboBox::from_id_salt(("profile-intensity", exe))
                 .selected_text(selected.map_or("Automatic", |level| ENERGY[usize::from(level)]))
-                .width(152.)
+                .width(180.)
                 .show_ui(ui, |ui| {
                     ui.selectable_value(&mut selected, None, "Automatic");
                     for (level, label) in ENERGY.iter().enumerate() {
@@ -289,58 +371,91 @@ impl ProfileEditor {
                     }
                 })
                 .response
-                .on_hover_text("A fixed intensity applies only to this game profile.");
+                .on_hover_text("Automatic follows each situation below. A fixed energy applies only to this game.");
+            if selected.is_none() {
+                ui.label(small(ui, "Follows the situation"));
+            }
         });
         (selected != fixed).then(|| Command::FixedIntensity(exe.to_owned(), selected))
     }
 
     fn show_rules(&self, ui: &mut Ui, exe: &str, settings: &SceneSettings) -> Option<Command> {
         let mut command = None;
-        Grid::new(("profile-rules", exe))
-            .num_columns(4)
-            .striped(true)
-            .spacing([10., 5.])
-            .show(ui, |ui| {
-                for label in ["Situation", "Energy", "Music mood", ""] {
-                    ui.label(small(ui, label).strong());
-                }
-                ui.end_row();
-                for situation in Situation::ALL {
-                    let previous = settings.profile.rule(profile_exe(exe), situation);
-                    let mut rule = previous;
-                    ui.label(situation.label());
-                    ComboBox::from_id_salt(("energy", situation.label()))
-                        .selected_text(ENERGY[usize::from(rule.energy.min(2))])
-                        .width(78.)
-                        .show_ui(ui, |ui| {
-                            for (level, label) in ENERGY.iter().enumerate() {
-                                ui.selectable_value(&mut rule.energy, level as u8, *label);
+        for &(name, situations) in RULE_GROUPS {
+            let customized = situations
+                .iter()
+                .filter(|situation| settings.profile.rules.contains_key(*situation))
+                .count();
+            let summary = if customized == 0 {
+                format!("{name}   {}", situations.len())
+            } else {
+                format!("{name}   {} changed", customized)
+            };
+            CollapsingHeader::new(summary)
+                .id_salt(("rule-group", exe, name))
+                .default_open(false)
+                .show(ui, |ui| {
+                    Grid::new(("profile-rules", exe, name))
+                        .num_columns(4)
+                        .striped(true)
+                        .spacing([12., 8.])
+                        .show(ui, |ui| {
+                            for label in ["Situation", "Energy", "Music mood", ""] {
+                                ui.label(small(ui, label).strong());
+                            }
+                            ui.end_row();
+                            for &situation in situations {
+                                let previous = settings.profile.rule(profile_exe(exe), situation);
+                                let mut rule = previous;
+                                ui.label(situation.label());
+                                ComboBox::from_id_salt(("energy", exe, situation.label()))
+                                    .selected_text(ENERGY[usize::from(rule.energy.min(2))])
+                                    .width(84.)
+                                    .show_ui(ui, |ui| {
+                                        for (level, label) in ENERGY.iter().enumerate() {
+                                            ui.selectable_value(
+                                                &mut rule.energy,
+                                                level as u8,
+                                                *label,
+                                            );
+                                        }
+                                    });
+                                ComboBox::from_id_salt(("mood", exe, situation.label()))
+                                    .selected_text(rule.mood.label())
+                                    .width(104.)
+                                    .show_ui(ui, |ui| {
+                                        for mood in Mood::ALL {
+                                            ui.selectable_value(&mut rule.mood, mood, mood.label());
+                                        }
+                                    });
+                                if rule != previous {
+                                    command = Some(Command::SceneRule(
+                                        exe.to_owned(),
+                                        situation,
+                                        Some(rule),
+                                    ));
+                                }
+                                if settings.profile.rules.contains_key(&situation)
+                                    && ui
+                                        .add(action(ui, "Reset"))
+                                        .on_hover_text(
+                                            "Restore the game type's default for this situation.",
+                                        )
+                                        .clicked()
+                                {
+                                    command =
+                                        Some(Command::SceneRule(exe.to_owned(), situation, None));
+                                }
+                                ui.end_row();
                             }
                         });
-                    ComboBox::from_id_salt(("mood", situation.label()))
-                        .selected_text(rule.mood.label())
-                        .width(96.)
-                        .show_ui(ui, |ui| {
-                            for mood in Mood::ALL {
-                                ui.selectable_value(&mut rule.mood, mood, mood.label());
-                            }
-                        });
-                    if rule != previous {
-                        command = Some(Command::SceneRule(exe.to_owned(), situation, Some(rule)));
-                    }
-                    if settings.profile.rules.contains_key(&situation)
-                        && ui
-                            .add(action(ui, "Reset"))
-                            .on_hover_text("Use the genre default")
-                            .clicked()
-                    {
-                        command = Some(Command::SceneRule(exe.to_owned(), situation, None));
-                    }
-                    ui.end_row();
-                }
-            });
+                });
+        }
         if !settings.profile.rules.is_empty()
-            && ui.add(action(ui, "Restore genre defaults")).clicked()
+            && ui
+                .add(action(ui, "Reset all situation rules"))
+                .on_hover_text("Restore every situation to this game's type defaults.")
+                .clicked()
         {
             command = Some(Command::ResetSceneRules(exe.to_owned()));
         }
@@ -356,11 +471,12 @@ impl ProfileEditor {
     ) -> Option<Command> {
         ui.label(small(
             ui,
-            "Automatic cues work without examples. Add examples only to tune a specific cue.",
-        ));
+            "Optional screenshot examples for a specific cue.",
+        ))
+        .on_hover_text("Automatic recognition works without examples. Add screenshots to tune a particular game situation.");
 
         ui.horizontal_wrapped(|ui| {
-            ui.label("In the screenshots");
+            ui.label("Situation");
             ComboBox::from_id_salt("cue-situation")
                 .selected_text(scenario_name(self.scenario))
                 .width(164.)
@@ -370,7 +486,7 @@ impl ProfileEditor {
                     }
                     ui.selectable_value(&mut self.scenario, None, scenario_name(None));
                 });
-            ui.label("Look at");
+            ui.label("Screen region");
             ComboBox::from_id_salt("cue-region")
                 .selected_text(self.region.name())
                 .width(122.)
@@ -383,7 +499,10 @@ impl ProfileEditor {
         ui.horizontal_wrapped(|ui| {
             draw_region(ui, self.region);
             ui.vertical(|ui| {
-                ui.checkbox(&mut self.customize_region, "Adjust the region");
+                ui.checkbox(&mut self.customize_region, "Custom region")
+                    .on_hover_text(
+                        "Adjust the portion of the game window used for these examples.",
+                    );
                 if self.customize_region {
                     self.adjust_region(ui);
                 }
@@ -536,6 +655,15 @@ fn scenario_name(situation: Option<Situation>) -> &'static str {
 
 fn small(ui: &Ui, text: impl Into<String>) -> RichText {
     RichText::new(text).size(13.).color(palette(ui).navy)
+}
+
+fn section(ui: &Ui) -> Frame {
+    let colors = palette(ui);
+    Frame::new()
+        .fill(colors.surface)
+        .stroke(Stroke::new(1_f32, colors.rule))
+        .corner_radius(8)
+        .inner_margin(16)
 }
 
 fn action<'a>(ui: &Ui, text: &'a str) -> Button<'a> {

@@ -4967,6 +4967,7 @@ mod tests {
             mode: Mode::Dark,
             theme: Theme::Navy,
             custom_accent: Some([220, 150, 40]),
+            animations_enabled: false,
         };
 
         session.handle(Command::Appearance(preferences));
