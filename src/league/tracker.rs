@@ -1,7 +1,7 @@
 //! Bardwidth v0.20.0 | Stateful local evidence without historical event replay.
 
+use super::observation::{CueReason, LeagueCue, LeagueObservation, PlayerState};
 use super::protocol::{Health, Snapshot};
-use super::{CueReason, LeagueCue, LeagueObservation, PlayerState};
 use crate::profile::Situation;
 use std::time::{Duration, Instant};
 

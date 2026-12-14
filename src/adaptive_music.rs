@@ -98,7 +98,7 @@ pub fn response(
     ) {
         let hold = if evidence == Evidence::Hud { 0.5 } else { 0.0 };
         (1.5, hold, 0.75)
-    } else if matches!(scene, Situation::Planning | Situation::Crafting) {
+    } else if scene.is_preparation() {
         (4.0, 0.5, 1.5)
     } else {
         (6.0, 1.0, 2.0)

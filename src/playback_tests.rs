@@ -956,7 +956,10 @@ fn an_exhausted_personal_pool_rotates_oldest_recordings_across_time_and_restart(
     db.played(&second.id);
     session.refill_auto_queue();
     assert_eq!(session.pick().unwrap().id, first.id);
-    assert_eq!(session.view.auto_queue, [first.id.clone()]);
+    assert_eq!(
+        session.view.auto_queue.as_slice(),
+        std::slice::from_ref(&first.id)
+    );
     assert!(session.view.playback_error.is_empty());
     assert!(session.discovery.is_none());
 

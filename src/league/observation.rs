@@ -3,6 +3,8 @@
 use crate::profile::Situation;
 use std::time::Instant;
 
+// The non-Windows adapter preserves the typed API and returns no observations.
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum PlayerState {
     Alive,
@@ -18,6 +20,7 @@ pub struct PlayerScores {
     pub creep_score: u32,
 }
 
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum CueReason {
     PlayerDeath,

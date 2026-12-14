@@ -4172,7 +4172,10 @@ impl Session {
             && settings
                 .and_then(|settings| settings.league_health)
                 .unwrap_or(true);
-        let game_data = self.health.observe(health_enabled);
+        let game_data = self
+            .health
+            .observe(health_enabled)
+            .filter(|sample| sample.is_fresh(Instant::now()));
         self.view.league_signal_ready = health_enabled.then_some(game_data.is_some());
         let default_profile = GameProfile::default();
         let profile = settings.map_or(&default_profile, |settings| &settings.profile);

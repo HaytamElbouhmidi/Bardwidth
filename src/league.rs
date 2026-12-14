@@ -6,7 +6,7 @@ mod protocol;
 #[cfg(any(windows, test))]
 mod tracker;
 
-pub use observation::{CueReason, LeagueCue, LeagueObservation, PlayerScores, PlayerState};
+pub use observation::LeagueObservation;
 
 #[cfg(windows)]
 mod windows;

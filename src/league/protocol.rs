@@ -1,7 +1,7 @@
 //! Bardwidth v0.20.0 | Riot's documented local allgamedata response.
 // https://developer.riotgames.com/docs/lol#game-client-api_live-client-data-api
 
-use super::{PlayerScores, PlayerState};
+use super::observation::{PlayerScores, PlayerState};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
