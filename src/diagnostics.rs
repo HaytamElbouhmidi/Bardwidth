@@ -1,12 +1,17 @@
-//! Bardwidth v0.16.0 | Explicit diagnostic export with no screen contents or personal paths.
+//! Bardwidth v0.20.0 | Private capture, rotation and adaptive-transition diagnostics.
 
 use crate::engine::View;
 use serde_json::{Value, json};
-use std::{collections::VecDeque, sync::Arc, time::Instant};
+use std::{
+    collections::VecDeque,
+    sync::Arc,
+    time::{Duration, Instant},
+};
 
 pub struct History {
     started: Instant,
     previous: String,
+    last_recorded: Option<Instant>,
     events: Arc<VecDeque<String>>,
 }
 
@@ -15,6 +20,7 @@ impl Default for History {
         Self {
             started: Instant::now(),
             previous: String::new(),
+            last_recorded: None,
             events: Arc::default(),
         }
     }
@@ -40,25 +46,47 @@ fn playback_error(view: &View) -> &'static str {
 
 impl History {
     pub fn observe(&mut self, view: &View) -> Arc<VecDeque<String>> {
+        self.observe_at(view, Instant::now())
+    }
+
+    fn observe_at(&mut self, view: &View, now: Instant) -> Arc<VecDeque<String>> {
         let current = format!(
-            "capture={:?}/{:?}, activity={}, scene={:?}, response={:?}/{:?}, playing={}, paused={}, error={}",
+            "capture={:?}/{:?}, activity={}, scene={:?}, response={:?}/{:?}, adaptive={:?}, music={}/{:?}, starts={}, switches={}, playing={}, paused={}, error={}",
             view.capture_status.mode,
             view.capture_status.issue,
             view.live_reading.activity,
             view.live_reading.scene,
             view.playback_response.reason,
             view.playback_response.action,
+            view.adaptive_response,
+            view.energy,
+            view.mood,
+            view.tracks_started,
+            view.automatic_transitions,
             view.current.is_some(),
             view.paused,
             playback_error(view)
         );
-        if current != self.previous {
+        if current != self.previous
+            || self
+                .last_recorded
+                .is_none_or(|last| now.saturating_duration_since(last) >= Duration::from_secs(30))
+        {
             let events = Arc::make_mut(&mut self.events);
-            events.push_back(format!("{} s: {current}", self.started.elapsed().as_secs()));
-            while events.len() > 64 {
+            let captures = view.capture_diagnostics;
+            events.push_back(format!(
+                "{} s: {current}, visual={}/{}, text={}/{}",
+                now.saturating_duration_since(self.started).as_secs(),
+                captures.visual_frames,
+                captures.visual_attempts,
+                captures.text_frames,
+                captures.text_attempts,
+            ));
+            while events.len() > 256 {
                 events.pop_front();
             }
             self.previous = current;
+            self.last_recorded = Some(now);
         }
         self.events.clone()
     }
@@ -66,7 +94,7 @@ impl History {
 
 fn state(view: &View) -> Value {
     json!({
-        "report_version": 1,
+        "report_version": 2,
         "app_version": env!("CARGO_PKG_VERSION"),
         "platform": std::env::consts::OS,
         "architecture": std::env::consts::ARCH,
@@ -81,10 +109,12 @@ fn state(view: &View) -> Value {
             "mode": format!("{:?}", view.capture_status.mode),
             "status": format!("{:?}", view.capture_status.issue),
             "monitor": view.db.capture_monitor.as_ref().and_then(|id| view.monitors.iter().position(|monitor| &monitor.id == id)).map(|index| index + 1),
-            "main_display_default": view.db.capture_monitor.is_none(),
+            "automatic_display_follow": view.db.capture_monitor.is_none(),
+            "target_mode": view.db.target_mode,
             "listed_monitors": view.monitors.len(),
             "pinned_source": view.following_pin,
             "sharing_active": view.screen_share.active,
+            "observations": view.capture_diagnostics,
         },
         "reading": {
             "activity": view.live_reading.activity,
@@ -107,6 +137,19 @@ fn state(view: &View) -> Value {
             "error": playback_error(view),
             "queue_requests": view.db.requests.len(),
             "automatic_queue": view.auto_queue.len(),
+        },
+        "adaptive_music": {
+            "enabled": view.db.adaptive,
+            "automatic_queue_enabled": view.db.auto_queue,
+            "queue_mode": view.db.auto_queue_mode,
+            "decision": format!("{:?}", view.adaptive_response),
+            "desired_energy": view.energy,
+            "desired_mood": view.mood,
+            "tracks_started_this_session": view.tracks_started,
+            "scene_transitions_this_session": view.automatic_transitions,
+            "local_match_data_ready": view.league_signal_ready,
+            "current_song_age_s": view.elapsed.max(0.0).round(),
+            "current_song_length_s": view.length.max(0.0).round(),
         },
         "filters": {
             "source": view.db.mode,
@@ -152,5 +195,45 @@ mod tests {
         assert!(!text.contains(private));
         assert!(text.contains(env!("CARGO_PKG_VERSION")));
         assert!(serde_json::from_str::<Value>(&text).is_ok());
+    }
+
+    #[test]
+    fn unchanged_state_has_a_bounded_heartbeat_and_transitions_are_distinct() {
+        let mut history = History::default();
+        let started = history.started;
+        let mut view = View::default();
+        assert_eq!(history.observe_at(&view, started).len(), 1);
+        assert_eq!(
+            history
+                .observe_at(&view, started + Duration::from_secs(29))
+                .len(),
+            1
+        );
+        assert_eq!(
+            history
+                .observe_at(&view, started + Duration::from_secs(30))
+                .len(),
+            2
+        );
+        view.adaptive_response = crate::adaptive_music::Status::Preparing;
+        assert_eq!(
+            history
+                .observe_at(&view, started + Duration::from_secs(31))
+                .len(),
+            3
+        );
+        view.automatic_transitions = 1;
+        view.tracks_started = 2;
+        for tick in 2..=400 {
+            history.observe_at(&view, started + Duration::from_secs(tick * 30));
+        }
+        assert_eq!(history.events.len(), 256);
+        assert!(
+            history
+                .events
+                .back()
+                .unwrap()
+                .contains("starts=2, switches=1")
+        );
     }
 }

@@ -1,5 +1,6 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 //! Bardwidth 0.20.0 | Haytam Elbouhmidi, Mechanical Engineer
+mod adaptive_music;
 mod appearance;
 mod audio;
 mod audio_analysis;

@@ -13,9 +13,11 @@ import time
 
 
 VERSION = "0.20.0"
-REPLAY_REVISION = 3
+REPLAY_REVISION = 4
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE_BASE = "d52bc10f0e42363e87b065b740ee51cd7bc9b3c9"
+SOURCE_BASE = "c24cda8cea3c299fc6b1befa10b1892171dd001a"
+SOURCE_TREE = "8ad579adc0ca7b14b5651869b7e8106ff623518a"
+SOURCE_LEAF_COUNT = 346
 TEST = "game_text::gameplay_evaluation::publisher_gameplay_corpus"
 DATASETS = (
     ("development-main", "layout-development-corpus-0.20.0.json", 211,
@@ -51,6 +53,7 @@ SUPPLEMENTAL_SOURCE_PATHS = (
     "tests/gameplay/menu-panel-fixtures-0.20.0.json",
     "src/game_text/paused_choices.rs",
     "tests/gameplay/paused-choice-fixtures-0.20.0.json",
+    "tests/gameplay/hand-evidence-fixtures-0.20.0.json",
 )
 MODEL_FIELDS = {
     "detector_source_model_sha256": (
@@ -79,14 +82,21 @@ def write_new(path, value):
 
 
 def source_snapshot():
-    paths = ["src", "assets", "vendor", "Cargo.toml", "Cargo.lock", "build.rs",
-             "tests/gameplay/evaluator.rs", "tools/gameplay/fetch.py", *SUPPLEMENTAL_SOURCE_PATHS]
+    source_tree = subprocess.check_output(
+        ["git", "rev-parse", f"{SOURCE_BASE}^{{tree}}"], cwd=ROOT, text=True).strip()
+    paths = subprocess.check_output(
+        ["git", "ls-tree", "-r", "--name-only", "-z", SOURCE_BASE], cwd=ROOT
+    ).decode("utf-8").rstrip("\0").split("\0")
+    if source_tree != SOURCE_TREE or len(paths) != SOURCE_LEAF_COUNT:
+        raise ValueError("The complete frozen source tree changed")
     subprocess.run(["git", "diff", "--exit-code", SOURCE_BASE, "--", *paths],
                    cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     return {
         "replay_revision": REPLAY_REVISION,
         "source_base_commit": SOURCE_BASE,
+        "source_base_tree": SOURCE_TREE,
+        "source_leaf_count": SOURCE_LEAF_COUNT,
         "checkout_commit": commit,
         "source_matches_base": True,
         "source_sha256": {key: digest(ROOT / path) for key, path in SOURCE_FIELDS.items()},

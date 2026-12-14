@@ -1,17 +1,20 @@
-//! Bardwidth v0.18.0 | Native appearance samples and actual settings interactions.
+//! Bardwidth v0.20.0 | Native playback, capture and appearance UI samples.
 
 use super::*;
 use crate::{
+    adaptive_music::Status as AdaptiveStatus,
     appearance::{
         Mode as AppearanceMode, Palette, Preferences as AppearancePreferences,
         Theme as AppearanceTheme,
     },
     audio::OutputDevice,
+    catalog::ResumePlayback,
     engine::LiveReading,
     game::{CaptureMode, CaptureStatus, Monitor},
     installed_games::{DetectedGame, LauncherReport, SavedGameStatus, ScanReport},
     profile::Situation,
 };
+use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::Path,
@@ -48,13 +51,13 @@ const DARK_CUSTOM: AppearancePreferences = AppearancePreferences {
     ..DARK_GREEN
 };
 
-const SCREENS: [Screen; 11] = [
+const SCREENS: [Screen; 14] = [
     Screen {
         file: "queue-and-mood.png",
         tab: Tab::Queue,
         scroll: 0.,
         expand: None,
-        description: "Sample queue, selection reasons and a League matchmaking reading.",
+        description: "Provisional upcoming songs, the adaptive playback decision and a sample matchmaking reading.",
         appearance: LIGHT_GREEN,
         dialog: false,
     },
@@ -157,7 +160,64 @@ const SCREENS: [Screen; 11] = [
         },
         dialog: true,
     },
+    Screen {
+        file: "resume-last-song.png",
+        tab: Tab::Queue,
+        scroll: 0.,
+        expand: None,
+        description: "An idle sample session with fresh Play behavior and the explicit Resume last song control.",
+        appearance: LIGHT_GREEN,
+        dialog: false,
+    },
+    Screen {
+        file: "monitor-follow.png",
+        tab: Tab::Games,
+        scroll: 0.,
+        expand: Some("Follow the game's display (automatic)"),
+        description: "The production automatic display selector opened by pointer input, with two sample displays.",
+        appearance: LIGHT_GREEN,
+        dialog: false,
+    },
+    Screen {
+        file: "league-game-data.png",
+        tab: Tab::Profiles,
+        scroll: -1800.,
+        expand: Some("League game data"),
+        description: "The production League game-data preference enabled by default, with sample local-match unavailability while matchmaking.",
+        appearance: DARK_GREEN,
+        dialog: false,
+    },
 ];
+
+impl Screen {
+    fn popup_labels(self) -> &'static [&'static str] {
+        if self.file == "monitor-follow.png" {
+            &["Main display · 1920 × 1080", "Second display · 2560 × 1440"]
+        } else {
+            &[]
+        }
+    }
+
+    fn required_labels(self) -> &'static [&'static str] {
+        match self.file {
+            "queue-and-mood.png" | "queue-light.png" | "queue-dark.png" => {
+                &["Possible next songs", "The current song fits this scene"]
+            }
+            "resume-last-song.png" => &[
+                "Resume last song",
+                "Play starts a fresh selection for the current context.",
+                "Ready to follow the game",
+            ],
+            "monitor-follow.png" => &["Monitor to follow", "Follow the game's display (automatic)"],
+            "league-game-data.png" => &[
+                "League game data",
+                "Follow local match events and player state",
+                "League match data unavailable",
+            ],
+            _ => &[],
+        }
+    }
+}
 
 #[allow(clippy::field_reassign_with_default)]
 fn sample_view() -> View {
@@ -301,6 +361,7 @@ fn sample_view() -> View {
     View {
         db: Arc::new(db),
         current: Some("sample:harbor".into()),
+        adaptive_response: AdaptiveStatus::CurrentFits,
         current_selection_reason:
             "Calm music for the matchmaking queue. Fits your video game music category.".into(),
         queue_reasons: Arc::new(BTreeMap::from([
@@ -359,12 +420,20 @@ fn sample_view() -> View {
             (minecraft.id, SavedGameStatus::FoundThisScan),
             (steam.id, SavedGameStatus::LocationUnavailable),
         ])),
-        monitors: Arc::new(vec![Monitor {
-            id: "sample:main".into(),
-            label: "Main display · 1920 × 1080".into(),
-            primary: true,
-            bounds: [0, 0, 1920, 1080],
-        }]),
+        monitors: Arc::new(vec![
+            Monitor {
+                id: "sample:main".into(),
+                label: "Main display · 1920 × 1080".into(),
+                primary: true,
+                bounds: [0, 0, 1920, 1080],
+            },
+            Monitor {
+                id: "sample:secondary".into(),
+                label: "Second display · 2560 × 1440".into(),
+                primary: false,
+                bounds: [1920, 0, 4480, 1440],
+            },
+        ]),
         system_status: "Example output and activity signals.".into(),
         controller_status: "Example controller input. Support depends on the device and platform."
             .into(),
@@ -421,6 +490,23 @@ fn text_position(ctx: &Context, label: &str) -> Option<Pos2> {
                 shape_text_position(&clipped.shape, label)
                     .filter(|point| clipped.clip_rect.contains(*point))
             })
+    })
+}
+
+fn popup_text_position(ctx: &Context, label: &str) -> Option<Pos2> {
+    let layers = ctx.memory(|memory| {
+        memory
+            .layer_ids()
+            .filter(|layer| layer.order == eframe::egui::Order::Foreground)
+            .collect::<Vec<_>>()
+    });
+    ctx.graphics(|graphics| {
+        layers.into_iter().find_map(|layer| {
+            graphics.get(layer)?.all_entries().find_map(|clipped| {
+                shape_text_position(&clipped.shape, label)
+                    .filter(|point| clipped.clip_rect.contains(*point))
+            })
+        })
     })
 }
 
@@ -558,15 +644,34 @@ impl eframe::App for CaptureApp {
             if screen.tab == Tab::Profiles {
                 self.view.game = Some("league of legends.exe".into());
             }
+            if screen.file == "league-game-data.png" {
+                self.view.league_signal_ready = Some(false);
+            }
+            if screen.file == "resume-last-song.png" {
+                let track = self.view.db.find("sample:harbor").unwrap().clone();
+                Arc::make_mut(&mut self.view.db).resume = Some(ResumePlayback {
+                    track,
+                    position: 67.,
+                });
+                self.view.current = None;
+                self.view.current_selection_reason.clear();
+                self.view.adaptive_response = AdaptiveStatus::Idle;
+                self.view.elapsed = 0.;
+                self.view.length = 0.;
+                self.view.seekable = false;
+            }
         }
         Arc::make_mut(&mut self.view.db).appearance = screen.appearance;
         self.app.tab = screen.tab;
         self.app.paint(ctx, &self.view);
         self.frames += 1;
-        if matches!(self.frames, 3 | 20) && screen.scroll != 0. {
+        if (matches!(self.frames, 3 | 20) || self.frames == 40 && screen.tab == Tab::Profiles)
+            && screen.scroll != 0.
+        {
             let anchor = match screen.tab {
                 Tab::Games => "Installed games",
                 Tab::Settings => "Playback during other activity",
+                Tab::Profiles => "League game data",
                 _ => "",
             };
             let position = text_position(ctx, anchor);
@@ -607,19 +712,80 @@ impl eframe::App for CaptureApp {
             self.input.push(Event::PointerMoved(pos2(3., 3.)));
         }
         if self.frames == 60 {
+            if !screen.popup_labels().is_empty()
+                && (!ctx.memory(|memory| memory.any_popup_open())
+                    || screen
+                        .popup_labels()
+                        .iter()
+                        .any(|label| popup_text_position(ctx, label).is_none()))
+            {
+                self.fail(
+                    ctx,
+                    "The actual monitor selector did not expose both sample displays.".into(),
+                );
+                return;
+            }
+            for label in screen.required_labels() {
+                if text_position(ctx, label).is_none() {
+                    self.fail(
+                        ctx,
+                        format!("The actual UI did not show {label:?} in {}.", screen.file),
+                    );
+                    return;
+                }
+            }
             ctx.send_viewport_cmd(ViewportCommand::Screenshot(UserData::new(self.page)));
         }
         ctx.request_repaint_after(Duration::from_millis(16));
     }
 }
 
+fn sha256(bytes: &[u8]) -> String {
+    format!("{:x}", Sha256::digest(bytes))
+}
+
 fn write_manifest(output: &Path) {
+    let screens = SCREENS
+        .iter()
+        .map(|screen| {
+            let bytes = std::fs::read(output.join(screen.file)).unwrap();
+            serde_json::json!({
+                "file": screen.file,
+                "sha256": sha256(&bytes),
+                "bytes": bytes.len(),
+                "description": screen.description,
+                "appearance": screen.appearance,
+                "dialog": screen.dialog,
+                "initial_scroll_points": screen.scroll,
+                "clicked_label": screen.expand,
+                "required_visible_labels": screen.required_labels(),
+            "required_popup_labels": screen.popup_labels(),
+            })
+        })
+        .collect::<Vec<_>>();
     let manifest = serde_json::json!({
-        "version": env!("CARGO_PKG_VERSION"), "author": "Haytam Elbouhmidi", "sample_data": true,
-        "renderer": "eframe / egui Glow", "capture": "ViewportCommand::Screenshot and Event::Screenshot",
-        "viewport_pixels": [WIDTH, HEIGHT], "source": "src/ui.rs App::paint",
-        "screens": SCREENS.iter().map(|screen| serde_json::json!({"file": screen.file, "description": screen.description, "appearance": screen.appearance, "dialog": screen.dialog})).collect::<Vec<_>>(),
-        "limits": "These are rendered UI fixtures. They do not demonstrate live game recognition, installed games, audio playback or controller hardware."
+        "version": env!("CARGO_PKG_VERSION"),
+        "author": "Haytam Elbouhmidi, Mechanical Engineer",
+        "sample_data": true,
+        "renderer": "eframe / egui Glow",
+        "capture": "ViewportCommand::Screenshot and Event::Screenshot",
+        "viewport_pixels": [WIDTH, HEIGHT],
+        "source": "src/ui.rs App::paint and src/scene_ui.rs ProfileEditor::show",
+        "compiled_source_sha256": {
+            "src/ui.rs": sha256(include_bytes!("../../src/ui.rs")),
+            "src/scene_ui.rs": sha256(include_bytes!("../../src/scene_ui.rs")),
+            "src/appearance.rs": sha256(include_bytes!("../../src/appearance.rs")),
+            "tests/ui_screenshots/mod.rs": sha256(include_bytes!("mod.rs")),
+        },
+        "workflow_context": {
+            "repository": std::env::var("GITHUB_REPOSITORY").ok(),
+            "workflow": std::env::var("GITHUB_WORKFLOW").ok(),
+            "commit": std::env::var("GITHUB_SHA").ok(),
+            "run_id": std::env::var("GITHUB_RUN_ID").ok(),
+            "run_attempt": std::env::var("GITHUB_RUN_ATTEMPT").ok(),
+        },
+        "screens": screens,
+        "limits": "These are production UI renders with explicit sample state. They do not demonstrate live recognition, monitor handoff, League connectivity, installed games, audio playback or controller hardware. Viewport pixels do not verify operating-system title-bar decoration."
     });
     std::fs::write(
         output.join("manifest.json"),

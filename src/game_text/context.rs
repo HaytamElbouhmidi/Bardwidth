@@ -80,6 +80,11 @@ pub(super) fn read(
         && source.height() >= primary.height().saturating_mul(3) / 2
         && let Some(plan) = detail_regions(&lines)
     {
+        if plan == DetailPlan::Hand {
+            // A coarser reread must not erase a compact label already seen in this
+            // capture. These labels corroborate the hand, never its turn control.
+            retain_primary_hand_labels(&mut hand_details, &lines);
+        }
         // At most two bounded passes refine one coherent interface band.
         // After the hand read, refine a missing counter or unresolved card labels.
         for pass in 0..2 {
@@ -96,20 +101,9 @@ pub(super) fn read(
             #[cfg(test)]
             passes.push(record_pass(viewport, &detail, &refined, started));
             planning_veto |= planning::other_turn(&refined);
-            let [left, top, right, bottom] = viewport.map(i32::from);
             // Interior detail labels can resolve separate cards inside a merged
             // primary line. Cropped boundary fragments supply no new structure.
-            hand_details.extend(
-                refined
-                    .iter()
-                    .filter(|line| {
-                        line.left >= left + 4
-                            && line.right <= right - 4
-                            && line.top >= top + 3
-                            && line.bottom <= bottom - 3
-                    })
-                    .cloned(),
-            );
+            retain_interior_details(&mut hand_details, &refined, viewport);
             replace_region(&mut lines, viewport, refined);
             text = classify_capture_with_details(genre, &lines, &hand_details, &mut planning_veto);
             if text != HudText::Unknown {
@@ -127,6 +121,39 @@ pub(super) fn read(
         #[cfg(test)]
         passes,
     })
+}
+
+fn retain_primary_hand_labels(details: &mut Vec<HudLine>, lines: &[HudLine]) {
+    retain_interior_details(
+        details,
+        lines.iter().filter(|line| {
+            line.text
+                .chars()
+                .filter(|character| character.is_alphabetic())
+                .count()
+                >= 3
+        }),
+        HAND,
+    );
+}
+
+fn retain_interior_details<'a>(
+    details: &mut Vec<HudLine>,
+    lines: impl IntoIterator<Item = &'a HudLine>,
+    viewport: [u16; 4],
+) {
+    let [left, top, right, bottom] = viewport.map(i32::from);
+    details.extend(
+        lines
+            .into_iter()
+            .filter(|line| {
+                line.left >= left + 4
+                    && line.right <= right - 4
+                    && line.top >= top + 3
+                    && line.bottom <= bottom - 3
+            })
+            .cloned(),
+    );
 }
 
 #[cfg(test)]
@@ -299,6 +326,194 @@ fn record_pass(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[derive(serde::Deserialize)]
+    struct RecordedLine {
+        text: String,
+        bounds: [i32; 4],
+    }
+
+    #[derive(serde::Deserialize)]
+    struct RecordedPass {
+        viewport: [u16; 4],
+        recognized: Vec<RecordedLine>,
+    }
+
+    impl RecordedPass {
+        fn lines(&self) -> Vec<HudLine> {
+            self.recognized
+                .iter()
+                .map(|entry| HudLine::new(&entry.text, entry.bounds).unwrap())
+                .collect()
+        }
+    }
+
+    #[derive(serde::Deserialize)]
+    struct RecordedCase {
+        id: String,
+        genre: GameGenre,
+        passes: Vec<RecordedPass>,
+    }
+
+    #[derive(serde::Deserialize)]
+    struct HandEvidenceFixtures {
+        target: RecordedCase,
+        controls: Vec<RecordedCase>,
+    }
+
+    struct ReplayedCapture {
+        steps: Vec<HudText>,
+        primary: Vec<HudLine>,
+        details: Vec<HudLine>,
+        opponent_veto: bool,
+    }
+
+    fn replay_recorded_passes(case: &RecordedCase, retain_primary: bool) -> ReplayedCapture {
+        assert_eq!(case.passes[0].viewport, FULL);
+        let mut primary = case.passes[0].lines();
+        let mut details = Vec::new();
+        let mut opponent_veto = false;
+        let mut steps = vec![classify_capture_with_details(
+            case.genre,
+            &primary,
+            &details,
+            &mut opponent_veto,
+        )];
+        if steps[0] == HudText::Unknown
+            && let Some(plan) = detail_regions(&primary)
+        {
+            if retain_primary && plan == DetailPlan::Hand {
+                retain_primary_hand_labels(&mut details, &primary);
+            }
+            for (pass, recorded) in case.passes.iter().skip(1).enumerate() {
+                assert!(pass < 2);
+                assert_eq!(
+                    plan.region(pass, &primary, &details),
+                    Some(recorded.viewport),
+                    "{}",
+                    case.id
+                );
+                let refined = recorded.lines();
+                opponent_veto |= planning::other_turn(&refined);
+                retain_interior_details(&mut details, &refined, recorded.viewport);
+                replace_region(&mut primary, recorded.viewport, refined);
+                let text = classify_capture_with_details(
+                    case.genre,
+                    &primary,
+                    &details,
+                    &mut opponent_veto,
+                );
+                steps.push(text);
+                if text != HudText::Unknown {
+                    break;
+                }
+            }
+        }
+        ReplayedCapture {
+            steps,
+            primary,
+            details,
+            opponent_veto,
+        }
+    }
+
+    fn hand_evidence_fixtures() -> HandEvidenceFixtures {
+        serde_json::from_str(include_str!(
+            "../../tests/gameplay/hand-evidence-fixtures-0.20.0.json"
+        ))
+        .unwrap()
+    }
+
+    #[test]
+    fn all_three_recorded_passes_preserve_independent_original_hand_labels() {
+        let fixtures = hand_evidence_fixtures();
+        let old = replay_recorded_passes(&fixtures.target, false);
+        assert_eq!(
+            old.steps,
+            [HudText::Unknown, HudText::Unknown, HudText::Unknown]
+        );
+        let mut repaired = replay_recorded_passes(&fixtures.target, true);
+        assert_eq!(
+            repaired.steps,
+            [
+                HudText::Unknown,
+                HudText::Unknown,
+                HudText::Scene(Situation::Planning)
+            ]
+        );
+        assert!(!repaired.opponent_veto);
+        assert!(
+            repaired
+                .primary
+                .iter()
+                .any(|line| line.text == "shield teward upbeat warbler spar stewar")
+        );
+        assert!(
+            repaired
+                .details
+                .iter()
+                .any(|line| line.text == "steward" && line.left == 657)
+        );
+        assert!(
+            repaired
+                .details
+                .iter()
+                .any(|line| line.text == "shield steward" && line.left == 402)
+        );
+
+        repaired
+            .primary
+            .retain(|line| !matches!(line.text.as_str(), "end" | "turn"));
+        repaired
+            .primary
+            .push(line("Press End Turn to continue", [850, 808, 985, 883]));
+        repaired
+            .details
+            .push(line("End Turn", [870, 808, 970, 883]));
+        assert_eq!(
+            classify_capture_with_details(
+                fixtures.target.genre,
+                &repaired.primary,
+                &repaired.details,
+                &mut false
+            ),
+            HudText::Unknown
+        );
+
+        let mut opposed = replay_recorded_passes(&fixtures.target, true);
+        opposed
+            .primary
+            .push(line("Opponent turn", [350, 350, 650, 390]));
+        assert_eq!(
+            classify_capture_with_details(
+                fixtures.target.genre,
+                &opposed.primary,
+                &opposed.details,
+                &mut opposed.opponent_veto
+            ),
+            HudText::Unknown
+        );
+        assert!(opposed.opponent_veto);
+    }
+
+    #[test]
+    fn retained_primary_hand_labels_preserve_all_recorded_non_target_controls() {
+        let fixtures = hand_evidence_fixtures();
+        assert_eq!(fixtures.controls.len(), 121);
+        for case in fixtures.controls {
+            let old = replay_recorded_passes(&case, false);
+            let repaired = replay_recorded_passes(&case, true);
+            assert_eq!(repaired.steps.last(), old.steps.last(), "{}", case.id);
+            assert!(
+                !matches!(
+                    repaired.steps.last(),
+                    Some(HudText::Scene(Situation::Menu | Situation::Planning))
+                ),
+                "{}",
+                case.id
+            );
+        }
+    }
 
     fn line(text: &str, bounds: [i32; 4]) -> HudLine {
         HudLine::new(text, bounds).unwrap()
