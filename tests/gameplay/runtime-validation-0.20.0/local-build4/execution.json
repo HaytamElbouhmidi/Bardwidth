@@ -1,0 +1,16 @@
+{
+  "version": "0.20.0",
+  "development_commit": "c24cda8cea3c299fc6b1befa10b1892171dd001a",
+  "binary": "/workspace/scratch/4afd4ce4a810/v020-runtime-validation/bardwidth-tests-c24cda8",
+  "binary_sha256": "640a311442db3ac25098ed1e17d19fe2b0b420f3bfab69acf0011cbf23b2da98",
+  "bytes": 54412608,
+  "unit_results": {
+    "passed": 746,
+    "failed": 0,
+    "ignored": 43
+  },
+  "clippy": "All release targets, warnings denied, passed",
+  "resource_report": "v020-runtime-resources-build4.json",
+  "resource_harness_sha256": "fd2fc28f66f090273ea397fe54e551bbd50a8b7c6806e390c2ab17fee2c90efd",
+  "scope": "Local Linux test binary. Native Windows/Linux CI remains separately recorded. No physical live Mayhem match or broad recognition gate pass claimed."
+}

@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "version": "0.20.0",
+  "case": "2742830-2",
+  "status": "bounded diagnostic complete, initial Reader failure retained",
+  "original_sha256": "474dfafa8579ef9b6e3bbea7f509236ad16750f40fc46aecb031e84585abf27b",
+  "original_dimensions": [
+    1920,
+    1080
+  ],
+  "capture_dimensions": [
+    1280,
+    720
+  ],
+  "initial_reader_failure": {
+    "path": "initial-reader-failure.txt",
+    "sha256": "27338a80a71293527b17722108e843ddcf399d268d82679b000438fc46f79427",
+    "observed": "Unknown rather than Planning",
+    "total_test_seconds": 3.79,
+    "trace_available": false
+  },
+  "current_report_sha256": "c6eea3541ed7e0a21a6f41d0b7a812441549bb62c24ecec938cc5c7e77308b12",
+  "saved_ci_report_sha256": "4e70d5eb90bd33d294c43ba4b95f768778217612905abdc72050634fdd8f50c6",
+  "compiled_context_sha256": "28194e511be3a96220f6e6d089b35dcc5da0bc3730f37487bd7d71af28e40eb7",
+  "planning_classifier_sha256": "897957601c0e724a157a8ef49877eb97d4cd37be74a40e00d120edb9f0b83246",
+  "model_pins_identical": {
+    "detector_source_model_sha256": "a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe",
+    "recognizer_source_model_sha256": "9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6",
+    "recognizer_fallback_model_sha256": "b5f833dfc5d0eb71da397b4efa06ebeee9b431b690a47d6af40d77d8eabc557f",
+    "recognizer_primary_dictionary_sha256": "c5cbe34ef40c29c4df07ed012bf96569cb69a2d2a01a07027e9f13cb832bd9cd",
+    "recognizer_fallback_dictionary_sha256": "e025a66d31f327ba0c232e03f407ae8d105e1e709e7ccb3f408aa778c24e70d6"
+  },
+  "ordered_pass_comparisons": [
+    {
+      "viewport": [
+        0,
+        0,
+        1000,
+        1000
+      ],
+      "input_size": [
+        640,
+        360
+      ],
+      "recognized_line_count": 16,
+      "equality": {
+        "input_size": true,
+        "viewport": true,
+        "recognized": true
+      },
+      "saved_ci_ms": 248.344616,
+      "current_local_ms": 1539.571003
+    },
+    {
+      "viewport": [
+        110,
+        685,
+        890,
+        1000
+      ],
+      "input_size": [
+        999,
+        227
+      ],
+      "recognized_line_count": 10,
+      "equality": {
+        "input_size": true,
+        "viewport": true,
+        "recognized": true
+      },
+      "saved_ci_ms": 198.722812,
+      "current_local_ms": 783.155743
+    },
+    {
+      "viewport": [
+        0,
+        500,
+        500,
+        1000
+      ],
+      "input_size": [
+        640,
+        360
+      ],
+      "recognized_line_count": 11,
+      "equality": {
+        "input_size": true,
+        "viewport": true,
+        "recognized": true
+      },
+      "saved_ci_ms": 201.026328,
+      "current_local_ms": 869.891484
+    }
+  ],
+  "canonical_full_merged_lines_equal": true,
+  "saved_full_ocr": "Unknown",
+  "current_full_ocr": "Scene(Planning)",
+  "saved_final_prediction": "Abstain",
+  "current_final_prediction": "Planning",
+  "saved_full_context_ms": 655.413005,
+  "current_full_context_ms": 3223.0962390000004,
+  "current_capture_sampling_ms": 307.532447,
+  "current_discovery_elapsed_ms": 3566.9902690000004,
+  "reader_deadline_ms": 2400,
+  "inference_alone_exceeds_reader_deadline_ms": 823.0962390000004,
+  "interpretation": "All recognized text and geometry match exactly across the three passes. Current classification succeeds without the Reader deadline, showing the context retention repair is effective on these exact OCR outputs. The measured local inference alone exceeds the unchanged Reader deadline. Deadline exhaustion is the leading explanation for the preserved Reader failure, but that earlier failed run did not record its internal trace, so its exact stop point is not proven by this later synchronous run.",
+  "timing_limits": "One exposed still-image synchronous diagnostic, one RTen thread, no native capture or asynchronous polling. Current local timings and saved GitHub CI timings come from different environments and are not a paired speed benchmark. Model initialization is excluded. Discovery sampling is separate and not charged to this Reader fixture timestamp, which is created after its sample frame is prepared.",
+  "next_step": "Do not alter the expected Planning label, immutable fixtures, or the 2400 ms deadline. Measure the frozen native Reader and reduce redundant eligible work if needed, with guard-preserving regression coverage."
+}

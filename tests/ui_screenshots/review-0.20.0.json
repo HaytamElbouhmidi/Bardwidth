@@ -1,0 +1,20 @@
+{
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "workflow_run": 49205037630,
+  "source_commit": "c24cda8cea3c299fc6b1befa10b1892171dd001a",
+  "manifest": "manifest-0.20.0.json",
+  "manifest_sha256": "d2c15f4c14db0b51ce7383e35470a464239fe205650c7fb05895aee1b848925e",
+  "repository_directory": "docs/screenshots/v0.20.0",
+  "all_14_image_hashes_sizes_dimensions_verified": true,
+  "compiled_source_pins_verified": true,
+  "visually_reviewed": [
+    "queue-dark.png",
+    "resume-last-song.png",
+    "monitor-follow.png",
+    "league-game-data.png",
+    "appearance-custom.png"
+  ],
+  "finding": "The new controls and sample-data notices are visible. Dark and custom styling is preserved. No concrete visual defect requiring another render was identified.",
+  "scope": "Production viewport rendering with explicit fixture state. This does not establish physical multi-monitor capture, native title-bar decoration, live League of Legends ARAM: Mayhem behavior, audio playback or general scene recognition."
+}

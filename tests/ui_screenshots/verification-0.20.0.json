@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "version": "0.20.0",
+  "run_id": 49205037630,
+  "commit": "c24cda8cea3c299fc6b1befa10b1892171dd001a",
+  "artifact_id": 16714710516,
+  "manifest_sha256": "d2c15f4c14db0b51ce7383e35470a464239fe205650c7fb05895aee1b848925e",
+  "png_count": 14,
+  "png_hashes_sizes_dimensions_verified": true,
+  "all_compiled_source_pins_match_frozen_working_tree": true,
+  "files": [
+    {
+      "file": "queue-and-mood.png",
+      "sha256": "001202e19644d3b8df6c9863419cfb36ab566fa38b1c142f50dfe6cbf71b0c43",
+      "bytes": 291001,
+      "dimensions": [
+        1160,
+        740
+      ]
+    },
+    {
+      "file": "game-scan.png",
+      "sha256": "f6c338ca2a0c8fd85c92aede5eaee1406a444d1314abef87df0faa58347f75c5",
+      "bytes": 258890,
+      "dimensions": [
+        1160,
+        740
+      ]
+    },
+    {
+      "file": "playback-settings.png",
+      "sha256": "d3c6b18d09fe284e55dd1b10c2c33b2dffd31cb362fc6bc17d915dc133a45123",
+      "bytes": 264416,
+      "dimensions": [
+        1160,
+        740
+      ]
+    },
+    {
+      "file": "music-filters.png",
+      "sha256": "8bb1d03ebb80d4f5b6ec8e9b63369cf8d3a1a4f45ab1a4e7ea783fd88def46d5",
+      "bytes": 267756,
+      "dimensions": [
+        1160,
+        740
+      ]
+    },
+    {
+      "file": "queue-light.png",
+      "sha256": "001202e19644d3b8df6c9863419cfb36ab566fa38b1c142f50dfe6cbf71b0c43",
+      "bytes": 291001,
+      "dimensions": [
+        1160,
+        740
+      ]
+    },
+    {
+      "file": "queue-dark.png",
+      "sha256": "54663dae53b118884e15ce6cab802eff13d4c958d556671d2bad2568c4949f50",
+      "bytes": 281166,
+      "dimensions": [
+        1160,
+        740
+      ]
+    },
+    {
+      "file": "appearance-dark.png",
+      "sha256": "5e2a4cbf827caf6483f0bb3e190bf252e4ad420268eec4fa3563e8ae859baab8",
+      "bytes": 246275,
+      "dimensions": [
+        1160,
+        740
+      ]
+    },
+    {
+      "file": "appearance-custom.png",
+      "sha256": "ffb120344d07f05a749d815f9cc5ece4fb7d010306b4503cbf2002f0b139882e",
+      "bytes": 232646,
+      "dimensions": [
+        1160,
+        740
+      ]
+    },
+    {
+      "file": "filters-teal-light.png",
+      "sha256": "101ee3ec14903ac50e873fc529d4cf00f6893a980e9d8ba892dff64c1f4cc03a",
+      "bytes": 268347,
+      "dimensions": [
+        1160,
+        740
+      ]
+    },
+    {
+      "file": "profiles-navy-dark.png",
+      "sha256": "56b99c4326df883761a7707618c5f4899e3f5108929d1b1df683cc666d227014",
+      "bytes": 231945,
+      "dimensions": [
+        1160,
+        740
+      ]
+    },
+    {
+      "file": "dialog-slate-dark.png",
+      "sha256": "576e5092d5a33817148a89c971be02b203e5068b3de50d8fceec470703c9894d",
+      "bytes": 254351,
+      "dimensions": [
+        1160,
+        740
+      ]
+    },
+    {
+      "file": "resume-last-song.png",
+      "sha256": "aef5e4c86c25b69c84cb0d0913cf0019187c488c27e104a68bdb815f50ee5f6d",
+      "bytes": 277348,
+      "dimensions": [
+        1160,
+        740
+      ]
+    },
+    {
+      "file": "monitor-follow.png",
+      "sha256": "00b4847b6d3883ce69953ca70976b4888a2929ff7f1673e96452d40b690ef9e9",
+      "bytes": 298209,
+      "dimensions": [
+        1160,
+        740
+      ]
+    },
+    {
+      "file": "league-game-data.png",
+      "sha256": "167185b8208a96a03ea0f3b4ffc6f8570e3d36180b1bf26f80b396527b3771b0",
+      "bytes": 225159,
+      "dimensions": [
+        1160,
+        740
+      ]
+    }
+  ],
+  "scope": "These are production UI renders with explicit sample state. They do not demonstrate live recognition, monitor handoff, League connectivity, installed games, audio playback or controller hardware. Viewport pixels do not verify operating-system title-bar decoration.",
+  "visual_review": "Not performed by this verification step. Files are ready for root visual review."
+}

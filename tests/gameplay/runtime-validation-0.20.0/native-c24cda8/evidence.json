@@ -1,0 +1,629 @@
+{
+  "schema_version": 1,
+  "version": "0.20.0",
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "repository": "HaytamElbouhmidi/Bardwidth",
+  "branch": "development-unfamiliar-scenes-v0.20.0",
+  "commit": "c24cda8cea3c299fc6b1befa10b1892171dd001a",
+  "tree": "8ad579adc0ca7b14b5651869b7e8106ff623518a",
+  "workflow": {
+    "id": 49205037630,
+    "url": "https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/49205037630",
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-12-14T03:23:49Z",
+    "updated_at": "2026-12-14T03:33:24Z"
+  },
+  "jobs": [
+    {
+      "id": 151371222954,
+      "name": "windows",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 49205037630,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Cache Rust release dependencies",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Check Windows publishing guards",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Check formatting",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Check Windows code",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Test",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Verify published Windows update package",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Check public YouTube thumbnail access",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Verify automatic YouTube setup",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Compile portable player",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        },
+        {
+          "name": "Sign and verify the first-party Windows executable",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 12
+        },
+        {
+          "name": "Record Windows signing status",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13
+        },
+        {
+          "name": "Prepare Windows download",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14
+        },
+        {
+          "name": "Bundle verified YouTube helpers and upstream notices",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15
+        },
+        {
+          "name": "Add verified on-device recognition models",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16
+        },
+        {
+          "name": "Test the packaged recognition models",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17
+        },
+        {
+          "name": "Verify full download and v0.13 update compatibility",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18
+        },
+        {
+          "name": "Set up Python for verified Reader fixtures",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19
+        },
+        {
+          "name": "Install the pinned Reader image decoder",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20
+        },
+        {
+          "name": "Verify original-image Reader sequences",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 21
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 22
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 23
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 24
+        },
+        {
+          "name": "Post Set up Python for verified Reader fixtures",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 46
+        },
+        {
+          "name": "Post Cache Rust release dependencies",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 47
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 48
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 49
+        }
+      ]
+    },
+    {
+      "id": 151371223174,
+      "name": "linux",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 49205037630,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Cache Rust release dependencies",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Install build dependencies",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Check formatting",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Check Linux code",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Verify the portable Linux installer",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Test",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Verify native PipeWire compatibility",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9
+        },
+        {
+          "name": "Verify foreground capture on X11",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10
+        },
+        {
+          "name": "Verify external audio activity and game exclusions",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11
+        },
+        {
+          "name": "Render the current native interface",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13
+        },
+        {
+          "name": "Verify automatic YouTube setup on Linux",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14
+        },
+        {
+          "name": "Build the native Linux player",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15
+        },
+        {
+          "name": "Prepare the portable Linux archive",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16
+        },
+        {
+          "name": "Set up Python for verified Reader fixtures",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17
+        },
+        {
+          "name": "Install the pinned Reader image decoder",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 18
+        },
+        {
+          "name": "Verify original-image Reader sequences",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 21
+        },
+        {
+          "name": "Post Set up Python for verified Reader fixtures",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 40
+        },
+        {
+          "name": "Post Cache Rust release dependencies",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 41
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 42
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 43
+        }
+      ]
+    },
+    {
+      "id": 151371224195,
+      "name": "package-signing",
+      "status": "completed",
+      "conclusion": "skipped",
+      "run_id": 49205037630,
+      "logs_url": null,
+      "steps": null
+    },
+    {
+      "id": 151374836668,
+      "name": "linux-packages",
+      "status": "completed",
+      "conclusion": "skipped",
+      "run_id": 49205037630,
+      "logs_url": null,
+      "steps": null
+    },
+    {
+      "id": 151374837305,
+      "name": "publish-linux-feeds",
+      "status": "completed",
+      "conclusion": "skipped",
+      "run_id": 49205037630,
+      "logs_url": null,
+      "steps": null
+    },
+    {
+      "id": 151374837397,
+      "name": "release",
+      "status": "completed",
+      "conclusion": "skipped",
+      "run_id": 49205037630,
+      "logs_url": null,
+      "steps": null
+    }
+  ],
+  "unit_suites": {
+    "windows": {
+      "passed": 705,
+      "failed": 0,
+      "ignored": 40,
+      "seconds": 6.61
+    },
+    "linux": {
+      "passed": 746,
+      "failed": 0,
+      "ignored": 43,
+      "seconds": 4.57
+    }
+  },
+  "original_image_reader": {
+    "windows": {
+      "required_cases": 24,
+      "passed": 24,
+      "failed": 0,
+      "observations": 48,
+      "seconds": 33.23,
+      "minimum_capture_age_ms": 250.4129,
+      "maximum_capture_age_ms": 1002.4206,
+      "hand_refinement_capture_ages_ms": [
+        752.1519,
+        877.938
+      ],
+      "records": "reader-windows.json"
+    },
+    "linux": {
+      "required_cases": 24,
+      "passed": 24,
+      "failed": 0,
+      "observations": 48,
+      "seconds": 45.58,
+      "minimum_capture_age_ms": 375.299573,
+      "maximum_capture_age_ms": 1501.659943,
+      "hand_refinement_capture_ages_ms": [
+        1251.682219,
+        1251.261049
+      ],
+      "records": "reader-linux.json"
+    },
+    "deadline_ms": 2400,
+    "scope": "Pinned original-image fixtures through the actual asynchronous Reader on native runners. Capture timestamps are retained, with two accepted observations per case. This excludes operating-system capture, live gameplay, CPU contention and consumer-hardware guarantees. The earlier packaged Final Lap check is a separate record and is not counted as a 25th independent case."
+  },
+  "ui": {
+    "artifact_id": 16714710516,
+    "png_count": 14,
+    "dimensions": [
+      1160,
+      740
+    ],
+    "manifest_sha256": "d2c15f4c14db0b51ce7383e35470a464239fe205650c7fb05895aee1b848925e",
+    "zip_sha256": "21c7efaab2093fe7db9b07630c063f7ef543eac189e68df0f48e89c0915de029",
+    "all_image_and_compiled_source_pins_verified": true,
+    "root_visual_review": {
+      "reviewed": [
+        "queue-dark.png",
+        "resume-last-song.png",
+        "monitor-follow.png",
+        "league-game-data.png",
+        "appearance-custom.png"
+      ],
+      "finding": "Actual new controls and sample-data banners are visible. Dark and custom appearance is preserved. No concrete visual defect requiring another render was identified."
+    },
+    "scope": "Production native UI rendered from explicit fixture state. It does not establish live recognition, monitor handoff, League connectivity, audio playback or native title-bar pixels."
+  },
+  "packaging": {
+    "windows": {
+      "publishing_guard_python_tests": 3,
+      "published_update_package": "passed",
+      "public_thumbnail_access": "passed",
+      "automatic_youtube_setup": "passed",
+      "packaged_recognition_models": "passed",
+      "full_download_and_v013_update_compatibility": "passed",
+      "authenticode_signing": "Skipped by the development-branch condition. No trusted publisher signature is claimed."
+    },
+    "linux": {
+      "pre_archive_installer_tests": {
+        "run": 22,
+        "passed": 21,
+        "skipped": 1
+      },
+      "actual_archive_installer_tests": {
+        "run": 22,
+        "passed": 22,
+        "skipped": 0
+      },
+      "native_archive_validation": "passed",
+      "pipewire_compatibility": "passed",
+      "x11_foreground_capture": "passed",
+      "external_audio_exclusions": "passed",
+      "automatic_youtube_setup": "passed",
+      "packaged_recognition_models": "passed"
+    }
+  },
+  "artifacts": [
+    {
+      "id": 16715020303,
+      "name": "Bardwidth-Windows-x64",
+      "size_in_bytes": 89089694,
+      "url": "https://api.github.com/repos/HaytamElbouhmidi/Bardwidth/actions/artifacts/16715020303",
+      "archive_download_url": "https://api.github.com/repos/HaytamElbouhmidi/Bardwidth/actions/artifacts/16715020303/zip",
+      "expired": false,
+      "created_at": "2026-12-14T03:30:17Z",
+      "expires_at": "2027-03-14T03:23:49Z",
+      "updated_at": "2026-12-14T03:30:17Z",
+      "digest": "sha256:e1568b0300864c62b8281631e4097b328c47a46ca866a1b4e76ab3004152c5be",
+      "workflow_run": {
+        "id": 49205037630,
+        "repository_id": 1492208249,
+        "head_repository_id": 1492208249,
+        "head_branch": "development-unfamiliar-scenes-v0.20.0",
+        "head_sha": "c24cda8cea3c299fc6b1befa10b1892171dd001a"
+      }
+    },
+    {
+      "id": 16714710516,
+      "name": "Bardwidth-UI-0.20.0",
+      "size_in_bytes": 3141829,
+      "url": "https://api.github.com/repos/HaytamElbouhmidi/Bardwidth/actions/artifacts/16714710516",
+      "archive_download_url": "https://api.github.com/repos/HaytamElbouhmidi/Bardwidth/actions/artifacts/16714710516/zip",
+      "expired": false,
+      "created_at": "2026-12-14T03:27:55Z",
+      "expires_at": "2027-03-14T03:23:49Z",
+      "updated_at": "2026-12-14T03:27:55Z",
+      "digest": "sha256:21c7efaab2093fe7db9b07630c063f7ef543eac189e68df0f48e89c0915de029",
+      "workflow_run": {
+        "id": 49205037630,
+        "repository_id": 1492208249,
+        "head_repository_id": 1492208249,
+        "head_branch": "development-unfamiliar-scenes-v0.20.0",
+        "head_sha": "c24cda8cea3c299fc6b1befa10b1892171dd001a"
+      }
+    },
+    {
+      "id": 16714477875,
+      "name": "Bardwidth-Reader-Windows-0.20.0",
+      "size_in_bytes": 4813,
+      "url": "https://api.github.com/repos/HaytamElbouhmidi/Bardwidth/actions/artifacts/16714477875",
+      "archive_download_url": "https://api.github.com/repos/HaytamElbouhmidi/Bardwidth/actions/artifacts/16714477875/zip",
+      "expired": false,
+      "created_at": "2026-12-14T03:30:07Z",
+      "expires_at": "2027-03-14T03:23:49Z",
+      "updated_at": "2026-12-14T03:30:07Z",
+      "digest": "sha256:b5655da63573f38c2a748a86f98cb42115e0c673af6805d3f5df230fac2bf6a0",
+      "workflow_run": {
+        "id": 49205037630,
+        "repository_id": 1492208249,
+        "head_repository_id": 1492208249,
+        "head_branch": "development-unfamiliar-scenes-v0.20.0",
+        "head_sha": "c24cda8cea3c299fc6b1befa10b1892171dd001a"
+      }
+    },
+    {
+      "id": 16714273144,
+      "name": "Bardwidth-Reader-Linux-0.20.0",
+      "size_in_bytes": 5157,
+      "url": "https://api.github.com/repos/HaytamElbouhmidi/Bardwidth/actions/artifacts/16714273144",
+      "archive_download_url": "https://api.github.com/repos/HaytamElbouhmidi/Bardwidth/actions/artifacts/16714273144/zip",
+      "expired": false,
+      "created_at": "2026-12-14T03:33:19Z",
+      "expires_at": "2027-03-14T03:23:49Z",
+      "updated_at": "2026-12-14T03:33:19Z",
+      "digest": "sha256:0558409570f436814b834fb402de8ece59fec2e3b8e97c53175e2ae8ca97b023",
+      "workflow_run": {
+        "id": 49205037630,
+        "repository_id": 1492208249,
+        "head_repository_id": 1492208249,
+        "head_branch": "development-unfamiliar-scenes-v0.20.0",
+        "head_sha": "c24cda8cea3c299fc6b1befa10b1892171dd001a"
+      }
+    },
+    {
+      "id": 16714104638,
+      "name": "Windows-publishing-reports",
+      "size_in_bytes": 435,
+      "url": "https://api.github.com/repos/HaytamElbouhmidi/Bardwidth/actions/artifacts/16714104638",
+      "archive_download_url": "https://api.github.com/repos/HaytamElbouhmidi/Bardwidth/actions/artifacts/16714104638/zip",
+      "expired": false,
+      "created_at": "2026-12-14T03:30:08Z",
+      "expires_at": "2027-03-14T03:23:49Z",
+      "updated_at": "2026-12-14T03:30:08Z",
+      "digest": "sha256:11f38944d961f95d3d474105145429be31577d6b818570f9cf527638b40b9555",
+      "workflow_run": {
+        "id": 49205037630,
+        "repository_id": 1492208249,
+        "head_repository_id": 1492208249,
+        "head_branch": "development-unfamiliar-scenes-v0.20.0",
+        "head_sha": "c24cda8cea3c299fc6b1befa10b1892171dd001a"
+      }
+    },
+    {
+      "id": 16713814924,
+      "name": "Bardwidth-Linux-x64",
+      "size_in_bytes": 31973861,
+      "url": "https://api.github.com/repos/HaytamElbouhmidi/Bardwidth/actions/artifacts/16713814924",
+      "archive_download_url": "https://api.github.com/repos/HaytamElbouhmidi/Bardwidth/actions/artifacts/16713814924/zip",
+      "expired": false,
+      "created_at": "2026-12-14T03:33:21Z",
+      "expires_at": "2027-03-14T03:23:49Z",
+      "updated_at": "2026-12-14T03:33:21Z",
+      "digest": "sha256:63f1dc9529a63c727b8046890bde783bbc8b2755a3bf17b1021bb169ed8fc503",
+      "workflow_run": {
+        "id": 49205037630,
+        "repository_id": 1492208249,
+        "head_repository_id": 1492208249,
+        "head_branch": "development-unfamiliar-scenes-v0.20.0",
+        "head_sha": "c24cda8cea3c299fc6b1befa10b1892171dd001a"
+      }
+    }
+  ],
+  "logs": [
+    {
+      "name": "linux",
+      "path": "/workspace/scratch/4afd4ce4a810/v020-runtime-ci-49205037630/linux.log",
+      "bytes": 269123,
+      "sha256": "377a173721326804c0cd2848f021ce9c74c1a6262c58993bb42eb7a2162a21ab"
+    },
+    {
+      "name": "windows",
+      "path": "/workspace/scratch/4afd4ce4a810/v020-runtime-ci-49205037630/windows.log",
+      "bytes": 213641,
+      "sha256": "2c42954d1c1be6337300273906f8d2f67cfca6e2d982d145ad8c3627262da492"
+    }
+  ],
+  "prior_failure": {
+    "workflow_run": 49204189113,
+    "commit": "acaecfab9ac0fbf868a109388de71d050d1d9d86",
+    "conclusion": "failure",
+    "scope": "Clippy failed before unit and Reader execution. Full logs and evidence remain separately preserved."
+  },
+  "release_status": "Development validation only. Main, tags, production release, signed packages and distribution feeds were not published by this workflow.",
+  "recognition_gate_status": "The broad unfamiliar-game recognition gate remains open. This native fixture suite does not replace the frozen original seven-positive regression, development corpora or future independent evaluation.",
+  "local_reader_failure": "The separate local build3 Reader failure and the 3223 ms synchronous diagnosis remain preserved. Native-runner success does not erase that local deadline limitation."
+}

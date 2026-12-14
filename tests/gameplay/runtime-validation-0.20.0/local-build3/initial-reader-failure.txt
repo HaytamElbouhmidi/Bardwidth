@@ -1,0 +1,17 @@
+
+running 1 test
+test game_text::reader::tests::warmed_reader_confirms_recorded_monster_train_two_hand_refinement ... 
+thread 'game_text::reader::tests::warmed_reader_confirms_recorded_monster_train_two_hand_refinement' (6) panicked at src/game_text/reader.rs:1117:17:
+assertion `left == right` failed
+  left: Unknown
+ right: Scene(Planning)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    game_text::reader::tests::warmed_reader_confirms_recorded_monster_train_two_hand_refinement
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 784 filtered out; finished in 3.79s
+

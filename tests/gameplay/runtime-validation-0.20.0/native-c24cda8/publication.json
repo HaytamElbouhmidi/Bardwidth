@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "version": "0.20.0",
+  "scope": "Development follow-up for native Windows and Linux validation",
+  "repository": "HaytamElbouhmidi/Bardwidth",
+  "branch": "development-unfamiliar-scenes-v0.20.0",
+  "parent_sha": "acaecfab9ac0fbf868a109388de71d050d1d9d86",
+  "commit_sha": "c24cda8cea3c299fc6b1befa10b1892171dd001a",
+  "tree_sha": "8ad579adc0ca7b14b5651869b7e8106ff623518a",
+  "pins_sha256": "d2930f7167ef3996413429bd4d12d31663a4154382c10f1a82bfa3c665536739",
+  "complete_tree_verified": true,
+  "remote_leaf_count": 346,
+  "changed_paths": 7,
+  "unchanged_prior_leaves": 339,
+  "files": [
+    {
+      "path": "src/adaptive_music.rs",
+      "mode": "100644",
+      "bytes": 5109,
+      "sha256": "944e06152cb91419a0a8717df38a1f266a3312b388b912613396382e4e874083",
+      "git_blob_sha": "aafee56430bdfab6d56eed9b966d9e0bf3e2a18b",
+      "base_sha256": "e79719946b493d9ed9da2ef77a4541afd7f00815a513ee7e9823dc3e8be4142f"
+    },
+    {
+      "path": "src/engine.rs",
+      "mode": "100644",
+      "bytes": 203783,
+      "sha256": "7a38079d5c55e285fb37be5c140a99d96a0ef35916aa8cfd3e505015c2c1ec2e",
+      "git_blob_sha": "9a7830b6bc4f0c8e654491facceb568c45f0deba",
+      "base_sha256": "33796e1f5b524d3f81470db89e052cc138e3fab7a924c05a1d9b90d44a6daa4c"
+    },
+    {
+      "path": "src/playback_tests.rs",
+      "mode": "100644",
+      "bytes": 105035,
+      "sha256": "065bc9151ba51f24f3e57d4afc6f9f2a984c2dde916e70b26029cd6a294f2a63",
+      "git_blob_sha": "2abf734f7ec34efae61271b90639d78a3e10d7ba",
+      "base_sha256": "b085eadc359fadcfbb23f30f5fe86b30b381dc4208ad995ebe0090395ca4193f"
+    },
+    {
+      "path": "src/league.rs",
+      "mode": "100644",
+      "bytes": 1802,
+      "sha256": "e5ab0577bb6c9f9937c006d75f08a34bd2d4d72ae05c64c34aff410f6f387813",
+      "git_blob_sha": "07f441b663d3a4d232aceecc19ee1d196c436d7e",
+      "base_sha256": "0ab4384a57e89932bed7d16ae8d2ffb3fc54afcc1c753bc8871d1b1fb22a195a"
+    },
+    {
+      "path": "src/league/observation.rs",
+      "mode": "100644",
+      "bytes": 1637,
+      "sha256": "043028c48f82845b46346c4b3d7e7bd55f6a64b63bdd2824d85ec84cb0ce6173",
+      "git_blob_sha": "42939d512d4014062af8e052ca61f11f1eff6fb8",
+      "base_sha256": "0022aec843561016c5a21605dfc22b56198a16310f6d8b51c539cfd460335f91"
+    },
+    {
+      "path": "src/league/protocol.rs",
+      "mode": "100644",
+      "bytes": 13908,
+      "sha256": "3c29023e0bf8dd3e6377f37d8842364152ee19859eedc6649a01464075022d9b",
+      "git_blob_sha": "589c7f3b3d7647fa18504d06fee6566a4ecd603d",
+      "base_sha256": "0578d5b3b40ce976001890b4a89075d7b3429a57a89acd5abec2ab5008a31bbf"
+    },
+    {
+      "path": "src/league/tracker.rs",
+      "mode": "100644",
+      "bytes": 23977,
+      "sha256": "dd4858dc767041abe8d12a5474a51e7aff6924278c34958ba1ad7933ebaa2fa3",
+      "git_blob_sha": "ebdee1ba3b2eb806dbb3fe9ec747f57c645009ea",
+      "base_sha256": "24a75628a9ce5b4ca7df9c594a1668b533e9aa3433bc3be0b4923deeac6a8672"
+    }
+  ],
+  "local_clippy": {
+    "command_scope": "All release targets with -D warnings",
+    "exit_code": 0,
+    "duration_seconds": 24.43,
+    "log": "/workspace/scratch/4afd4ce4a810/v020-runtime-clippy-build4b.txt",
+    "log_sha256": "5af8a74e326187a396ef1f297350f8ebc6fb82d1ed8ef05521a34fd584fa6eef"
+  },
+  "prior_failed_run": 49204189113,
+  "native_ci": [
+    {
+      "id": 49205037630,
+      "url": "https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/49205037630",
+      "status_at_record": "in_progress"
+    }
+  ],
+  "notes": [
+    "No main merge, release, tag or PR.",
+    "All immutable fixture and evidence leaves are unchanged.",
+    "Build3 unit results and the local Reader timing failure remain separately attributed.",
+    "Root local build4 is running. No completed unit or Reader result is claimed for this follow-up."
+  ]
+}

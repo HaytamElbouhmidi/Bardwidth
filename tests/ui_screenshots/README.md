@@ -20,6 +20,14 @@ The test retains the eleven existing scenario names and adds three views for the
 
 Settings and profile views use actual scroll input. Expandable sections and the monitor selector use actual pointer input against text laid out by the app. Required labels must be visible before the screenshot request. The monitor view also requires an open popup and both display choices in its foreground text. No replacement interface is drawn for the captures.
 
+## Retained v0.20.0 development capture
+
+[Workflow run 49205037630](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/49205037630) captured the complete fourteen-image set from source `c24cda8cea3c299fc6b1befa10b1892171dd001a`. The exact PNG bytes are retained in [docs/screenshots/v0.20.0](../../docs/screenshots/v0.20.0), with the original [artifact manifest](manifest-0.20.0.json), [integrity verification](verification-0.20.0.json) and [visual review](review-0.20.0.json).
+
+The manifest SHA-256 is `d2c15f4c14db0b51ce7383e35470a464239fe205650c7fb05895aee1b848925e`. All fourteen byte counts, PNG hashes, 1160 × 740 dimensions and four compiled-source hashes were verified. The Dark queue, Resume last song, automatic monitor popup, League game-data preference and custom accent views were inspected. Their controls and sample-data banners are visible, with no concrete defect requiring another render.
+
+This is a development checkpoint. It is not a production release, a physical multi-monitor demonstration or a measured live League of Legends ARAM: Mayhem session. Native runtime outcomes and the retained local Reader timing failure are recorded in the [runtime report](../gameplay/RUNTIME-REPORT-0.20.0.md).
+
 ## Generate on Linux
 
 Install Xvfb and an OpenGL implementation such as Mesa, then run:

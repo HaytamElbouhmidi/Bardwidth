@@ -2,7 +2,7 @@
 
 Author: Haytam Elbouhmidi, Mechanical Engineer
 
-**Draft for the current development source.** v0.20.0 has not been published. The current download links still provide [v0.19.0](https://github.com/HaytamElbouhmidi/Bardwidth/releases/tag/v0.19.0). Final integrated checks, native validation and the recognition release gate remain open.
+**Draft for the current development source.** v0.20.0 has not been published. The current download links still provide [v0.19.0](https://github.com/HaytamElbouhmidi/Bardwidth/releases/tag/v0.19.0). Runtime checkpoint `c24cda8` has passed native validation. The broader recognition release gate, live-session verification and production publication remain open.
 
 This version changes session startup, recording rotation, automatic scene transitions, monitor selection and local League data. It also expands diagnostics so a playback policy response can be distinguished from the actual music-selection decision.
 
@@ -60,7 +60,7 @@ Each observation retains its request-start timestamp and a short expiry. A froze
 
 Fresh local data can remain useful through a pixel-capture failure until its own expiry. Supported screen lifecycle and outcome cues retain priority. Unavailable local data is reported while screen recognition continues. The fixed loopback HTTPS connection retains certificate validation, bounded requests and no account credentials. It is not used for remote gameplay videos or console streams.
 
-This implementation is not a measured claim about a current live Mayhem match. That runtime verification remains outstanding.
+Local-data adapter and Reader tests do not establish a measured live **League of Legends ARAM: Mayhem** session. That runtime verification remains outstanding.
 
 ## Diagnostics version 2
 
@@ -82,7 +82,15 @@ Historical source labels, reports and failed runs remain unchanged. The independ
 
 The frozen `d52bc10f` development checkpoint replayed all **265** selected development originals. It matched **13 of 103 Menu** labels and **13 of 41 Planning** labels, with **0 false Menu or Planning scenes across 121 non-target rows**. Four predictions improved from the preceding `de276152` checkpoint and none regressed. The original seven positives reached **5 of 7**, with **0 of 5** control false scenes. The required seven-positive gate is therefore still incomplete.
 
-Both native platforms passed **23 of 24** required Reader cases at `d52bc10f`. The same additional Monster Train 2 Planning case failed on both. Its full primary and detail OCR output is preserved. Later fixes and the runtime changes described here still require their integrated checks. No final v0.20.0 test pass is claimed in this draft.
+Both native platforms passed **23 of 24** required Reader cases at `d52bc10f`. The same additional Monster Train 2 Planning case failed on both. Its full primary and detail OCR output is preserved.
+
+The complete [c24cda8 replay](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/49208134939) retains the same 265 original images and labels. It matches **13 of 103 Menu** and **16 of 41 Planning** labels, or **29 of 144** target scenes, with **0 false target scenes on 121 non-target rows**. Exactly three Planning predictions improve and none regress from d52bc. The original seven positives remain **5 of 7**, with all five controls abstaining. All 20 examples carrying a navigation-map family label remain missed, so these gains do not resolve graphical map coverage.
+
+The later `c24cda8` runtime source passed [native workflow 49205037630](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/49205037630). Windows passed **705 unit tests**, and Linux passed **746**, with zero failures. Both platforms passed all **24 required Reader cases**, including that repaired Planning example. Their maximum capture-to-observation ages were **1,002.421 ms on Windows** and **1,501.660 ms on Linux**, within the unchanged 2,400 ms worker deadline. These fixture timings exclude operating-system capture and live gameplay.
+
+The [runtime evidence report](../tests/gameplay/RUNTIME-REPORT-0.20.0.md) retains exact timestamps, the earlier native Clippy failures, the local build3 Reader failure and its 3,223 ms synchronous diagnosis. Native-runner success does not erase that local deadline limit. It also records all fourteen current UI captures with their exact source and image hashes.
+
+The guarded eligibility cache reduced recorded median song-selection cost from **26.965 ms to 1.017 ms** in the controlled 5,000-song workload. Median provisional-queue refill cost changed from **29.089 ms to 2.779 ms**. The [resource record](../tests/resources/runtime-0.20.0/REPORT.md) preserves both runs, their different tie-breaking seeds and scope. These are controlled local measurements, not game frame-rate or universal CPU guarantees.
 
 The [frozen checkpoint report](https://github.com/HaytamElbouhmidi/Bardwidth/blob/14abed91fc0cffe727e8c9a20644d55b6e53c5d9/tests/gameplay/development-reader-repair-0.20.0/REPORT.md) retains all selected inputs, exact source and model hashes, changed predictions and failures. Sequential discovery on still images does not measure native capture latency, asynchronous Reader freshness or live gameplay accuracy. The original 96-image selection remains unscored and has curator-to-implementer exposure. The separate mandatory independent evaluation requires its own frozen candidate and blind selection. Neither set supports a completed coverage claim here.
 
@@ -90,6 +98,6 @@ The [frozen checkpoint report](https://github.com/HaytamElbouhmidi/Bardwidth/blo
 
 The current Windows and Linux portable update paths continue to verify the official release, package contents and hashes, with startup-confirmed recovery on supported installed versions. Automatic checks remain optional and off by default. Appearance settings, library data and saved preferences remain separate from application replacement.
 
-v0.20.0 packaging and release checks are pending. The original Linux package-signing key remains unavailable, so system feed publication still requires key recovery or a separately reviewed trust migration. Trusted Windows signing and Microsoft Store publication still require the configured maintainer identities and external account setup. This development work does not claim those external requirements are resolved.
+The native Windows compatibility checks and all 22 Linux installer checks passed for `c24cda8`, including the test of the actual built archive. Production v0.20.0 release publication remains pending. The original Linux package-signing key remains unavailable, so system feed publication still requires key recovery or a separately reviewed trust migration. Trusted Windows signing and Microsoft Store publication still require the configured maintainer identities and external account setup. This development work does not claim those external requirements are resolved.
 
 See the [README](../README.md), [Windows publishing guide](windows-publishing.md) and [release maintenance](release-maintenance.md) for the current installation paths and publishing requirements.

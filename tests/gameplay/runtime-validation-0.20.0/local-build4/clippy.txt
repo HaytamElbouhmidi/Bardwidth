@@ -1,0 +1,2 @@
+    Checking bardwidth v0.20.0 (/workspace/scratch/4afd4ce4a810/Bardwidth)
+    Finished `release` profile [optimized] target(s) in 24.43s

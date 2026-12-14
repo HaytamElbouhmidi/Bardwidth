@@ -1,0 +1,919 @@
+{
+  "abstention_cases": 0,
+  "auto_cues_sha256": "8a865356d9a07aaa1c874c210591b58f018d6980a305bef0faea6da99cff41e6",
+  "baseline_mode": false,
+  "build_profile": "release test binary, runtime build3",
+  "capture_geometry_source_sha256": "83a186bfddaf9f9acc2c2459fa1cc1ecd1840524e1cc1dd74f505f4dec552555",
+  "capture_override": false,
+  "categories": [
+    {
+      "cases": 1,
+      "label": "Planning",
+      "matches": 1,
+      "misses": 0
+    }
+  ],
+  "comparison": "Every region reads the same unchanged original image in production scan order. This is a sequential still-image diagnostic without native capture, asynchronous Reader scheduling, freshness or repeated-observation gates.",
+  "context_refinement": "At most two bounded detail OCR passes from one captured Full frame. The selected interface band is based on readable small text. Compact turn fragments are read first and a confirmed scene stops additional work. Refined regions replace fully contained primary lines while retaining boundary-crossing context.",
+  "context_source_sha256": "28194e511be3a96220f6e6d089b35dcc5da0bc3730f37487bd7d71af28e40eb7",
+  "detector_adapter_sha256": "44a25d14d5b5c5576cdbfd2c51d0b18db82f98b1937add727953bb40b75f75a6",
+  "detector_input_nchw": [
+    1,
+    1,
+    384,
+    640
+  ],
+  "detector_source_model_sha256": "a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe",
+  "development_exposure": "These frames and their prior failure reports were inspected while developing this revision. Original manifest split labels remain provenance and do not represent fresh holdouts.",
+  "diagnostic_size": null,
+  "discovery_mode": true,
+  "english_fallback_load_timing": "The embedded English model loads lazily. Its first initialization attempt is included in that region's inference_ms. Later regions and images reuse it within this process.",
+  "evaluator_sha256": "9527437be3e27a78ebb32b16c9d1f98dab214d30ca76c17f93b8569a5eb470ae",
+  "false_triggers": 0,
+  "frames": 1,
+  "game_text_sha256": "05b3ead3692b49c90b664e8e595668a18bd31f8b0d45623fbedf4dc3982cdbee",
+  "inference_timing": "Sum of each region's OCR, line reporting and classification time plus visual detection, excluding crop and resize. discovery_elapsed_ms includes sequential sampling and diagnostic reporting without live capture or scheduling.",
+  "layout_source_sha256": "a54a5c80a3ab23d6177fbd1bcec1bddb9f009dd26f0950cc6e23e903a505b5ad",
+  "lifecycle_classifier_sha256": "220a028fa02bf1e9633915d6434d5817ef41e493b078c05794a8198c9fcdf40e",
+  "live_reader_freshness_applied": false,
+  "manifest_sha256": "cd30f73b763bf0099f84ca80e9d598297557010475b7b142cab891782ede5b3e",
+  "manifest_version": "0.20.0",
+  "menu_classifier_sha256": "8e560cbd4f42e217c26e8ff46ae08968426aba925cf80c53f88d87ca9f2ce2bd",
+  "method": "sequential still-image discovery using production text regions and visual sampling",
+  "model_load_included_in_inference": false,
+  "model_load_ms": 152,
+  "model_load_scope": "Initial detector and primary recognizer construction",
+  "native_visual_sample_width_height": [
+    384,
+    216
+  ],
+  "ocr_scale": 1,
+  "ordinary_landscape_capture_width_height": [
+    1280,
+    720
+  ],
+  "planning_classifier_sha256": "897957601c0e724a157a8ef49877eb97d4cd37be74a40e00d120edb9f0b83246",
+  "positive_cases": 1,
+  "positive_matches": 1,
+  "positive_misses": 0,
+  "prepacked_weights": true,
+  "primary_ocr_width_height": [
+    640,
+    360
+  ],
+  "profile_sha256": "5afa88c135a37a5ec0f52a003079e9d558771934a2857e74dcac74fe186145b3",
+  "queue_classifier_sha256": "a3cba5c58a3da215ea04a12321f0fed39a6349fdbf0cbe8b2ec70f2535e59f00",
+  "recognizer_adapter_sha256": "4b9182226b42cf38233b9e0dcff0601848ddd054bff535119da0c1b1eede67ee",
+  "recognizer_fallback_dictionary_sha256": "e025a66d31f327ba0c232e03f407ae8d105e1e709e7ccb3f408aa778c24e70d6",
+  "recognizer_fallback_model_sha256": "b5f833dfc5d0eb71da397b4efa06ebeee9b431b690a47d6af40d77d8eabc557f",
+  "recognizer_primary_dictionary_sha256": "c5cbe34ef40c29c4df07ed012bf96569cb69a2d2a01a07027e9f13cb832bd9cd",
+  "recognizer_source_model_sha256": "9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6",
+  "rows": [
+    {
+      "context_passes": [
+        {
+          "inference_ms": 1539.571003,
+          "input_size": [
+            640,
+            360
+          ],
+          "recognized": [
+            {
+              "bounds": [
+                90,
+                11,
+                135,
+                55
+              ],
+              "text": "50"
+            },
+            {
+              "bounds": [
+                26,
+                75,
+                110,
+                119
+              ],
+              "text": "85j0"
+            },
+            {
+              "bounds": [
+                165,
+                77,
+                409,
+                122
+              ],
+              "text": "x heavenly toll waves remaining"
+            },
+            {
+              "bounds": [
+                110,
+                83,
+                137,
+                108
+              ],
+              "text": "20"
+            },
+            {
+              "bounds": [
+                51,
+                191,
+                70,
+                219
+              ],
+              "text": "50"
+            },
+            {
+              "bounds": [
+                373,
+                511,
+                418,
+                547
+              ],
+              "text": "30 30"
+            },
+            {
+              "bounds": [
+                75,
+                802,
+                110,
+                880
+              ],
+              "text": "3"
+            },
+            {
+              "bounds": [
+                0,
+                577,
+                39,
+                655
+              ],
+              "text": "日"
+            },
+            {
+              "bounds": [
+                157,
+                897,
+                179,
+                938
+              ],
+              "text": "9"
+            },
+            {
+              "bounds": [
+                512,
+                916,
+                659,
+                966
+              ],
+              "text": "upbeat warbler spear"
+            },
+            {
+              "bounds": [
+                298,
+                913,
+                489,
+                972
+              ],
+              "text": "spretouch shield steward"
+            },
+            {
+              "bounds": [
+                815,
+                897,
+                834,
+                941
+              ],
+              "text": "5"
+            },
+            {
+              "bounds": [
+                657,
+                927,
+                709,
+                975
+              ],
+              "text": "steward"
+            },
+            {
+              "bounds": [
+                257,
+                758,
+                282,
+                802
+              ],
+              "text": "1"
+            },
+            {
+              "bounds": [
+                890,
+                808,
+                925,
+                847
+              ],
+              "text": "end"
+            },
+            {
+              "bounds": [
+                887,
+                844,
+                928,
+                883
+              ],
+              "text": "turn"
+            }
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "inference_ms": 783.155743,
+          "input_size": [
+            999,
+            227
+          ],
+          "recognized": [
+            {
+              "bounds": [
+                383,
+                741,
+                396,
+                773
+              ],
+              "text": "1"
+            },
+            {
+              "bounds": [
+                507,
+                734,
+                515,
+                765
+              ],
+              "text": "1"
+            },
+            {
+              "bounds": [
+                626,
+                740,
+                641,
+                775
+              ],
+              "text": "1"
+            },
+            {
+              "bounds": [
+                266,
+                764,
+                278,
+                798
+              ],
+              "text": "1"
+            },
+            {
+              "bounds": [
+                116,
+                883,
+                134,
+                909
+              ],
+              "text": "3"
+            },
+            {
+              "bounds": [
+                163,
+                901,
+                180,
+                936
+              ],
+              "text": "9"
+            },
+            {
+              "bounds": [
+                820,
+                904,
+                834,
+                937
+              ],
+              "text": "5"
+            },
+            {
+              "bounds": [
+                188,
+                944,
+                239,
+                970
+              ],
+              "text": "5e"
+            },
+            {
+              "bounds": [
+                300,
+                930,
+                365,
+                967
+              ],
+              "text": "sporetouch"
+            },
+            {
+              "bounds": [
+                403,
+                915,
+                706,
+                973
+              ],
+              "text": "shield teward upbeat warbler spar stewar"
+            }
+          ],
+          "viewport": [
+            110,
+            685,
+            890,
+            1000
+          ]
+        },
+        {
+          "inference_ms": 869.891484,
+          "input_size": [
+            640,
+            360
+          ],
+          "recognized": [
+            {
+              "bounds": [
+                414,
+                500,
+                427,
+                519
+              ],
+              "text": "1"
+            },
+            {
+              "bounds": [
+                251,
+                516,
+                271,
+                544
+              ],
+              "text": "10"
+            },
+            {
+              "bounds": [
+                374,
+                518,
+                417,
+                550
+              ],
+              "text": "30 30"
+            },
+            {
+              "bounds": [
+                265,
+                763,
+                275,
+                794
+              ],
+              "text": "1"
+            },
+            {
+              "bounds": [
+                384,
+                741,
+                394,
+                770
+              ],
+              "text": "1"
+            },
+            {
+              "bounds": [
+                79,
+                804,
+                106,
+                872
+              ],
+              "text": "3"
+            },
+            {
+              "bounds": [
+                117,
+                879,
+                138,
+                916
+              ],
+              "text": "3"
+            },
+            {
+              "bounds": [
+                164,
+                901,
+                178,
+                936
+              ],
+              "text": "9"
+            },
+            {
+              "bounds": [
+                402,
+                916,
+                485,
+                947
+              ],
+              "text": "shield steward"
+            },
+            {
+              "bounds": [
+                186,
+                940,
+                238,
+                970
+              ],
+              "text": "50"
+            },
+            {
+              "bounds": [
+                300,
+                927,
+                365,
+                968
+              ],
+              "text": "sporetouch"
+            }
+          ],
+          "viewport": [
+            0,
+            500,
+            500,
+            1000
+          ]
+        }
+      ],
+      "discovery_elapsed_ms": 3566.9902690000004,
+      "discovery_stop_reason": "scene",
+      "expected": "Planning",
+      "game": "Monster Train 2",
+      "id": "2742830-2",
+      "inference_ms": 3223,
+      "label_migration_reason": null,
+      "matched": true,
+      "ocr": "Scene(Planning)",
+      "ocr_size": [
+        1280,
+        720
+      ],
+      "original_size": [
+        1920,
+        1080
+      ],
+      "predicted": "Planning",
+      "previous_label": null,
+      "recognized": [
+        {
+          "bounds": [
+            90,
+            11,
+            135,
+            55
+          ],
+          "text": "50"
+        },
+        {
+          "bounds": [
+            26,
+            75,
+            110,
+            119
+          ],
+          "text": "85j0"
+        },
+        {
+          "bounds": [
+            165,
+            77,
+            409,
+            122
+          ],
+          "text": "x heavenly toll waves remaining"
+        },
+        {
+          "bounds": [
+            110,
+            83,
+            137,
+            108
+          ],
+          "text": "20"
+        },
+        {
+          "bounds": [
+            51,
+            191,
+            70,
+            219
+          ],
+          "text": "50"
+        },
+        {
+          "bounds": [
+            0,
+            577,
+            39,
+            655
+          ],
+          "text": "日"
+        },
+        {
+          "bounds": [
+            890,
+            808,
+            925,
+            847
+          ],
+          "text": "end"
+        },
+        {
+          "bounds": [
+            887,
+            844,
+            928,
+            883
+          ],
+          "text": "turn"
+        },
+        {
+          "bounds": [
+            507,
+            734,
+            515,
+            765
+          ],
+          "text": "1"
+        },
+        {
+          "bounds": [
+            626,
+            740,
+            641,
+            775
+          ],
+          "text": "1"
+        },
+        {
+          "bounds": [
+            820,
+            904,
+            834,
+            937
+          ],
+          "text": "5"
+        },
+        {
+          "bounds": [
+            403,
+            915,
+            706,
+            973
+          ],
+          "text": "shield teward upbeat warbler spar stewar"
+        },
+        {
+          "bounds": [
+            414,
+            500,
+            427,
+            519
+          ],
+          "text": "1"
+        },
+        {
+          "bounds": [
+            251,
+            516,
+            271,
+            544
+          ],
+          "text": "10"
+        },
+        {
+          "bounds": [
+            374,
+            518,
+            417,
+            550
+          ],
+          "text": "30 30"
+        },
+        {
+          "bounds": [
+            265,
+            763,
+            275,
+            794
+          ],
+          "text": "1"
+        },
+        {
+          "bounds": [
+            384,
+            741,
+            394,
+            770
+          ],
+          "text": "1"
+        },
+        {
+          "bounds": [
+            79,
+            804,
+            106,
+            872
+          ],
+          "text": "3"
+        },
+        {
+          "bounds": [
+            117,
+            879,
+            138,
+            916
+          ],
+          "text": "3"
+        },
+        {
+          "bounds": [
+            164,
+            901,
+            178,
+            936
+          ],
+          "text": "9"
+        },
+        {
+          "bounds": [
+            186,
+            940,
+            238,
+            970
+          ],
+          "text": "50"
+        },
+        {
+          "bounds": [
+            300,
+            927,
+            365,
+            968
+          ],
+          "text": "sporetouch"
+        }
+      ],
+      "regions": [
+        {
+          "cumulative_elapsed_ms": 3530.65146,
+          "english_fallback_available_after_region": false,
+          "english_fallback_initialized_this_region": false,
+          "inference_ms": 3223.0962390000004,
+          "ocr": "Scene(Planning)",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "recognition_succeeded": true,
+          "recognized": [
+            {
+              "bounds": [
+                90,
+                11,
+                135,
+                55
+              ],
+              "text": "50"
+            },
+            {
+              "bounds": [
+                26,
+                75,
+                110,
+                119
+              ],
+              "text": "85j0"
+            },
+            {
+              "bounds": [
+                165,
+                77,
+                409,
+                122
+              ],
+              "text": "x heavenly toll waves remaining"
+            },
+            {
+              "bounds": [
+                110,
+                83,
+                137,
+                108
+              ],
+              "text": "20"
+            },
+            {
+              "bounds": [
+                51,
+                191,
+                70,
+                219
+              ],
+              "text": "50"
+            },
+            {
+              "bounds": [
+                0,
+                577,
+                39,
+                655
+              ],
+              "text": "日"
+            },
+            {
+              "bounds": [
+                890,
+                808,
+                925,
+                847
+              ],
+              "text": "end"
+            },
+            {
+              "bounds": [
+                887,
+                844,
+                928,
+                883
+              ],
+              "text": "turn"
+            },
+            {
+              "bounds": [
+                507,
+                734,
+                515,
+                765
+              ],
+              "text": "1"
+            },
+            {
+              "bounds": [
+                626,
+                740,
+                641,
+                775
+              ],
+              "text": "1"
+            },
+            {
+              "bounds": [
+                820,
+                904,
+                834,
+                937
+              ],
+              "text": "5"
+            },
+            {
+              "bounds": [
+                403,
+                915,
+                706,
+                973
+              ],
+              "text": "shield teward upbeat warbler spar stewar"
+            },
+            {
+              "bounds": [
+                414,
+                500,
+                427,
+                519
+              ],
+              "text": "1"
+            },
+            {
+              "bounds": [
+                251,
+                516,
+                271,
+                544
+              ],
+              "text": "10"
+            },
+            {
+              "bounds": [
+                374,
+                518,
+                417,
+                550
+              ],
+              "text": "30 30"
+            },
+            {
+              "bounds": [
+                265,
+                763,
+                275,
+                794
+              ],
+              "text": "1"
+            },
+            {
+              "bounds": [
+                384,
+                741,
+                394,
+                770
+              ],
+              "text": "1"
+            },
+            {
+              "bounds": [
+                79,
+                804,
+                106,
+                872
+              ],
+              "text": "3"
+            },
+            {
+              "bounds": [
+                117,
+                879,
+                138,
+                916
+              ],
+              "text": "3"
+            },
+            {
+              "bounds": [
+                164,
+                901,
+                178,
+                936
+              ],
+              "text": "9"
+            },
+            {
+              "bounds": [
+                186,
+                940,
+                238,
+                970
+              ],
+              "text": "50"
+            },
+            {
+              "bounds": [
+                300,
+                927,
+                365,
+                968
+              ],
+              "text": "sporetouch"
+            }
+          ],
+          "region": "Full",
+          "sampling_ms": 307.532447,
+          "source_crop_xywh": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "source_sha256": "474dfafa8579ef9b6e3bbea7f509236ad16750f40fc46aecb031e84585abf27b",
+      "split": "development",
+      "visual": null,
+      "visual_inference_ms": 0.25045999999999996,
+      "visual_sampling_ms": 36.062885,
+      "visual_size": [
+        384,
+        216
+      ]
+    }
+  ],
+  "rten_threads": "1",
+  "sidebar_adapter_sha256": "5eae8b5032ce3d37f92940c006d857d6787e8aa67fa186ec72174cf7e64bb1a8",
+  "unseen_declared": false,
+  "version": "0.20.0",
+  "visual_combat_detector_sha256": "eee2f901e6f70bfeb3e97c0d56b745d7639380e0339ad62103def9607b6e51f1",
+  "visual_health_detector_sha256": "2e4fdabc47c9c6e906f4bb2f89f8341cac4726d93128daf2fbf41169d04b23cd",
+  "visual_sampling": "Unchanged original resized to the native visual sample dimensions using a triangle filter",
+  "wrong_positive_scenes": 0
+}

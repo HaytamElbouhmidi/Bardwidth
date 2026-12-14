@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "version": "0.20.0",
+  "scope": "One exposed original input, synchronous discovery diagnosis only. This does not apply the asynchronous Reader deadline.",
+  "binary": "/workspace/scratch/4afd4ce4a810/Bardwidth/target/release/build/bardwidth/9561b04e32508033/out/bardwidth-9561b04e32508033",
+  "binary_sha256": "fb39aafd1e5321f315f8cb6792056d5ce6e59ddeef18c11ee3c8eea7eeac671f",
+  "argv": [
+    "/workspace/scratch/4afd4ce4a810/Bardwidth/target/release/build/bardwidth/9561b04e32508033/out/bardwidth-9561b04e32508033",
+    "publisher_gameplay_corpus",
+    "--ignored",
+    "--nocapture",
+    "--test-threads=1"
+  ],
+  "input_sha256": "474dfafa8579ef9b6e3bbea7f509236ad16750f40fc46aecb031e84585abf27b",
+  "manifest_sha256": "cd30f73b763bf0099f84ca80e9d598297557010475b7b142cab891782ede5b3e",
+  "initial_reader_failure_sha256": "27338a80a71293527b17722108e843ddcf399d268d82679b000438fc46f79427",
+  "env": {
+    "LD_LIBRARY_PATH": "/workspace/scratch/feeb8fb2124e/build-tools/native/usr/lib/x86_64-linux-gnu",
+    "RTEN_NUM_THREADS": "1",
+    "BARDWIDTH_TEST_VISION_DIR": "/workspace/scratch/4afd4ce4a810/v019-model-research/vision-v6",
+    "BARDWIDTH_GAMEPLAY_DIR": "/workspace/scratch/4afd4ce4a810/v020-layout-development-supplement/frames",
+    "BARDWIDTH_GAMEPLAY_MANIFEST": "/workspace/scratch/4afd4ce4a810/Bardwidth/tests/gameplay/layout-development-supplement-0.20.0.json",
+    "BARDWIDTH_GAMEPLAY_REPORT": "/workspace/scratch/4afd4ce4a810/v020-runtime-reader-hand-diagnostic-build3/case-discovery.json",
+    "BARDWIDTH_GAMEPLAY_FILTER": "2742830-2",
+    "BARDWIDTH_GAMEPLAY_DISCOVERY": "1",
+    "BARDWIDTH_GAMEPLAY_BASELINE": "0",
+    "BARDWIDTH_GAMEPLAY_UNSEEN": "0",
+    "BARDWIDTH_GAMEPLAY_SCALE": "1",
+    "BARDWIDTH_GAMEPLAY_STRICT": "0",
+    "BARDWIDTH_GAMEPLAY_PROFILE": "release test binary, runtime build3"
+  },
+  "started_utc": "2026-12-14T03:09:20.622615+00:00",
+  "finished_utc": "2026-12-14T03:09:24.536849+00:00",
+  "exit_code": 0,
+  "log_sha256": "49644978bda4cf3dcf49b3944cd7d3f0c30f95cf62eda173f7ae8dcf9d54e772",
+  "report_sha256": "c6eea3541ed7e0a21a6f41d0b7a812441549bb62c24ecec938cc5c7e77308b12"
+}

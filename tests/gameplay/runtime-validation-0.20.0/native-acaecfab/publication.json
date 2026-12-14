@@ -1,0 +1,270 @@
+{
+  "schema_version": 1,
+  "product_version": "0.20.0",
+  "scope": "Development test-source checkpoint only",
+  "repository": "HaytamElbouhmidi/Bardwidth",
+  "branch": "development-unfamiliar-scenes-v0.20.0",
+  "parent_sha": "d52bc10f0e42363e87b065b740ee51cd7bc9b3c9",
+  "commit_sha": "acaecfab9ac0fbf868a109388de71d050d1d9d86",
+  "tree_sha": "ec03fd1af8756a2f4767232f1f856de2286ab6b1",
+  "pins_sha256": "8939633d1f96badbe2d6fe357e3e62c83e8e1597b31dda4df543deb9d9559326",
+  "complete_tree_verified": true,
+  "remote_leaf_count": 346,
+  "changed_paths": 26,
+  "new_paths": 9,
+  "unchanged_prior_leaves": 320,
+  "exact_working_tree_recheck": "All 26 files matched frozen bytes after branch update",
+  "files": [
+    {
+      "path": ".github/workflows/windows.yml",
+      "change": "modify",
+      "mode": "100644",
+      "bytes": 23126,
+      "sha256": "4798c2dfa56203c1f7664f17531654d708f1c34bf063104bb0070e30942265f9",
+      "git_blob_sha": "ff0447f9600a6415adbe022999d1caf2b97c43ef",
+      "base_git_blob_sha": "2a3bd88c15d99b94a8e9cc3485ee9860edcb9772"
+    },
+    {
+      "path": "README.md",
+      "change": "modify",
+      "mode": "100644",
+      "bytes": 61119,
+      "sha256": "274803eb4e1a676400b0889f52a0f3eeac27d48880ebfded3d30a6a0762dccef",
+      "git_blob_sha": "eb1c451a2bbcc3cfd0502e68c1b8b7586593a66c",
+      "base_git_blob_sha": "3ac651fdc247456271545543e4257c3a12b4c379"
+    },
+    {
+      "path": "docs/release-v0.20.0.md",
+      "change": "add",
+      "mode": "100644",
+      "bytes": 10893,
+      "sha256": "6c659b92b8c7c4467dfa5ca7d1c4e72b5eedb8861e5c2d558b48e159d5d2ad80",
+      "git_blob_sha": "403da990263f55b1265a1bf0f9b521598762355e",
+      "base_git_blob_sha": null
+    },
+    {
+      "path": "src/adaptive_music.rs",
+      "change": "add",
+      "mode": "100644",
+      "bytes": 5145,
+      "sha256": "e79719946b493d9ed9da2ef77a4541afd7f00815a513ee7e9823dc3e8be4142f",
+      "git_blob_sha": "274982bda980138cea84212277d72211bd8a29c2",
+      "base_git_blob_sha": null
+    },
+    {
+      "path": "src/catalog.rs",
+      "change": "modify",
+      "mode": "100644",
+      "bytes": 80744,
+      "sha256": "56619abce85e4847c5c5f85f9cb456e9e9192ba305cbf498f2bdb105bca04206",
+      "git_blob_sha": "0c2263d012a51f2456079384b0295a408ac68921",
+      "base_git_blob_sha": "e854c668dcc0c489c1bb829d4a16e408f86e387a"
+    },
+    {
+      "path": "src/catalog/rotation.rs",
+      "change": "add",
+      "mode": "100644",
+      "bytes": 27122,
+      "sha256": "dbd35e510b91d3126f3291620ec7bb09ad69974e0412d792bb7e90adce8f52a2",
+      "git_blob_sha": "2f6dee48ec080f378f9845ea3973119b9095b44f",
+      "base_git_blob_sha": null
+    },
+    {
+      "path": "src/catalog/selection_cache.rs",
+      "change": "add",
+      "mode": "100644",
+      "bytes": 2610,
+      "sha256": "d1ee94e3f9294233d89caca184bf6d543346e259525f189033ba2c6ab0d95528",
+      "git_blob_sha": "6150362ef2c538dbfe0166d9414adccad6e507bf",
+      "base_git_blob_sha": null
+    },
+    {
+      "path": "src/diagnostics.rs",
+      "change": "modify",
+      "mode": "100644",
+      "bytes": 9020,
+      "sha256": "84d15eb8edc09fccadbb143b3f45a16c351be571585dcda406d05fbaf5b8e3cb",
+      "git_blob_sha": "d60ad5550125f033c1ce888938fbbafacc62797f",
+      "base_git_blob_sha": "dfaca1f0e5112a5a6dacc3395b82608253f7a829"
+    },
+    {
+      "path": "src/engine.rs",
+      "change": "modify",
+      "mode": "100644",
+      "bytes": 203695,
+      "sha256": "33796e1f5b524d3f81470db89e052cc138e3fab7a924c05a1d9b90d44a6daa4c",
+      "git_blob_sha": "e20a70787dbc27148ba02759a57abc6a312cee82",
+      "base_git_blob_sha": "8538100d9c5c0654e44e3f0a234219d2786901f9"
+    },
+    {
+      "path": "src/game.rs",
+      "change": "modify",
+      "mode": "100644",
+      "bytes": 193888,
+      "sha256": "83a186bfddaf9f9acc2c2459fa1cc1ecd1840524e1cc1dd74f505f4dec552555",
+      "git_blob_sha": "89e535406cd2916ba73a5ce109a09799b439cb61",
+      "base_git_blob_sha": "1e9c38411a82fe86d89b7afd1ae20c8f657a8095"
+    },
+    {
+      "path": "src/game_text/context.rs",
+      "change": "modify",
+      "mode": "100644",
+      "bytes": 39199,
+      "sha256": "28194e511be3a96220f6e6d089b35dcc5da0bc3730f37487bd7d71af28e40eb7",
+      "git_blob_sha": "0e77854da09c500bfe6770394dc85dec72ced014",
+      "base_git_blob_sha": "87b5adcbe2ed8f1b0e925556e58a6677c4b1ca96"
+    },
+    {
+      "path": "src/game_wayland.rs",
+      "change": "modify",
+      "mode": "100644",
+      "bytes": 55163,
+      "sha256": "8bf834e565059349eea6545d8bc75d918c1fc32d154e1e0fd9a200addccff947",
+      "git_blob_sha": "1cc6fc1eb84fcd883cae7dc539669c8555193725",
+      "base_git_blob_sha": "a3770dd0533e99b185173b16478c7918f7845ed8"
+    },
+    {
+      "path": "src/league.rs",
+      "change": "modify",
+      "mode": "100644",
+      "bytes": 1853,
+      "sha256": "0ab4384a57e89932bed7d16ae8d2ffb3fc54afcc1c753bc8871d1b1fb22a195a",
+      "git_blob_sha": "942a9808a0ec12c86c7cd050a06fb35754bf09b0",
+      "base_git_blob_sha": "308f0d23b4896d651a6612eebefa4bca30f518bc"
+    },
+    {
+      "path": "src/league/observation.rs",
+      "change": "add",
+      "mode": "100644",
+      "bytes": 1447,
+      "sha256": "0022aec843561016c5a21605dfc22b56198a16310f6d8b51c539cfd460335f91",
+      "git_blob_sha": "b842bf658bf995cf03bb96c25433e29303cb7742",
+      "base_git_blob_sha": null
+    },
+    {
+      "path": "src/league/protocol.rs",
+      "change": "add",
+      "mode": "100644",
+      "bytes": 13895,
+      "sha256": "0578d5b3b40ce976001890b4a89075d7b3429a57a89acd5abec2ab5008a31bbf",
+      "git_blob_sha": "1374857bcf37a12800e17fe2564048ff7785df6f",
+      "base_git_blob_sha": null
+    },
+    {
+      "path": "src/league/tracker.rs",
+      "change": "add",
+      "mode": "100644",
+      "bytes": 23964,
+      "sha256": "24a75628a9ce5b4ca7df9c594a1668b533e9aa3433bc3be0b4923deeac6a8672",
+      "git_blob_sha": "684f80df16ef4205ed170147f2850021511a53da",
+      "base_git_blob_sha": null
+    },
+    {
+      "path": "src/league/windows.rs",
+      "change": "add",
+      "mode": "100644",
+      "bytes": 8917,
+      "sha256": "6505e4fc2f20330cb9b3c0c289fa7129d6ee5d0379e8c0e729e969de0e0b3048",
+      "git_blob_sha": "d5db65759bedd3b97fae5b7328bc140cb2374bad",
+      "base_git_blob_sha": null
+    },
+    {
+      "path": "src/main.rs",
+      "change": "modify",
+      "mode": "100644",
+      "bytes": 2494,
+      "sha256": "0def71b6b2767922849a2a78c20a0fd64d14366116572d2c5b8cd2be80e7475f",
+      "git_blob_sha": "f3285aa1dffd84506b2390d716164fc78c725f03",
+      "base_git_blob_sha": "bf2258900e5413367ee289b4615a7646ce518e5f"
+    },
+    {
+      "path": "src/playback_tests.rs",
+      "change": "modify",
+      "mode": "100644",
+      "bytes": 104989,
+      "sha256": "b085eadc359fadcfbb23f30f5fe86b30b381dc4208ad995ebe0090395ca4193f",
+      "git_blob_sha": "a44f2179ec3799824a2fb0196a02d13c97a2acef",
+      "base_git_blob_sha": "e0a8c72d9c0c9400beb3260df774072cd954bcbd"
+    },
+    {
+      "path": "src/scene_ui.rs",
+      "change": "modify",
+      "mode": "100644",
+      "bytes": 23822,
+      "sha256": "435f75569142c33855bc1ef56e66343d338a3e2ec7b5c8b485639928de1171cb",
+      "git_blob_sha": "b2c1a2088d5daa7fbb2be4af010858b3b6840809",
+      "base_git_blob_sha": "6063dcb0bc8aced1796d8162c14e421ad077c791"
+    },
+    {
+      "path": "src/scenes.rs",
+      "change": "modify",
+      "mode": "100644",
+      "bytes": 73665,
+      "sha256": "94a1def2e9bd274f85654ffb277540ab64eb36db8ef88085a538c11393e0b8dd",
+      "git_blob_sha": "ca2bde64c59de86547d3a5f5f3442d3ad13dfd38",
+      "base_git_blob_sha": "3e377775fee103eaf1c39f2f74ce7b580f2d6888"
+    },
+    {
+      "path": "src/ui.rs",
+      "change": "modify",
+      "mode": "100644",
+      "bytes": 141800,
+      "sha256": "02fcfecbdf9567e749d63e87ca8afc81609d1972976dc6881be0722270b6b816",
+      "git_blob_sha": "7a0e8e8fec36d15dc55674ceef5ecf05b2a78801",
+      "base_git_blob_sha": "f93005ac62d797c8f0599be9242fb22d3409bb0a"
+    },
+    {
+      "path": "tests/gameplay/hand-evidence-fixtures-0.20.0.json",
+      "change": "add",
+      "mode": "100644",
+      "bytes": 394569,
+      "sha256": "d736bdcb7728986eaaa53980b6a4b58bd038a97b076c2f718e7935c2f930c180",
+      "git_blob_sha": "b356e87cf190b7e80522cd47b6a01f7c8629f85f",
+      "base_git_blob_sha": null
+    },
+    {
+      "path": "tests/resources/mod.rs",
+      "change": "modify",
+      "mode": "100644",
+      "bytes": 11084,
+      "sha256": "fd2fc28f66f090273ea397fe54e551bbd50a8b7c6806e390c2ab17fee2c90efd",
+      "git_blob_sha": "7c493203852a029d1f1101dc79fdaabfa515a3f0",
+      "base_git_blob_sha": "6b7211ae4da64c13856ba1bb2e683624f349a657"
+    },
+    {
+      "path": "tests/ui_screenshots/README.md",
+      "change": "modify",
+      "mode": "100644",
+      "bytes": 4136,
+      "sha256": "29ab1653d485090963f5dc764a5b6b22498c668cee17ed3a52057a4ef41b5ef2",
+      "git_blob_sha": "ed9754ff9f7b9b5547f9ec94e62af20d11761af9",
+      "base_git_blob_sha": "8ae9a853100785192467dfc765eb7565d4e28aaf"
+    },
+    {
+      "path": "tests/ui_screenshots/mod.rs",
+      "change": "modify",
+      "mode": "100644",
+      "bytes": 33412,
+      "sha256": "d86fb840bd5eb6d49431f70108d877d9fdcd31d449b07128b52dda8c52336eec",
+      "git_blob_sha": "71c4f3b248ac77a1fc22af13da70dfeff2209feb",
+      "base_git_blob_sha": "d45faffe82a31cdac3dfacfd5af44317dc95bf81"
+    }
+  ],
+  "exclusions": "No independent or research manifests, original media, model weights or large logs were added. Historical leaves were preserved.",
+  "native_ci": {
+    "run_id": 49204189113,
+    "url": "https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/49204189113",
+    "status_at_record": "queued"
+  },
+  "local_gate_at_publication": {
+    "build3_units": {
+      "passed": 742,
+      "failed": 0,
+      "ignored": 43,
+      "scope": "Earlier build3 snapshot, before current final changes"
+    },
+    "build3_reader": "Original required case returned Unknown. Later synchronous diagnosis returns Planning in 3223 ms, exceeding the unchanged Reader deadline. Both are retained separately.",
+    "build4_clippy": "Running against frozen source, no pass claimed"
+  },
+  "release_action": "No main merge, release, tag or PR"
+}

@@ -1,0 +1,279 @@
+{
+  "author": "Haytam Elbouhmidi, Mechanical Engineer",
+  "capture": "ViewportCommand::Screenshot and Event::Screenshot",
+  "compiled_source_sha256": {
+    "src/appearance.rs": "f2e76243b6b8daf0ea4c5aa7a26fb5d7f40bdcfb810d8a21bf088a7929046856",
+    "src/scene_ui.rs": "435f75569142c33855bc1ef56e66343d338a3e2ec7b5c8b485639928de1171cb",
+    "src/ui.rs": "02fcfecbdf9567e749d63e87ca8afc81609d1972976dc6881be0722270b6b816",
+    "tests/ui_screenshots/mod.rs": "d86fb840bd5eb6d49431f70108d877d9fdcd31d449b07128b52dda8c52336eec"
+  },
+  "limits": "These are production UI renders with explicit sample state. They do not demonstrate live recognition, monitor handoff, League connectivity, installed games, audio playback or controller hardware. Viewport pixels do not verify operating-system title-bar decoration.",
+  "renderer": "eframe / egui Glow",
+  "sample_data": true,
+  "screens": [
+    {
+      "appearance": {
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "green"
+      },
+      "bytes": 291001,
+      "clicked_label": null,
+      "description": "Provisional upcoming songs, the adaptive playback decision and a sample matchmaking reading.",
+      "dialog": false,
+      "file": "queue-and-mood.png",
+      "initial_scroll_points": 0.0,
+      "required_popup_labels": [],
+      "required_visible_labels": [
+        "Possible next songs",
+        "The current song fits this scene"
+      ],
+      "sha256": "001202e19644d3b8df6c9863419cfb36ab566fa38b1c142f50dfe6cbf71b0c43"
+    },
+    {
+      "appearance": {
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "green"
+      },
+      "bytes": 258890,
+      "clicked_label": "Launcher scan details",
+      "description": "Sample launcher reports and saved games, including one unavailable library.",
+      "dialog": false,
+      "file": "game-scan.png",
+      "initial_scroll_points": -440.0,
+      "required_popup_labels": [],
+      "required_visible_labels": [],
+      "sha256": "f6c338ca2a0c8fd85c92aede5eaee1406a444d1314abef87df0faa58347f75c5"
+    },
+    {
+      "appearance": {
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "green"
+      },
+      "bytes": 264416,
+      "clicked_label": null,
+      "description": "Measured volume, output scope and independent playback interruption preferences.",
+      "dialog": false,
+      "file": "playback-settings.png",
+      "initial_scroll_points": -560.0,
+      "required_popup_labels": [],
+      "required_visible_labels": [],
+      "sha256": "d3c6b18d09fe284e55dd1b10c2c33b2dffd31cb362fc6bc17d915dc133a45123"
+    },
+    {
+      "appearance": {
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "green"
+      },
+      "bytes": 267756,
+      "clicked_label": "Why songs are excluded",
+      "description": "Video game and anime categories with the actual eligibility explanation controls.",
+      "dialog": false,
+      "file": "music-filters.png",
+      "initial_scroll_points": 0.0,
+      "required_popup_labels": [],
+      "required_visible_labels": [],
+      "sha256": "8bb1d03ebb80d4f5b6ec8e9b63369cf8d3a1a4f45ab1a4e7ea783fd88def46d5"
+    },
+    {
+      "appearance": {
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "green"
+      },
+      "bytes": 291001,
+      "clicked_label": null,
+      "description": "The native player and queue in Light mode with the Green theme.",
+      "dialog": false,
+      "file": "queue-light.png",
+      "initial_scroll_points": 0.0,
+      "required_popup_labels": [],
+      "required_visible_labels": [
+        "Possible next songs",
+        "The current song fits this scene"
+      ],
+      "sha256": "001202e19644d3b8df6c9863419cfb36ab566fa38b1c142f50dfe6cbf71b0c43"
+    },
+    {
+      "appearance": {
+        "custom_accent": null,
+        "mode": "dark",
+        "theme": "green"
+      },
+      "bytes": 281166,
+      "clicked_label": null,
+      "description": "The same native player and queue in Dark mode with the Green theme.",
+      "dialog": false,
+      "file": "queue-dark.png",
+      "initial_scroll_points": 0.0,
+      "required_popup_labels": [],
+      "required_visible_labels": [
+        "Possible next songs",
+        "The current song fits this scene"
+      ],
+      "sha256": "54663dae53b118884e15ce6cab802eff13d4c958d556671d2bad2568c4949f50"
+    },
+    {
+      "appearance": {
+        "custom_accent": null,
+        "mode": "dark",
+        "theme": "green"
+      },
+      "bytes": 246275,
+      "clicked_label": null,
+      "description": "Dark mode with native mode controls, five presets and the appearance preview.",
+      "dialog": false,
+      "file": "appearance-dark.png",
+      "initial_scroll_points": 0.0,
+      "required_popup_labels": [],
+      "required_visible_labels": [],
+      "sha256": "5e2a4cbf827caf6483f0bb3e190bf252e4ad420268eec4fa3563e8ae859baab8"
+    },
+    {
+      "appearance": {
+        "custom_accent": [
+          240,
+          160,
+          48
+        ],
+        "mode": "dark",
+        "theme": "green"
+      },
+      "bytes": 232646,
+      "clicked_label": null,
+      "description": "A custom warm amber accent with the color picker, hex value and readable preview.",
+      "dialog": false,
+      "file": "appearance-custom.png",
+      "initial_scroll_points": 0.0,
+      "required_popup_labels": [],
+      "required_visible_labels": [],
+      "sha256": "ffb120344d07f05a749d815f9cc5ece4fb7d010306b4503cbf2002f0b139882e"
+    },
+    {
+      "appearance": {
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "teal"
+      },
+      "bytes": 268347,
+      "clicked_label": "Why songs are excluded",
+      "description": "The Teal preset in Light mode with the music category and exclusion controls.",
+      "dialog": false,
+      "file": "filters-teal-light.png",
+      "initial_scroll_points": 0.0,
+      "required_popup_labels": [],
+      "required_visible_labels": [],
+      "sha256": "101ee3ec14903ac50e873fc529d4cf00f6893a980e9d8ba892dff64c1f4cc03a"
+    },
+    {
+      "appearance": {
+        "custom_accent": null,
+        "mode": "dark",
+        "theme": "navy"
+      },
+      "bytes": 231945,
+      "clicked_label": null,
+      "description": "The Navy preset in Dark mode with the production per-game soundtrack rules.",
+      "dialog": false,
+      "file": "profiles-navy-dark.png",
+      "initial_scroll_points": 0.0,
+      "required_popup_labels": [],
+      "required_visible_labels": [],
+      "sha256": "56b99c4326df883761a7707618c5f4899e3f5108929d1b1df683cc666d227014"
+    },
+    {
+      "appearance": {
+        "custom_accent": null,
+        "mode": "dark",
+        "theme": "slate"
+      },
+      "bytes": 254351,
+      "clicked_label": null,
+      "description": "The Slate preset in Dark mode with the production song editing dialog.",
+      "dialog": true,
+      "file": "dialog-slate-dark.png",
+      "initial_scroll_points": 0.0,
+      "required_popup_labels": [],
+      "required_visible_labels": [],
+      "sha256": "576e5092d5a33817148a89c971be02b203e5068b3de50d8fceec470703c9894d"
+    },
+    {
+      "appearance": {
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "green"
+      },
+      "bytes": 277348,
+      "clicked_label": null,
+      "description": "An idle sample session with fresh Play behavior and the explicit Resume last song control.",
+      "dialog": false,
+      "file": "resume-last-song.png",
+      "initial_scroll_points": 0.0,
+      "required_popup_labels": [],
+      "required_visible_labels": [
+        "Resume last song",
+        "Play starts a fresh selection for the current context.",
+        "Ready to follow the game"
+      ],
+      "sha256": "aef5e4c86c25b69c84cb0d0913cf0019187c488c27e104a68bdb815f50ee5f6d"
+    },
+    {
+      "appearance": {
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "green"
+      },
+      "bytes": 298209,
+      "clicked_label": "Follow the game's display (automatic)",
+      "description": "The production automatic display selector opened by pointer input, with two sample displays.",
+      "dialog": false,
+      "file": "monitor-follow.png",
+      "initial_scroll_points": 0.0,
+      "required_popup_labels": [
+        "Main display · 1920 × 1080",
+        "Second display · 2560 × 1440"
+      ],
+      "required_visible_labels": [
+        "Monitor to follow",
+        "Follow the game's display (automatic)"
+      ],
+      "sha256": "00b4847b6d3883ce69953ca70976b4888a2929ff7f1673e96452d40b690ef9e9"
+    },
+    {
+      "appearance": {
+        "custom_accent": null,
+        "mode": "dark",
+        "theme": "green"
+      },
+      "bytes": 225159,
+      "clicked_label": "League game data",
+      "description": "The production League game-data preference enabled by default, with sample local-match unavailability while matchmaking.",
+      "dialog": false,
+      "file": "league-game-data.png",
+      "initial_scroll_points": -1800.0,
+      "required_popup_labels": [],
+      "required_visible_labels": [
+        "League game data",
+        "Follow local match events and player state",
+        "League match data unavailable"
+      ],
+      "sha256": "167185b8208a96a03ea0f3b4ffc6f8570e3d36180b1bf26f80b396527b3771b0"
+    }
+  ],
+  "source": "src/ui.rs App::paint and src/scene_ui.rs ProfileEditor::show",
+  "version": "0.20.0",
+  "viewport_pixels": [
+    1160,
+    740
+  ],
+  "workflow_context": {
+    "commit": "c24cda8cea3c299fc6b1befa10b1892171dd001a",
+    "repository": "HaytamElbouhmidi/Bardwidth",
+    "run_attempt": "1",
+    "run_id": "49205037630",
+    "workflow": "Desktop builds"
+  }
+}

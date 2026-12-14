@@ -1,0 +1,1299 @@
+{
+  "schema_version": 1,
+  "version": "0.20.0",
+  "platform": "windows",
+  "workflow_run": 49205037630,
+  "commit": "c24cda8cea3c299fc6b1befa10b1892171dd001a",
+  "job_id": 151371222954,
+  "status": "passed",
+  "required_cases": 24,
+  "required_observations": 48,
+  "minimum_capture_age_ms": 250.4129,
+  "maximum_capture_age_ms": 1002.4206,
+  "required_suite_seconds": 33.23,
+  "packaged_model_check": {
+    "capture_ms": [
+      0.0027,
+      752.0633
+    ],
+    "first_reading_ms": 250.5426,
+    "first_waiting_ms": null,
+    "fixture": "rendered Final Lap at production 640x360",
+    "model_load_ms": 50.969,
+    "observation_ms": [
+      250.54530000000003,
+      1002.9802999999999
+    ],
+    "one_in_flight": true,
+    "second_reading_ms": 1002.9775999999999,
+    "steps": [
+      {
+        "expected": "Scene(RacePressure)",
+        "genre": "Racing",
+        "ocr_size": [
+          640,
+          360
+        ],
+        "viewport": [
+          0,
+          0,
+          1000,
+          1000
+        ]
+      },
+      {
+        "expected": "Scene(RacePressure)",
+        "genre": "Racing",
+        "ocr_size": [
+          640,
+          360
+        ],
+        "viewport": [
+          0,
+          0,
+          1000,
+          1000
+        ]
+      }
+    ],
+    "version": "0.20.0",
+    "capture_ages_ms": [
+      250.5426,
+      250.917
+    ]
+  },
+  "required_case_records": [
+    {
+      "capture_ms": [
+        0.0024,
+        752.7660999999999
+      ],
+      "first_reading_ms": 250.99280000000002,
+      "first_waiting_ms": 250.99280000000002,
+      "fixture": "original legacy League V7.20 designer preview at production top-right geometry",
+      "model_load_ms": 51.062599999999996,
+      "observation_ms": [
+        250.99519999999998,
+        1003.717
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 1003.7145999999999,
+      "steps": [
+        {
+          "expected": "Scene(Waiting)",
+          "genre": "Moba",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        },
+        {
+          "expected": "Scene(Waiting)",
+          "genre": "Moba",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "capture_ages_ms": [
+        250.9928,
+        250.9509
+      ]
+    },
+    {
+      "capture_ms": [
+        0.0026,
+        752.8539
+      ],
+      "first_reading_ms": 376.7564,
+      "first_waiting_ms": null,
+      "fixture": "original 1385380-10.jpg, two Full observations at production 1280x720 geometry",
+      "model_load_ms": 50.5754,
+      "observation_ms": [
+        376.759,
+        1129.3252
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 1129.3226,
+      "steps": [
+        {
+          "expected": "Scene(Menu)",
+          "genre": "TurnBased",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "expected": "Scene(Menu)",
+          "genre": "TurnBased",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "capture_ages_ms": [
+        376.7564,
+        376.4713
+      ]
+    },
+    {
+      "capture_ms": [
+        0.0035,
+        752.8281
+      ],
+      "first_reading_ms": 376.7219,
+      "first_waiting_ms": null,
+      "fixture": "original 681730-2.jpg, two Full observations at production 1280x720 geometry",
+      "model_load_ms": 51.0261,
+      "observation_ms": [
+        376.7254,
+        1129.0262
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 1129.0227,
+      "steps": [
+        {
+          "expected": "Scene(Menu)",
+          "genre": "TurnBased",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "expected": "Scene(Menu)",
+          "genre": "TurnBased",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "capture_ages_ms": [
+        376.7219,
+        376.1981
+      ]
+    },
+    {
+      "capture_ms": [
+        0.0028,
+        752.1734
+      ],
+      "first_reading_ms": 376.7572,
+      "first_waiting_ms": null,
+      "fixture": "original 1102190-1.jpg, two Full observations at production 1280x720 geometry",
+      "model_load_ms": 50.760600000000004,
+      "observation_ms": [
+        376.76,
+        1128.6584
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 1128.6556,
+      "steps": [
+        {
+          "expected": "Scene(Menu)",
+          "genre": "TurnBased",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "expected": "Scene(Menu)",
+          "genre": "TurnBased",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "capture_ages_ms": [
+        376.7572,
+        376.485
+      ]
+    },
+    {
+      "capture_ms": [
+        0.0029000000000000002,
+        752.0173
+      ],
+      "first_reading_ms": 501.66540000000003,
+      "first_waiting_ms": null,
+      "fixture": "original 1102190-0.jpg, two Full observations at production 1280x720 geometry",
+      "model_load_ms": 50.8956,
+      "observation_ms": [
+        501.66829999999993,
+        1379.7984
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 1379.7955,
+      "steps": [
+        {
+          "expected": "Scene(Planning)",
+          "genre": "TurnBased",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "expected": "Scene(Planning)",
+          "genre": "TurnBased",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "capture_ages_ms": [
+        501.6654,
+        627.7811
+      ]
+    },
+    {
+      "capture_ms": [
+        0.0027,
+        752.0312
+      ],
+      "first_reading_ms": 501.3807,
+      "first_waiting_ms": null,
+      "fixture": "original 1102190-5.jpg, two Full observations at production 1280x720 geometry",
+      "model_load_ms": 51.0267,
+      "observation_ms": [
+        501.38340000000005,
+        1254.1971
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 1254.1944,
+      "steps": [
+        {
+          "expected": "Scene(Planning)",
+          "genre": "TurnBased",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "expected": "Scene(Planning)",
+          "genre": "TurnBased",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "capture_ages_ms": [
+        501.3807,
+        502.1659
+      ]
+    },
+    {
+      "capture_ms": [
+        0.0025,
+        1128.6551
+      ],
+      "first_reading_ms": 751.8327,
+      "first_waiting_ms": null,
+      "fixture": "original 1102190-3.jpg, two Full observations at production 1280x720 geometry",
+      "model_load_ms": 50.812999999999995,
+      "observation_ms": [
+        751.8352,
+        1881.1149999999998
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 1881.1125,
+      "steps": [
+        {
+          "expected": "Scene(Planning)",
+          "genre": "TurnBased",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "expected": "Scene(Planning)",
+          "genre": "TurnBased",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "capture_ages_ms": [
+        751.8327,
+        752.4599
+      ]
+    },
+    {
+      "capture_ms": [
+        0.0026,
+        752.7178
+      ],
+      "first_reading_ms": 502.12199999999996,
+      "first_waiting_ms": null,
+      "fixture": "original 1102190-4.jpg, two Full observations at production 1280x720 geometry",
+      "model_load_ms": 51.2716,
+      "observation_ms": [
+        502.12460000000004,
+        1254.4328
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 1254.4302,
+      "steps": [
+        {
+          "expected": "Scene(Menu)",
+          "genre": "TurnBased",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "expected": "Scene(Menu)",
+          "genre": "TurnBased",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "capture_ages_ms": [
+        502.122,
+        501.715
+      ]
+    },
+    {
+      "capture_ms": [
+        0.0026,
+        1127.9775
+      ],
+      "first_reading_ms": 752.1519,
+      "first_waiting_ms": null,
+      "fixture": "original 2742830-2.jpg, two Full observations at production 1280x720 geometry",
+      "model_load_ms": 51.367799999999995,
+      "observation_ms": [
+        752.1545,
+        2005.9155
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 2005.9129000000003,
+      "steps": [
+        {
+          "expected": "Scene(Planning)",
+          "genre": "TurnBased",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "expected": "Scene(Planning)",
+          "genre": "TurnBased",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "capture_ages_ms": [
+        752.1519,
+        877.938
+      ]
+    },
+    {
+      "capture_ms": [
+        0.0026,
+        1253.2848999999999
+      ],
+      "first_reading_ms": 877.6129000000001,
+      "first_waiting_ms": null,
+      "fixture": "original 212680-2.jpg, two Full observations at production 1280x720 geometry",
+      "model_load_ms": 50.8551,
+      "observation_ms": [
+        877.6155,
+        2005.7814999999998
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 2005.7789000000002,
+      "steps": [
+        {
+          "expected": "Scene(Menu)",
+          "genre": "Strategy",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "expected": "Scene(Menu)",
+          "genre": "Strategy",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "capture_ages_ms": [
+        877.6129,
+        752.4966
+      ]
+    },
+    {
+      "capture_ms": [
+        0.0031999999999999997,
+        877.0268
+      ],
+      "first_reading_ms": 626.7443999999999,
+      "first_waiting_ms": null,
+      "fixture": "original 1075740-2.jpg, two Full observations at production 1280x720 geometry",
+      "model_load_ms": 50.796099999999996,
+      "observation_ms": [
+        626.7475999999999,
+        1504.1363
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 1504.1331,
+      "steps": [
+        {
+          "expected": "Scene(Menu)",
+          "genre": "TurnBased",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "expected": "Scene(Menu)",
+          "genre": "TurnBased",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "capture_ages_ms": [
+        626.7444,
+        627.1095
+      ]
+    },
+    {
+      "capture_ms": [
+        0.0023,
+        751.9896
+      ],
+      "first_reading_ms": 250.43749999999997,
+      "first_waiting_ms": 250.43749999999997,
+      "fixture": "original dota2-queue-2023 bottom-right region with production geometry",
+      "model_load_ms": 50.4587,
+      "observation_ms": [
+        250.4398,
+        1002.7942999999999
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 1002.7919999999999,
+      "steps": [
+        {
+          "expected": "Scene(Waiting)",
+          "genre": "Moba",
+          "ocr_size": [
+            640,
+            176
+          ],
+          "viewport": [
+            500,
+            780,
+            1000,
+            1000
+          ]
+        },
+        {
+          "expected": "Scene(Waiting)",
+          "genre": "Moba",
+          "ocr_size": [
+            640,
+            176
+          ],
+          "viewport": [
+            500,
+            780,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "capture_ages_ms": [
+        250.4375,
+        250.8047
+      ]
+    },
+    {
+      "capture_ms": [
+        0.0021,
+        752.1446000000001
+      ],
+      "first_reading_ms": 376.4901,
+      "first_waiting_ms": null,
+      "fixture": "original 1102190-7.jpg, two Full observations at production 1280x720 geometry",
+      "model_load_ms": 50.6782,
+      "observation_ms": [
+        376.4922,
+        1128.6023
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 1128.6001999999999,
+      "steps": [
+        {
+          "expected": "Scene(Menu)",
+          "genre": "TurnBased",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "expected": "Scene(Menu)",
+          "genre": "TurnBased",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "capture_ages_ms": [
+        376.4901,
+        376.4577
+      ]
+    },
+    {
+      "capture_ms": [
+        0.0024,
+        752.5509999999999
+      ],
+      "first_reading_ms": 250.74220000000003,
+      "first_waiting_ms": 250.74220000000003,
+      "fixture": "original VALORANT interface preview at production top-center geometry",
+      "model_load_ms": 50.9503,
+      "observation_ms": [
+        250.7446,
+        1003.4411000000001
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 1003.4387,
+      "steps": [
+        {
+          "expected": "Scene(Waiting)",
+          "genre": "Shooter",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "viewport": [
+            250,
+            0,
+            750,
+            220
+          ]
+        },
+        {
+          "expected": "Scene(Waiting)",
+          "genre": "Shooter",
+          "ocr_size": [
+            640,
+            158
+          ],
+          "viewport": [
+            250,
+            0,
+            750,
+            220
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "capture_ages_ms": [
+        250.7422,
+        250.8901
+      ]
+    },
+    {
+      "capture_ms": [
+        0.0028,
+        877.8568
+      ],
+      "first_reading_ms": 626.9317,
+      "first_waiting_ms": null,
+      "fixture": "original 646570-1.jpg, two Full observations at production 1280x720 geometry",
+      "model_load_ms": 50.4656,
+      "observation_ms": [
+        626.9345,
+        1505.3579
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 1505.3551,
+      "steps": [
+        {
+          "expected": "Scene(Planning)",
+          "genre": "TurnBased",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "expected": "Scene(Planning)",
+          "genre": "TurnBased",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "capture_ages_ms": [
+        626.9317,
+        627.5011
+      ]
+    },
+    {
+      "capture_ms": [
+        0.0029000000000000002,
+        752.4737
+      ],
+      "first_reading_ms": 376.073,
+      "first_waiting_ms": null,
+      "fixture": "original 1394130-6.jpg, two Full observations at production 1280x720 geometry",
+      "model_load_ms": 50.9933,
+      "observation_ms": [
+        376.07590000000005,
+        1129.2856
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 1129.2827,
+      "steps": [
+        {
+          "expected": "Scene(Menu)",
+          "genre": "TurnBased",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "expected": "Scene(Menu)",
+          "genre": "TurnBased",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "capture_ages_ms": [
+        376.073,
+        376.8119
+      ]
+    },
+    {
+      "capture_ms": [
+        0.0031999999999999997,
+        752.3394
+      ],
+      "first_reading_ms": 376.36789999999996,
+      "first_waiting_ms": null,
+      "fixture": "original VALORANT interface-1 result preview at production Full geometry, Results without inferring a winner",
+      "model_load_ms": 51.1283,
+      "observation_ms": [
+        376.3711,
+        1128.4118
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 1128.4086,
+      "steps": [
+        {
+          "expected": "Scene(Results)",
+          "genre": "Shooter",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "expected": "Scene(Results)",
+          "genre": "Shooter",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "capture_ages_ms": [
+        376.3679,
+        376.0724
+      ]
+    },
+    {
+      "capture_ms": [
+        0.0026,
+        752.1309
+      ],
+      "first_reading_ms": 376.6171,
+      "first_waiting_ms": null,
+      "fixture": "original VALORANT interface-2 result preview at production Full geometry, Results without inferring a winner",
+      "model_load_ms": 50.7196,
+      "observation_ms": [
+        376.6197,
+        1128.5371
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 1128.5345,
+      "steps": [
+        {
+          "expected": "Scene(Results)",
+          "genre": "Shooter",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "expected": "Scene(Results)",
+          "genre": "Shooter",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "capture_ages_ms": [
+        376.6171,
+        376.4062
+      ]
+    },
+    {
+      "capture_ms": [
+        0.0027,
+        751.7867
+      ],
+      "first_reading_ms": 250.73820000000003,
+      "first_waiting_ms": 250.73820000000003,
+      "fixture": "supplementary low-resolution League frame 79, two top-region observations from one retained same-session clip frame",
+      "model_load_ms": 50.726800000000004,
+      "observation_ms": [
+        250.74089999999998,
+        1002.1995999999999
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 1002.1968999999999,
+      "steps": [
+        {
+          "expected": "Scene(Waiting)",
+          "genre": "Moba",
+          "ocr_size": [
+            249,
+            61
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        },
+        {
+          "expected": "Scene(Waiting)",
+          "genre": "Moba",
+          "ocr_size": [
+            249,
+            61
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "capture_ages_ms": [
+        250.7382,
+        250.4129
+      ]
+    },
+    {
+      "capture_ms": [
+        0.003,
+        1127.9782
+      ],
+      "first_reading_ms": 751.8821999999999,
+      "first_waiting_ms": 1378.8355000000001,
+      "fixture": "original dota2-queue-2023 production Full to QueueBottom discovery",
+      "model_load_ms": 51.155699999999996,
+      "observation_ms": [
+        751.8852,
+        1378.8385
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 1378.8355000000001,
+      "steps": [
+        {
+          "expected": "Unknown",
+          "genre": "Moba",
+          "ocr_size": [
+            1152,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "expected": "Scene(Waiting)",
+          "genre": "Moba",
+          "ocr_size": [
+            640,
+            176
+          ],
+          "viewport": [
+            500,
+            780,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "capture_ages_ms": [
+        751.8822,
+        250.8603
+      ]
+    },
+    {
+      "capture_ms": [
+        0.003,
+        752.9202
+      ],
+      "first_reading_ms": 251.4078,
+      "first_waiting_ms": null,
+      "fixture": "rendered Final Lap at production 640x360",
+      "model_load_ms": 51.107,
+      "observation_ms": [
+        251.4108,
+        1003.6269
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 1003.6239,
+      "steps": [
+        {
+          "expected": "Scene(RacePressure)",
+          "genre": "Racing",
+          "ocr_size": [
+            640,
+            360
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "expected": "Scene(RacePressure)",
+          "genre": "Racing",
+          "ocr_size": [
+            640,
+            360
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "capture_ages_ms": [
+        251.4078,
+        250.7067
+      ]
+    },
+    {
+      "capture_ms": [
+        0.0038,
+        752.1594
+      ],
+      "first_reading_ms": 251.1664,
+      "first_waiting_ms": null,
+      "fixture": "original 1092790-0.jpg, two Full observations at production 1280x719 geometry",
+      "model_load_ms": 50.96789999999999,
+      "observation_ms": [
+        251.17020000000002,
+        1003.1736
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 1003.1698,
+      "steps": [
+        {
+          "expected": "Unknown",
+          "genre": "TurnBased",
+          "ocr_size": [
+            1280,
+            719
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "expected": "Unknown",
+          "genre": "TurnBased",
+          "ocr_size": [
+            1280,
+            719
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "capture_ages_ms": [
+        251.1664,
+        251.0142
+      ]
+    },
+    {
+      "capture_ms": [
+        0.0034000000000000002,
+        1378.6825000000001
+      ],
+      "first_reading_ms": 1002.4206,
+      "first_waiting_ms": null,
+      "fixture": "original 212680-8.jpg, two Full observations at production 1280x720 geometry",
+      "model_load_ms": 51.124900000000004,
+      "observation_ms": [
+        1002.424,
+        2256.5910000000003
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 2256.5876,
+      "steps": [
+        {
+          "expected": "Unknown",
+          "genre": "Strategy",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        },
+        {
+          "expected": "Unknown",
+          "genre": "Strategy",
+          "ocr_size": [
+            1280,
+            720
+          ],
+          "viewport": [
+            0,
+            0,
+            1000,
+            1000
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "capture_ages_ms": [
+        1002.4206,
+        877.9085
+      ]
+    },
+    {
+      "capture_ms": [
+        0.0031,
+        752.2968
+      ],
+      "first_reading_ms": 250.54900000000004,
+      "first_waiting_ms": null,
+      "fixture": "supplementary low-resolution League frame 0 lobby control, two top-region observations from the same session as frame 79",
+      "model_load_ms": 50.7272,
+      "observation_ms": [
+        250.5521,
+        1002.7112000000001
+      ],
+      "one_in_flight": true,
+      "second_reading_ms": 1002.7081,
+      "steps": [
+        {
+          "expected": "Unknown",
+          "genre": "Moba",
+          "ocr_size": [
+            249,
+            61
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        },
+        {
+          "expected": "Unknown",
+          "genre": "Moba",
+          "ocr_size": [
+            249,
+            61
+          ],
+          "viewport": [
+            500,
+            0,
+            1000,
+            220
+          ]
+        }
+      ],
+      "version": "0.20.0",
+      "capture_ages_ms": [
+        250.549,
+        250.4144
+      ]
+    }
+  ],
+  "source_log": {
+    "name": "windows",
+    "path": "/workspace/scratch/4afd4ce4a810/v020-runtime-ci-49205037630/windows.log",
+    "bytes": 213641,
+    "sha256": "2c42954d1c1be6337300273906f8d2f67cfca6e2d982d145ad8c3627262da492"
+  },
+  "scope": "Actual asynchronous Reader on the native Windows runner with pinned original images and production sampling geometry. These fixture replay timings exclude operating-system capture and do not measure live gameplay or consumer hardware. The earlier packaged Final Lap reading is separate from the 24 required cases.",
+  "raw_record_preservation": "All original record fields are retained. capture_ages_ms is observation_ms minus capture_ms."
+}
