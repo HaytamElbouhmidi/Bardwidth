@@ -1,4 +1,4 @@
-//! Bardwidth v0.14.0 | Buffered native audio through the managed YouTube runtime.
+//! Bardwidth v0.22.0 | Buffered native audio and source details through the managed runtime.
 
 use crate::{
     playback_retry::{Failure, FailureKind},
@@ -17,10 +17,22 @@ use std::{
     time::{Duration, Instant},
 };
 
+/// What a video states about itself. The same request that prepares the audio returns it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Details {
+    pub language: Option<String>,
+    pub category: Option<String>,
+    pub tags: Vec<String>,
+    pub channel_id: Option<String>,
+    pub album: Option<String>,
+    pub about: String,
+}
+
 #[derive(Clone)]
 pub struct Clip {
     data: Arc<[u8]>,
     pub analysis: crate::audio_analysis::Analysis,
+    pub details: Details,
 }
 
 impl Clip {
@@ -28,6 +40,7 @@ impl Clip {
         let clip = Self {
             data: data.into(),
             analysis: crate::audio_analysis::Analysis::default(),
+            details: Details::default(),
         };
         let mut decoder = clip.decoder()?;
         // A valid container can still have no usable packets after a truncated download.
@@ -74,6 +87,14 @@ const LIVE_VIDEO: &str =
 const FILTERED_VIDEO: &str =
     "This video is live or its audio exceeds the 24 MiB limit. Choose a finished, shorter track.";
 const MAX_DIAGNOSTIC_LINE: usize = 2 * 1024;
+const MAX_DETAIL_LINE: usize = 16 * 1024;
+const DETAIL_MARK: &[u8] = b"BARDWIDTH-";
+/// Printed as JSON on one line each, so no title or description can add a line of its own.
+const DETAIL_FIELDS: [&str; 3] = [
+    "before_dl:BARDWIDTH-SONG %(.{language,categories,channel_id,album})j",
+    "before_dl:BARDWIDTH-TAGS %(tags.:24)j",
+    "before_dl:BARDWIDTH-ABOUT %(description.:600)j",
+];
 const STARTUP_BUDGET: Duration = Duration::from_secs(30);
 const POLL: Duration = Duration::from_millis(25);
 const CANCELLED: &str = "YouTube loading was canceled.";
@@ -141,20 +162,25 @@ pub fn load(id: &str, cancel: &AtomicBool) -> Result<Clip, Failure> {
             AUDIO_FORMAT,
             "--output",
             "-",
-            "--",
+            // Printing fields normally hides the size and filter messages read below.
+            "--no-simulate",
+            "--no-quiet",
         ])
+        .args(DETAIL_FIELDS.iter().flat_map(|field| ["--print", field]))
+        .arg("--")
         .arg(url)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
 
-    let data = download(command, cancel).map_err(classify_failure)?;
+    let (data, details) = download(command, cancel).map_err(classify_failure)?;
     if cancel.load(Ordering::Relaxed) {
         return Err(classify_failure(CANCELLED));
     }
     // Check the complete container before the adapted AAC remuxer restores its tables.
     let data = crate::ytm_mp4::prepare(data)?;
     let mut clip = Clip::from_bytes(data).map_err(Failure::from)?;
+    clip.details = details;
     clip.analysis = crate::audio_analysis::analyze(clip.decoder()?, cancel);
     if cancel.load(Ordering::Relaxed) {
         return Err(classify_failure(CANCELLED));
@@ -194,7 +220,7 @@ impl Drop for Running {
     }
 }
 
-fn download(mut command: Command, cancel: &AtomicBool) -> Result<Vec<u8>, &'static str> {
+fn download(mut command: Command, cancel: &AtomicBool) -> Result<(Vec<u8>, Details), &'static str> {
     if cancel.load(Ordering::Relaxed) {
         return Err(CANCELLED);
     }
@@ -218,7 +244,7 @@ fn download(mut command: Command, cancel: &AtomicBool) -> Result<Vec<u8>, &'stat
     thread::Builder::new()
         .name("bardwidth-youtube-diagnostic".into())
         .spawn(move || {
-            let _ = diagnostic_tx.send(read_diagnostic(diagnostic));
+            let _ = diagnostic_tx.send(read_status(diagnostic));
         })
         .map_err(|_| "Bardwidth could not read the YouTube helper status.")?;
 
@@ -244,16 +270,21 @@ fn download(mut command: Command, cancel: &AtomicBool) -> Result<Vec<u8>, &'stat
             match diagnostic_rx.try_recv() {
                 Ok(result) => diagnostic = Some(result),
                 Err(mpsc::TryRecvError::Empty) => {}
-                Err(mpsc::TryRecvError::Disconnected) => diagnostic = Some(Diagnostic::Unknown),
+                Err(mpsc::TryRecvError::Disconnected) => {
+                    diagnostic = Some((Diagnostic::Unknown, Details::default()));
+                }
             }
         }
         if let Some(status) = running.0.try_wait().map_err(|_| UNAVAILABLE)? {
             // Wait for both pipes so a size rejection with exit status zero stays visible.
-            if let (Some(bytes), Some(reason)) = (data.as_ref(), diagnostic) {
-                return if !status.success() || bytes.is_empty() {
-                    Err(reason.message())
-                } else {
-                    Ok(data.take().unwrap())
+            if data.is_some() && diagnostic.is_some() {
+                let (reason, details) = diagnostic.take().unwrap();
+                return match data
+                    .take()
+                    .filter(|bytes| status.success() && !bytes.is_empty())
+                {
+                    Some(bytes) => Ok((bytes, details)),
+                    None => Err(reason.message()),
                 };
             }
         }
@@ -372,10 +403,56 @@ impl Diagnostic {
     }
 }
 
-pub(crate) fn read_diagnostic(mut source: impl Read) -> Diagnostic {
+impl Details {
+    fn read_line(&mut self, line: &[u8]) {
+        #[derive(Default, serde::Deserialize)]
+        #[serde(default)]
+        struct Song {
+            language: Option<String>,
+            categories: Option<Vec<String>>,
+            channel_id: Option<String>,
+            album: Option<String>,
+        }
+        let value = |mark: &str| {
+            line.strip_prefix(mark.as_bytes())
+                .and_then(|text| std::str::from_utf8(text).ok())
+                .map(str::trim)
+        };
+        if let Some(song) =
+            value("BARDWIDTH-SONG ").and_then(|text| serde_json::from_str::<Song>(text).ok())
+        {
+            self.language = song.language;
+            self.category = song.categories.and_then(|names| names.into_iter().next());
+            self.channel_id = song.channel_id;
+            self.album = song.album;
+        } else if let Some(tags) =
+            value("BARDWIDTH-TAGS ").and_then(|text| serde_json::from_str::<Vec<String>>(text).ok())
+        {
+            self.tags = tags;
+        } else if let Some(about) =
+            value("BARDWIDTH-ABOUT ").and_then(|text| serde_json::from_str::<String>(text).ok())
+        {
+            self.about = about;
+        }
+    }
+}
+
+pub(crate) fn read_diagnostic(source: impl Read) -> Diagnostic {
+    read_status(source).0
+}
+
+fn read_status(mut source: impl Read) -> (Diagnostic, Details) {
     let mut result = Diagnostic::Unknown;
+    let mut details = Details::default();
     let mut buffer = [0_u8; 4096];
     let mut line = Vec::with_capacity(MAX_DIAGNOSTIC_LINE);
+    let mut finish = |line: &[u8], details: &mut Details| {
+        if line.starts_with(DETAIL_MARK) {
+            details.read_line(line);
+        } else {
+            result = result.max(Diagnostic::from_line(line));
+        }
+    };
     loop {
         let read = match source.read(&mut buffer) {
             Ok(read) => read,
@@ -386,15 +463,21 @@ pub(crate) fn read_diagnostic(mut source: impl Read) -> Diagnostic {
             break;
         }
         for &byte in &buffer[..read] {
+            let limit = if line.starts_with(DETAIL_MARK) {
+                MAX_DETAIL_LINE
+            } else {
+                MAX_DIAGNOSTIC_LINE
+            };
             if matches!(byte, b'\n' | b'\r') {
-                result = result.max(Diagnostic::from_line(&line));
+                finish(&line, &mut details);
                 line.clear();
-            } else if line.len() < MAX_DIAGNOSTIC_LINE {
+            } else if line.len() < limit {
                 line.push(byte);
             }
         }
     }
-    result.max(Diagnostic::from_line(&line))
+    finish(&line, &mut details);
+    (result, details)
 }
 
 #[cfg(test)]
@@ -516,7 +599,53 @@ mod tests {
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
-        assert_eq!(download(helper, &AtomicBool::new(false)).unwrap(), b"audio");
+        assert_eq!(
+            download(helper, &AtomicBool::new(false)).unwrap(),
+            (b"audio".to_vec(), Details::default())
+        );
+    }
+
+    #[test]
+    fn source_details_arrive_beside_audio_without_hiding_failures() {
+        let about = "\\ud83d\\udd25".repeat(600);
+        let script = format!(
+            "printf 'audio'\ncat >&2 <<'END'\n[youtube] Extracting URL\n\
+BARDWIDTH-SONG {{\"language\": \"hi\", \"categories\": [\"Music\"], \"channel_id\": \"UC1\"}}\n\
+BARDWIDTH-TAGS [\"gurenge\", \"hindi cover\"]\nBARDWIDTH-ABOUT \"{about}\"\n\
+[info] BARDWIDTH-SONG {{\"language\": \"en\"}}\nEND\n"
+        );
+        let run = |script: &str| {
+            let mut helper = Command::new("sh");
+            helper
+                .args(["-c", script])
+                .stdin(Stdio::null())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped());
+            download(helper, &AtomicBool::new(false))
+        };
+        let (audio, details) = run(&script).unwrap();
+        assert_eq!(audio, b"audio");
+        assert_eq!(details.language.as_deref(), Some("hi"));
+        assert_eq!(details.category.as_deref(), Some("Music"));
+        assert_eq!(details.channel_id.as_deref(), Some("UC1"));
+        assert_eq!(details.tags, ["gurenge", "hindi cover"]);
+        assert_eq!(details.about.chars().count(), 600);
+
+        for missing in ["NA", "null", "{", "[1]", "\"text\""] {
+            let script = format!(
+                "printf 'audio'\nprintf 'BARDWIDTH-SONG {missing}\\nBARDWIDTH-TAGS {missing}\\n' >&2\n"
+            );
+            let (_, details) = run(&script).unwrap();
+            assert_eq!(details.language, None, "{missing}");
+            assert!(details.tags.is_empty(), "{missing}");
+        }
+        assert_eq!(
+            run(
+                "printf 'BARDWIDTH-SONG {}\\n[download] File is larger than max-filesize\\n' >&2\n"
+            )
+            .unwrap_err(),
+            AUDIO_TOO_LARGE
+        );
     }
 
     #[test]

@@ -10,7 +10,10 @@ use crate::{
     },
     cue::{CueExample, CueModel, CueRegion, MAX_EXAMPLES},
     desktop_context::{ContextKind, DesktopContext},
-    discovery::{bounded_query, category_search, discovery_query, related_query},
+    discovery::{
+        bounded_query, category_search, discovery_query, fitting_category, known_music_query,
+        related_query,
+    },
     game::{
         CaptureMode, CaptureStatus, GameSensor, Intensity, Monitor, ScreenShareStatus,
         SourceChoice, StartContext, TargetMode, TextCapture, TextRegion, Window, normalize_targets,
@@ -53,6 +56,8 @@ const CONTEXT_DISCOVERY_INTERVAL: Duration = Duration::from_secs(8);
 const TRANSITION_RETRY_INTERVAL: Duration = Duration::from_millis(750);
 const DISCOVERY_BATCH_SEARCHES: usize = 3;
 const DISCOVERY_BATCH_TRACKS: usize = 24;
+/// One search usually returns a single performer. Leave room for others in the same batch.
+const DISCOVERY_PERFORMER_TRACKS: usize = 8;
 const MAX_START_RETRIES: u8 = 2;
 const MAX_START_SEARCHES: u8 = 3;
 const AUTO_QUEUE_LENGTH: usize = 5;
@@ -75,6 +80,7 @@ struct DiscoverySelection {
     catalog: Arc<Catalog>,
     blocked: BTreeSet<String>,
     recordings: BTreeSet<String>,
+    performers: BTreeMap<String, usize>,
 }
 
 impl DiscoverySelection {
@@ -85,9 +91,14 @@ impl DiscoverySelection {
             && !self
                 .recordings
                 .contains(&crate::catalog::playback_key(song))
+            && self
+                .performers
+                .get(&song.artist)
+                .is_none_or(|count| *count < DISCOVERY_PERFORMER_TRACKS)
     }
 
     fn exclude(&mut self, song: &Track) {
+        *self.performers.entry(song.artist.clone()).or_default() += 1;
         self.blocked.insert(song.id.clone());
         self.recordings.insert(crate::catalog::playback_key(song));
     }
@@ -1927,6 +1938,7 @@ impl Session {
             catalog: Arc::clone(&self.view.db),
             blocked,
             recordings,
+            performers: BTreeMap::new(),
         }
     }
 
@@ -1956,9 +1968,33 @@ impl Session {
             .related_anchor()
             .map(related_query)
             .unwrap_or_else(|| discovery_query(situation, rule).to_owned());
-        let categories = &self.view.db.music_categories;
+        let db = &self.view.db;
+        let categories = &db.music_categories;
         let round = self.discovery_category;
         self.discovery_category = self.discovery_category.wrapping_add(1);
+        // The reviewed streaming catalog keeps its own searches.
+        if !db.stream_safe && (self.related_anchor().is_none() || round % 2 == 1) {
+            let category = if db.youtube_game_music_only {
+                MusicCategory::GameSoundtracks
+            } else if db.surprise_me || categories.is_empty() {
+                self.related_anchor()
+                    .and_then(|song| db.related_category(song))
+                    .unwrap_or_else(|| fitting_category(rule, round))
+            } else {
+                *categories.iter().nth(round % categories.len()).unwrap()
+            };
+            let turn = round / categories.len().max(1);
+            if let Some(query) = known_music_query(
+                category,
+                rule,
+                situation,
+                &db.language,
+                turn,
+                db.discovery_seed(round),
+            ) {
+                return query;
+            }
+        }
         let query = if self.view.db.surprise_me || categories.is_empty() {
             let form = [
                 "song",
@@ -2019,6 +2055,7 @@ impl Session {
         let cancel = Arc::new(AtomicBool::new(false));
         let worker_cancel = Arc::clone(&cancel);
         let selection = self.discovery_selection();
+        let round = std::cell::Cell::new(self.discovery_category);
         if thread::Builder::new()
             .name("bardwidth-discovery".into())
             .spawn(move || {
@@ -2027,7 +2064,13 @@ impl Session {
                     &worker_cancel,
                     selection,
                     |query, cancel, eligible| {
-                        youtube_playlist::search_for_music_matching(query, cancel, eligible)
+                        // Full songs first. Every third search looks for shorter themes.
+                        let length = if round.replace(round.get().wrapping_add(1)) % 3 == 2 {
+                            youtube_playlist::SongLength::Short
+                        } else {
+                            youtube_playlist::SongLength::Full
+                        };
+                        youtube_playlist::search_for_music_matching(query, length, cancel, eligible)
                     },
                 ));
             })
@@ -3056,11 +3099,20 @@ impl Session {
         };
         match result {
             Some(Ok(clip)) => {
-                Arc::make_mut(&mut self.view.db).record_analysis(&task.id, clip.analysis.clone());
-                let current_copy = self.view.current.as_ref().is_some_and(|current| {
-                    self.view.db.recording_key(current) == self.view.db.recording_key(&task.id)
-                });
-                if current_copy {
+                let db = Arc::make_mut(&mut self.view.db);
+                db.record_analysis(&task.id, clip.analysis.clone());
+                db.record_details(&task.id, &clip.details);
+                let db = &self.view.db;
+                let current_copy =
+                    self.view.current.as_ref().is_some_and(|current| {
+                        db.recording_key(current) == db.recording_key(&task.id)
+                    });
+                let requested = db.requests.iter().any(|request| request.id == task.id);
+                let unwanted = !requested
+                    && db
+                        .find(&task.id)
+                        .is_none_or(|song| db.automatic_exclusion(song).is_some());
+                if current_copy || unwanted {
                     self.lookahead = None;
                     self.reselect = true;
                 } else {
@@ -3126,8 +3178,15 @@ impl Session {
             match result {
                 Ok(clip) => {
                     let start = online.start;
-                    Arc::make_mut(&mut self.view.db)
-                        .record_analysis(&song.id, clip.analysis.clone());
+                    let db = Arc::make_mut(&mut self.view.db);
+                    db.record_analysis(&song.id, clip.analysis.clone());
+                    db.record_details(&song.id, &clip.details);
+                    let song = self
+                        .view
+                        .db
+                        .find(&song.id)
+                        .cloned()
+                        .unwrap_or_else(|| song.clone());
                     if start
                         .and_then(|start| start.scene)
                         .is_some_and(|context| !self.scene_start_still_fits(context, &song))
@@ -3144,10 +3203,17 @@ impl Session {
                     let blocked = if let Some(start) = start {
                         !start.requested && self.automatic_repeat_blocked(&song)
                     } else {
-                        self.view.current.as_ref().is_some_and(|current| {
-                            self.view.db.recording_key(current)
-                                == self.view.db.recording_key(&song.id)
-                        })
+                        let requested = self
+                            .view
+                            .db
+                            .requests
+                            .iter()
+                            .any(|request| request.id == song.id);
+                        (!requested && self.view.db.automatic_exclusion(&song).is_some())
+                            || self.view.current.as_ref().is_some_and(|current| {
+                                self.view.db.recording_key(current)
+                                    == self.view.db.recording_key(&song.id)
+                            })
                     };
                     if blocked {
                         self.trace_rejected_start(
@@ -3157,8 +3223,10 @@ impl Session {
                         );
                         self.clear_online_start();
                         self.reselect = true;
-                        self.view.message =
-                            "Skipped another copy of a recently played recording.".into();
+                        self.view.message = self.view.db.automatic_exclusion(&song).map_or_else(
+                            || "Skipped another copy of a recently played recording.".into(),
+                            |reason| reason.message(),
+                        );
                         if let Some(start) = start.filter(|start| start.scene.is_none()) {
                             self.advance_with_origin(start.fade, start.automatic);
                         }

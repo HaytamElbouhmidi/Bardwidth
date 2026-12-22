@@ -6,3 +6,6 @@ src/game_text/ppocrv6_dictionary.txt -text
 
 # Preserve frozen Reader selection hashes on every checkout.
 tests/gameplay/reader-menu-corpus-0.20.0*.json text eol=lf
+
+# The app searches these sorted tables in place, so every checkout keeps the same bytes.
+data/reference/*.tsv text eol=lf

@@ -1,10 +1,232 @@
-//! Bardwidth v0.15.0 | Preserve the intended scene and mood through every music search.
+//! Bardwidth v0.22.0 | Search for real works and performers that fit the scene.
 
 use crate::{
     catalog::{MusicCategory, genres},
     import::Track,
+    music_reference::{self as reference, Source},
     profile::{Mood, Situation, SituationRule},
+    song_language::{Language, LanguagePreferences},
 };
+use std::hash::{DefaultHasher, Hash, Hasher};
+
+/// Enough draws to find a match in the largest table without delaying a search.
+const DRAWS: u64 = 4_000;
+
+/// Walk through the tables in a different order each session without repeating a draw.
+fn draw(seed: u64, attempt: u64) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    (seed, attempt).hash(&mut hasher);
+    hasher.finish()
+}
+
+fn suits(mood: Mood, rule: SituationRule) -> bool {
+    if rule.mood != Mood::Any {
+        return mood == rule.mood;
+    }
+    match rule.energy {
+        0 => matches!(mood, Mood::Ambient | Mood::Somber),
+        2 => matches!(mood, Mood::Energetic | Mood::Epic),
+        _ => mood != Mood::Any,
+    }
+}
+
+/// Soundtracks name their tracks after the same moments the player recognizes.
+fn scene_term(scene: Option<Situation>) -> &'static str {
+    match scene {
+        Some(Situation::Boss) => "boss theme",
+        Some(Situation::Combat | Situation::ObjectiveDefense | Situation::LowHealth) => {
+            "battle theme"
+        }
+        Some(Situation::Menu | Situation::Waiting | Situation::Selection) => "main menu theme",
+        Some(Situation::Loading | Situation::ReadyCheck | Situation::Preparation) => "title theme",
+        Some(Situation::Exploration | Situation::Traversal) => "exploration theme",
+        Some(Situation::Stealth) => "tension theme",
+        Some(Situation::RacePressure) => "race theme",
+        Some(Situation::Victory | Situation::Results) => "victory theme",
+        Some(Situation::Defeat | Situation::Death | Situation::Downed) => "game over theme",
+        Some(Situation::Recovery | Situation::Crafting | Situation::Idle) => "calm theme",
+        _ => "",
+    }
+}
+
+/// With no category selected, move between styles that suit the energy of the scene.
+pub(crate) fn fitting_category(rule: SituationRule, round: usize) -> MusicCategory {
+    use MusicCategory::*;
+    let choices: &[MusicCategory] = match (rule.energy, rule.mood) {
+        (_, Mood::Epic) => &[GameSoundtracks, OtherSoundtracks, Anime, FilmTv, RockMetal],
+        (_, Mood::Tense) => &[GameSoundtracks, AmbientLoFi, FilmTv, Anime, Electronic],
+        (0, _) => &[
+            AmbientLoFi,
+            GameSoundtracks,
+            JazzBlues,
+            Classical,
+            CountryFolk,
+            Anime,
+            SoulRnb,
+            FilmTv,
+        ],
+        (2, _) => &[
+            RockMetal,
+            Electronic,
+            GameSoundtracks,
+            Rap,
+            Anime,
+            OtherSoundtracks,
+            RockMetal,
+            Electronic,
+        ],
+        _ => &[
+            Pop,
+            RockMetal,
+            GameSoundtracks,
+            Electronic,
+            SoulRnb,
+            Anime,
+            Rap,
+            CountryFolk,
+            JazzBlues,
+        ],
+    };
+    choices[round % choices.len()]
+}
+
+/// Search for one known game, anime, film or performer. Every fourth search ignores popularity,
+/// so little known works are found as well as famous ones.
+pub(crate) fn known_music_query(
+    category: MusicCategory,
+    rule: SituationRule,
+    scene: Option<Situation>,
+    language: &LanguagePreferences,
+    round: usize,
+    seed: u64,
+) -> Option<String> {
+    let wide = round % 4 == 3;
+    let query = match category {
+        MusicCategory::GameSoundtracks => {
+            let name = known_title(Source::Game, rule, wide, seed)?;
+            match round % 3 {
+                0 => format!("{name} OST {}", scene_term(scene)),
+                1 => format!("{name} original soundtrack"),
+                _ => format!("{name} soundtrack"),
+            }
+        }
+        MusicCategory::Anime => {
+            let sung = language.allows(Some(Language::Japanese));
+            if sung && (round % 2 == 0 || rule.energy > 0 && round % 3 != 0) {
+                known_theme(rule, wide, seed)?
+            } else {
+                let name = known_title(Source::Anime, rule, wide, seed)?;
+                format!("{name} anime original soundtrack")
+            }
+        }
+        MusicCategory::FilmTv => {
+            if round % 3 == 0 {
+                let name = known_performer(category, rule, language, wide, seed)?;
+                format!("{name} score main theme")
+            } else {
+                let name = known_title(Source::Film, rule, wide, seed)?;
+                format!("{name} original soundtrack score")
+            }
+        }
+        MusicCategory::Other => return None,
+        _ => {
+            let name = known_performer(category, rule, language, wide, seed)?;
+            let form = match category {
+                MusicCategory::Classical | MusicCategory::OtherSoundtracks => {
+                    ["", "official audio"]
+                }
+                _ => ["official audio", "official video"],
+            }[round % 2];
+            format!("{name} {form}")
+        }
+    };
+    Some(bounded_query(&query))
+}
+
+fn known_title(source: Source, rule: SituationRule, wide: bool, seed: u64) -> Option<String> {
+    let mut nearby = None;
+    for attempt in 0..DRAWS {
+        let Some(pick) = reference::sample_title(source, draw(seed, attempt)) else {
+            continue;
+        };
+        let familiar = match source {
+            Source::Game => pick.marked || pick.popularity >= 2,
+            Source::Anime => pick.popularity >= 2,
+            Source::Film => pick.popularity >= 1,
+        };
+        // Alternative spellings in other scripts search less reliably than the main title.
+        let readable =
+            pick.name.is_ascii() || pick.name.chars().filter(|c| c.is_ascii()).count() > 4;
+        if !readable || pick.key.split(' ').count() > 9 || !(familiar || wide) {
+            continue;
+        }
+        if suits(pick.mood, rule) {
+            return Some(pick.name);
+        }
+        if nearby.is_none() && (source == Source::Film || attempt > DRAWS / 2) {
+            nearby = Some(pick.name);
+        }
+        if source == Source::Film && nearby.is_some() {
+            break;
+        }
+    }
+    nearby
+}
+
+fn known_theme(rule: SituationRule, wide: bool, seed: u64) -> Option<String> {
+    let mut nearby = None;
+    for attempt in 0..DRAWS {
+        let Some((title, song)) = reference::sample_anime_song(draw(seed, attempt)) else {
+            continue;
+        };
+        if song.insert || (!wide && song.fame < 4) {
+            continue;
+        }
+        let performer = song.performers().next().unwrap_or_default();
+        let query = format!("{performer} {title} {}", song.show);
+        let mood = reference::title(Source::Anime, &reference::key(song.show))
+            .map_or(Mood::Any, |show| show.mood);
+        if suits(mood, rule) {
+            return Some(query);
+        }
+        nearby.get_or_insert(query);
+        if attempt > DRAWS / 4 {
+            break;
+        }
+    }
+    nearby
+}
+
+fn known_performer(
+    category: MusicCategory,
+    rule: SituationRule,
+    language: &LanguagePreferences,
+    wide: bool,
+    seed: u64,
+) -> Option<String> {
+    let mut nearby = None;
+    for attempt in 0..DRAWS * 2 {
+        let Some((name, artist)) = reference::sample_artist(draw(seed, attempt)) else {
+            continue;
+        };
+        if !artist.categories.contains(category)
+            || artist.ordinary
+            || (artist.standing == 0 && !wide)
+            || !language.allows(artist.language)
+        {
+            continue;
+        }
+        if artist.energy == rule.energy {
+            return Some(name.to_owned());
+        }
+        if nearby.is_none() {
+            nearby = Some(name.to_owned());
+        } else if attempt > DRAWS {
+            break;
+        }
+    }
+    nearby
+}
 
 pub(crate) fn discovery_query(scene: Option<Situation>, rule: SituationRule) -> String {
     let energy = match rule.energy {
@@ -136,6 +358,123 @@ pub(crate) fn bounded_query(query: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{
+        music_evidence,
+        song_language::{LanguageMode, LanguagePreferences},
+    };
+
+    const ANY: SituationRule = SituationRule {
+        energy: 1,
+        mood: Mood::Any,
+    };
+
+    #[test]
+    fn every_category_searches_for_a_real_name_in_every_mood() {
+        let language = LanguagePreferences::default();
+        for category in MusicCategory::ALL {
+            for energy in 0..=2 {
+                for mood in [Mood::Any, Mood::Tense, Mood::Epic, Mood::Somber] {
+                    let rule = SituationRule { energy, mood };
+                    for round in 0..4 {
+                        let query = known_music_query(
+                            category,
+                            rule,
+                            None,
+                            &language,
+                            round,
+                            40 + round as u64,
+                        );
+                        if category == MusicCategory::Other {
+                            assert!(query.is_none());
+                            continue;
+                        }
+                        let query = query.unwrap();
+                        assert!(query.len() <= 160 && query.trim().len() > 2, "{query}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn searches_change_every_round_and_reach_less_known_works() {
+        let language = LanguagePreferences::default();
+        for category in [
+            MusicCategory::GameSoundtracks,
+            MusicCategory::Anime,
+            MusicCategory::RockMetal,
+        ] {
+            let queries: std::collections::BTreeSet<_> = (0..60)
+                .filter_map(|round| {
+                    known_music_query(category, ANY, None, &language, round, round as u64 * 977)
+                })
+                .collect();
+            assert!(queries.len() >= 58, "{category:?} {}", queries.len());
+        }
+        let little_known = (0..80)
+            .filter_map(|seed| known_title(Source::Game, ANY, true, seed))
+            .filter(|name| {
+                reference::title(Source::Game, &reference::key(name))
+                    .is_some_and(|title| title.popularity == 0)
+            })
+            .count();
+        assert!(little_known > 10, "{little_known}");
+    }
+
+    #[test]
+    fn performers_follow_the_language_choice_and_the_category() {
+        let mut language = LanguagePreferences {
+            mode: LanguageMode::Except,
+            languages: [Language::Hindi, Language::Punjabi].into(),
+        };
+        for seed in 0..60 {
+            let name = known_performer(MusicCategory::Pop, ANY, &language, true, seed).unwrap();
+            let artist = reference::artist(&name).unwrap();
+            assert!(artist.categories.contains(MusicCategory::Pop));
+            assert!(!matches!(
+                artist.language,
+                Some(Language::Hindi | Language::Punjabi)
+            ));
+        }
+        language.mode = LanguageMode::Only;
+        language.languages = [Language::Korean].into();
+        for seed in 0..20 {
+            let name = known_performer(MusicCategory::Pop, ANY, &language, false, seed).unwrap();
+            assert!(matches!(
+                reference::artist(&name).unwrap().language,
+                Some(Language::Korean) | None
+            ));
+        }
+        // Without Japanese vocals, anime searches move to soundtracks.
+        for round in 0..6 {
+            let query =
+                known_music_query(MusicCategory::Anime, ANY, None, &language, round, 9).unwrap();
+            assert!(query.ends_with("anime original soundtrack"), "{query}");
+        }
+    }
+
+    #[test]
+    fn an_upload_that_answers_a_theme_search_is_recognized() {
+        let mut recognized = 0;
+        for seed in 0..60 {
+            let Some((title, song)) = reference::sample_anime_song(draw(seed, 1)) else {
+                continue;
+            };
+            let performer = song.performers().next().unwrap_or_default();
+            let upload = Track {
+                id: "yt:abcdefghijk".into(),
+                title: format!("{} OP - {title} / {performer}", song.show),
+                artist: "Uploader".into(),
+                ..Track::default()
+            };
+            recognized += usize::from(
+                music_evidence::read(&upload)
+                    .categories
+                    .contains(MusicCategory::Anime),
+            );
+        }
+        assert!(recognized >= 54, "{recognized}");
+    }
 
     #[test]
     fn quiet_tension_and_custom_moods_survive_every_category_variant() {

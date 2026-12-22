@@ -2748,44 +2748,58 @@ fn the_live_reading_distinguishes_current_observation_from_a_held_music_decision
 #[test]
 #[ignore = "Requires public YouTube metadata access and verified playback helpers"]
 fn public_game_and_anime_searches_find_eligible_music() {
-    for category in [MusicCategory::GameSoundtracks, MusicCategory::Anime] {
-        let query = category_search(category, 1, "", 0);
-        let tracks =
-            youtube_playlist::search_for_music_matching(&query, &AtomicBool::new(false), |track| {
-                crate::music_match::MusicMatch::classify(track).includes(category)
-            })
+    let mut empty = Vec::new();
+    for category in MusicCategory::ALL {
+        if category == MusicCategory::Other {
+            continue;
+        }
+        let mut eligible = 0;
+        for round in 0..3 {
+            let rule = SituationRule {
+                energy: round as u8 % 3,
+                mood: Mood::Any,
+            };
+            let query = known_music_query(
+                category,
+                rule,
+                None,
+                &crate::song_language::LanguagePreferences::default(),
+                round,
+                2_022 + round as u64,
+            )
+            .expect("every category has known music");
+            let length = if round == 2 {
+                youtube_playlist::SongLength::Short
+            } else {
+                youtube_playlist::SongLength::Full
+            };
+            let tracks = youtube_playlist::search_for_music_matching(
+                &query,
+                length,
+                &AtomicBool::new(false),
+                |_| true,
+            )
             .expect("public category metadata search");
-        let eligible = tracks
-            .iter()
-            .filter(|track| crate::music_match::MusicMatch::classify(track).includes(category))
-            .count();
-        println!(
-            "{}: {} songs returned, {} eligible",
-            category.label(),
-            tracks.len(),
-            eligible
-        );
-        if eligible == 0 {
-            for track in tracks.iter().take(8) {
+            println!("{} | {query} | {} results", category.label(), tracks.len());
+            let db = Catalog::default();
+            for track in tracks.iter().take(12) {
+                let fits = crate::music_match::MusicMatch::classify(track).includes(category);
+                let accepted = fits && db.automatic_exclusion(track).is_none();
+                eligible += usize::from(accepted);
                 println!(
-                    "{} | {} | {} | {}",
-                    track.id,
+                    "  {} {} / {}",
+                    if accepted { "yes" } else { "no " },
                     track.title,
-                    track.artist,
-                    track
-                        .music_provenance
-                        .youtube_description
-                        .chars()
-                        .take(160)
-                        .collect::<String>()
+                    track.artist
                 );
             }
         }
-        assert!(
-            eligible > 0,
-            "No songs met the selected category: {category:?}"
-        );
+        println!("{}: {eligible} eligible", category.label());
+        if eligible == 0 {
+            empty.push(category);
+        }
     }
+    assert!(empty.is_empty(), "No songs met these categories: {empty:?}");
 }
 
 #[test]
