@@ -22,6 +22,7 @@ use crate::{
     import::{self, LibraryScan, ScanResult, Track},
     installed_games::{self, SavedGameStatus, ScanReport},
     league::LeagueHealth,
+    music_evidence::Version,
     playback_policy::{
         Controller as PlaybackController, Decision as PlaybackDecision,
         Preferences as PlaybackPreferences,
@@ -32,6 +33,7 @@ use crate::{
         CaptureState, Detection, Evidence, GameSignal, Tracker, matching_profile, profile_exe,
         profile_key, profile_title,
     },
+    song_language::LanguagePreferences,
     system_context::{Snapshot as SystemSnapshot, Watcher as SystemWatcher},
     youtube, youtube_playlist, youtube_runtime,
 };
@@ -47,6 +49,9 @@ use std::{
     thread,
     time::{Duration, Instant},
 };
+
+mod listening;
+pub use listening::{Found, FoundUse};
 
 const FOCUS_FADE_SECONDS: f32 = 0.65;
 const PREFETCH_AFTER_SECONDS: f32 = 2.;
@@ -288,6 +293,7 @@ pub enum Command {
     Play(String),
     ResumePrevious,
     Toggle,
+    Previous,
     Next,
     Stop,
     Seek(f32),
@@ -335,6 +341,14 @@ pub enum Command {
     SurpriseMe(bool),
     LikedOnly(bool),
     Block(String, bool),
+    SongLanguage(LanguagePreferences),
+    SkipVersion(Version, bool),
+    BlockWord(String, bool),
+    BlockChannel(String),
+    UnblockChannel(String),
+    WrongMusic(String, bool),
+    FindMusic(String),
+    UseFound(Box<Track>, FoundUse),
     Adaptive(bool),
     Target(TargetMode, Vec<String>),
     Away(AwayMode),
@@ -432,6 +446,9 @@ pub struct View {
     pub capture_status: CaptureStatus,
     pub capture_diagnostics: crate::game::CaptureDiagnostics,
     pub can_replay_recent: bool,
+    pub can_go_back: bool,
+    pub finding: bool,
+    pub found: Arc<Found>,
     pub pending_playback: bool,
     pub buffered_tracks: usize,
     pub preparing_tracks: usize,
@@ -531,6 +548,7 @@ impl Engine {
             let mut refresh = true;
             loop {
                 let old_loading = session.view.loading.clone();
+                let was_finding = session.view.finding;
                 let was_discovering = session.view.discovering;
                 let old_current = session.view.current.clone();
                 let old_unavailable = session.unavailable.len();
@@ -568,6 +586,7 @@ impl Engine {
                 if refresh
                     || old_loading != session.view.loading
                     || was_discovering != session.view.discovering
+                    || was_finding != session.view.finding
                     || old_current != session.view.current
                     || old_unavailable != session.unavailable.len()
                     || old_screen_share != session.view.screen_share
@@ -584,15 +603,17 @@ impl Engine {
                     *published.lock().unwrap() = session.view.clone();
                     ctx.request_repaint();
                 }
-                let delay =
-                    if session.running() || session.online.is_some() || session.discovery.is_some()
-                    {
-                        125
-                    } else if session.view.db.adaptive || session.save_after.is_some() {
-                        250
-                    } else {
-                        1000
-                    };
+                let delay = if session.running()
+                    || session.online.is_some()
+                    || session.discovery.is_some()
+                    || session.finding.is_some()
+                {
+                    125
+                } else if session.view.db.adaptive || session.save_after.is_some() {
+                    250
+                } else {
+                    1000
+                };
                 refresh = false;
                 match rx.recv_timeout(Duration::from_millis(delay)) {
                     Ok(Command::Quit) | Err(RecvTimeoutError::Disconnected) => break,
@@ -745,6 +766,8 @@ struct Session {
     title_profile: Option<(Window, Option<String>, Instant)>,
     seen_target: bool,
     history: VecDeque<String>,
+    trail: listening::Trail,
+    finding: Option<listening::Finding>,
     unavailable: BTreeSet<String>,
     retries: RetryBook,
     retry_intent: Option<(Option<String>, TrackStart)>,
@@ -872,6 +895,8 @@ impl Session {
             title_profile: None,
             seen_target: false,
             history: VecDeque::new(),
+            trail: listening::Trail::default(),
+            finding: None,
             unavailable: BTreeSet::new(),
             retries: RetryBook::default(),
             retry_intent: None,
@@ -3391,6 +3416,7 @@ impl Session {
         self.history.retain(|k| k != &song.id);
         self.history.push_front(song.id.clone());
         self.history.truncate(12);
+        self.trail.started(&song.id);
         self.view.current = Some(song.id.clone());
         self.view.pending_playback = false;
         self.view.can_replay_recent = false;
@@ -3721,6 +3747,38 @@ impl Session {
                     }
                     self.selection_origin = None;
                 }
+                return;
+            }
+            SongLanguage(preferences) => {
+                self.set_song_language(preferences);
+                return;
+            }
+            SkipVersion(version, skip) => {
+                self.skip_version(version, skip);
+                return;
+            }
+            BlockWord(word, block) => {
+                self.block_words(&word, block);
+                return;
+            }
+            BlockChannel(song) => {
+                self.block_channel(&song);
+                return;
+            }
+            UnblockChannel(channel) => {
+                self.unblock_channel(&channel);
+                return;
+            }
+            WrongMusic(id, wrong) => {
+                self.wrong_music(&id, wrong);
+                return;
+            }
+            FindMusic(query) => {
+                self.find_music(&query);
+                return;
+            }
+            UseFound(song, choice) => {
+                self.use_found(*song, choice);
                 return;
             }
             StreamSafe(enabled) => {
@@ -4241,36 +4299,18 @@ impl Session {
                 return;
             }
             Play(id) => {
-                self.retry_intent = None;
-                self.view.retry_message.clear();
-                self.view.playback_error.clear();
-                self.seen_target = false;
-                self.unavailable.remove(&id);
-                if let Some(song) = db.playable(&id).cloned() {
-                    self.resume_seek = None;
-                    self.view.paused = false;
-                    self.view.away_paused = false;
-                    let fade = db.fade;
-                    self.acknowledge_play();
-                    self.reconnect_screen_for_play();
-                    self.cancel_discovery();
-                    let start = TrackStart {
-                        requested: false,
-                        fade,
-                        startup_retries: 0,
-                        scene: None,
-                        automatic: false,
-                    };
-                    self.selection_origin = Some("You chose this song");
-                    if let Err(e) = self.start_track(&song, true, start) {
-                        self.view.playback_error = e.clone();
-                        self.view.message = e;
-                    }
-                    self.selection_origin = None;
-                }
+                self.play_chosen(&id, "You chose this song");
+                return;
+            }
+            Previous => {
+                self.previous();
                 return;
             }
             Next => {
+                if self.go_forward() {
+                    return;
+                }
+                let db = &mut self.view.db;
                 self.resume_seek = None;
                 if let Some(task) = self.local_preparation.take() {
                     Arc::make_mut(db).played(&task.id);
@@ -4349,12 +4389,7 @@ impl Session {
                 return;
             }
             Seek(secs) => {
-                if let Some(p) = &mut self.audio
-                    && let Err(e) = p.seek(Duration::from_secs_f32(secs.max(0.)))
-                {
-                    self.view.message = e;
-                }
-                self.remember_playback();
+                self.seek_to(secs);
                 return;
             }
             Stop => {
@@ -4364,6 +4399,14 @@ impl Session {
             }
             ClearNotice
             | Quit
+            | SongLanguage(_)
+            | SkipVersion(..)
+            | BlockWord(..)
+            | BlockChannel(_)
+            | UnblockChannel(_)
+            | WrongMusic(..)
+            | FindMusic(_)
+            | UseFound(..)
             | Library(_)
             | AddCueFiles(..)
             | ImportPlaylist(..)
@@ -4884,12 +4927,14 @@ impl Session {
         self.cancel_stale_scene_starts();
         self.retry_pending(Instant::now());
         self.collect_discovery();
+        self.collect_found();
         self.collect_local();
         self.collect_lookahead();
         self.collect_online();
         if self.reselect {
             self.refill_auto_queue();
         }
+        self.publish_trail();
         self.view.can_replay_recent = self.pick().is_none()
             && self
                 .view

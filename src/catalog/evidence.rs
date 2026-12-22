@@ -19,6 +19,7 @@ const KNOWN_LANGUAGES: usize = 2_048;
 const MAX_TAGS: usize = 24;
 const MAX_TAG: usize = 60;
 const MAX_ABOUT: usize = 1_024;
+const MAX_UNSUITABLE: usize = 4_096;
 pub(crate) const MAX_BLOCKED_WORDS: usize = 64;
 /// YouTube's own labels for uploads that are almost never a song.
 const SPOKEN_CATEGORIES: &[&str] = &[
@@ -201,6 +202,35 @@ impl Catalog {
         }
     }
 
+    /// Remember a mislabeled upload. Returns false when nothing changed.
+    pub fn set_unsuitable(&mut self, id: &str, wrong: bool) -> bool {
+        if !wrong {
+            return self.unsuitable.remove(id).is_some();
+        }
+        let Some(song) = self.find(id).filter(|song| song.video_id().is_some()) else {
+            return false;
+        };
+        let label: String = [song.title.as_str(), song.artist.as_str()]
+            .into_iter()
+            .filter(|part| !part.is_empty())
+            .collect::<Vec<_>>()
+            .join("  ·  ")
+            .chars()
+            .take(200)
+            .collect();
+        if self.unsuitable.len() >= MAX_UNSUITABLE {
+            self.unsuitable.pop_first();
+        }
+        self.requests.retain(|request| request.id != id);
+        self.unsuitable.insert(id.to_owned(), label).is_none()
+    }
+
+    /// The language a song is known to be in, from its title or its own audio track.
+    pub fn song_language(&self, song: &Track) -> Option<Language> {
+        song.video_id()?;
+        self.language_of(song, &self.reading(song).evidence)
+    }
+
     fn language_of(&self, song: &Track, evidence: &Evidence) -> Option<Language> {
         evidence.language.or_else(|| {
             self.known_languages
@@ -215,7 +245,7 @@ impl Catalog {
         if song.video_id().is_none() || self.is_liked(song) {
             return None;
         }
-        if self.unsuitable.contains(&song.id) {
+        if self.unsuitable.contains_key(&song.id) {
             return Some(Exclusion::Unsuitable);
         }
         let reading = self.reading(song);

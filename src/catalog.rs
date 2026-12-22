@@ -61,6 +61,47 @@ pub struct Heard {
     pub available: bool,
 }
 
+/// A setting that applies to every way of starting a song.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Block {
+    Source,
+    Disliked,
+    Channel,
+    Genre,
+    NotLiked,
+    Category,
+    Streaming,
+    GameMusic,
+}
+
+impl Block {
+    fn label(self) -> &'static str {
+        match self {
+            Self::Source => "Different playback source",
+            Self::Disliked => "Disliked recordings",
+            Self::Channel => "Blocked channels",
+            Self::Genre => "Blocked genres",
+            Self::NotLiked => "Not liked",
+            Self::Category => "Outside your music categories",
+            Self::Streaming => "Streaming permission not verified",
+            Self::GameMusic => "Outside YouTube game music",
+        }
+    }
+
+    pub fn message(self) -> &'static str {
+        match self {
+            Self::Source => "Your Music source leaves this song out.",
+            Self::Disliked => "You disliked this song. Restore it in Music filters.",
+            Self::Channel => "You blocked this channel. Restore it in Music filters.",
+            Self::Genre => "This song has a genre you excluded.",
+            Self::NotLiked => "Liked only is on, and this song is not liked yet.",
+            Self::Category => "This song is outside your music categories.",
+            Self::Streaming => "Streaming-safe music is on. This song has no verified permission.",
+            Self::GameMusic => "Only video game music from YouTube is on.",
+        }
+    }
+}
+
 fn playback_time() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -180,8 +221,8 @@ pub struct Catalog {
     /// Channel ID, or a normalized name when YouTube gave no ID, with the name to show.
     pub blocked_channels: BTreeMap<String, String>,
     known_languages: Arc<VecDeque<(String, Language)>>,
-    /// Online songs marked as the wrong kind of music.
-    pub unsuitable: BTreeSet<String>,
+    /// Online songs marked as the wrong kind of music, with a title for the restore list.
+    pub unsuitable: BTreeMap<String, String>,
     pub volume: f32,
     pub output_device: Option<String>,
     pub fade: f32,
@@ -250,7 +291,7 @@ impl Default for Catalog {
             blocked_words: BTreeSet::new(),
             blocked_channels: BTreeMap::new(),
             known_languages: Arc::default(),
-            unsuitable: BTreeSet::new(),
+            unsuitable: BTreeMap::new(),
             volume: 0.65,
             output_device: None,
             fade: 4.0,
@@ -767,60 +808,54 @@ impl Catalog {
         None
     }
 
+    /// The first setting that keeps a song from playing, even when it is chosen directly.
+    pub fn block(&self, song: &Track) -> Option<Block> {
+        if !self.in_source(song) {
+            Some(Block::Source)
+        } else if self.is_disliked(song) {
+            Some(Block::Disliked)
+        } else if self.channel_blocked(song) {
+            Some(Block::Channel)
+        } else if !self.allowed(song) {
+            Some(Block::Genre)
+        } else if self.liked_only && !self.is_liked(song) {
+            Some(Block::NotLiked)
+        } else if !self.category_allows(song) {
+            Some(Block::Category)
+        } else if self.stream_safe && !crate::music_policy::streaming_allowed(song) {
+            Some(Block::Streaming)
+        } else if self.youtube_game_music_only && !crate::music_policy::youtube_game_music(song) {
+            Some(Block::GameMusic)
+        } else {
+            None
+        }
+    }
+
     pub fn filter_counts(&self) -> Vec<(String, usize)> {
-        let mut excluded = [0_usize; 11];
+        let mut excluded: BTreeMap<(u8, &str), usize> = BTreeMap::new();
         let mut eligible = 0;
         for song in self.songs.iter() {
-            let reason = if !self.in_source(song) {
-                Some(0)
-            } else if self.is_disliked(song) {
-                Some(1)
-            } else if self.channel_blocked(song) {
-                Some(7)
-            } else if !self.allowed(song) {
-                Some(2)
-            } else if self.liked_only && !self.is_liked(song) {
-                Some(3)
-            } else if !self.category_allows(song) {
-                Some(4)
-            } else if self.stream_safe && !crate::music_policy::streaming_allowed(song) {
-                Some(5)
-            } else if self.youtube_game_music_only && !crate::music_policy::youtube_game_music(song)
-            {
-                Some(6)
+            let reason = if let Some(block) = self.block(song) {
+                (block as u8, block.label())
             } else {
                 match self.automatic_exclusion(song) {
-                    Some(Exclusion::Language(_)) => Some(8),
-                    Some(Exclusion::Word(_)) => Some(10),
-                    Some(_) => Some(9),
-                    None => None,
+                    None => {
+                        eligible += 1;
+                        continue;
+                    }
+                    Some(Exclusion::Language(_)) => (20, "Outside your song languages"),
+                    Some(Exclusion::Word(_)) => (22, "Titles with a blocked word"),
+                    Some(Exclusion::Unsuitable) => (23, "Marked as the wrong music"),
+                    Some(_) => (21, "Skipped versions and videos"),
                 }
             };
-            if let Some(reason) = reason {
-                excluded[reason] += 1;
-            } else {
-                eligible += 1;
-            }
+            *excluded.entry(reason).or_default() += 1;
         }
         let mut counts = vec![("Songs matching your filters".into(), eligible)];
         counts.extend(
-            [
-                "Different playback source",
-                "Disliked recordings",
-                "Blocked genres",
-                "Not liked",
-                "Outside your music categories",
-                "Streaming permission not verified",
-                "Outside YouTube game music",
-                "Blocked channels",
-                "Outside your song languages",
-                "Skipped versions and videos",
-                "Titles with a blocked word",
-            ]
-            .into_iter()
-            .zip(excluded)
-            .filter(|(_, count)| *count > 0)
-            .map(|(label, count)| (label.into(), count)),
+            excluded
+                .into_iter()
+                .map(|((_, label), count)| (label.into(), count)),
         );
         counts
     }

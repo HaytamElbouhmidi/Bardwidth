@@ -21,6 +21,7 @@ use url::Url;
 const MAX_ENTRIES: usize = 1_000;
 const SEARCH_ENTRIES: usize = 24;
 const SEARCH_SCAN: usize = 72;
+const REQUESTED_SCAN: usize = 30;
 // YouTube's December 2026 search menu combines Videos and Under 3 minutes here.
 const MAX_AUTOMATIC_SECONDS: f64 = 15.0 * 60.0;
 const CANCEL_POLL: Duration = Duration::from_millis(30);
@@ -138,9 +139,35 @@ pub fn search_for_music_matching(
     parse_search_matching(&bytes, eligible).ok_or_else(|| SEARCH.unavailable.into())
 }
 
+/// A search the listener typed. It keeps YouTube's order and any length they may want.
+pub fn search_on_request(query: &str, cancel: &AtomicBool) -> Result<Vec<Track>, String> {
+    let url = music_search_url(query, SongLength::Any)
+        .ok_or("Use a shorter search without special characters.")?;
+    let bytes = fetch_metadata(
+        url.as_str(),
+        "youtube:search_url",
+        REQUESTED_SCAN,
+        SEARCH,
+        cancel,
+    )?;
+    let raw: RawPlaylist =
+        serde_json::from_slice(&bytes).map_err(|_| SEARCH.unavailable.to_owned())?;
+    let mut seen = HashSet::new();
+    Ok(raw
+        .entries
+        .rows
+        .into_iter()
+        .flatten()
+        .filter_map(Entry::into_track)
+        .filter(|track| seen.insert(track.id.clone()))
+        .take(REQUESTED_SCAN)
+        .collect())
+}
+
 /// YouTube's own duration groups. Most songs run longer than three minutes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SongLength {
+    Any,
     Full,
     Short,
 }
@@ -148,6 +175,7 @@ pub enum SongLength {
 impl SongLength {
     fn filter(self) -> &'static str {
         match self {
+            Self::Any => "EgIQAQ==",
             Self::Full => "EgQQARgF",
             Self::Short => "EgQQARgE",
         }
