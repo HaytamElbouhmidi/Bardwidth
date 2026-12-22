@@ -83,6 +83,7 @@ const VERSION_TERMS: &[&str] = &[
     "covers", "dub", "dubbed", "dublado", "doblaje", "fandub", "song", "songs", "opening",
     "ending", "op", "ed", "remix", "rap", "vocal", "vocals", "sung", "language", "adaptation",
     "adaptacion", "кавер", "версия", "cover version", "audio", "mix", "kavar", "gana", "gaana",
+    "medley", "mashup", "amv", "lofi", "ost", "theme", "lyrical", "singing", "sings", "sing",
 ];
 /// Translations shown on screen say nothing about the vocals.
 #[rustfmt::skip]
@@ -90,7 +91,7 @@ const TRANSLATION_TERMS: &[&str] = &[
     "sub", "subs", "subbed", "subtitle", "subtitles", "subtitled", "subtitulado", "subtitulada",
     "legendado", "legendas", "lyric", "lyrics", "letra", "paroles", "translation", "translated",
     "traduccion", "traducao", "traduction", "lirik", "terjemahan", "romaji", "romanized", "cc",
-    "sottotitoli", "untertitel", "vietsub", "karaoke",
+    "sottotitoli", "untertitel", "vietsub", "karaoke", "transcription", "meaning", "rom", "kan",
 ];
 
 impl Language {
@@ -174,17 +175,30 @@ pub(crate) fn labelled(title: &str, segments: &[&str]) -> Option<Language> {
             }
         }
     }
+    // The part of the title each word belongs to.
+    let parts: Vec<usize> = segments
+        .iter()
+        .enumerate()
+        .flat_map(|(index, segment)| std::iter::repeat_n(index, segment.split(' ').count()))
+        .collect();
     for language in Language::ALL.iter().copied() {
         for term in language.terms() {
             let size = term.split(' ').count();
+            // "OP) [Eng/Rom Lyrics]" is a translation. ENG only describes words beside it.
+            let short = term.is_ascii() && term.len() <= 4;
             for start in 0..words.len().saturating_sub(size - 1) {
                 if words[start..start + size].join(" ") != term {
                     continue;
                 }
-                let before = start.checked_sub(1).map(|index| words[index]);
-                let earlier = start.checked_sub(2).map(|index| words[index]);
-                let after = words.get(start + size).copied();
-                let later = words.get(start + size + 1).copied();
+                let word = |index: Option<usize>| {
+                    index
+                        .filter(|index| !short || parts.get(*index) == parts.get(start))
+                        .and_then(|index| words.get(index).copied())
+                };
+                let before = word(start.checked_sub(1));
+                let earlier = word(start.checked_sub(2));
+                let after = word(Some(start + size));
+                let later = word(Some(start + size + 1));
                 let near = |terms: &[&str]| {
                     [before, after]
                         .into_iter()
@@ -199,8 +213,17 @@ pub(crate) fn labelled(title: &str, segments: &[&str]) -> Option<Language> {
                 let preposition = before.is_some_and(|word| {
                     matches!(word, "in" | "en" | "em" | "auf" | "na" | "на" | "по" | "po")
                 });
+                // "Hindi love song" and "Hindi sad cover" leave one word between them.
                 let version = near(VERSION_TERMS)
-                    || (preposition && earlier.is_some_and(|word| VERSION_TERMS.contains(&word)));
+                    || (preposition && earlier.is_some_and(|word| VERSION_TERMS.contains(&word)))
+                    || (after.is_some_and(|word| {
+                        matches!(
+                            word,
+                            "love" | "sad" | "romantic" | "lofi" | "rap" | "dubbed"
+                        )
+                    }) && later.is_some_and(|word| {
+                        matches!(word, "song" | "songs" | "cover" | "version" | "mix")
+                    }));
                 // Short codes such as ITA or ENG need a version term beside them.
                 let alone = term.chars().count() > 4 && segments.contains(&term);
                 if version || (preposition && term.chars().count() > 4) || alone {

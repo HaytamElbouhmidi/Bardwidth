@@ -221,6 +221,8 @@ pub struct Catalog {
     /// Channel ID, or a normalized name when YouTube gave no ID, with the name to show.
     pub blocked_channels: BTreeMap<String, String>,
     known_languages: Arc<VecDeque<(String, Language)>>,
+    #[serde(skip)]
+    language_index: Arc<HashMap<String, Language>>,
     /// Online songs marked as the wrong kind of music, with a title for the restore list.
     pub unsuitable: BTreeMap<String, String>,
     pub volume: f32,
@@ -287,10 +289,11 @@ impl Default for Catalog {
             surprise_me: false,
             genres: BTreeSet::new(),
             language: LanguagePreferences::default(),
-            skipped_versions: [Version::FanEdits, Version::Altered].into(),
+            skipped_versions: [Version::FanEdits, Version::Altered, Version::Covers].into(),
             blocked_words: BTreeSet::new(),
             blocked_channels: BTreeMap::new(),
             known_languages: Arc::default(),
+            language_index: Arc::default(),
             unsuitable: BTreeMap::new(),
             volume: 0.65,
             output_device: None,

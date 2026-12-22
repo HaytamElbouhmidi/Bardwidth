@@ -6,7 +6,7 @@ use crate::{
     music_evidence::{self, Evidence, Origin, Version},
     music_match::{MusicCategory, MusicMatch},
     music_reference::key,
-    song_language::Language,
+    song_language::{Language, LanguageMode},
     youtube::Details,
 };
 use std::{
@@ -183,6 +183,7 @@ impl Catalog {
 
     /// Reuse earlier results so editing one song never reads the whole library again.
     pub(super) fn refresh_readings(&mut self) {
+        self.language_index = Arc::new(self.known_languages.iter().cloned().collect());
         let every = self.surprise_me || !self.music_categories.is_empty();
         let previous = std::mem::take(&mut self.readings);
         let mut readings = Readings::with_capacity(self.songs.len());
@@ -321,12 +322,9 @@ impl Catalog {
     }
 
     fn language_of(&self, song: &Track, evidence: &Evidence) -> Option<Language> {
-        evidence.language.or_else(|| {
-            self.known_languages
-                .iter()
-                .find(|(id, _)| *id == song.id)
-                .map(|(_, language)| *language)
-        })
+        evidence
+            .language
+            .or_else(|| self.language_index.get(&song.id).copied())
     }
 
     /// Apply the listener's language, version and word choices to one online song.
@@ -365,6 +363,14 @@ impl Catalog {
             .find(|version| evidence.versions.contains(**version))
         {
             return Some(Exclusion::Version(*version));
+        }
+        // Someone who asks for Spanish songs also wants the Spanish version of a known one.
+        let requested = self.language.mode == LanguageMode::Only
+            && evidence
+                .language
+                .is_some_and(|language| self.language.languages.contains(&language));
+        if evidence.translated && !requested && self.skipped_versions.contains(&Version::Covers) {
+            return Some(Exclusion::Version(Version::Covers));
         }
         let category = song.music_provenance.youtube_category.as_deref()?;
         if !evidence.official
@@ -445,10 +451,7 @@ impl Catalog {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{
-        catalog::SourceMode,
-        song_language::{LanguageMode, LanguagePreferences},
-    };
+    use crate::{catalog::SourceMode, song_language::LanguagePreferences};
 
     fn online(index: usize, title: &str, channel: &str) -> Track {
         let mut track = Track::from_link(
@@ -474,6 +477,13 @@ mod tests {
         let hindi = online(1, "Gurenge Demon Slayer Opening Hindi Cover", "Uploader");
         let original = online(2, "LiSA - Gurenge", "LiSA Official YouTube");
         let mut catalog = catalog(vec![hindi.clone(), original.clone()]);
+        // The version choice alone leaves the cover out. The language choice does not need it.
+        assert_eq!(
+            catalog.automatic_exclusion(&hindi),
+            Some(Exclusion::Version(Version::Covers))
+        );
+        catalog.skipped_versions.remove(&Version::Covers);
+        catalog.refresh();
         assert!(catalog.automatic_eligible(&hindi));
         catalog.language = LanguagePreferences {
             mode: LanguageMode::Except,
@@ -582,14 +592,46 @@ mod tests {
             catalog.automatic_exclusion(&nightcore),
             Some(Exclusion::Version(Version::Altered))
         );
-        assert_eq!(catalog.automatic_exclusion(&cover), None);
-        catalog.skipped_versions.insert(Version::Covers);
         assert_eq!(
             catalog.automatic_exclusion(&cover),
             Some(Exclusion::Version(Version::Covers))
         );
+        catalog.skipped_versions.remove(&Version::Covers);
+        assert_eq!(catalog.automatic_exclusion(&cover), None);
         catalog.merge(vec![nightcore.clone()]);
         assert_eq!(catalog.automatic_exclusion(&nightcore), None);
+    }
+
+    #[test]
+    fn a_translated_version_counts_as_a_cover_unless_its_language_was_requested() {
+        let hindi = online(
+            40,
+            "Gurenge | Demon Slayer | Hindi Version | Full Song",
+            "Uploader",
+        );
+        let spanish = online(
+            41,
+            "Gurenge (Demon Slayer OP) Version en Español",
+            "Uploader",
+        );
+        let original = online(42, "Demon Slayer OP - Gurenge", "Uploader");
+        let mut catalog = catalog(vec![hindi.clone(), spanish.clone(), original.clone()]);
+        let cover = Some(Exclusion::Version(Version::Covers));
+        assert_eq!(catalog.automatic_exclusion(&hindi), cover);
+        assert_eq!(catalog.automatic_exclusion(&spanish), cover);
+        assert_eq!(catalog.automatic_exclusion(&original), None);
+        catalog.language = LanguagePreferences {
+            mode: LanguageMode::Only,
+            languages: [Language::Spanish].into(),
+        };
+        assert_eq!(catalog.automatic_exclusion(&spanish), None);
+        assert_eq!(
+            catalog.automatic_exclusion(&hindi),
+            Some(Exclusion::Language(Language::Hindi))
+        );
+        catalog.language = LanguagePreferences::default();
+        catalog.skipped_versions.remove(&Version::Covers);
+        assert_eq!(catalog.automatic_exclusion(&hindi), None);
     }
 
     #[test]
@@ -656,7 +698,7 @@ mod tests {
         assert_eq!(catalog.language, LanguagePreferences::default());
         assert_eq!(
             catalog.skipped_versions,
-            [Version::FanEdits, Version::Altered].into()
+            [Version::FanEdits, Version::Altered, Version::Covers].into()
         );
         assert!(catalog.blocked_channels.is_empty() && catalog.blocked_words.is_empty());
     }

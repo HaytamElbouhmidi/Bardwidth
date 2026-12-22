@@ -105,7 +105,7 @@ impl Categories {
         self.0.count_ones()
     }
 
-    fn works_only(self) -> Self {
+    pub(crate) fn works_only(self) -> Self {
         MusicCategory::WORKS
             .into_iter()
             .filter(|category| self.contains(*category))

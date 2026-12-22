@@ -87,13 +87,36 @@ APOSTROPHES = set("'’‘`´ʼ＇′")
 STYLED = {"$": "s", "!": "i", "@": "a"}
 
 
+# Letters drawn as mathematical, circled or small capital symbols still spell ordinary words.
+LETTERLIKE = dict(zip(
+    "ℬℰℱℋℐℒℳℛℯℊℴℭℌℑℜℨℂℍℕℙℚℝℤℎᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘʀꜱᴛᴜᴠᴡʏᴢ",
+    "befhilmregochirzchnpqrzhabcdefghijklmnoprstuvwyz",
+    strict=True,
+))
+LETTER_BLOCKS = [
+    (0x1D400, 0x1D6A3), (0x24B6, 0x24E9), (0x1F130, 0x1F149), (0x1F150, 0x1F169), (0x1F170, 0x1F189),
+]
+
+
+def plain(character: str) -> str:
+    code = ord(character)
+    if 0xFF01 <= code <= 0xFF5E:
+        return chr(code - 0xFEE0)
+    for first, last in LETTER_BLOCKS:
+        if first <= code <= last:
+            return chr(ord("a") + (code - first) % 26)
+    if 0x1D7CE <= code <= 0x1D7FF:
+        return chr(ord("0") + (code - 0x1D7CE) % 10)
+    if 0x1D2C <= code <= 0x1D6A:
+        return " "
+    return LETTERLIKE.get(character, character)
+
+
 def key(text: str) -> str:
     """Match src/music_reference.rs. Both sides must fold a name to the same words."""
     out = []
     for index, character in enumerate(text):
-        code = ord(character)
-        if 0xFF01 <= code <= 0xFF5E:
-            character = chr(code - 0xFEE0)
+        character = plain(character)
         if character in STYLED:
             before = index > 0 and text[index - 1].isalpha()
             after = index + 1 < len(text) and text[index + 1].isalpha()
@@ -172,7 +195,7 @@ class Names:
         elif len(words) == 2:
             grade = 1 if popularity >= 1 else 0
         else:
-            grade = 1 if popularity >= 2 and letters >= 4 else 0
+            grade = 1 if popularity >= 3 and letters >= 4 else 0
         if name_key in self.artists and popularity < 3:
             grade = min(grade, 1 if popularity == 2 or len(words) >= 3 else 0)
         return grade
@@ -579,6 +602,21 @@ def familiar_title(title: str, familiar: dict[str, str]) -> str:
     return title
 
 
+def japanese_names() -> tuple[dict[str, list[str]], dict[tuple[str, str], str]]:
+    """Read the original names of performers and songs, keyed by the names the song data uses."""
+    blocks = dict(curated_blocks("japanese.txt"))
+    performers: dict[str, list[str]] = collections.defaultdict(list)
+    for pair in blocks["performers"]:
+        name, original = pair.split(" = ")
+        performers[key(name)].append(key(original))
+    songs = {}
+    for pair in blocks["songs"]:
+        song, original = pair.split(" = ")
+        title, performer = song.rsplit(" / ", 1)
+        songs[key(title), key(performer)] = key(original)
+    return performers, songs
+
+
 def anime_song_rows(cache: Path, anime: dict[str, tuple[str, str]], familiar: dict[str, str]) -> list[str]:
     database = sqlite3.connect(cache / "amq/backEnd/app/data/Enhanced-AMQ-Database.sample.db")
     artist_names: dict[int, list[str]] = collections.defaultdict(list)
@@ -590,6 +628,8 @@ def anime_song_rows(cache: Path, anime: dict[str, tuple[str, str]], familiar: di
     for song, artist in database.execute("select song_id, artist_id from link_song_artist order by rowid"):
         performers[song].append(artist)
     rows = set()
+    original_names, original_titles = japanese_names()
+    unused = set(original_titles)
     for song, kind, title, credit, english, japanese, difficulty in database.execute(
         "select s.id, s.songType, s.romajiSongName, s.romajiSongArtist, a.animeENName, a.animeJPName, s.songDifficulty"
         " from songs s join animes a using(annId)"
@@ -607,17 +647,30 @@ def anime_song_rows(cache: Path, anime: dict[str, tuple[str, str]], familiar: di
         show = next((anime[key(name)][1] for name in shows if key(name) in anime), shows[0] if shows else "")
         show = familiar_title(show, familiar)
         fame = min(9, int((difficulty or 0) // 10))
-        rows.add("\t".join((song_key, "/".join(artists), show, "oei"[kind - 1] + str(fame))))
+        titles = {song_key}
+        for (romaji, performer), original in original_titles.items():
+            # "Zen Zen Zense (movie ver.)" is the same song under a longer title.
+            same = song_key == romaji or song_key.startswith(f"{romaji} movie")
+            if same and any(name == performer or performer in name.split(" and ") for name in artists):
+                titles.add(original)
+                unused.discard((romaji, performer))
+        artists.extend(dict.fromkeys(other for name in artists for other in original_names.get(name, ())))
+        for title_key in titles:
+            rows.add("\t".join((title_key, "/".join(artists), show, "oei"[kind - 1] + str(fame))))
+    if unused:
+        print("Japanese titles without a matching song:", sorted(unused))
     # The same recording is listed once for every season. One row per show is enough.
-    best: dict[tuple[str, str, str], str] = {}
+    best: dict[tuple[str, str, str], tuple[bool, str, str]] = {}
     for row in sorted(rows):
         song_key, artists, show, kind = row.split("\t")
         base = re.split(r":| Season\b| Part\b| \d", show)[0].strip().lower()
         slot = (song_key, artists.split("/")[0], base)
-        if slot not in best or kind[1] > best[slot].rsplit("\t", 1)[1][1]:
-            best[slot] = row
+        # An opening that also plays inside an episode is still the opening.
+        rank = (kind[0] != "i", kind[1], row)
+        if slot not in best or rank[:2] > best[slot][:2]:
+            best[slot] = rank
     print("anime songs", len(best))
-    return sorted(best.values(), key=lambda row: row.encode())
+    return sorted((rank[2] for rank in best.values()), key=lambda row: row.encode())
 
 
 def anime_specialists(cache: Path, artists: dict[str, tuple[str, int, int, str]]) -> int:
@@ -638,7 +691,7 @@ def anime_specialists(cache: Path, artists: dict[str, tuple[str, int, int, str]]
         ONE OK ROCK|RADWIMPS|Superfly|MISIA|YUI|AI|Crystal Kay|BoA|DOES|HOME MADE KAZOKU|High and Mighty Color|NEWS|
         KAT-TUN|SMAP|Hey! Say! JUMP|Kis-My-Ft2|SEKAI NO OWARI|back number|Da-iCE|EXILE|GENERATIONS|TWICE|BTS|JO1|INI|
         Reol|Creepy Nuts|Kobukuro|MONKEY MAJIK|Stereophonics|The Seatbelts|Snow Man|SixTONES|Yuki Saito|TUBE|Wands|
-        Hironobu Kageyama Band|Tatsuro Yamashita|Mariya Takeuchi|Seiko Matsuda|Akina Nakamori|SHISHAMO|ZUTOMAYO|TK from Ling
+        Hironobu Kageyama Band|Ziyoou-vachi|Tatsuro Yamashita|Mariya Takeuchi|Seiko Matsuda|Akina Nakamori|SHISHAMO|ZUTOMAYO|TK from Ling
         tosite sigure|Ling tosite sigure|WANIMA|My First Story|coldrain|Hello Sleepwalkers|yonige|Lenny code fiction""".replace("\n", " ").split("|")
     }
     names: dict[int, list[str]] = collections.defaultdict(list)
@@ -903,7 +956,10 @@ def main() -> None:
     for name in REPOSITORIES:
         fetch_repository(name, cache)
 
-    words = {key(line) for line in arguments.words.read_text(encoding="utf-8").splitlines() if line.strip()}
+    listed = [line for line in arguments.words.read_text(encoding="utf-8").splitlines() if line.strip()]
+    words = {key(line) for line in listed}
+    # The list writes personal names with a capital. June Christy is not an ordinary phrase.
+    plain_words = {key(line) for line in listed if line[0].islower()}
     words |= {"vs", "ova", "tv", "dx", "hd", "vr", "online", "simulator", "ultra", "mega", "super", "retro"}
     blocks = dict(curated_blocks("titles.txt"))
     artists = artist_rows(cache)
@@ -923,15 +979,22 @@ def main() -> None:
     songs = anime_song_rows(cache, anime, familiar)
     anime = without_repeats(anime, curated, True)
     print("anime specialists", anime_specialists(cache, artists))
+    for name, originals in japanese_names()[0].items():
+        for original in originals:
+            if name in artists:
+                artists.setdefault(original, artists[name])
+            else:
+                print("Japanese name without a known performer:", name)
     games = without_repeats(game_rows(cache, names), curated, False)
     films = film_rows(cache, names)
 
     write_table(
         "artists.tsv", "Artists and the categories they record in.",
-        "name, categories, energy 0 to 2, standing 0 to 3, language when it is certain, ~ when the name is an ordinary word",
+        "name, categories, energy 0 to 2, standing 0 to 3, language when it is certain, ~ for an ordinary word and - for an ordinary phrase",
         [
             f"{name_key}\t{categories}\t{energy}{rank}{language}"
-            + ("~" if len(name_key) <= 3 or (names.ordinary(name_key) and " " not in name_key) else "")
+            + ("~" if len(name_key) <= 3 or (names.ordinary(name_key) and " " not in name_key)
+               else "-" if " " in name_key and set(name_key.split()) <= plain_words else "")
             for name_key, (categories, energy, rank, language) in artists.items()
         ],
     )

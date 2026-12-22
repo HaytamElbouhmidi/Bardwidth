@@ -327,13 +327,14 @@ Document and text apps keep their activity labels in fullscreen. Their calm esti
 
 ### Music that belongs in its category
 
-Each category needs proof. Bardwidth reads the title, the channel and the video's own details, and compares the names with [offline lists](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/data/reference/SOURCES.md) of 253,797 games, 79,874 anime titles, 35,831 anime songs, 50,321 films and series, and 60,397 artists. The lists include small and older titles, and they work offline.
+Each category needs proof. Bardwidth reads the title, the channel and the video's own details, and compares the names with [offline lists](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/data/reference/SOURCES.md) of 253,797 games, 79,874 anime titles, 36,249 anime songs, 50,321 films and series, and 60,675 artists. The lists include small and older titles, and they work offline.
 
 | Upload | How it is read |
 | --- | --- |
 | A known title beside a word such as OST, soundtrack, opening or theme | Music from that game, anime, film or series |
 | A known performer with one of their songs | The performer's own categories, such as rock or rap |
 | A phonk edit, type beat, AMV or rap about a character | Never game, anime or film music, whatever the picture or tags say |
+| A song somebody wrote about a character, a talk about music or a video of a game's ending | Never game, anime or film music |
 | A title that only mentions a game or anime | Checked against the video's own category and tags before it plays |
 
 **Now playing** names the source it found, such as the anime or game. Names that are missing from the lists are not treated as mislabeled. They stay out of a category you selected until another detail proves it.
@@ -352,7 +353,7 @@ Titles often name their language, and the writing system helps too. When a title
 
 ### Versions, words and channels
 
-**Skip these versions** leaves out fan edits and videos that are not music, and nightcore, slowed or sped up versions. Both start enabled. You can also skip covers, remixes and live performances. **Block words and channels** keeps a word or an uploader out of automatic picks.
+**Skip these versions** leaves out fan edits and videos that are not music, nightcore, slowed or sped up versions, and covers. These three start enabled. A translation sung by somebody else, such as a Hindi version of an anime opening, counts as a cover unless you asked for its language. You can also skip remixes and live performances. **Block words and channels** keeps a word or an uploader out of automatic picks.
 
 ![Skipped versions, blocked words and blocked channels](docs/filters-versions-v0.22.0.png)
 

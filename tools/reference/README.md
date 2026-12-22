@@ -21,6 +21,7 @@ The first run downloads the sources into the cache folder. Later runs reuse it a
 | `curated/artists.txt` | Add an artist, or correct the category, energy or language of one |
 | `curated/composers.txt` | Add game, anime and film composers |
 | `curated/titles.txt` | Add titles and short names, or mark a name as ordinary or distinctive |
+| `curated/japanese.txt` | Add the Japanese name of a performer or an anime song |
 
 Curated entries win over every downloaded source.
 
@@ -30,6 +31,18 @@ Put one upload per line in a text file, with the title, a tab and the channel na
 
 ```bash
 BARDWIDTH_TITLES=titles.txt cargo test music_evidence::tests::report -- --ignored --nocapture
+```
+
+The live review searches YouTube in every category and writes one line for each upload, with the decision, what the title proves and why it was left out:
+
+```bash
+BARDWIDTH_MUSIC_REPORT=uploads.tsv cargo test public_uploads_must_prove_their_category -- --ignored --nocapture
+```
+
+Set `BARDWIDTH_MUSIC_SEED` to another number to look up other names. After changing a rule, judge the saved uploads again without contacting YouTube. The result is written beside the report as `uploads.again.tsv`:
+
+```bash
+BARDWIDTH_MUSIC_REVIEW=uploads.tsv cargo test saved_uploads_can_be_judged_again -- --ignored
 ```
 
 Then run the regular tests:

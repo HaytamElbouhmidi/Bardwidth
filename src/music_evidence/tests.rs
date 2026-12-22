@@ -455,6 +455,339 @@ fn a_known_performer_settles_every_other_genre() {
 }
 
 #[test]
+fn videos_about_music_and_songs_by_fans_are_not_that_music() {
+    for (title, channel) in [
+        ("GOJO SONG | \"Who's Next?\" | [Jujutsu Kaisen]", "Uploader"),
+        (
+            "SATORU GOJO SONG – \"ABOVE INFINITY\" | Jujutsu Kaisen",
+            "Uploader",
+        ),
+        (
+            "\"Reality\" - A Fortnite Song | (Chapter 2 Season 6 Battle Royale)",
+            "Uploader",
+        ),
+        (
+            "Satoru Gojo - Blindfold Off (Jujutsu Kaisen) | Uploader",
+            "Uploader",
+        ),
+        ("All Naruto Openings", "Crunchyroll"),
+        ("Demon Slayer All Opening 1-3", "Uploader"),
+        ("Demon Slayer Hindi Opening Full HD 1080p", "Example Editz"),
+        (
+            "【Liella!】今までとは趣向が変わる？ユニットのメンバー予想をしてみた！【ラブライブ！スーパースター！！】",
+            "Uploader",
+        ),
+        (
+            "Demon Slayer: Kimetsu no Yaiba (Групповое дефиле азия) - That fest 2020",
+            "Uploader",
+        ),
+        (
+            "Let's beyblade [Eb] - Sick Kid ft Lucas Rossi | Rocksmith 2014",
+            "Uploader",
+        ),
+        (
+            "Stepmania 5/SM5 - Let’s Beyblade! / Sick Kid featuring Lukas Rossi",
+            "Uploader",
+        ),
+        ("osu! Blue Bird - Ikimono-gakari FC", "Uploader"),
+        (
+            "This is how we say goodbye to TESS in the Game - The Last of Us",
+            "Example Gameplays",
+        ),
+        (
+            "The Raven: Legacy of a Master Thief (Credits) (Windows)",
+            "Uploader",
+        ),
+        (
+            "The Raven: Legacy of a Master Thief - Chapter 1 / Part 11 (Ending Credits)",
+            "Uploader",
+        ),
+        (
+            "MapleStory Europe - Phantom, the Master Thief Animated Intro",
+            "Uploader",
+        ),
+        ("Portal Ending", "Uploader"),
+        ("Girl Next Door (Steam Version) - DELTARUNE", "SiIvaGunner"),
+        ("Megalovania - Undertale", "GiIvaSunner"),
+        ("Odd Time Signatures in Video Game Music", "Uploader"),
+        ("The Power of Video Game Music", "Uploader"),
+        (
+            "Someone talks about video game music | Example Post",
+            "Uploader",
+        ),
+        ("All Elden Ring OST be like:", "Uploader"),
+        (
+            "Making My Own Indie Game Soundtrack | Forgotten Relics",
+            "Uploader",
+        ),
+        (
+            "I attempted building the CRAZIEST Music Sync ever in Minecraft…",
+            "Uploader",
+        ),
+        (
+            "Great One's Nightmare - Music inspired by Bloodborne [Epic Choir Bossfight Music]",
+            "Uploader",
+        ),
+        ("Epic Movie theme song", "Uploader"),
+        ("Friends Theme", "Uploader"),
+    ] {
+        let evidence = read(&song(title, channel));
+        assert!(
+            !evidence.categories.intersects(&MusicCategory::WORKS) && evidence.origin.is_none(),
+            "{title}: {}",
+            describe(&evidence)
+        );
+    }
+    // A performer can also publish talk and announcements.
+    for (title, channel) in [
+        (
+            "Glenn Gould - Interview about audiences (OFFICIAL)",
+            "Glenn Gould",
+        ),
+        (
+            "CES Cru - Catastrophic Event Specialists | In Stores Now!",
+            "Uploader",
+        ),
+        (
+            "Inside look at the life of a Pegboard NERD",
+            "Pegboard Nerds",
+        ),
+    ] {
+        let evidence = read(&song(title, channel));
+        assert!(
+            evidence.versions.contains(Version::FanEdits),
+            "{title}: {}",
+            describe(&evidence)
+        );
+    }
+}
+
+#[test]
+fn a_song_named_like_a_performer_is_not_by_that_performer() {
+    use MusicCategory::*;
+    check(&[
+        (
+            "Uploader - Wasted Youth (Official Audio)",
+            "Uploader",
+            NONE,
+            "",
+        ),
+        ("WASTED YOUTH (Official Audio)", "Uploader", NONE, ""),
+        ("Someone - Laika (Official Video)", "Uploader", NONE, ""),
+        (
+            "Wasted Youth - Problem Child (Music Video)",
+            "Uploader",
+            ROCK,
+            "",
+        ),
+        (
+            "Vance Joy - 'Riptide' Official Video",
+            "Mushroom",
+            &[Pop],
+            "",
+        ),
+        ("Riptide- Vance Joy", "Hunter Music", &[Pop], ""),
+        (
+            "Bill Conti's music score from NORTH AND SOUTH, The TV.Series (Book I) End Titles.",
+            "RM",
+            FILM,
+            "North and South",
+        ),
+        (
+            "Taz Lazuli - Park Avenue - The Jazz Hop Café",
+            "Uploader",
+            &[AmbientLoFi],
+            "",
+        ),
+    ]);
+}
+
+#[test]
+fn official_uploads_are_recognized_under_the_names_performers_use() {
+    use MusicCategory::*;
+    let pop = &[Anime, Pop];
+    let rock = &[Anime, RockMetal];
+    check(&[
+        ("KICK BACK", "Kenshi Yonezu 米津玄師", pop, "Chainsaw Man"),
+        ("米津玄師 KICK BACK", "米津玄師", pop, "Chainsaw Man"),
+        (
+            "米津玄師 MV「ピースサイン」",
+            "米津玄師",
+            pop,
+            "My Hero Academia",
+        ),
+        ("廻廻奇譚 / Eve MV", "Eve", pop, "Jujutsu Kaisen"),
+        (
+            "YOASOBI「アイドル」 Official Music Video",
+            "Ayase / YOASOBI",
+            pop,
+            "Oshi no Ko",
+        ),
+        (
+            "いきものがかり 『ブルーバード』Music Video",
+            "いきものがかり Official YouTube Channel",
+            pop,
+            "Naruto Shippuden",
+        ),
+        (
+            "LiSA『紅蓮華』-MUSiC CLiP-",
+            "LiSA Official YouTube",
+            ANIME,
+            "Demon Slayer",
+        ),
+        (
+            "【Ado】新時代 (ウタ from ONE PIECE FILM RED)",
+            "Ado",
+            pop,
+            "One Piece",
+        ),
+        (
+            "Official髭男dism - ミックスナッツ [Official Video]",
+            "Official髭男dism",
+            rock,
+            "Spy x Family",
+        ),
+        (
+            "女王蜂 『メフィスト(MEPHISTO)』Official MV",
+            "女王蜂 (ZIYOOU-VACHI)",
+            rock,
+            "Oshi no Ko",
+        ),
+        (
+            "KANA-BOON 『シルエット』Music Video",
+            "KANA-BOON",
+            rock,
+            "Naruto Shippuden",
+        ),
+        (
+            "RADWIMPS - 前前前世 (movie ver.) [Official Music Video]",
+            "radwimpsstaff",
+            ANIME,
+            "Your Name",
+        ),
+        (
+            "Linked Horizon / 紅蓮の弓矢",
+            "Uploader",
+            ANIME,
+            "Attack on Titan",
+        ),
+        ("Bauklötze", "澤野弘之 / SawanoHiroyuki[nZk]", ANIME, ""),
+        (
+            "Godfrey, First Elden Lord",
+            "Tai Tomisawa - Topic",
+            GAME,
+            "",
+        ),
+        ("It's Going Down Now", "Azumi Takahashi - Topic", GAME, ""),
+        // A Japanese title alone names no performer.
+        ("「怪物」", "Uploader", NONE, ""),
+        ("アイドル", "Uploader", NONE, ""),
+    ]);
+}
+
+#[test]
+fn a_name_shared_by_several_works_goes_to_the_right_one() {
+    check(&[
+        (
+            "Naruto Shippuden OST - Saika (Colourful Mist) Extended",
+            "Uploader",
+            ANIME,
+            "Naruto Shippuden",
+        ),
+        (
+            "Naruto Shippuden - Samidare |EXTENDED| (Early Summer Rain)",
+            "Uploader",
+            ANIME,
+            "Naruto Shippuden",
+        ),
+        (
+            "One Piece Film Gold Ost - Daigyakuten",
+            "Uploader",
+            ANIME,
+            "One Piece",
+        ),
+        (
+            "Garp Galaxy Impact Theme One Piece EP 1114 Soundtrack ♪",
+            "Uploader",
+            ANIME,
+            "One Piece",
+        ),
+        (
+            "HALO - Theme Song LIVE | ORCHESTRA & CHOIR CONCERT [HQ] Music from OST Soundtrack",
+            "Uploader",
+            GAME,
+            "Halo",
+        ),
+        (
+            "Undertale Ending Credits Song",
+            "Uploader",
+            GAME,
+            "Undertale",
+        ),
+        (
+            "Pokémon Scarlet & Violet - Final Boss Battle Music (HQ)",
+            "Uploader",
+            GAME,
+            "Pokémon Scarlet and Violet",
+        ),
+        (
+            "Fortnite Lobby Music - Chapter 2 Season 4",
+            "Uploader",
+            GAME,
+            "Fortnite",
+        ),
+        (
+            "Persona 5 Opening - Wake Up, Get Up, Get Out There",
+            "Uploader",
+            GAME,
+            "Persona 5",
+        ),
+        (
+            "Beat Saber OST2 - Unlimited Power",
+            "Uploader",
+            GAME,
+            "Beat Saber",
+        ),
+        (
+            "Friends Theme Song - I'll Be There for You",
+            "Uploader",
+            FILM,
+            "Friends",
+        ),
+    ]);
+}
+
+#[test]
+fn a_translation_by_somebody_else_is_marked() {
+    for (title, channel, translated) in [
+        (
+            "Gurenge 🔥 | Demon Slayer | Hindi Version | Full Song",
+            "Uploader",
+            true,
+        ),
+        (
+            "Demon Slayer - Gurenge (Version en Español)",
+            "Uploader",
+            true,
+        ),
+        ("Ed Sheeran - Perfect (Hindi Version)", "Uploader", true),
+        ("Ed Sheeran - Perfect (Hindi Version)", "Ed Sheeran", false),
+        ("YOASOBI - Idol (English Ver.)", "YOASOBI", false),
+        ("One Piece Opening 1 (English Version)", "Uploader", false),
+        ("Arijit Singh - Tum Hi Ho (Hindi Song)", "Uploader", false),
+        ("Demon Slayer OP - Gurenge (Hindi Sub)", "Uploader", false),
+    ] {
+        let evidence = read(&song(title, channel));
+        assert_eq!(
+            evidence.translated,
+            translated,
+            "{title}: {}",
+            describe(&evidence)
+        );
+    }
+}
+
+#[test]
 fn versions_and_languages_are_labelled_without_changing_the_source() {
     for (title, version, language) in [
         (

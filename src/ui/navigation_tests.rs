@@ -337,7 +337,7 @@ fn versions_words_and_channels_are_managed_on_one_page() {
     h.click("Covers", 176., WINDOW.x);
     assert!(matches!(
         h.sent().last(),
-        Some(Command::SkipVersion(Version::Covers, true))
+        Some(Command::SkipVersion(Version::Covers, false))
     ));
     h.scroll_to("Block");
     h.app.state.word = "hour loop".into();

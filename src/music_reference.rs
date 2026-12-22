@@ -23,6 +23,42 @@ mmmmnnnnnnnnoooooooopppprrrrrrrrssssssssssttttttttuuuuuuuuuuvvvv\
 wwwwwwwwwwxxxxyyzzzzzzhtwy?s??*?aaaaaaaaaaaaaaaaaaaaaaaaeeeeeeee\
 eeeeeeeeiiiioooooooooooooooooooooooouuuuuuuuuuuuuuyyyyyyyy??????";
 
+/// Letters drawn as mathematical, circled or small capital symbols still spell ordinary words.
+fn plain(character: char) -> char {
+    #[rustfmt::skip]
+    const LETTERLIKE: &[(char, char)] = &[
+        ('ℬ', 'b'), ('ℰ', 'e'), ('ℱ', 'f'), ('ℋ', 'h'), ('ℐ', 'i'), ('ℒ', 'l'), ('ℳ', 'm'),
+        ('ℛ', 'r'), ('ℯ', 'e'), ('ℊ', 'g'), ('ℴ', 'o'), ('ℭ', 'c'), ('ℌ', 'h'), ('ℑ', 'i'),
+        ('ℜ', 'r'), ('ℨ', 'z'), ('ℂ', 'c'), ('ℍ', 'h'), ('ℕ', 'n'), ('ℙ', 'p'), ('ℚ', 'q'),
+        ('ℝ', 'r'), ('ℤ', 'z'), ('ℎ', 'h'), ('ᴀ', 'a'), ('ʙ', 'b'), ('ᴄ', 'c'), ('ᴅ', 'd'),
+        ('ᴇ', 'e'), ('ꜰ', 'f'), ('ɢ', 'g'), ('ʜ', 'h'), ('ɪ', 'i'), ('ᴊ', 'j'), ('ᴋ', 'k'),
+        ('ʟ', 'l'), ('ᴍ', 'm'), ('ɴ', 'n'), ('ᴏ', 'o'), ('ᴘ', 'p'), ('ʀ', 'r'), ('ꜱ', 's'),
+        ('ᴛ', 't'), ('ᴜ', 'u'), ('ᴠ', 'v'), ('ᴡ', 'w'), ('ʏ', 'y'), ('ᴢ', 'z'),
+    ];
+    if character.is_ascii() {
+        return character;
+    }
+    let code = character as u32;
+    let letter = |offset: u32| char::from(b'a' + (offset % 26) as u8);
+    match character {
+        '\u{ff01}'..='\u{ff5e}' => {
+            char::from_u32(code - 0xfee0).expect("fullwidth forms map to ASCII")
+        }
+        '\u{1d400}'..='\u{1d6a3}' => letter(code - 0x1d400),
+        '\u{1d7ce}'..='\u{1d7ff}' => char::from(b'0' + ((code - 0x1d7ce) % 10) as u8),
+        '\u{24b6}'..='\u{24e9}' => letter(code - 0x24b6),
+        '\u{1f130}'..='\u{1f149}' => letter(code - 0x1f130),
+        '\u{1f150}'..='\u{1f169}' => letter(code - 0x1f150),
+        '\u{1f170}'..='\u{1f189}' => letter(code - 0x1f170),
+        // Raised capitals are almost always an HD mark.
+        '\u{1d2c}'..='\u{1d6a}' => ' ',
+        _ => LETTERLIKE
+            .iter()
+            .find(|(symbol, _)| *symbol == character)
+            .map_or(character, |(_, letter)| *letter),
+    }
+}
+
 /// Reduce a name to plain lowercase words. The table builder applies the same rules.
 pub(crate) fn key(text: &str) -> String {
     let mut result = String::with_capacity(text.len());
@@ -31,12 +67,7 @@ pub(crate) fn key(text: &str) -> String {
     while let Some(original) = characters.next() {
         let before = previous.is_some_and(char::is_alphabetic);
         let after = characters.peek().is_some_and(|next| next.is_alphabetic());
-        let character = match original {
-            '\u{ff01}'..='\u{ff5e}' => {
-                char::from_u32(original as u32 - 0xfee0).expect("fullwidth forms map to ASCII")
-            }
-            _ => original,
-        };
+        let character = plain(original);
         // Stage names such as A$AP Rocky, P!nk and THE IDOLM@STER use these as letters.
         let styled = match character {
             '$' if before || after || previous == Some('$') => Some('s'),
@@ -171,6 +202,8 @@ pub(crate) struct Artist {
     pub language: Option<Language>,
     /// An ordinary word such as Heart needs an exact place in a title to mean the band.
     pub ordinary: bool,
+    /// Wasted Youth is made of ordinary words, so it is as likely to be a song title.
+    pub phrase: bool,
 }
 
 impl Artist {
@@ -178,7 +211,8 @@ impl Artist {
         let categories = fields.next()?;
         let details = fields.next()?;
         let ordinary = details.ends_with('~');
-        let details = details.trim_end_matches('~');
+        let phrase = details.ends_with('-');
+        let details = details.trim_end_matches(['~', '-']);
         let digit = |index: usize| details.as_bytes().get(index).map(|byte| byte - b'0');
         Some(Self {
             categories: categories.chars().filter_map(category).collect(),
@@ -186,6 +220,7 @@ impl Artist {
             standing: digit(1)?.min(3),
             language: details.get(2..).and_then(Language::from_code),
             ordinary,
+            phrase,
         })
     }
 }
@@ -317,6 +352,7 @@ pub(crate) struct Song {
     pub fame: u8,
     /// Played inside an episode instead of opening or closing it.
     pub insert: bool,
+    pub opening: bool,
 }
 
 impl Song {
@@ -329,6 +365,7 @@ impl Song {
             show,
             fame: details.get(1)? - b'0',
             insert: details[0] == b'i',
+            opening: details[0] == b'o',
         })
     }
 
@@ -399,6 +436,10 @@ mod tests {
             ("Sơn Tùng M-TP", "son tung m tp"),
             ("Straße Ærø Þór", "strasse aero thor"),
             ("AC/DC", "ac dc"),
+            ("𝐆𝐎𝐉𝐎 𝑺𝒐𝒏𝒈", "gojo song"),
+            ("ℋ𝒶𝓁𝑜 ᴛʜᴇᴍᴇ 𝟐𝟎𝟐𝟔", "halo theme 2026"),
+            ("Ⓞⓢⓣ 🅐🅜🅥", "ost amv"),
+            ("Unravel ᴴᴰ", "unravel"),
             ("  ", ""),
         ] {
             assert_eq!(key(name), expected, "{name}");
@@ -471,6 +512,12 @@ mod tests {
         assert_eq!(artist("the queen"), artist("queen"));
         assert!(artist("queen").unwrap().ordinary);
         assert!(!artist("hans zimmer").unwrap().ordinary);
+        assert!(artist("wasted youth").unwrap().phrase);
+        assert!(!artist("june christy").unwrap().phrase);
+        assert_eq!(
+            artist("いきものがかり").map(|artist| artist.categories),
+            artist("ikimono gakari").map(|artist| artist.categories)
+        );
         assert!(artist("not a real performer name").is_none());
     }
 

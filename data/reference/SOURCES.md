@@ -12,9 +12,9 @@ A YouTube upload can show an anime picture, use the word anime and still be a ph
 | --- | ---: | --- |
 | `games.tsv` | 253,797 | Video game titles on PC, consoles and handhelds, popular or not |
 | `anime.tsv` | 79,874 | Anime titles in English, Japanese and other languages |
-| `anime-songs.tsv` | 35,831 | Openings, endings and insert songs with their performers |
+| `anime-songs.tsv` | 36,249 | Openings, endings and insert songs with their performers |
 | `films.tsv` | 50,321 | Films and series from every country |
-| `artists.tsv` | 60,397 | Artists with the categories they record in |
+| `artists.tsv` | 60,675 | Artists with the categories they record in |
 
 Counts exclude the two comment lines at the top of each file.
 
@@ -23,7 +23,7 @@ Counts exclude the two comment lines at the top of each file.
 1. The title, uploader and video details are split into names and folded to a common spelling.
 2. The longest known name wins. A distinctive title counts for more than an ordinary word such as Control or Journey.
 3. A title needs a soundtrack term beside it, a known performer, or a known theme song. The word anime alone proves nothing.
-4. Phonk, type beat, edit, AMV, rap, reaction and gameplay terms cancel a game, anime or film match.
+4. Phonk, type beat, edit, AMV, rap, reaction and gameplay terms cancel a game, anime or film match. So does a song that fans wrote about a character.
 5. A probable match without a soundtrack term is confirmed from the video's own category and tags before it plays.
 
 ## Sources

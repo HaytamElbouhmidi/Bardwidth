@@ -218,6 +218,9 @@ jobs:
         run: cargo test --locked a_public_link_is_read_on_request -- --ignored --nocapture
       - name: Review live uploads in every category
         continue-on-error: true
+        env:
+          # Every run looks up other names from the reference tables.
+          BARDWIDTH_MUSIC_SEED: ${{ github.run_number }}
         run: |
           mkdir -p artifacts/music
           BARDWIDTH_MUSIC_REPORT="$PWD/artifacts/music/uploads-0.22.0.tsv" cargo test --locked public_uploads_must_prove_their_category -- --ignored --nocapture

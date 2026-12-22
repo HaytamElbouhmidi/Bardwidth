@@ -8,18 +8,19 @@ This update makes Bardwidth pickier about YouTube uploads, adds a song language 
 
 Earlier versions trusted words such as anime in a title, tag or description. An upload with an anime picture could play as anime music even when it was phonk or rap. Every upload now needs proof.
 
-Bardwidth compares the title, channel and video details with offline lists of names. They are complete lists, not only the famous ones.
+Bardwidth compares the title, channel and video details with offline lists of names. They hold small and older titles as well as the famous ones.
 
 | List | Names |
 | --- | ---: |
 | Video games | 253,797 |
 | Anime titles | 79,874 |
-| Anime openings, endings and insert songs | 35,831 |
+| Anime openings, endings and insert songs | 36,249 |
 | Films and series from every country | 50,321 |
-| Artists in every category | 60,397 |
+| Artists in every category | 60,675 |
 
 - A known title needs a soundtrack term, a known performer or a known theme song beside it.
-- Phonk edits, type beats, AMVs, raps about a character, reactions and gameplay clips no longer count as game, anime or film music.
+- Phonk edits, type beats, AMVs, reactions and gameplay clips no longer count as game, anime or film music. Neither do songs that fans write about a character.
+- Official uploads are found under the names performers use, including Japanese titles such as 廻廻奇譚 or アイドル.
 - The same check covers every category, including rock, rap, pop, electronic, jazz and classical.
 - Automatic searches now use real names from the lists, including small and older titles, instead of a general phrase such as anime music.
 - An unknown name is not treated as a mislabeled upload. It stays out of a category you selected until another detail proves it.
@@ -38,7 +39,7 @@ Bardwidth reads the language from the title first. When the title says nothing, 
 
 **Library > Music filters** also gains:
 
-- **Skip these versions** for fan edits and non-music videos, altered speed versions, covers, remixes and live performances. The first two start enabled.
+- **Skip these versions** for fan edits and non-music videos, altered speed versions, covers, remixes and live performances. The first three start enabled. A translation by somebody else, such as a Hindi version of an anime opening, counts as a cover unless you asked for its language.
 - **Block words and channels** with a list you can edit.
 
 ## A new player

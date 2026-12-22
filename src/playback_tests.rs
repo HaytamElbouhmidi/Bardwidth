@@ -2765,23 +2765,109 @@ const LOOSE_SEARCHES: &[(MusicCategory, &str)] = &[
     (MusicCategory::GameSoundtracks, "indie game soundtrack"),
     (MusicCategory::FilmTv, "epic movie soundtrack"),
     (MusicCategory::FilmTv, "interstellar theme"),
+    (MusicCategory::FilmTv, "stranger things soundtrack"),
+    (MusicCategory::FilmTv, "marvel theme song"),
+    (MusicCategory::OtherSoundtracks, "epic trailer music"),
     (MusicCategory::RockMetal, "rock music"),
+    (MusicCategory::RockMetal, "metal song official"),
     (MusicCategory::Pop, "hindi cover english song"),
+    (MusicCategory::Pop, "kpop song"),
+    (MusicCategory::Rap, "rap song"),
+    (MusicCategory::Electronic, "edm music"),
+    (MusicCategory::Electronic, "phonk music"),
+    (MusicCategory::AmbientLoFi, "lofi hip hop"),
+    (MusicCategory::Classical, "classical piano music"),
+    (MusicCategory::JazzBlues, "jazz music"),
+    (MusicCategory::SoulRnb, "r&b songs"),
+    (MusicCategory::CountryFolk, "country songs"),
+    (MusicCategory::Anime, "jujutsu kaisen opening"),
+    (MusicCategory::Anime, "my hero academia ost"),
+    (MusicCategory::GameSoundtracks, "undertale soundtrack"),
+    (MusicCategory::GameSoundtracks, "genshin impact ost"),
+    (MusicCategory::GameSoundtracks, "zelda music"),
 ];
+
+/// One line of the review: the decision, what the upload proves, then its title and channel.
+fn judge_upload(db: &Catalog, category: MusicCategory, track: &Track) -> (bool, String) {
+    let exclusion = db.automatic_exclusion(track);
+    let plays = db.reading(track).music.includes(category) && exclusion.is_none();
+    let facts = db.facts(track);
+    let versions: Vec<_> = facts
+        .versions
+        .iter()
+        .map(|version| version.label())
+        .collect();
+    let line = [
+        if plays { "yes" } else { "no" }.to_owned(),
+        facts.origin.unwrap_or_default(),
+        facts.kinds.join(", "),
+        facts
+            .language
+            .map_or("", |language| language.label())
+            .to_owned(),
+        versions.join(", "),
+        exclusion.map(|reason| reason.note()).unwrap_or_default(),
+        track.title.replace(['\t', '\n'], " "),
+        track.artist.replace(['\t', '\n'], " "),
+    ]
+    .join("\t");
+    (plays, line + "\n")
+}
+
+/// Judge a saved review again after changing a rule, without contacting YouTube.
+#[test]
+#[ignore = "Requires BARDWIDTH_MUSIC_REVIEW, a report from public_uploads_must_prove_their_category"]
+fn saved_uploads_can_be_judged_again() {
+    let path = std::env::var_os("BARDWIDTH_MUSIC_REVIEW").expect("BARDWIDTH_MUSIC_REVIEW");
+    let saved = std::fs::read_to_string(&path).unwrap();
+    let db = Catalog::default();
+    let mut category = MusicCategory::Anime;
+    let mut report = String::new();
+    for line in saved.lines() {
+        let fields: Vec<_> = line.split('\t').collect();
+        if fields[0] == "SEARCH" {
+            category = MusicCategory::ALL
+                .into_iter()
+                .find(|known| known.label() == fields[2])
+                .unwrap();
+            report += &format!("{line}\n");
+            continue;
+        }
+        let track = Track {
+            id: "yt:sample00001".into(),
+            title: fields[6].into(),
+            artist: fields[7].into(),
+            duration_secs: 200.0,
+            ..Track::default()
+        };
+        report += &judge_upload(&db, category, &track).1;
+    }
+    std::fs::write(
+        std::path::Path::new(&path).with_extension("again.tsv"),
+        report,
+    )
+    .unwrap();
+}
 
 /// Print what the app decides about real uploads, so the rules can be reviewed after a change.
 #[test]
 #[ignore = "Requires public YouTube metadata access and verified playback helpers"]
 fn public_uploads_must_prove_their_category() {
     let language = crate::song_language::LanguagePreferences::default();
+    // Another number looks up other names from the reference tables.
+    let first = std::env::var("BARDWIDTH_MUSIC_SEED")
+        .ok()
+        .and_then(|seed| seed.parse().ok())
+        .unwrap_or(2_022_u64);
+    println!("Names chosen with seed {first}");
     let mut searches: Vec<(MusicCategory, String, youtube_playlist::SongLength)> = Vec::new();
     for category in MusicCategory::ALL {
-        for round in 0..3 {
+        for round in 0..4 {
             let rule = SituationRule {
                 energy: round as u8 % 3,
                 mood: Mood::Any,
             };
-            let seed = 2_022 + round as u64;
+            let seed = first.wrapping_mul(31).wrapping_add(round as u64);
             let Some(query) = known_music_query(category, rule, None, &language, round, seed)
             else {
                 continue;
@@ -2822,29 +2908,11 @@ fn public_uploads_must_prove_their_category() {
             tracks.len()
         );
         for track in &tracks {
-            let fits = db.reading(track).music.includes(category);
-            let exclusion = db.automatic_exclusion(track);
-            let plays = fits && exclusion.is_none();
+            let (plays, line) = judge_upload(&db, category, track);
             if index < own {
                 *accepted.entry(category).or_default() += usize::from(plays);
             }
-            let facts = db.facts(track);
-            report += &format!(
-                "{}\t{}\t{}\t{}\t{}\t{}\t{} / {}\n",
-                if plays { "yes" } else { "no" },
-                facts.origin.unwrap_or_default(),
-                facts.kinds.join(", "),
-                facts.language.map_or("", |language| language.label()),
-                facts
-                    .versions
-                    .iter()
-                    .map(|version| version.label())
-                    .collect::<Vec<_>>()
-                    .join(", "),
-                exclusion.map(|reason| reason.note()).unwrap_or_default(),
-                track.title,
-                track.artist
-            );
+            report += &line;
         }
     }
     println!("{report}");
