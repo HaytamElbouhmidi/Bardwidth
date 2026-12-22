@@ -39,6 +39,9 @@ jobs:
         run: cargo clippy --locked --all-targets -- -D warnings
       - name: Test
         run: cargo test --locked
+      - name: Verify the Windows media overlay and its buttons
+        continue-on-error: true
+        run: cargo test --locked windows_shows_the_song_and_forwards_its_pause_button -- --ignored
       - name: Verify published Windows update package
         run: cargo test --locked published_windows_zip_can_be_staged -- --ignored
       - name: Check public YouTube thumbnail access
@@ -165,7 +168,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libasound2-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libgl1-mesa-dev libssl-dev libpipewire-0.3-dev libspa-0.2-dev libpulse-dev pulseaudio pulseaudio-utils libclang-dev pkg-config xvfb xauth
+          sudo apt-get install -y libasound2-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libgl1-mesa-dev libssl-dev libpipewire-0.3-dev libspa-0.2-dev libpulse-dev pulseaudio pulseaudio-utils libclang-dev pkg-config xvfb xauth dbus
       - name: Check formatting
         run: cargo fmt --check
       - name: Check Linux code

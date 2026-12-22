@@ -22,7 +22,7 @@ It checks YouTube uploads against offline lists of games, anime, films and artis
 | **Game sync** | Choose a screen or game to follow and customize game rules |
 | **Settings** | Change appearance, audio, backups, diagnostics and updates |
 
-The search field and **Add music** are available on every screen. **Music source** in the left navigation switches between local music, YouTube and both, and the line below it opens your song language choice. The player stays at the bottom while you browse. The [v0.22.0 release notes](docs/release-v0.22.0.md) describe what changed.
+The search field and **Add music** are available on every screen. **Music source** in the left navigation switches between local music, YouTube and both. **Song language** below it chooses the languages that automatic picks can use. The player stays at the bottom while you browse. The [v0.22.0 release notes](docs/release-v0.22.0.md) describe what changed.
 
 ### Control music from the keyboard
 
@@ -59,7 +59,7 @@ Updates initiated from v0.16 keep a durable recovery record and retain the old f
 
 Existing v0.13 installations receive a compatible update ZIP through the same controls. That first update can still obtain its verified music helpers when needed. New installations and updates started from v0.14 use the full bundle. Your saved library and settings remain separate from the application files.
 
-**Automatic checks are off by default.** Enable **Check automatically when Bardwidth starts** to check once at launch. You still choose when to download and install. Clear the checkbox to return to manual checks.
+**Automatic checks are off by default.** Enable **Check automatically when Bardwidth starts** to check once at launch. You still choose when to download and install. Turn it off to return to manual checks.
 
 ![The current Updates screen with automatic checks turned off](docs/settings-updates-v0.22.0.png)
 
@@ -155,7 +155,6 @@ Under **Motion**, turn **Interface animations** off for a still interface on slo
 
 The sound display measures the music Bardwidth is playing, from 45 Hz to 15 kHz. It moves only while a song plays in the window you are using. Behind a game, minimized or paused, Bardwidth stops measuring and drawing it. The timeline in the player shows the loudness of the song once the file has been read.
 
-
 ### Watch the interface
 
 These short recordings use actual clicks in the native app with sample data.
@@ -184,7 +183,7 @@ These short recordings use actual clicks in the native app with sample data.
 <details>
 <summary>Turn off animations for a still interface</summary>
 
-![The actual Interface animations checkbox is turned off before the color preview opens and closes instantly](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/main/docs/disable-animations-v0.22.0.gif)
+![The actual Interface animations switch is turned off, then Now playing opens as a still page](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/main/docs/disable-animations-v0.22.0.gif)
 
 </details>
 
@@ -370,7 +369,7 @@ Open **Library → Music filters** to use either of these independent controls.
 | Control | What it allows |
 | --- | --- |
 | **Streaming-safe music** | Reviewed official releases with a creator-streaming permission policy and a saved credit. Unreviewed uploads and personal files without that evidence are held while this mode is enabled. |
-| **Only video game music from YouTube** | YouTube music identified as game-derived by reviewed origin or available music metadata. Reviewed anime origin takes precedence over a shared game-franchise name. This checkbox leaves personal music under its other filters. |
+| **Only video game music from YouTube** | YouTube music identified as game-derived by reviewed origin or available music metadata. Reviewed anime origin takes precedence over a shared game-franchise name. This filter leaves personal music under its other filters. |
 
 Both controls can be enabled together. The current catalog contains 42 reviewed releases. Streaming-safe mode permits 36 GameChops and NCS releases. Both filters together permit 27 game-derived releases. Seven entries are anime-derived, including one reviewed creator-streaming cover and six category-only releases. Anime plus Streaming-safe music is therefore still a small selection. Metadata classification does not grant streaming permission.
 
