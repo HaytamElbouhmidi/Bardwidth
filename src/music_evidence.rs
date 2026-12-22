@@ -1204,14 +1204,24 @@ pub(crate) fn read(track: &Track) -> Evidence {
         })
         .collect();
     accepted.sort_by_key(|(item, certain)| {
+        // The word "game" inside "Game of Thrones" says nothing about where the song comes from.
+        let compact = item.span.len() == 1 && text.word(item.span.start).chars().any(is_cjk);
+        let says = |spans: &[Span]| spans.iter().any(|cue| compact || !cue.overlaps(item.span));
         let named = match item.source {
-            Source::Anime => !cues.anime.is_empty() || (!cues.episode.is_empty() && !item.marked),
-            Source::Game => !cues.game.is_empty(),
-            Source::Film => !cues.film.is_empty(),
+            Source::Anime => says(&cues.anime) || (says(&cues.episode) && !item.marked),
+            Source::Game => says(&cues.game),
+            Source::Film => says(&cues.film),
         };
+        // "Her Soundtrack - Song on the Beach" names Her, which shares its part of the title.
+        let together = text.segment(item.span).is_some_and(|segment| {
+            outside(&cues.soundtrack, item.span)
+                .chain(outside(&cues.theme, item.span))
+                .any(|cue| segment.span.contains(cue))
+        });
         (
             !certain,
             !(beside(&text, &cues.soundtrack, item.span) || beside(&text, &cues.theme, item.span)),
+            !together,
             std::cmp::Reverse(item.span.len()),
             !named,
             std::cmp::Reverse((item.popularity, item.strength)),

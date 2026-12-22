@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import csv
 import gzip
 import hashlib
 import io
@@ -64,6 +65,11 @@ REPOSITORIES = {
         "prust/wikipedia-movie-data",
         "cef043a7263498604cd4b26feb84af059a950391",
         ["movies.json"],
+    ),
+    "productions": (
+        "Flightmussy/filmmap-dataset",
+        "2e12b200d65b90626f003fe358c2e2f68fafd753",
+        ["productions.csv"],
     ),
 }
 
@@ -202,9 +208,8 @@ def fetch_repository(name: str, cache: Path) -> Path:
         folder.mkdir(parents=True, exist_ok=True)
         git("init", "-q")
         git("remote", "add", "origin", f"https://github.com/{repository}")
-    if git("rev-parse", "-q", "--verify", f"{commit}^{{commit}}") != commit if (
-        subprocess.run(["git", "-C", str(folder), "cat-file", "-e", commit], capture_output=True).returncode == 0
-    ) else True:
+    known = subprocess.run(["git", "-C", str(folder), "cat-file", "-e", commit], capture_output=True)
+    if known.returncode != 0:
         git("fetch", "-q", "--depth", "1", "--filter=blob:none", "origin", commit)
     git("-c", "gc.auto=0", "checkout", "-q", commit, "--", *paths)
     return folder
@@ -813,19 +818,30 @@ def game_rows(cache: Path, names: Names) -> dict[str, tuple[str, str]]:
 
 def film_rows(cache: Path, names: Names) -> dict[str, tuple[str, str]]:
     rows: dict[str, tuple[str, str]] = {}
-    for film in json.loads((cache / "movies/movies.json").read_text(encoding="utf-8")):
-        # Silent films have no recorded soundtrack to match.
-        if film["year"] < 1930 or "Silent" in film["genres"] or not film.get("extract"):
-            continue
-        name = film["title"].strip()
+
+    def add(name: str, popularity: int, kind: str) -> None:
         name_key = key(name)
         if not is_supported(name_key) or len(name_key.replace(" ", "")) < 2:
-            continue
-        popularity = 1 if film["year"] >= 1975 else 0
-        strength = min(1, names.strength(name_key, popularity)) if len(name_key.split()) < 3 else names.strength(name_key, popularity)
+            return
+        strength = names.strength(name_key, popularity)
+        if len(name_key.split()) < 3:
+            strength = min(1, strength)
         previous = rows.get(name_key)
         if previous is None or int(previous[0][1]) < popularity:
-            rows[name_key] = (f"{strength}{popularity}f", name)
+            rows[name_key] = (f"{strength}{popularity}{kind}", name)
+
+    # Silent films have no recorded soundtrack to match.
+    for film in json.loads((cache / "movies/movies.json").read_text(encoding="utf-8")):
+        if film["year"] >= 1930 and "Silent" not in film["genres"] and film.get("extract"):
+            add(film["title"].strip(), 1 if film["year"] >= 1975 else 0, "f")
+    # This list covers every country. A title with many Wikipedia editions is widely known.
+    with (cache / "productions/productions.csv").open(encoding="utf-8", newline="") as stream:
+        for work in csv.DictReader(stream):
+            if work["kind"] not in ("film", "tv") or int(work["year"] or 0) < 1930:
+                continue
+            editions = int(work["sitelinks"] or 0)
+            popularity = 3 if editions >= 60 else 2 if editions >= 20 else 1 if editions >= 5 else 0
+            add(work["name"].strip(), popularity, "s" if work["kind"] == "tv" else "f")
     for header, titles in curated_blocks("titles.txt"):
         if header in ("series", "film"):
             for name in titles:

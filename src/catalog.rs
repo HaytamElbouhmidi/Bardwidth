@@ -44,6 +44,21 @@ struct RecentRecording {
     album: String,
     #[serde(default)]
     signature: Option<crate::audio_analysis::RecordingSignature>,
+    /// Shown in the listening history, which can outlast a temporary search result.
+    #[serde(default)]
+    title: String,
+    #[serde(default)]
+    performer: String,
+}
+
+/// One row of the listening history, newest first.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Heard {
+    pub id: String,
+    pub title: String,
+    pub performer: String,
+    pub played_at: u64,
+    pub available: bool,
 }
 
 fn playback_time() -> u64 {
@@ -165,6 +180,8 @@ pub struct Catalog {
     /// Channel ID, or a normalized name when YouTube gave no ID, with the name to show.
     pub blocked_channels: BTreeMap<String, String>,
     known_languages: Arc<VecDeque<(String, Language)>>,
+    /// Online songs marked as the wrong kind of music.
+    pub unsuitable: BTreeSet<String>,
     pub volume: f32,
     pub output_device: Option<String>,
     pub fade: f32,
@@ -233,6 +250,7 @@ impl Default for Catalog {
             blocked_words: BTreeSet::new(),
             blocked_channels: BTreeMap::new(),
             known_languages: Arc::default(),
+            unsuitable: BTreeSet::new(),
             volume: 0.65,
             output_device: None,
             fade: 4.0,
@@ -519,6 +537,28 @@ impl Catalog {
                 .take(RECENT_WINDOW)
                 .any(|entry| entry.key == key)
         })
+    }
+
+    pub fn heard(&self, limit: usize) -> Vec<Heard> {
+        self.recent
+            .iter()
+            .filter(|entry| !entry.title.is_empty())
+            .take(limit)
+            .map(|entry| Heard {
+                id: entry.id.clone(),
+                title: entry.title.clone(),
+                performer: entry.performer.clone(),
+                played_at: entry.played_at,
+                available: self.playable(&entry.id).is_some(),
+            })
+            .collect()
+    }
+
+    pub fn waveform(&self, id: &str) -> Option<Arc<[u8]>> {
+        self.analysis
+            .get(id)
+            .map(|analysis| Arc::clone(&analysis.waveform))
+            .filter(|waveform| !waveform.is_empty())
     }
 
     pub fn track_level(&self, id: &str) -> Option<crate::audio::AudioLevel> {
@@ -1161,6 +1201,10 @@ impl Catalog {
         let (artist, album) = self.find(id).map_or_else(Default::default, |song| {
             (variety_key(&song.artist), variety_key(&song.album))
         });
+        let shown = |text: &str| text.chars().take(160).collect::<String>();
+        let (title, performer) = self.find(id).map_or_else(Default::default, |song| {
+            (shown(&song.title), shown(&song.artist))
+        });
         let signature = self
             .analysis
             .get(id)
@@ -1178,6 +1222,8 @@ impl Catalog {
                 artist,
                 album,
                 signature,
+                title,
+                performer,
             });
             recent.truncate(RECENT_RECORDINGS);
         }

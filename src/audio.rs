@@ -907,6 +907,8 @@ impl Iterator for PlaybackSource {
             for sample in &mut self.samples {
                 *sample = mixer.next().unwrap_or(0.0);
             }
+            drop(mixer);
+            crate::spectrum::push(&self.samples, self.channels, self.rate);
             self.index = 0;
         }
         let sample = self.samples[self.index];

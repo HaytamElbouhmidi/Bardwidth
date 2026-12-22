@@ -307,6 +307,62 @@ fn genuine_game_music_names_its_game() {
 }
 
 #[test]
+fn film_and_series_music_from_any_country_names_its_source() {
+    check(&[
+        (
+            "Game of Thrones Theme (Official Audio)",
+            "Uploader",
+            FILM,
+            "Game of Thrones",
+        ),
+        (
+            "The Imitation Game Soundtrack - Main Theme",
+            "Uploader",
+            FILM,
+            "The Imitation Game",
+        ),
+        ("Ender's Game OST", "Uploader", FILM, "Ender's Game"),
+        (
+            "Squid Game Soundtrack - Pink Soldiers",
+            "Uploader",
+            FILM,
+            "Squid Game",
+        ),
+        (
+            "Parasite OST - The Belt of Faith",
+            "Uploader",
+            FILM,
+            "Parasite",
+        ),
+        (
+            "Crash Landing on You OST - Flower",
+            "Uploader",
+            FILM,
+            "Crash Landing on You",
+        ),
+        (
+            "Her Soundtrack - Song on the Beach",
+            "Uploader",
+            FILM,
+            "Her",
+        ),
+        (
+            "Peaky Blinders Theme Song",
+            "Uploader",
+            FILM,
+            "Peaky Blinders",
+        ),
+        (
+            "Money Heist Main Title - My Life Is Going On",
+            "Uploader",
+            FILM,
+            "Money Heist",
+        ),
+        ("It - Lil Peep type beat", "Uploader", NONE, ""),
+    ]);
+}
+
+#[test]
 fn a_known_performer_settles_every_other_genre() {
     use MusicCategory::*;
     check(&[

@@ -86,6 +86,7 @@ pub enum Exclusion {
     Word(String),
     NotMusic,
     Unconfirmed,
+    Unsuitable,
 }
 
 impl Exclusion {
@@ -104,6 +105,7 @@ impl Exclusion {
             },
             Self::Word(word) => format!("Skipped a title that contains \"{word}\"."),
             Self::NotMusic => "Skipped a video that YouTube does not list as music.".into(),
+            Self::Unsuitable => "Skipped a song you marked as the wrong music.".into(),
             Self::Unconfirmed => {
                 "Skipped a video that could not be confirmed as that music.".into()
             }
@@ -212,6 +214,9 @@ impl Catalog {
     pub fn automatic_exclusion(&self, song: &Track) -> Option<Exclusion> {
         if song.video_id().is_none() || self.is_liked(song) {
             return None;
+        }
+        if self.unsuitable.contains(&song.id) {
+            return Some(Exclusion::Unsuitable);
         }
         let reading = self.reading(song);
         let evidence = &reading.evidence;
