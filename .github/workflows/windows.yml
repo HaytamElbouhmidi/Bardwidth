@@ -220,7 +220,7 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p artifacts/music
-          BARDWIDTH_MUSIC_REPORT="$PWD/artifacts/music/uploads-0.22.0.tsv" cargo test --locked public_uploads_must_prove_their_category -- --ignored
+          BARDWIDTH_MUSIC_REPORT="$PWD/artifacts/music/uploads-0.22.0.tsv" cargo test --locked public_uploads_must_prove_their_category -- --ignored --nocapture
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
