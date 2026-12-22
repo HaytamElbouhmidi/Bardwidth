@@ -855,7 +855,8 @@ def film_rows(cache: Path, names: Names) -> dict[str, tuple[str, str]]:
 
 
 def write_table(name: str, description: str, columns: str, rows: list[str]) -> None:
-    rows = sorted(rows, key=lambda row: row.encode())
+    # Titles are shown with ordinary hyphens, whatever dash their source used.
+    rows = sorted((re.sub("[–—―]", "-", row) for row in rows), key=lambda row: row.encode())
     text = f"# Bardwidth v0.22.0 | {description}\n# {columns}\n" + "\n".join(rows) + "\n"
     path = OUTPUT / name
     path.write_text(text, encoding="utf-8", newline="\n")
