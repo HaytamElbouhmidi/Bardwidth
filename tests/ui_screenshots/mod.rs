@@ -335,6 +335,22 @@ const SCREENS: &[Screen] = &[
 ];
 
 #[allow(clippy::field_reassign_with_default)]
+/// An invented song shape with an intro, verses, louder choruses and a fade.
+fn sample_loudness() -> Arc<[u8]> {
+    (0..crate::audio_analysis::WAVEFORM_BARS)
+        .map(|bar| {
+            let section = match bar {
+                0..=13 => 0.18 + bar as f32 * 0.02,
+                14..=43 | 76..=101 => 0.5,
+                44..=75 | 102..=139 => 0.86,
+                _ => 0.86 - (bar - 139) as f32 * 0.036,
+            };
+            let beat = ((bar * 37 % 11) as f32 / 11. - 0.5) * 0.26;
+            ((section + beat).clamp(0.06, 1.) * 255.) as u8
+        })
+        .collect()
+}
+
 fn sample_view() -> View {
     let songs = [
         (
@@ -445,6 +461,13 @@ fn sample_view() -> View {
     db.blocked_words = BTreeSet::from(["karaoke".into(), "8D audio".into()]);
     db.blocked_channels = BTreeMap::from([("name:example edits".into(), "Example Edits".into())]);
     db.refresh();
+    db.record_analysis(
+        "sample:harbor",
+        crate::audio_analysis::Analysis {
+            waveform: sample_loudness(),
+            ..Default::default()
+        },
+    );
     db.set_liked("sample:harbor", true);
     for id in [
         "sample:harbor",

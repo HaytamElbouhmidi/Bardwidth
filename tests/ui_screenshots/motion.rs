@@ -275,6 +275,9 @@ impl eframe::App for MotionApp {
         }
 
         let elapsed = now - self.demo_started.unwrap();
+        if demo.name == "live-player" {
+            self.view.elapsed = 67. + elapsed as f32;
+        }
         if let Some(&(time, label)) = demo.actions.get(self.action)
             && elapsed >= time
         {
