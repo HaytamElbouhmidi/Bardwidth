@@ -137,36 +137,33 @@ impl App {
                 .collect()
         };
         let total = finder.library.matches.len();
-        ScrollArea::vertical()
-            .id_salt("find")
-            .auto_shrink([false, false])
-            .show(ui, |ui| {
-                if text.is_empty() && v.found.query.is_empty() {
-                    self.search_ideas(ui, v);
-                    return;
-                }
-                if !text.is_empty() {
-                    ui.horizontal(|ui| {
-                        ui.label(widgets::bold("In your library", 17.).color(p.text));
-                        if total > matches.len()
-                            && ui.add(tertiary(ui, &format!("Show all {total}"))).clicked()
-                        {
-                            self.search.text.clone_from(&text);
-                            self.search.source = None;
-                            self.tab = Tab::Library;
-                        }
-                    });
-                    if matches.is_empty() {
-                        widgets::note(ui, "No saved song matches. YouTube may have it.");
+        widgets::page(ui, "find", |ui| {
+            if text.is_empty() && v.found.query.is_empty() {
+                self.search_ideas(ui, v);
+                return;
+            }
+            if !text.is_empty() {
+                ui.horizontal(|ui| {
+                    ui.label(widgets::bold("In your library", 17.).color(p.text));
+                    if total > matches.len()
+                        && ui.add(tertiary(ui, &format!("Show all {total}"))).clicked()
+                    {
+                        self.search.text.clone_from(&text);
+                        self.search.source = None;
+                        self.tab = Tab::Library;
                     }
-                    for index in matches {
-                        let song = &v.db.songs[index];
-                        ui.push_id(("library", &song.id), |ui| self.library_row(ui, song, v));
-                    }
-                    ui.add_space(12.);
+                });
+                if matches.is_empty() {
+                    widgets::note(ui, "No saved song matches. YouTube may have it.");
                 }
-                self.youtube_results(ui, v, &text);
-            });
+                for index in matches {
+                    let song = &v.db.songs[index];
+                    ui.push_id(("library", &song.id), |ui| self.library_row(ui, song, v));
+                }
+                ui.add_space(12.);
+            }
+            self.youtube_results(ui, v, &text);
+        });
     }
 
     fn youtube_results(&mut self, ui: &mut Ui, v: &View, text: &str) {
@@ -184,33 +181,33 @@ impl App {
             });
             return;
         }
+        if v.db.mode == SourceMode::Personal {
+            ui.horizontal_wrapped(|ui| {
+                ui.label("YouTube is off in Music source.");
+                if ui.add(action(ui, "Use local music and YouTube")).clicked() {
+                    self.send(Command::Mode(SourceMode::Both));
+                    self.search_youtube();
+                }
+            });
+            return;
+        }
         if !current {
-            if v.db.mode == SourceMode::Personal {
-                self.youtube_off(ui);
-            } else {
-                ui.horizontal(|ui| {
-                    if ui
-                        .add(primary(ui, "Search YouTube"))
-                        .on_hover_text("Or press Enter in the search field")
-                        .clicked()
-                    {
-                        self.search_youtube();
-                    }
-                    widgets::note(ui, "Bardwidth contacts YouTube only when you ask.");
-                });
-            }
+            ui.horizontal(|ui| {
+                if ui
+                    .add(primary(ui, "Search YouTube"))
+                    .on_hover_text("Or press Enter in the search field")
+                    .clicked()
+                {
+                    self.search_youtube();
+                }
+                widgets::note(ui, "Bardwidth contacts YouTube only when you ask.");
+            });
             return;
         }
         if !found.error.is_empty() {
-            if v.db.mode == SourceMode::Personal {
-                self.youtube_off(ui);
-            } else {
-                ui.label(RichText::new(&found.error).color(p.error));
-                ui.horizontal(|ui| {
-                    if ui.add(action(ui, "Try again")).clicked() {
-                        self.send(Command::FindMusic(found.query.clone()));
-                    }
-                });
+            ui.label(RichText::new(&found.error).color(p.error));
+            if ui.add(action(ui, "Try again")).clicked() {
+                self.send(Command::FindMusic(found.query.clone()));
             }
             return;
         }
@@ -238,15 +235,6 @@ impl App {
             ui.push_id(("found", index), |ui| self.found_row(ui, song, index, v));
             ui.add_space(-4.);
         }
-    }
-
-    fn youtube_off(&mut self, ui: &mut Ui) {
-        ui.horizontal_wrapped(|ui| {
-            ui.label("YouTube is off in Music source.");
-            if ui.add(action(ui, "Use local music and YouTube")).clicked() {
-                self.send(Command::Mode(SourceMode::Both));
-            }
-        });
     }
 
     fn found_row(&mut self, ui: &mut Ui, song: &Track, index: usize, v: &View) {
@@ -443,7 +431,7 @@ fn small_tag(ui: &mut Ui, text: &str, tone: Tone) {
     ui.add(Label::new(RichText::new(text).size(12.).color(ink)).truncate());
 }
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "linux"))]
 impl Finder {
     pub(super) fn sample(text: &str) -> Self {
         Self {

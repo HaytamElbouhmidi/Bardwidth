@@ -12,6 +12,7 @@ use crate::{
     playback_policy::Action as PlaybackAction,
     profile::Mood,
     scene_ui::{ProfileEditor, choose_game_executables},
+    window_size::WindowSize,
 };
 use eframe::egui::{self, *};
 use std::{collections::HashSet, path::PathBuf, sync::Arc, time::Duration};
@@ -25,7 +26,7 @@ mod player;
 mod settings;
 mod toasts;
 mod widgets;
-pub(crate) use widgets::{bold, switch};
+pub(crate) use widgets::{bold, page, switch};
 
 #[cfg(all(test, target_os = "linux"))]
 mod navigation_tests;
@@ -260,7 +261,9 @@ struct Interface {
     finder: find::Finder,
     word: String,
     more_languages: bool,
+    show_languages: bool,
     shortcuts: Vec<keys::Shortcut>,
+    window: WindowSize,
     /// Marks screenshots that use sample data.
     #[cfg(test)]
     sample: bool,
@@ -364,7 +367,7 @@ pub struct App {
 }
 
 impl App {
-    pub fn new(ctx: &Context) -> Self {
+    pub fn new(ctx: &Context, window: WindowSize) -> Self {
         style(ctx);
         Self {
             #[cfg(any(windows, target_os = "linux"))]
@@ -390,7 +393,10 @@ impl App {
             appearance_hex_source: None,
             appearance_hex_error: false,
             diagnostic_copied_until: None,
-            state: Interface::default(),
+            state: Interface {
+                window,
+                ..Interface::default()
+            },
         }
     }
     fn send(&self, cmd: Command) {
@@ -561,17 +567,20 @@ impl App {
             return;
         }
         ui.spacing_mut().item_spacing.y = 4.;
-        ScrollArea::vertical()
-            .id_salt("library")
-            .auto_shrink([false, false])
-            .show_rows(ui, 56., self.search.matches.len(), |ui, range| {
+        widgets::page_rows(
+            ui,
+            "library",
+            56.,
+            self.search.matches.len(),
+            |ui, range| {
                 for row in range {
                     let song = &v.db.songs[self.search.matches[row]];
                     ui.push_id(&song.id, |ui| {
                         self.library_row(ui, song, v);
                     });
                 }
-            });
+            },
+        );
     }
 
     fn library_row(&mut self, ui: &mut Ui, song: &Track, v: &View) {
@@ -931,17 +940,15 @@ impl App {
         if rows.is_empty() {
             ui.label("No tracks available. Restore disliked songs in Library > Music filters.");
         }
-        ScrollArea::vertical()
-            .id_salt(("playlist_members", &playlist.id))
-            .auto_shrink([false, false])
-            .show_rows(ui, 52., rows.len(), |ui, range| {
-                for row in range {
-                    let song = rows[row];
-                    ui.push_id(row, |ui| {
-                        self.playlist_row(ui, song, v, waiting_for_playlist);
-                    });
-                }
-            });
+        let members = ("playlist_members", &playlist.id);
+        widgets::page_rows(ui, members, 52., rows.len(), |ui, range| {
+            for row in range {
+                let song = rows[row];
+                ui.push_id(row, |ui| {
+                    self.playlist_row(ui, song, v, waiting_for_playlist);
+                });
+            }
+        });
     }
 
     fn playlist_row(&mut self, ui: &mut Ui, song: &Track, v: &View, importing: bool) {
@@ -949,18 +956,10 @@ impl App {
         let mut marked = self.playlist.tracks.contains(&song.id);
         let playing = v.current.as_ref() == Some(&song.id);
         let (row, changed) = widgets::row(ui, 52., marked, |ui, _| {
-            let enabled = !importing;
-            let response = ui.add_enabled(enabled, Checkbox::without_text(&mut marked));
-            response.widget_info(|| {
-                WidgetInfo::selected(
-                    WidgetType::Checkbox,
-                    enabled,
-                    marked,
-                    format!("Select {}", song.title),
-                )
-            });
-            let changed = response
-                .on_hover_text(format!("Select {}", song.title))
+            let label = format!("Select {}", song.title);
+            let changed = ui
+                .add_enabled_ui(!importing, |ui| widgets::tick(ui, &mut marked, &label))
+                .inner
                 .changed();
             self.thumbnail(ui, song, 38., false);
             let width = (ui.available_width() - 160.).max(90.);
@@ -1016,7 +1015,7 @@ impl App {
         ui.separator();
         let active: Vec<_> = v.db.active_requests().collect();
         let hidden = v.db.requests.len() - active.len();
-        ScrollArea::vertical().id_salt("requests").show(ui, |ui| {
+        widgets::page(ui, "requests", |ui| {
             ui.horizontal(|ui| {
                 ui.label(widgets::bold(format!("Your requests  ·  {}", active.len()), 17.).color(p.text))
                     .on_hover_text("Play next takes priority. When it fits waits for matching energy or three selections.");
@@ -1030,12 +1029,24 @@ impl App {
                 });
             });
             if hidden > 0 {
-                ui.label(RichText::new(format!("{hidden} requests on hold while their source is off")).size(12.).color(p.muted));
+                ui.label(
+                    RichText::new(format!(
+                        "{hidden} requests on hold while their source is off"
+                    ))
+                    .size(12.)
+                    .color(p.muted),
+                );
             }
             if active.is_empty() {
-                ui.label(RichText::new("Use Play next on a song to add your own request.").size(13.).color(p.muted));
+                ui.label(
+                    RichText::new("Use Play next on a song to add your own request.")
+                        .size(13.)
+                        .color(p.muted),
+                );
             }
-            for req in active { self.request_row(ui, v, req); }
+            for req in active {
+                self.request_row(ui, v, req);
+            }
             ui.add_space(8.);
             self.automatic_queue_rows(ui, v);
         });
@@ -1256,9 +1267,7 @@ impl App {
     }
 
     fn games(&mut self, ui: &mut Ui, v: &View) {
-        ScrollArea::vertical()
-            .id_salt("game_settings")
-            .show(ui, |ui| self.game_controls(ui, v));
+        widgets::page(ui, "game_settings", |ui| self.game_controls(ui, v));
     }
 
     fn game_controls(&mut self, ui: &mut Ui, v: &View) {
@@ -1802,8 +1811,7 @@ impl App {
         }
         ui.add_space(4.);
         ui.separator();
-        let scroll = ScrollArea::vertical().id_salt("roots");
-        scroll.show(ui, |ui| self.linked_folders(ui, v));
+        widgets::page(ui, "roots", |ui| self.linked_folders(ui, v));
     }
 
     fn linked_folders(&mut self, ui: &mut Ui, v: &View) {
@@ -1887,12 +1895,10 @@ impl App {
             .frame(Frame::window(&ctx.style()).inner_margin(16))
             .anchor(Align2::CENTER_CENTER, Vec2::ZERO)
             .default_width(420.)
-            .max_height((ctx.screen_rect().height() - 90.).max(240.))
-            .vscroll(true)
             .resizable(false)
             .collapsible(false)
             .open(&mut open);
-        window.show(ctx, |ui| {
+        let contents = |ui: &mut Ui| {
             ui.set_width(420.);
             ui.visuals_mut().extreme_bg_color = p.subtle;
             ui.visuals_mut().widgets.inactive.bg_stroke = Stroke::new(1_f32, p.muted);
@@ -1911,17 +1917,22 @@ impl App {
                 } => {
                     field(ui, "YouTube playlist link", url);
                     ui.add_space(4.);
-                    ui.radio_value(placement, PlaylistPlacement::Next, "Play playlist next");
-                    ui.label(
-                        RichText::new("Play its songs in order after the current track.")
-                            .color(p.muted)
-                            .size(13.),
-                    );
-                    ui.radio_value(placement, PlaylistPlacement::Adaptive, "Mix by situation");
-                    ui.label(
-                        RichText::new("Add its songs to adaptive playback.")
-                            .color(p.muted)
-                            .size(13.),
+                    let choices = [
+                        (PlaylistPlacement::Adaptive, "Mix by situation", ""),
+                        (PlaylistPlacement::Next, "Play playlist next", ""),
+                    ];
+                    if let Some(choice) =
+                        widgets::segmented(ui, "playlist-placement", *placement, &choices)
+                    {
+                        *placement = choice;
+                    }
+                    widgets::note(
+                        ui,
+                        if *placement == PlaylistPlacement::Next {
+                            "Play its songs in order after the current track."
+                        } else {
+                            "Add its songs to the music that adapts to your game."
+                        },
                     );
                     ui.add_space(4.);
                     if *invalid {
@@ -1972,6 +1983,14 @@ impl App {
                     save
                 }
             };
+        };
+        // The window follows its content and scrolls only when the screen is too short.
+        let room = (ctx.screen_rect().height() - 120.).max(200.);
+        window.show(ctx, |ui| {
+            ScrollArea::vertical()
+                .max_height(room)
+                .auto_shrink([true, true])
+                .show(ui, contents);
         });
         if open && !done && !ctx.input(|i| i.key_pressed(Key::Escape)) {
             self.dialog = Some(dialog);
@@ -2044,7 +2063,10 @@ impl App {
         self.fill_from_link(ui, url, track, v);
         field(ui, "Title", &mut track.title);
         field(ui, "Artist", &mut track.artist);
-        tags(ui, track);
+        ui.add_space(4.);
+        // Optional details stay folded, so Save link is in view in every window.
+        CollapsingHeader::new("Genre, tempo, energy and mood").show(ui, |ui| tags(ui, track));
+        ui.add_space(4.);
         if *invalid {
             ui.colored_label(p.error, "Enter a title and a valid YouTube song link.");
         }
@@ -2131,7 +2153,11 @@ impl App {
         self.player(ctx, v);
         self.navigation(ctx, v);
         CentralPanel::default()
-            .frame(Frame::new().fill(p.canvas).inner_margin(20))
+            .frame(
+                Frame::new()
+                    .fill(p.canvas)
+                    .inner_margin(widgets::PAGE_MARGIN),
+            )
             .show(ctx, |ui| self.content(ui, v));
         self.dialogs(ctx, v);
         self.show_toasts(ctx, v);
@@ -2147,6 +2173,7 @@ impl eframe::App for App {
     fn update(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
         #[cfg(any(windows, target_os = "linux", test))]
         self.updates.poll(ctx);
+        self.state.window.follow(ctx);
         let view = self.engine.view.lock().unwrap().clone();
         self.paint(ctx, &view);
         #[cfg(any(windows, target_os = "linux"))]
@@ -2167,6 +2194,11 @@ impl eframe::App for App {
         {
             ctx.request_repaint_after(Duration::from_millis(250));
         }
+    }
+
+    fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        // Losing the window size is not worth a message while the app closes.
+        let _ = self.state.window.save(&crate::engine::state_folder());
     }
 }
 
@@ -2199,18 +2231,10 @@ fn tags(ui: &mut Ui, track: &mut Track) {
         }
     });
     ui.label(caption(ui, "Energy"));
-    ui.horizontal(|ui| {
-        for (i, &name) in ENERGY.iter().enumerate() {
-            let b = if i == track.energy as usize {
-                primary(ui, name)
-            } else {
-                action(ui, name)
-            };
-            if ui.add(b).clicked() {
-                track.energy = i as u8;
-            }
-        }
-    });
+    let levels = [0, 1, 2].map(|level| (level, ENERGY[usize::from(level)], ""));
+    if let Some(energy) = widgets::segmented(ui, "song-energy", track.energy.min(2), &levels) {
+        track.energy = energy;
+    }
     ui.horizontal(|ui| {
         ui.label(caption(ui, "Mood"));
         let mut chosen = track.mood_override;

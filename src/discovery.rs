@@ -112,7 +112,7 @@ pub(crate) fn known_music_query(
         }
         MusicCategory::Anime => {
             let sung = language.allows(Some(Language::Japanese));
-            if sung && (round % 2 == 0 || rule.energy > 0 && round % 3 != 0) {
+            if sung && (round.is_multiple_of(2) || rule.energy > 0 && !round.is_multiple_of(3)) {
                 known_theme(rule, wide, seed)?
             } else {
                 let name = known_title(Source::Anime, rule, wide, seed)?;
@@ -120,7 +120,7 @@ pub(crate) fn known_music_query(
             }
         }
         MusicCategory::FilmTv => {
-            if round % 3 == 0 {
+            if round.is_multiple_of(3) {
                 let name = known_performer(category, rule, language, wide, seed)?;
                 format!("{name} score main theme")
             } else {

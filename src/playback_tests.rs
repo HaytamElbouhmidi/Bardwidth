@@ -1,4 +1,4 @@
-//! Bardwidth v0.20.1 | Musical continuity, fresh recordings and delayed playback regressions.
+//! Bardwidth v0.22.0 | Musical continuity, fresh recordings and delayed playback regressions.
 
 use super::*;
 

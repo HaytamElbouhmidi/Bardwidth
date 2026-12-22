@@ -37,25 +37,21 @@ impl App {
             SettingsSection::Support => "support",
             SettingsSection::Updates => "updates",
         };
-        ScrollArea::vertical()
-            .id_salt(("bardwidth-settings", section_id))
-            .animated(appearance::animations_enabled(ui.ctx()))
-            .auto_shrink([false, false])
-            .show(ui, |ui| {
-                ui.set_max_width(ui.available_width().min(940.));
-                match self.settings_section {
-                    SettingsSection::Appearance => self.appearance_settings(ui, v),
-                    SettingsSection::Audio => {
-                        widgets::card(ui, "Audio output", |ui| self.output_settings(ui, v));
-                        self.playback_settings(ui, v);
-                    }
-                    SettingsSection::Support => self.recovery_settings(ui, v),
-                    SettingsSection::Updates => {
-                        #[cfg(any(windows, target_os = "linux", test))]
-                        widgets::card(ui, "App updates", |ui| self.update_settings(ui, v));
-                    }
+        widgets::page(ui, ("bardwidth-settings", section_id), |ui| {
+            ui.set_max_width(ui.available_width().min(940.));
+            match self.settings_section {
+                SettingsSection::Appearance => self.appearance_settings(ui, v),
+                SettingsSection::Audio => {
+                    widgets::card(ui, "Audio output", |ui| self.output_settings(ui, v));
+                    self.playback_settings(ui, v);
                 }
-            });
+                SettingsSection::Support => self.recovery_settings(ui, v),
+                SettingsSection::Updates => {
+                    #[cfg(any(windows, target_os = "linux", test))]
+                    widgets::card(ui, "App updates", |ui| self.update_settings(ui, v));
+                }
+            }
+        });
     }
 
     pub(super) fn appearance_settings(&mut self, ui: &mut Ui, v: &View) {

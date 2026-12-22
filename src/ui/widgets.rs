@@ -28,6 +28,51 @@ pub(super) fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
     )
 }
 
+/// Space around the page content. Scroll bars run inside it, clear of the cards.
+pub(super) const PAGE_MARGIN: i8 = 20;
+const SCROLL_LANE: f32 = 12.;
+
+fn page_area<R>(ui: &mut Ui, id: impl Hash, show: impl FnOnce(&mut Ui, ScrollArea) -> R) -> R {
+    let mut area = ui.available_rect_before_wrap();
+    area.max += vec2(SCROLL_LANE, f32::from(PAGE_MARGIN));
+    let scroll = ScrollArea::vertical()
+        .id_salt(id)
+        .animated(appearance::animations_enabled(ui.ctx()))
+        .auto_shrink([false, false]);
+    ui.scope_builder(UiBuilder::new().max_rect(area), |ui| show(ui, scroll))
+        .inner
+}
+
+/// A page that scrolls down to the player instead of stopping short of it.
+pub(crate) fn page<R>(ui: &mut Ui, id: impl Hash, content: impl FnOnce(&mut Ui) -> R) -> R {
+    page_area(ui, id, |ui, scroll| {
+        scroll
+            .show(ui, |ui| {
+                ui.set_max_width(ui.available_width() - SCROLL_LANE);
+                let result = content(ui);
+                ui.add_space(12.);
+                result
+            })
+            .inner
+    })
+}
+
+/// A long list that draws only the rows in view, with room after the last one.
+pub(super) fn page_rows(
+    ui: &mut Ui,
+    id: impl Hash,
+    height: f32,
+    count: usize,
+    content: impl FnOnce(&mut Ui, std::ops::Range<usize>),
+) {
+    page_area(ui, id, |ui, scroll| {
+        scroll.show_rows(ui, height, count + 1, |ui, rows| {
+            ui.set_max_width(ui.available_width() - SCROLL_LANE);
+            content(ui, rows.start.min(count)..rows.end.min(count));
+        });
+    });
+}
+
 fn focus_ring(ui: &Ui, response: &Response, rect: Rect, radius: u8, color: Color32) {
     if response.has_focus() {
         ui.painter().rect_stroke(
@@ -137,6 +182,47 @@ pub(super) fn chip(ui: &mut Ui, selected: bool, label: &str) -> Response {
         focus_ring(ui, &response, rect, 5, p.accent_text);
     }
     response.on_hover_cursor(CursorIcon::PointingHand)
+}
+
+/// A selection box for list rows that stays visible on plain and selected rows.
+pub(super) fn tick(ui: &mut Ui, on: &mut bool, label: &str) -> Response {
+    let p = appearance::palette(ui);
+    let (rect, mut response) = ui.allocate_exact_size(Vec2::splat(28.), Sense::click());
+    if response.clicked() {
+        *on = !*on;
+        response.mark_changed();
+    }
+    let enabled = ui.is_enabled();
+    response.widget_info(|| WidgetInfo::selected(WidgetType::Checkbox, enabled, *on, label));
+    if ui.is_rect_visible(rect) {
+        let amount = appearance::animate_bool(ui.ctx(), response.id, *on);
+        let hover =
+            appearance::animate_bool(ui.ctx(), response.id.with("hover"), response.hovered());
+        let square = Rect::from_center_size(rect.center(), Vec2::splat(18.));
+        ui.painter().rect(
+            square,
+            4,
+            mix(p.surface, p.accent, amount),
+            Stroke::new(
+                1.4_f32,
+                mix(mix(p.muted, p.accent_text, hover), p.accent, amount),
+            ),
+            StrokeKind::Inside,
+        );
+        if amount > 0. {
+            draw_icon(
+                ui.painter(),
+                Icon::Check,
+                square.center(),
+                12. * amount,
+                p.on_accent,
+            );
+        }
+        focus_ring(ui, &response, rect, 6, p.accent_text);
+    }
+    response
+        .on_hover_text(label)
+        .on_hover_cursor(CursorIcon::PointingHand)
 }
 
 /// Exactly one choice from a short list. The highlight slides to the new choice.

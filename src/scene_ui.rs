@@ -8,7 +8,7 @@ use crate::{
     game::{TargetMode, normalize_targets},
     profile::{GameGenre, Mood, Situation},
     scenes::{profile_exe, profile_key, profile_title},
-    ui::{bold, switch},
+    ui::{bold, page, switch},
 };
 use eframe::egui::{
     self, Align, Button, CollapsingHeader, ComboBox, DragValue, Frame, Grid, Key, Label, Layout,
@@ -100,11 +100,7 @@ impl Default for ProfileEditor {
 
 impl ProfileEditor {
     pub fn show(&mut self, ui: &mut Ui, view: &View) -> Option<Command> {
-        ScrollArea::vertical()
-            .id_salt("game-profile-editor")
-            .auto_shrink([false, false])
-            .show(ui, |ui| self.show_profile(ui, view))
-            .inner
+        page(ui, "game-profile-editor", |ui| self.show_profile(ui, view))
     }
 
     fn show_profile(&mut self, ui: &mut Ui, view: &View) -> Option<Command> {

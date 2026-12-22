@@ -1,0 +1,46 @@
+# Music reference builder
+
+Bardwidth v0.22.0. Author: Haytam Elbouhmidi
+
+This script turns the pinned open sources into the five tables in `data/reference`. Run it only to refresh the tables. The app never downloads them.
+
+## Build the tables
+
+You need Python 3.11 or newer, Git, about 2 GB of free space and an English word list. On Ubuntu the word list is the `wamerican` package.
+
+```bash
+python3 tools/reference/build_reference.py --cache /tmp/bardwidth-reference
+```
+
+The first run downloads the sources into the cache folder. Later runs reuse it and take about a minute. The same inputs always give the same tables.
+
+## Change what it knows
+
+| File | Use it to |
+| --- | --- |
+| `curated/artists.txt` | Add an artist, or correct the category, energy or language of one |
+| `curated/composers.txt` | Add game, anime and film composers |
+| `curated/titles.txt` | Add titles and short names, or mark a name as ordinary or distinctive |
+
+Curated entries win over every downloaded source.
+
+## Check a change
+
+Put one upload per line in a text file, with the title, a tab and the channel name. This prints how each one is read:
+
+```bash
+BARDWIDTH_TITLES=titles.txt cargo test music_evidence::tests::report -- --ignored --nocapture
+```
+
+Then run the regular tests:
+
+```bash
+cargo test music_reference
+cargo test music_evidence
+```
+
+## Update a source
+
+Change its commit or release and checksum at the top of `build_reference.py`, rebuild, review the difference and update the versions in `data/reference/SOURCES.md`.
+
+`key` in the script and `key` in `src/music_reference.rs` must fold names the same way. A test compares both sides through the generated tables.

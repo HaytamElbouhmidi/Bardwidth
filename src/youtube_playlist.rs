@@ -110,7 +110,7 @@ pub fn load(id: &str, cancel: &AtomicBool) -> Result<Playlist, String> {
     let bytes = fetch_metadata(
         &url,
         "youtube:tab,youtube:playlist,youtube",
-        MAX_ENTRIES,
+        Request::List(MAX_ENTRIES),
         PLAYLIST,
         cancel,
     )?;
@@ -132,12 +132,43 @@ pub fn search_for_music_matching(
     let bytes = fetch_metadata(
         url.as_str(),
         "youtube:search_url",
-        SEARCH_SCAN,
+        Request::List(SEARCH_SCAN),
         SEARCH,
         cancel,
     )?;
     parse_search_matching(&bytes, eligible).ok_or_else(|| SEARCH.unavailable.into())
 }
+
+/// Read the title and performer of one video the listener linked to.
+pub fn look_up(id: &str, cancel: &AtomicBool) -> Result<Track, String> {
+    if !valid_video_id(id) {
+        return Err("This YouTube link is not complete.".into());
+    }
+    let bytes = fetch_metadata(
+        &format!("https://www.youtube.com/watch?v={id}"),
+        "youtube",
+        Request::Video,
+        SEARCH,
+        cancel,
+    )?;
+    parse_video(&bytes, id).ok_or_else(|| {
+        "This video cannot be played in Bardwidth. It may be private or live.".into()
+    })
+}
+
+fn parse_video(bytes: &[u8], id: &str) -> Option<Track> {
+    let track = serde_json::from_slice::<Entry>(bytes).ok()?.into_track()?;
+    (track.video_id() == Some(id)).then_some(track)
+}
+
+/// What to ask the helper for. A single video would otherwise return every stream it offers.
+#[derive(Clone, Copy)]
+enum Request {
+    List(usize),
+    Video,
+}
+
+const VIDEO_FIELDS: &str = "%(.{id,title,track,artist,creator,channel,channel_id,uploader,description,album,genre,genres,availability,live_status,is_live,duration})j";
 
 /// A search the listener typed. It keeps YouTube's order and any length they may want.
 pub fn search_on_request(query: &str, cancel: &AtomicBool) -> Result<Vec<Track>, String> {
@@ -146,22 +177,26 @@ pub fn search_on_request(query: &str, cancel: &AtomicBool) -> Result<Vec<Track>,
     let bytes = fetch_metadata(
         url.as_str(),
         "youtube:search_url",
-        REQUESTED_SCAN,
+        Request::List(REQUESTED_SCAN),
         SEARCH,
         cancel,
     )?;
-    let raw: RawPlaylist =
-        serde_json::from_slice(&bytes).map_err(|_| SEARCH.unavailable.to_owned())?;
+    parse_requested(&bytes).ok_or_else(|| SEARCH.unavailable.into())
+}
+
+fn parse_requested(bytes: &[u8]) -> Option<Vec<Track>> {
+    let raw: RawPlaylist = serde_json::from_slice(bytes).ok()?;
     let mut seen = HashSet::new();
-    Ok(raw
-        .entries
-        .rows
-        .into_iter()
-        .flatten()
-        .filter_map(Entry::into_track)
-        .filter(|track| seen.insert(track.id.clone()))
-        .take(REQUESTED_SCAN)
-        .collect())
+    Some(
+        raw.entries
+            .rows
+            .into_iter()
+            .flatten()
+            .filter_map(Entry::into_track)
+            .filter(|track| seen.insert(track.id.clone()))
+            .take(REQUESTED_SCAN)
+            .collect(),
+    )
 }
 
 /// YouTube's own duration groups. Most songs run longer than three minutes.
@@ -199,7 +234,7 @@ fn music_search_url(query: &str, length: SongLength) -> Option<Url> {
 fn fetch_metadata(
     url: &str,
     extractors: &str,
-    max_entries: usize,
+    request: Request,
     limits: Lookup,
     cancel: &AtomicBool,
 ) -> Result<Vec<u8>, String> {
@@ -221,35 +256,37 @@ fn fetch_metadata(
         use windows_sys::Win32::System::Threading::CREATE_NO_WINDOW;
         command.creation_flags(CREATE_NO_WINDOW);
     }
+    command.args([
+        "--ignore-config",
+        "--no-plugin-dirs",
+        "--no-remote-components",
+        "--no-cache-dir",
+        "--compat-options",
+        "no-certifi",
+        "--no-cookies",
+        "--no-cookies-from-browser",
+        "--use-extractors",
+        extractors,
+        "--socket-timeout",
+        "6",
+        "--extractor-retries",
+        "1",
+        "--flat-playlist",
+        "--ignore-errors",
+        "--no-progress",
+        "--no-mark-watched",
+        "--simulate",
+        "--skip-download",
+        "--encoding",
+        "utf-8",
+    ]);
+    match request {
+        Request::List(entries) => command
+            .args(["--yes-playlist", "--dump-single-json", "--playlist-items"])
+            .arg(format!(":{entries}")),
+        Request::Video => command.args(["--no-playlist", "--print", VIDEO_FIELDS]),
+    };
     command
-        .args([
-            "--ignore-config",
-            "--no-plugin-dirs",
-            "--no-remote-components",
-            "--no-cache-dir",
-            "--compat-options",
-            "no-certifi",
-            "--no-cookies",
-            "--no-cookies-from-browser",
-            "--use-extractors",
-            extractors,
-            "--socket-timeout",
-            "6",
-            "--extractor-retries",
-            "1",
-            "--yes-playlist",
-            "--flat-playlist",
-            "--ignore-errors",
-            "--no-progress",
-            "--no-mark-watched",
-            "--simulate",
-            "--skip-download",
-            "--encoding",
-            "utf-8",
-            "--dump-single-json",
-            "--playlist-items",
-        ])
-        .arg(format!(":{max_entries}"))
         .arg("--")
         .arg(url)
         .stdin(Stdio::null())
@@ -1100,6 +1137,70 @@ mod tests {
         let tracks = search_for_music("calm instrumental music", &AtomicBool::new(false)).unwrap();
         assert!(!tracks.is_empty());
         assert!(tracks.iter().all(|track| track.video_id().is_some()));
+    }
+
+    #[test]
+    fn a_pasted_link_returns_that_video_or_nothing() {
+        let video = serde_json::json!({
+            "id": "abcdefghijk", "title": "Example \"quoted\" song 紅蓮華", "channel": "Example Channel",
+            "channel_id": "UC1234567890123456789012", "duration": 200, "live_status": "not_live",
+            "is_live": false, "availability": "public", "description": "Line one\nLine two"
+        });
+        let bytes = video.to_string().into_bytes();
+        let song = parse_video(&bytes, "abcdefghijk").unwrap();
+        assert_eq!(song.title, "Example \"quoted\" song 紅蓮華");
+        assert_eq!(song.artist, "Example Channel");
+        assert_eq!(song.duration_secs, 200.0);
+        assert!(parse_video(&bytes, "zyxwvutsrqp").is_none());
+        assert!(parse_video(b"", "abcdefghijk").is_none());
+        let mut live = video;
+        live["live_status"] = "is_live".into();
+        assert!(parse_video(live.to_string().as_bytes(), "abcdefghijk").is_none());
+        assert!(look_up("not an id", &AtomicBool::new(false)).is_err());
+    }
+
+    #[test]
+    fn a_requested_search_keeps_the_order_and_long_songs() {
+        let rows: Vec<_> = [600.0, 5_400.0, 45.0]
+            .iter()
+            .enumerate()
+            .map(|(index, seconds)| {
+                serde_json::json!({"id": format!("sample0000{index}"), "title": format!("Song {index}"), "channel": "Example", "duration": seconds})
+            })
+            .collect();
+        let bytes = serde_json::json!({"entries": rows})
+            .to_string()
+            .into_bytes();
+        let found = parse_requested(&bytes).unwrap();
+        let titles: Vec<_> = found.iter().map(|song| song.title.as_str()).collect();
+        assert_eq!(titles, ["Song 0", "Song 1", "Song 2"]);
+        assert!(
+            music_search_url("example", SongLength::Any)
+                .unwrap()
+                .as_str()
+                .ends_with("sp=EgIQAQ%3D%3D")
+        );
+    }
+
+    #[test]
+    #[ignore = "Contacts YouTube"]
+    fn public_links_and_searches_work_on_request() {
+        let cancel = AtomicBool::new(false);
+        let song = look_up("jNQXAC9IVRw", &cancel).unwrap();
+        println!(
+            "{} · {} · {} s",
+            song.title, song.artist, song.duration_secs
+        );
+        assert_eq!(song.id, "yt:jNQXAC9IVRw");
+        assert!(!song.title.is_empty() && song.duration_secs > 0.0);
+        let found = search_on_request("undertale megalovania", &cancel).unwrap();
+        for song in found.iter().take(5) {
+            println!(
+                "{} · {} · {} s",
+                song.title, song.artist, song.duration_secs
+            );
+        }
+        assert!(found.len() >= 5);
     }
 
     #[test]

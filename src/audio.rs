@@ -1,4 +1,4 @@
-//! Bardwidth v0.20.1 | Clear, smooth song fades with stable playback volume.
+//! Bardwidth v0.22.0 | Clear, smooth song fades with stable playback volume.
 
 use crate::youtube::Clip;
 use rodio::cpal::traits::HostTrait;

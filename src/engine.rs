@@ -1,4 +1,4 @@
-//! Bardwidth v0.20.1 | Stable musical phrases and fresh choices for game events.
+//! Bardwidth v0.22.0 | Stable musical phrases and fresh choices for game events.
 #[cfg(test)]
 use crate::installed_games::DetectedGame;
 use crate::{
@@ -546,6 +546,7 @@ impl Engine {
             let mut needs_scan =
                 !session.view.db.folders.is_empty() || !session.view.db.singles.is_empty();
             let mut refresh = true;
+            let mut media_keys = crate::media_keys::MediaKeys::start(scanner_tx.clone());
             loop {
                 let old_loading = session.view.loading.clone();
                 let was_finding = session.view.finding;
@@ -583,6 +584,7 @@ impl Engine {
                     session.reselect = false;
                 }
                 *published.lock().unwrap() = session.view.clone();
+                media_keys.update(&session.view);
                 if refresh
                     || old_loading != session.view.loading
                     || was_discovering != session.view.discovering
@@ -664,7 +666,8 @@ impl Drop for Engine {
     }
 }
 
-fn state_path() -> PathBuf {
+/// Everything Bardwidth remembers stays in this folder of the user's own profile.
+pub fn state_folder() -> PathBuf {
     #[cfg(windows)]
     let root = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
     #[cfg(not(windows))]
@@ -679,7 +682,10 @@ fn state_path() -> PathBuf {
         });
     root.unwrap_or_else(|| std::env::temp_dir().join("BardwidthUser"))
         .join("Bardwidth")
-        .join("library.json")
+}
+
+fn state_path() -> PathBuf {
+    state_folder().join("library.json")
 }
 
 fn lock_storage(path: &Path) -> io::Result<fs::File> {
@@ -3969,6 +3975,9 @@ impl Session {
         match cmd {
             Mode(mode) => {
                 Arc::make_mut(db).set_mode(mode);
+                if mode == SourceMode::Personal {
+                    self.find_music("");
+                }
                 self.apply_filters();
             }
             Scanned(Inventory {

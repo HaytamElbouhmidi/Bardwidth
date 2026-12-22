@@ -58,6 +58,8 @@ impl App {
                     .inner_margin(Margin::symmetric(20, 10)),
             )
             .show(ctx, |ui| {
+                // The bar is dark in both themes, so disabled controls fade into it.
+                ui.visuals_mut().widgets.noninteractive.weak_bg_fill = p.header_surface;
                 let width = ui.available_width();
                 let (bar, _) = ui.allocate_exact_size(vec2(width, BAR_HEIGHT), Sense::hover());
                 let side = (width * 0.27).clamp(214., 330.);
@@ -343,27 +345,24 @@ impl App {
     }
 
     pub(super) fn now_playing(&mut self, ui: &mut Ui, v: &View) {
-        ScrollArea::vertical()
-            .id_salt("now-playing")
-            .auto_shrink([false, false])
-            .show(ui, |ui| {
-                widgets::card(ui, "", |ui| {
-                    if let Some(song) = v.track() {
-                        self.current_song(ui, song, v);
-                    } else {
-                        self.ready(ui, v);
-                    }
-                });
-                if ui.available_width() >= 640. {
-                    ui.columns(2, |columns| {
-                        self.game_summary(&mut columns[0], v);
-                        self.next_summary(&mut columns[1], v);
-                    });
+        widgets::page(ui, "now-playing", |ui| {
+            widgets::card(ui, "", |ui| {
+                if let Some(song) = v.track() {
+                    self.current_song(ui, song, v);
                 } else {
-                    self.game_summary(ui, v);
-                    self.next_summary(ui, v);
+                    self.ready(ui, v);
                 }
             });
+            if ui.available_width() >= 640. {
+                ui.columns(2, |columns| {
+                    self.game_summary(&mut columns[0], v);
+                    self.next_summary(&mut columns[1], v);
+                });
+            } else {
+                self.game_summary(ui, v);
+                self.next_summary(ui, v);
+            }
+        });
     }
 
     fn current_song(&mut self, ui: &mut Ui, song: &Track, v: &View) {

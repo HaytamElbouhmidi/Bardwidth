@@ -296,7 +296,8 @@ impl Session {
         let query = query.split_whitespace().collect::<Vec<_>>().join(" ");
         self.finding = None;
         self.view.finding = false;
-        if query.is_empty() {
+        // Nothing is asked while Music source is local. The page offers to turn YouTube on.
+        if query.is_empty() || self.view.db.mode == SourceMode::Personal {
             self.view.found = Arc::default();
             return;
         }
@@ -304,19 +305,22 @@ impl Session {
             query: query.clone(),
             ..Found::default()
         };
-        if self.view.db.mode == SourceMode::Personal {
-            found.error = "YouTube is off. Choose it in Music source to search there.".into();
-            self.view.found = Arc::new(found);
-            return;
-        }
         let (send, result) = mpsc::sync_channel(1);
         let cancel = Arc::new(AtomicBool::new(false));
         let worker_cancel = Arc::clone(&cancel);
         let text = query.clone();
+        // A pasted link means that exact video, not a search for its address.
+        let linked = Track::from_link(&query, "Song", "", "", 1)
+            .and_then(|song| song.video_id().map(str::to_owned));
         if thread::Builder::new()
             .name("bardwidth-music-search".into())
             .spawn(move || {
-                let _ = send.send(youtube_playlist::search_on_request(&text, &worker_cancel));
+                let _ = send.send(match linked {
+                    Some(id) => {
+                        youtube_playlist::look_up(&id, &worker_cancel).map(|song| vec![song])
+                    }
+                    None => youtube_playlist::search_on_request(&text, &worker_cancel),
+                });
             })
             .is_err()
         {
@@ -548,8 +552,8 @@ mod tests {
         let mut session = session("search", Vec::new());
         Arc::make_mut(&mut session.view.db).set_mode(SourceMode::Personal);
         session.handle(Command::FindMusic("  night   song ".into()));
-        assert_eq!(session.view.found.query, "night song");
-        assert!(!session.view.found.error.is_empty() && !session.view.finding);
+        assert!(session.finding.is_none() && !session.view.finding);
+        assert!(session.view.found.query.is_empty() && session.view.found.error.is_empty());
         Arc::make_mut(&mut session.view.db).set_mode(SourceMode::Both);
         let (send, result) = mpsc::sync_channel(1);
         let cancel = Arc::new(AtomicBool::new(false));
@@ -577,6 +581,19 @@ mod tests {
         assert!(
             cancel.load(Ordering::Relaxed),
             "a finished search is released"
+        );
+        let (_send, result) = mpsc::sync_channel(1);
+        let cancel = Arc::new(AtomicBool::new(false));
+        session.finding = Some(Finding {
+            query: "night song".into(),
+            result,
+            cancel: Arc::clone(&cancel),
+        });
+        session.view.finding = true;
+        session.handle(Command::Mode(SourceMode::Personal));
+        assert!(
+            cancel.load(Ordering::Relaxed) && !session.view.finding,
+            "choosing local music stops a running search"
         );
     }
 }

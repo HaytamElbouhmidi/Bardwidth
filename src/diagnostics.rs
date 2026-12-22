@@ -1,4 +1,4 @@
-//! Bardwidth v0.20.1 | Bounded private diagnostics with optional decision traces.
+//! Bardwidth v0.22.0 | Bounded private diagnostics with optional decision traces.
 
 use crate::{catalog::Catalog, engine::View, scenes::Evidence};
 use serde::Serialize;
@@ -526,6 +526,12 @@ fn state(view: &View) -> Value {
             "liked_only": view.db.liked_only,
             "surprise_me": view.db.surprise_me,
             "excluded_genre_count": view.db.genres.len(),
+            "language_rule": view.db.language.mode,
+            "language_count": view.db.language.languages.len(),
+            "skipped_versions": view.db.skipped_versions,
+            "blocked_word_count": view.db.blocked_words.len(),
+            "blocked_channel_count": view.db.blocked_channels.len(),
+            "wrong_music_count": view.db.unsuitable.len(),
             "counts": view.filter_counts,
         },
         "storage": { "read_warning": !view.storage_error.is_empty(), "backup_available": view.backup.is_some() },
@@ -853,10 +859,25 @@ mod tests {
         view.current = Some(private.into());
         Arc::make_mut(&mut view.db).output_device = Some(private.into());
         Arc::make_mut(&mut view.db).capture_monitor = Some(private.into());
+        Arc::make_mut(&mut view.db)
+            .blocked_words
+            .insert(private.into());
+        Arc::make_mut(&mut view.db)
+            .blocked_channels
+            .insert(private.into(), private.into());
+        Arc::make_mut(&mut view.db)
+            .unsuitable
+            .insert(private.into(), private.into());
+        view.found = Arc::new(crate::engine::Found {
+            query: private.into(),
+            songs: vec![song(private)],
+            error: private.into(),
+        });
         let mut history = History::default();
         view.diagnostic_events = history.observe(&view);
         let text = report(&view);
         assert!(!text.contains(private));
+        assert!(text.contains("\"blocked_word_count\": 1"));
         assert!(text.contains(env!("CARGO_PKG_VERSION")));
         assert!(serde_json::from_str::<Value>(&text).is_ok());
     }

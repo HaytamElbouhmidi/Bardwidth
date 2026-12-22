@@ -1,4 +1,4 @@
-//! Bardwidth v0.16.0 | Reviewed release identities, creator permissions and origin evidence.
+//! Bardwidth v0.22.0 | Reviewed release identities, creator permissions and origin evidence.
 
 use crate::{
     import::Track,

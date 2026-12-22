@@ -185,6 +185,12 @@ impl App {
         } else {
             196.
         };
+        // The smallest window still shows every choice without scrolling.
+        let (height, gap) = if ctx.screen_rect().height() < 680. {
+            (32., 2.)
+        } else {
+            (36., 4.)
+        };
         SidePanel::left("navigation")
             .resizable(false)
             .exact_width(width)
@@ -197,7 +203,7 @@ impl App {
                 ScrollArea::vertical()
                     .id_salt("navigation-scroll")
                     .show(ui, |ui| {
-                        ui.spacing_mut().item_spacing.y = 4.;
+                        ui.spacing_mut().item_spacing.y = gap;
                         for (group, entries) in [
                             (
                                 "MUSIC",
@@ -219,7 +225,7 @@ impl App {
                                 let selected_amount = appearance::animate_bool(ctx, id, selected);
                                 let fill = widgets::mix(p.surface, p.pale, selected_amount);
                                 let response = ui.add_sized(
-                                    [ui.available_width(), 40.],
+                                    [ui.available_width(), height],
                                     Button::new("")
                                         .fill(fill)
                                         .stroke(Stroke::NONE)
@@ -281,10 +287,10 @@ impl App {
                                     }
                                 }
                             }
-                            ui.add_space(12.);
+                            ui.add_space(gap * 2.);
                         }
                         ui.separator();
-                        ui.add_space(6.);
+                        ui.add_space(4.);
                         ui.label(RichText::new("Music source").size(12.).color(p.muted));
                         let label = match v.db.mode {
                             SourceMode::Personal => "Local music",
@@ -307,6 +313,13 @@ impl App {
                                     }
                                 }
                             });
+                        // The language choice is worth finding before a song needs correcting.
+                        ui.add_space(4.);
+                        ui.label(RichText::new("Song language").size(12.).color(p.muted));
+                        if language_button(ui, &v.db.language.summary()).clicked() {
+                            self.tab = Tab::Filters;
+                            self.state.show_languages = true;
+                        }
                     });
             });
     }
@@ -430,4 +443,31 @@ impl App {
             ui.colored_label(p.error, &v.storage_error);
         }
     }
+}
+
+/// The language rule in one line. It opens the full choice, so it points right.
+fn language_button(ui: &mut Ui, summary: &str) -> Response {
+    let p = appearance::palette(ui);
+    let width = ui.available_width();
+    let mut text = egui::text::LayoutJob::simple_singleline(
+        summary.to_owned(),
+        TextStyle::Button.resolve(ui.style()),
+        p.text,
+    );
+    text.wrap = egui::text::TextWrapping::truncate_at_width(width - 36.);
+    let text = ui.painter().layout_job(text);
+    let response = ui.add(Button::new(text).min_size(vec2(width, 0.)));
+    response.widget_info(|| {
+        WidgetInfo::labeled(
+            WidgetType::Button,
+            true,
+            format!("Song language: {summary}"),
+        )
+    });
+    let tip = response.rect.right_center() - vec2(12., 0.);
+    ui.painter().line(
+        vec![tip + vec2(-4., -4.), tip, tip + vec2(-4., 4.)],
+        Stroke::new(1.6_f32, p.muted),
+    );
+    response.on_hover_text("Choose the song languages that automatic picks can use")
 }

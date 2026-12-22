@@ -32,7 +32,7 @@ pub struct Details {
 pub struct Clip {
     data: Arc<[u8]>,
     pub analysis: crate::audio_analysis::Analysis,
-    pub details: Details,
+    pub details: Box<Details>,
 }
 
 impl Clip {
@@ -40,7 +40,7 @@ impl Clip {
         let clip = Self {
             data: data.into(),
             analysis: crate::audio_analysis::Analysis::default(),
-            details: Details::default(),
+            details: Box::default(),
         };
         let mut decoder = clip.decoder()?;
         // A valid container can still have no usable packets after a truncated download.
@@ -180,7 +180,7 @@ pub fn load(id: &str, cancel: &AtomicBool) -> Result<Clip, Failure> {
     // Check the complete container before the adapted AAC remuxer restores its tables.
     let data = crate::ytm_mp4::prepare(data)?;
     let mut clip = Clip::from_bytes(data).map_err(Failure::from)?;
-    clip.details = details;
+    clip.details = Box::new(details);
     clip.analysis = crate::audio_analysis::analyze(clip.decoder()?, cancel);
     if cancel.load(Ordering::Relaxed) {
         return Err(classify_failure(CANCELLED));

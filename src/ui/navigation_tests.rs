@@ -304,6 +304,26 @@ fn a_song_language_is_chosen_with_two_clicks() {
 }
 
 #[test]
+fn the_language_choice_opens_from_the_sidebar() {
+    let mut h = Harness::new();
+    assert!(
+        h.shows("Any language"),
+        "the language stays visible beside Music source at 960 × 600"
+    );
+    h.click("Any language", 0., 176.);
+    assert_eq!(h.app.tab, Tab::Filters);
+    for _ in 0..30 {
+        let _ = h.frame(Vec::new());
+    }
+    assert!(h.shows("Song language") && h.shows("All except these"));
+    Arc::make_mut(&mut h.view.db).language = crate::song_language::LanguagePreferences {
+        mode: LanguageMode::Except,
+        languages: [Language::Hindi].into(),
+    };
+    assert!(h.shows("No Hindi & Urdu"));
+}
+
+#[test]
 fn versions_words_and_channels_are_managed_on_one_page() {
     let mut h = Harness::new();
     Arc::make_mut(&mut h.view.db).blocked_channels = [(
@@ -370,6 +390,14 @@ fn search_reads_typing_and_asks_youtube_only_on_enter() {
     assert!(h.sent().is_empty(), "typing never contacts YouTube");
     h.press(Key::Enter, Modifiers::NONE);
     assert!(matches!(h.sent().as_slice(), [Command::FindMusic(text)] if text == "night song"));
+    // With YouTube off, one click turns it on and runs the search that was typed.
+    Arc::make_mut(&mut h.view.db).mode = SourceMode::Personal;
+    h.click("Use local music and YouTube", 176., WINDOW.x);
+    assert!(matches!(
+        h.sent().as_slice(),
+        [Command::Mode(SourceMode::Both), Command::FindMusic(text)] if text == "night song"
+    ));
+    Arc::make_mut(&mut h.view.db).mode = SourceMode::Both;
     h.view.found = Arc::new(crate::engine::Found {
         query: "night song".into(),
         songs: vec![hindi_cover()],
@@ -507,4 +535,48 @@ fn motion_stops_behind_other_windows_when_paused_and_when_turned_off() {
         idle_repaint(&mut h, true) > settled,
         "a paused song comes to rest"
     );
+}
+
+#[test]
+fn every_dialog_keeps_its_main_action_in_view() {
+    let song = Track::from_link(
+        "https://music.youtube.com/watch?v=sample00001",
+        "Harbor After Rain",
+        "Example game score",
+        "video game soundtrack",
+        0,
+    )
+    .unwrap();
+    let mut h = Harness::new();
+    let dialogs = [
+        (
+            Dialog::Link {
+                url: "https://music.youtube.com/watch?v=sample00001".into(),
+                track: song.clone(),
+                invalid: true,
+            },
+            "Save link",
+        ),
+        (
+            Dialog::Playlist {
+                url: "https://www.youtube.com/playlist?list=PL_SAMPLE_SOUNDTRACKS".into(),
+                placement: PlaylistPlacement::Next,
+                invalid: true,
+            },
+            "Import playlist",
+        ),
+        (Dialog::Edit(song), "Save changes"),
+        (Dialog::Add, "Choose files"),
+    ];
+    for (dialog, action) in dialogs {
+        h.app.dialog = Some(dialog);
+        for _ in 0..4 {
+            let _ = h.frame(Vec::new());
+        }
+        let visible = h.frame(Vec::new()).shapes.iter().any(|clipped| {
+            text_rect(&clipped.shape, action)
+                .is_some_and(|rect| rect.bottom() < 560. && clipped.clip_rect.contains_rect(rect))
+        });
+        assert!(visible, "{action} is out of view at 960 × 600.");
+    }
 }

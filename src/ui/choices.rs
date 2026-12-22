@@ -26,26 +26,30 @@ const COMMON: &[Language] = &[
 impl App {
     pub(super) fn filters(&mut self, ui: &mut Ui, v: &View) {
         let p = appearance::palette(ui);
-        ScrollArea::vertical()
-            .id_salt("music-filters")
-            .auto_shrink([false, false])
-            .show(ui, |ui| {
-                if !v.filter_explanation.is_empty() {
-                    ui.colored_label(p.error, &v.filter_explanation);
-                    ui.add_space(8.);
-                }
-                widgets::card(ui, "What plays", |ui| self.category_choices(ui, v));
-                widgets::card(ui, "Song language", |ui| self.language_choices(ui, v));
-                widgets::card(ui, "Skip these versions", |ui| self.version_choices(ui, v));
-                widgets::card(ui, "Block words and channels", |ui| self.blocked(ui, v));
-                widgets::card(ui, "Streaming and source", |ui| self.streaming_choices(ui, v));
-                widgets::card(ui, "Excluded genres", |ui| self.excluded_genres(ui, v));
-                widgets::card(
-                    ui,
-                    &format!("Disliked songs  ·  {}", v.db.disliked.len()),
-                    |ui| self.disliked_songs(ui, v),
-                );
-                CollapsingHeader::new("Why songs are excluded")
+        widgets::page(ui, "music-filters", |ui| {
+            if !v.filter_explanation.is_empty() {
+                ui.colored_label(p.error, &v.filter_explanation);
+                ui.add_space(8.);
+            }
+            widgets::card(ui, "What plays", |ui| self.category_choices(ui, v));
+            let languages = ui
+                .scope(|ui| widgets::card(ui, "Song language", |ui| self.language_choices(ui, v)))
+                .response;
+            if std::mem::take(&mut self.state.show_languages) {
+                ui.scroll_to_rect(languages.rect, Some(Align::TOP));
+            }
+            widgets::card(ui, "Skip these versions", |ui| self.version_choices(ui, v));
+            widgets::card(ui, "Block words and channels", |ui| self.blocked(ui, v));
+            widgets::card(ui, "Streaming and source", |ui| {
+                self.streaming_choices(ui, v)
+            });
+            widgets::card(ui, "Excluded genres", |ui| self.excluded_genres(ui, v));
+            widgets::card(
+                ui,
+                &format!("Disliked songs  ·  {}", v.db.disliked.len()),
+                |ui| self.disliked_songs(ui, v),
+            );
+            CollapsingHeader::new("Why songs are excluded")
                     .default_open(v.db.visible.is_empty())
                     .show(ui, |ui| {
                         widgets::note(ui, "Each stored song is counted once under the first filter that excludes it. Search results may add more eligible songs.");
@@ -60,8 +64,8 @@ impl App {
                                 }
                             });
                     });
-                ui.add_space(8.);
-            });
+            ui.add_space(8.);
+        });
     }
 
     fn category_choices(&mut self, ui: &mut Ui, v: &View) {
@@ -415,78 +419,72 @@ impl App {
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |time| time.as_secs());
-        ScrollArea::vertical()
-            .id_salt("history")
-            .auto_shrink([false, false])
-            .show_rows(ui, 56., heard.len(), |ui, range| {
-                for index in range {
-                    let entry = &heard[index];
-                    ui.push_id(index, |ui| {
-                        let playing = v.current.as_deref() == Some(entry.id.as_str());
-                        let mut play = false;
-                        let mut search = false;
-                        let (row, ()) = widgets::row(ui, 56., playing, |ui, _| {
-                            if let Some(song) = v.db.find(&entry.id) {
-                                self.thumbnail(ui, song, 40., true);
-                            }
-                            let width = (ui.available_width() - 190.).max(100.);
-                            ui.allocate_ui_with_layout(
-                                vec2(width, 44.),
-                                Layout::top_down(Align::Min),
-                                |ui| {
-                                    ui.set_width(width);
-                                    ui.spacing_mut().item_spacing.y = 2.;
-                                    ui.add_space(2.);
-                                    line(ui, widgets::bold(&entry.title, 15.).color(p.text));
-                                    line(
-                                        ui,
-                                        RichText::new(&entry.performer).size(13.).color(p.muted),
-                                    );
-                                },
-                            );
-                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                if entry.available {
-                                    play = ui
-                                        .add_enabled(
-                                            !playing,
-                                            action(ui, if playing { "Playing" } else { "Play" }),
-                                        )
-                                        .clicked();
-                                    if widgets::icon_button(
-                                        ui,
-                                        Icon::PlayNext,
-                                        "Play next",
-                                        Place::Page,
+        widgets::page_rows(ui, "history", 56., heard.len(), |ui, range| {
+            for index in range {
+                let entry = &heard[index];
+                ui.push_id(index, |ui| {
+                    let playing = v.current.as_deref() == Some(entry.id.as_str());
+                    let mut play = false;
+                    let mut search = false;
+                    let (row, ()) = widgets::row(ui, 56., playing, |ui, _| {
+                        if let Some(song) = v.db.find(&entry.id) {
+                            self.thumbnail(ui, song, 40., true);
+                        }
+                        let width = (ui.available_width() - 190.).max(100.);
+                        ui.allocate_ui_with_layout(
+                            vec2(width, 44.),
+                            Layout::top_down(Align::Min),
+                            |ui| {
+                                ui.set_width(width);
+                                ui.spacing_mut().item_spacing.y = 2.;
+                                ui.add_space(2.);
+                                line(ui, widgets::bold(&entry.title, 15.).color(p.text));
+                                line(ui, RichText::new(&entry.performer).size(13.).color(p.muted));
+                            },
+                        );
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            if entry.available {
+                                play = ui
+                                    .add_enabled(
+                                        !playing,
+                                        action(ui, if playing { "Playing" } else { "Play" }),
                                     )
-                                    .clicked()
-                                    {
-                                        self.send(Command::Queue(entry.id.clone(), true));
-                                    }
-                                } else {
-                                    search = ui
-                                        .add(action(ui, "Find again"))
-                                        .on_hover_text("Search YouTube for this song")
-                                        .clicked();
+                                    .clicked();
+                                if widgets::icon_button(
+                                    ui,
+                                    Icon::PlayNext,
+                                    "Play next",
+                                    Place::Page,
+                                )
+                                .clicked()
+                                {
+                                    self.send(Command::Queue(entry.id.clone(), true));
                                 }
-                                ui.label(
-                                    RichText::new(ago(now.saturating_sub(entry.played_at)))
-                                        .size(12.)
-                                        .color(p.muted),
-                                );
-                            });
+                            } else {
+                                search = ui
+                                    .add(action(ui, "Find again"))
+                                    .on_hover_text("Search YouTube for this song")
+                                    .clicked();
+                            }
+                            ui.label(
+                                RichText::new(ago(now.saturating_sub(entry.played_at)))
+                                    .size(12.)
+                                    .color(p.muted),
+                            );
                         });
-                        if play || (entry.available && !playing && row.double_clicked()) {
-                            self.send(Command::Play(entry.id.clone()));
-                        }
-                        if search {
-                            let text = format!("{} {}", entry.performer, entry.title);
-                            self.state.finder.text = text.trim().chars().take(150).collect();
-                            self.tab = Tab::Find;
-                            self.send(Command::FindMusic(self.state.finder.text.clone()));
-                        }
                     });
-                }
-            });
+                    if play || (entry.available && !playing && row.double_clicked()) {
+                        self.send(Command::Play(entry.id.clone()));
+                    }
+                    if search {
+                        let text = format!("{} {}", entry.performer, entry.title);
+                        self.state.finder.text = text.trim().chars().take(150).collect();
+                        self.tab = Tab::Find;
+                        self.send(Command::FindMusic(self.state.finder.text.clone()));
+                    }
+                });
+            }
+        });
     }
 }
 
