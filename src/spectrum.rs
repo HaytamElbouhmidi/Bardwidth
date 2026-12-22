@@ -40,15 +40,17 @@ pub(crate) fn push(block: &[f32], channels: u16, rate: u32) {
     CURSOR.store(cursor, Relaxed);
 }
 
-/// Smoothed bars that rise quickly and settle slowly.
+/// Smoothed bars that rise quickly and settle slowly, with a falling marker for recent peaks.
 pub(crate) struct Spectrum {
     levels: [f32; BANDS],
+    peaks: [f32; BANDS],
 }
 
 impl Default for Spectrum {
     fn default() -> Self {
         Self {
             levels: [0.0; BANDS],
+            peaks: [0.0; BANDS],
         }
     }
 }
@@ -58,8 +60,29 @@ impl Spectrum {
         &self.levels
     }
 
+    pub(crate) fn peaks(&self) -> &[f32; BANDS] {
+        &self.peaks
+    }
+
     pub(crate) fn settled(&self) -> bool {
-        self.levels.iter().all(|level| *level < 0.004)
+        self.levels
+            .iter()
+            .chain(&self.peaks)
+            .all(|level| *level < 0.004)
+    }
+
+    /// Show a plausible song in screenshots, where no audio device exists.
+    #[cfg(test)]
+    pub(crate) fn rehearse(&mut self, time: f32) {
+        let target = std::array::from_fn(|band| {
+            let place = band as f32 / BANDS as f32;
+            let beat = (1.0 - (time * 2.1).fract()).powi(3) * (1.0 - place).powi(2);
+            let voice = (-((place - 0.42) * 5.0).powi(2)).exp() * (0.6 + 0.4 * (time * 3.7).sin());
+            let air = 0.16 + 0.1 * (time * 8.3 + band as f32 * 1.9).sin();
+            let detail = 0.12 * (time * 5.3 + band as f32 * 2.4).sin();
+            (0.34 * beat + 0.46 * voice + air + detail + 0.2 * (1.0 - place)).clamp(0.02, 1.0)
+        });
+        self.approach(1.0 / 30.0, target);
     }
 
     /// Move toward the current audio, or toward silence when nothing plays.
@@ -74,12 +97,22 @@ impl Spectrum {
         } else {
             [0.0; BANDS]
         };
+        self.approach(seconds, target);
+    }
+
+    fn approach(&mut self, seconds: f32, target: [f32; BANDS]) {
         let seconds = seconds.clamp(0.0, 0.25);
-        for (level, target) in self.levels.iter_mut().zip(target) {
+        for ((level, peak), target) in self.levels.iter_mut().zip(&mut self.peaks).zip(target) {
             let speed = if target > *level { 26.0 } else { 7.0 };
             *level += (target - *level) * (1.0 - (-seconds * speed).exp());
+            *peak = (*peak - 0.42 * seconds).max(*level);
         }
     }
+}
+
+/// The horizontal place of a frequency, from 0 at the lowest band to 1 at the highest.
+pub(crate) fn place(frequency: f32) -> f32 {
+    ((frequency / LOWEST).ln() / (HIGHEST / LOWEST).ln()).clamp(0.0, 1.0)
 }
 
 fn bands(window: &mut [f32; WINDOW], rate: f32) -> [f32; BANDS] {

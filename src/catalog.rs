@@ -12,7 +12,7 @@ use crate::{
     song_language::{Language, LanguagePreferences},
 };
 pub use evidence::Exclusion;
-pub(crate) use evidence::MAX_BLOCKED_WORDS;
+pub(crate) use evidence::{Facts, MAX_BLOCKED_WORDS};
 pub(crate) use recording::playback_key;
 use serde::{Deserialize, Serialize};
 use std::{

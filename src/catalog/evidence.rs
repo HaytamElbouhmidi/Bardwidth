@@ -55,6 +55,16 @@ impl Reading {
 
 pub(super) type Readings = HashMap<String, Arc<Reading>>;
 
+/// What Bardwidth knows about a song, worded for the listener.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Facts {
+    /// The game, show or film, when the upload proves one.
+    pub origin: Option<String>,
+    pub kinds: Vec<&'static str>,
+    pub language: Option<Language>,
+    pub versions: Vec<Version>,
+}
+
 fn fingerprint(song: &Track) -> u64 {
     let mut hasher = DefaultHasher::new();
     let source = &song.music_provenance;
@@ -114,7 +124,35 @@ impl Exclusion {
     }
 }
 
+impl Exclusion {
+    /// The same reason, worded for a search result the listener can still choose.
+    pub fn note(&self) -> String {
+        match self {
+            Self::Language(language) => {
+                format!("Your language choice skips {} songs.", language.label())
+            }
+            Self::Version(version) => {
+                format!(
+                    "You skip these versions: {}.",
+                    version.label().to_lowercase()
+                )
+            }
+            Self::Word(word) => format!("The title contains \"{word}\", which you blocked."),
+            Self::NotMusic => "YouTube does not list this video as music.".into(),
+            Self::Unconfirmed => {
+                "The title alone does not confirm where this music comes from.".into()
+            }
+            Self::Unsuitable => "You marked this upload as the wrong music.".into(),
+        }
+    }
+}
+
 impl Catalog {
+    /// Whether the song stays in the library after Bardwidth closes.
+    pub fn is_saved(&self, id: &str) -> bool {
+        self.by_id.contains_key(id) && !self.discovered.iter().any(|known| known == id)
+    }
+
     /// Reuse earlier results so editing one song never reads the whole library again.
     pub(super) fn refresh_readings(&mut self) {
         let every = self.surprise_me || !self.music_categories.is_empty();
@@ -158,11 +196,38 @@ impl Catalog {
         hasher.finish()
     }
 
-    /// The work a song comes from, such as a game or an anime.
-    pub(crate) fn origin(&self, song: &Track) -> Option<Origin> {
-        self.readings
-            .get(&song.id)
-            .and_then(|reading| reading.evidence.origin.clone())
+    /// Name the game, anime or film a song comes from, or describe its style.
+    pub(crate) fn facts(&self, song: &Track) -> Facts {
+        let reading = self.reading(song);
+        let evidence = &reading.evidence;
+        let origin = evidence.origin.as_ref().map(|Origin { category, name }| {
+            let kind = match category {
+                MusicCategory::GameSoundtracks => "Video game",
+                MusicCategory::Anime => "Anime",
+                MusicCategory::FilmTv => "Film & TV",
+                _ => "Soundtrack",
+            };
+            format!("{kind}  ·  {name}")
+        });
+        let categories = reading.music.categories();
+        Facts {
+            kinds: MusicCategory::ALL
+                .into_iter()
+                .filter(|category| *category != MusicCategory::Other)
+                .filter(|category| categories.contains(*category))
+                .filter(|category| origin.is_none() || !MusicCategory::WORKS.contains(category))
+                .map(MusicCategory::label)
+                .take(2)
+                .collect(),
+            origin,
+            language: song
+                .video_id()
+                .and_then(|_| self.language_of(song, evidence)),
+            versions: Version::ALL
+                .into_iter()
+                .filter(|version| evidence.versions.contains(*version))
+                .collect(),
+        }
     }
 
     pub fn channel_key(song: &Track) -> Option<String> {
@@ -223,12 +288,6 @@ impl Catalog {
         }
         self.requests.retain(|request| request.id != id);
         self.unsuitable.insert(id.to_owned(), label).is_none()
-    }
-
-    /// The language a song is known to be in, from its title or its own audio track.
-    pub fn song_language(&self, song: &Track) -> Option<Language> {
-        song.video_id()?;
-        self.language_of(song, &self.reading(song).evidence)
     }
 
     fn language_of(&self, song: &Track, evidence: &Evidence) -> Option<Language> {
