@@ -580,3 +580,17 @@ fn every_dialog_keeps_its_main_action_in_view() {
         assert!(visible, "{action} is out of view at 960 × 600.");
     }
 }
+
+#[test]
+fn long_counts_are_grouped() {
+    for (count, expected) in [
+        (0, "0"),
+        (12, "12"),
+        (999, "999"),
+        (1_000, "1,000"),
+        (54_321, "54,321"),
+        (1_234_567, "1,234,567"),
+    ] {
+        assert_eq!(grouped(count), expected);
+    }
+}

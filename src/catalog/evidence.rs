@@ -55,6 +55,34 @@ impl Reading {
 
 pub(super) type Readings = HashMap<String, Arc<Reading>>;
 
+/// A large library is read on a few threads, so opening it takes a moment instead of seconds.
+fn read_all(songs: &[(&Track, u64)]) -> Vec<(String, Arc<Reading>)> {
+    let read = |songs: &[(&Track, u64)]| -> Vec<_> {
+        songs
+            .iter()
+            .map(|(song, fingerprint)| {
+                (song.id.clone(), Arc::new(Reading::new(song, *fingerprint)))
+            })
+            .collect()
+    };
+    let threads = std::thread::available_parallelism()
+        .map_or(1, usize::from)
+        .min(4);
+    if threads == 1 || songs.len() < 256 {
+        return read(songs);
+    }
+    std::thread::scope(|scope| {
+        let parts: Vec<_> = songs
+            .chunks(songs.len().div_ceil(threads))
+            .map(|part| scope.spawn(move || read(part)))
+            .collect();
+        parts
+            .into_iter()
+            .flat_map(|part| part.join().unwrap())
+            .collect()
+    })
+}
+
 /// What Bardwidth knows about a song, worded for the listener.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Facts {
@@ -157,20 +185,22 @@ impl Catalog {
     pub(super) fn refresh_readings(&mut self) {
         let every = self.surprise_me || !self.music_categories.is_empty();
         let previous = std::mem::take(&mut self.readings);
-        let readings: Readings = self
+        let mut readings = Readings::with_capacity(self.songs.len());
+        let mut unread = Vec::new();
+        for song in self
             .songs
             .iter()
             .filter(|song| every || song.video_id().is_some())
-            .map(|song| {
-                let fingerprint = fingerprint(song);
-                let reading = previous
-                    .get(&song.id)
-                    .filter(|reading| reading.fingerprint == fingerprint)
-                    .cloned()
-                    .unwrap_or_else(|| Arc::new(Reading::new(song, fingerprint)));
-                (song.id.clone(), reading)
-            })
-            .collect();
+        {
+            let fingerprint = fingerprint(song);
+            match previous.get(&song.id) {
+                Some(reading) if reading.fingerprint == fingerprint => {
+                    readings.insert(song.id.clone(), Arc::clone(reading));
+                }
+                _ => unread.push((song, fingerprint)),
+            }
+        }
+        readings.extend(read_all(&unread));
         self.readings = Arc::new(readings);
     }
 
@@ -507,6 +537,40 @@ mod tests {
         restored.refresh();
         assert_eq!(restored.language, catalog.language);
         assert!(!restored.automatic_eligible(&song));
+    }
+
+    #[test]
+    fn a_large_library_reads_every_song_once_and_reuses_the_rest() {
+        let titles = [
+            "Hollow Knight OST - Night Harbor",
+            "LiSA - Gurenge",
+            "Naruto x PHONK EDIT",
+            "Unravel Hindi Cover",
+        ];
+        let songs: Vec<_> = (0..700)
+            .map(|index| online(index, &format!("{} {index}", titles[index % 4]), "Uploader"))
+            .collect();
+        let mut catalog = Catalog::default();
+        catalog.merge(songs.clone());
+        assert_eq!(catalog.readings.len(), songs.len());
+        for song in &songs {
+            let expected = music_evidence::read(song);
+            let reading = &catalog.readings[&song.id].evidence;
+            assert_eq!(reading.categories, expected.categories, "{}", song.title);
+            assert_eq!(reading.versions, expected.versions, "{}", song.title);
+            assert_eq!(reading.language, expected.language, "{}", song.title);
+        }
+        let before = Arc::clone(&catalog.readings);
+        let details = Details {
+            language: Some("ko".into()),
+            ..Details::default()
+        };
+        assert!(catalog.record_details(&songs[1].id, &details));
+        let changed = songs
+            .iter()
+            .filter(|song| !Arc::ptr_eq(&before[&song.id], &catalog.readings[&song.id]))
+            .count();
+        assert_eq!(changed, 1, "only the song that changed is read again");
     }
 
     #[test]

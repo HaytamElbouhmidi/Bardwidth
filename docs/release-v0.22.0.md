@@ -28,7 +28,7 @@ The [reference record](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/d
 
 ## Choose your song languages
 
-Open **Library > Music filters > Song language**, or select the language line below **Music source**. Choose **Any language**, **Only these** or **All except these**, then select from 35 languages or language groups.
+Select **Song language** below **Music source** on any page, or open **Library > Music filters > Song language**. Choose **Any language**, **Only these** or **All except these**, then select from 35 languages or language groups.
 
 Bardwidth reads the language from the title first. When the title says nothing, it checks the language YouTube reports for the audio while the song loads, so an unwanted version is replaced before you hear it. Instrumentals and songs without a reported language can still play. Your files, liked songs and songs you choose yourself are never held back.
 
@@ -63,6 +63,7 @@ Motion stops while Bardwidth is behind another window, minimized or paused, and 
 - Double-click a song to play it. Right-click it for the same menu as **More**.
 - Mute with one click, and change the volume with the pointer wheel.
 - Messages appear above the player instead of moving the page.
+- The window opens at the size it had when you closed it, and dialogs fit their content.
 - When a filter blocks a song you chose, Bardwidth says which one.
 
 ## Validation

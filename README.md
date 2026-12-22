@@ -341,7 +341,7 @@ Each category needs proof. Bardwidth reads the title, the channel and the video'
 
 ### Song languages
 
-Open **Library → Music filters → Song language**, or select the language line below **Music source**.
+Select **Song language** below **Music source** on any page, or open **Library → Music filters → Song language**.
 
 | Choice | What automatic picks use |
 | --- | --- |
@@ -523,7 +523,7 @@ The game, anime, film and artist lists are part of the app, so checking a song s
 
 Set **Crossfade** under **Settings → Audio & playback → Volume & transitions**. The default is 4 seconds, adjustable from 0.5 to 12 seconds. Automatic changes use this setting. The outgoing song fades down as the next song fades in, with a smooth volume dip that makes the transition more distinct. Short songs or a track that is already ending can shorten the overlap. Fades follow elapsed time without beat matching, and your playback volume setting stays the same.
 
-Windows stores settings, queue and library entries in `%LOCALAPPDATA%\Bardwidth\library.json`. On Linux, they are in `$XDG_STATE_HOME/Bardwidth/library.json` or `~/.local/state/Bardwidth/library.json`. A second instance has read-only access to saved settings.
+Windows stores settings, queue and library entries in `%LOCALAPPDATA%\Bardwidth\library.json`. On Linux, they are in `$XDG_STATE_HOME/Bardwidth/library.json` or `~/.local/state/Bardwidth/library.json`. The window size is saved in `window.json` in the same folder. A second instance has read-only access to saved settings.
 
 Windows communication signals report observed call events. A call already in progress when Bardwidth opens may initially appear only as another app's audible audio. Linux activity reporting requires a reachable PulseAudio-compatible server, and session lock reporting requires the desktop's session service. Unsupported or unavailable signals remain explicitly unavailable. Native Wayland does not offer the same general input-idle and foreground-window information as X11.
 

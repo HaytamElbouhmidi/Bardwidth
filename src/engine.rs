@@ -561,6 +561,7 @@ impl Engine {
                 let old_capture = session.view.capture_status;
                 if needs_scan && session.view.db.mode != SourceMode::YouTube {
                     session.begin_scan(LibraryAction::Refresh, scanner_tx.clone());
+                    session.startup_scan = true;
                     needs_scan = false;
                 }
                 session.tick();
@@ -688,6 +689,19 @@ fn state_path() -> PathBuf {
     state_folder().join("library.json")
 }
 
+fn scan_summary(found: usize, skipped: usize, offline: usize) -> String {
+    let mut summary = match found {
+        1 => "1 song in your music folders".to_owned(),
+        _ => format!("{found} songs in your music folders"),
+    };
+    for (count, label) in [(skipped, "skipped"), (offline, "unavailable")] {
+        if count > 0 {
+            summary.push_str(&format!("  ·  {count} {label}"));
+        }
+    }
+    summary
+}
+
 fn lock_storage(path: &Path) -> io::Result<fs::File> {
     fs::create_dir_all(path.parent().ok_or(io::ErrorKind::InvalidInput)?)?;
     let lock = fs::File::options()
@@ -774,6 +788,8 @@ struct Session {
     history: VecDeque<String>,
     trail: listening::Trail,
     finding: Option<listening::Finding>,
+    /// The first scan after opening. It stays silent when nothing changed.
+    startup_scan: bool,
     unavailable: BTreeSet<String>,
     retries: RetryBook,
     retry_intent: Option<(Option<String>, TrackStart)>,
@@ -903,6 +919,7 @@ impl Session {
             history: VecDeque::new(),
             trail: listening::Trail::default(),
             finding: None,
+            startup_scan: false,
             unavailable: BTreeSet::new(),
             retries: RetryBook::default(),
             retry_intent: None,
@@ -3989,6 +4006,11 @@ impl Session {
                 let skipped = scan.skipped;
                 let offline = scan.unavailable.len();
                 let found = scan.tracks.len();
+                let known = db
+                    .songs
+                    .iter()
+                    .filter(|song| song.video_id().is_none())
+                    .count();
                 self.view.unavailable_paths = Arc::new(scan.unavailable.clone());
                 self.unavailable.clear();
                 Arc::make_mut(db).sync_library(roots, singles, scan);
@@ -4000,9 +4022,11 @@ impl Session {
                     });
                 }
                 self.apply_filters();
-                self.view.message = format!(
-                    "Personal music  ·  {found} found  ·  {skipped} skipped  ·  {offline} unavailable"
-                );
+                let changed = (found, skipped, offline) != (known, 0, 0);
+                if changed || !std::mem::take(&mut self.startup_scan) {
+                    self.view.message = scan_summary(found, skipped, offline);
+                }
+                self.startup_scan = false;
             }
             Import(result) => {
                 self.unavailable.clear();
@@ -5058,6 +5082,43 @@ fn confirm_text_scene(session: &mut Session, scene: Situation) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn opening_the_app_reports_a_music_scan_only_when_something_changed() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path().join("music");
+        let mut session = Session::load(&directory.path().join("library.json"));
+        let song = |name: &str| Track {
+            id: name.into(),
+            path: root.join(name),
+            ..Track::default()
+        };
+        let mut scan = |startup: bool, names: &[&str], skipped: usize| {
+            session.startup_scan = startup;
+            session.view.message.clear();
+            session.handle(Command::Scanned(Inventory {
+                roots: vec![root.clone()],
+                singles: Vec::new(),
+                scan: crate::import::LibraryScan {
+                    tracks: names.iter().map(|name| song(name)).collect(),
+                    skipped,
+                    unavailable: Vec::new(),
+                },
+            }));
+            session.view.message.clone()
+        };
+        assert_eq!(scan(true, &["one.flac"], 0), "1 song in your music folders");
+        assert_eq!(scan(true, &["one.flac"], 0), "");
+        assert_eq!(
+            scan(false, &["one.flac"], 0),
+            "1 song in your music folders",
+            "a requested scan always answers"
+        );
+        assert_eq!(
+            scan(true, &["one.flac", "two.flac"], 3),
+            "2 songs in your music folders  ·  3 skipped"
+        );
+    }
 
     #[test]
     fn appearance_saves_without_reselecting_music_or_resetting_capture() {

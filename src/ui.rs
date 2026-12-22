@@ -477,7 +477,7 @@ impl App {
                 RichText::new(if count == 1 {
                     "1 song".to_owned()
                 } else {
-                    format!("{count} songs")
+                    format!("{} songs", grouped(count))
                 })
                 .size(13.)
                 .color(p.muted),
@@ -2200,6 +2200,18 @@ impl eframe::App for App {
         // Losing the window size is not worth a message while the app closes.
         let _ = self.state.window.save(&crate::engine::state_folder());
     }
+}
+
+/// 12345 is easier to read as 12,345.
+fn grouped(count: usize) -> String {
+    let digits = count.to_string();
+    let first = (digits.len() + 2) % 3 + 1;
+    let mut text = digits[..first].to_owned();
+    for start in (first..digits.len()).step_by(3) {
+        text.push(',');
+        text.push_str(&digits[start..start + 3]);
+    }
+    text
 }
 
 fn field(ui: &mut Ui, label: &str, value: &mut String) {
