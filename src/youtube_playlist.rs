@@ -1184,16 +1184,20 @@ mod tests {
 
     #[test]
     #[ignore = "Contacts YouTube"]
-    fn public_links_and_searches_work_on_request() {
-        let cancel = AtomicBool::new(false);
-        let song = look_up("jNQXAC9IVRw", &cancel).unwrap();
+    fn a_public_link_is_read_on_request() {
+        let song = look_up("jNQXAC9IVRw", &AtomicBool::new(false)).unwrap();
         println!(
             "{} · {} · {} s",
             song.title, song.artist, song.duration_secs
         );
         assert_eq!(song.id, "yt:jNQXAC9IVRw");
         assert!(!song.title.is_empty() && song.duration_secs > 0.0);
-        let found = search_on_request("undertale megalovania", &cancel).unwrap();
+    }
+
+    #[test]
+    #[ignore = "Contacts YouTube"]
+    fn a_public_search_works_on_request() {
+        let found = search_on_request("undertale megalovania", &AtomicBool::new(false)).unwrap();
         for song in found.iter().take(5) {
             println!(
                 "{} · {} · {} s",

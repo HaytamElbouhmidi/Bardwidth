@@ -210,11 +210,23 @@ jobs:
       - name: Verify automatic YouTube setup on Linux
         continue-on-error: true
         run: cargo test --locked linux_can_prepare_youtube_runtime -- --ignored
-      - name: Verify live YouTube searches in every category
+      - name: Verify a live YouTube search
+        continue-on-error: true
+        run: cargo test --locked a_public_search_works_on_request -- --ignored --nocapture
+      - name: Verify a live YouTube link
+        continue-on-error: true
+        run: cargo test --locked a_public_link_is_read_on_request -- --ignored --nocapture
+      - name: Review live uploads in every category
         continue-on-error: true
         run: |
-          cargo test --locked public_links_and_searches_work_on_request -- --ignored --nocapture
-          cargo test --locked public_game_and_anime_searches_find_eligible_music -- --ignored --nocapture
+          mkdir -p artifacts/music
+          BARDWIDTH_MUSIC_REPORT="$PWD/artifacts/music/uploads-0.22.0.tsv" cargo test --locked public_uploads_must_prove_their_category -- --ignored
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: Bardwidth-Music-Review-0.22.0
+          path: artifacts/music/uploads-0.22.0.tsv
+          if-no-files-found: warn
       - name: Build the native Linux player
         run: cargo build --release --locked
       - name: Check bounded playback selection resources
