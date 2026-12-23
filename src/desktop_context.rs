@@ -1,4 +1,4 @@
-//! Bardwidth 0.20.0 | Typed local activity hints with shared browser identities.
+//! Bardwidth v0.24.0 | Typed local activity hints with shared browser identities.
 
 use crate::profile::Mood;
 
@@ -296,6 +296,10 @@ pub(crate) fn classify(
         },
         ..DesktopContext::estimate(activity, source)
     };
+    if activity == "Playing" {
+        // Nothing is known about the game yet. An upbeat song is close to whatever comes next.
+        (context.energy, context.mood) = (1, Mood::Any);
+    }
     if pixels.is_some_and(minimal_detail) {
         context.activity = if kind == ContextKind::Game {
             "Game screen with little detail"
@@ -573,10 +577,9 @@ mod tests {
             .activity,
             "Game menu"
         );
-        assert_eq!(
-            classify(Some("dota2.exe"), Some("Dota 2"), true, None).activity,
-            "Playing"
-        );
+        let playing = classify(Some("dota2.exe"), Some("Dota 2"), true, None);
+        assert_eq!(playing.activity, "Playing");
+        assert_eq!((playing.energy, playing.mood), (1, Mood::Any));
         assert_eq!(
             classify(Some("winword"), Some("League of Legends.docx"), true, None).kind,
             ContextKind::Desktop

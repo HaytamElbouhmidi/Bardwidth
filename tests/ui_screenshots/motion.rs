@@ -1,4 +1,4 @@
-//! Bardwidth v0.23.0 | Record actual native transitions for the public UI tour.
+//! Bardwidth v0.24.0 | Record actual native transitions for the public UI tour.
 use super::*;
 use crate::action::{Pace, Reading, recorded};
 use serde::Serialize;
@@ -46,9 +46,9 @@ const DEMOS: &[Demo] = &[
     },
     Demo {
         name: "game-sync",
-        description: "The activity mark follows a recorded run of Freedoom, five times faster. Then the pointer rests on a choice and its explanation opens.",
+        description: "The activity mark follows a recorded run of Freedoom, five times faster, and a strong song steps back while it is quiet. Then the pointer rests on a choice and its explanation opens.",
         tab: Tab::Games,
-        actions: &[(9.2, "~Only games I pick")],
+        actions: &[(9.2, "~2 minutes")],
         duration: 12.4,
         expected_tab: Tab::Games,
         expected_motion: true,
@@ -194,10 +194,11 @@ impl MotionApp {
             active: true,
             provisional: false,
         };
+        self.view.softness = crate::adaptive_music::softness(2, rule.energy);
         self.view.adaptive_response = if reading.pace == Pace::Action {
-            crate::adaptive_music::Status::Switching
-        } else {
             crate::adaptive_music::Status::CurrentFits
+        } else {
+            crate::adaptive_music::Status::Softer
         };
     }
 
@@ -283,6 +284,16 @@ impl eframe::App for MotionApp {
             self.view = sample_view();
             Arc::make_mut(&mut self.view.db).appearance = DARK_GREEN;
             Arc::make_mut(&mut self.view.db).language = LanguagePreferences::default();
+            if demo.name == "game-sync" {
+                // A strong song plays, so the production rules decide how far it steps back.
+                let db = Arc::make_mut(&mut self.view.db);
+                for song in Arc::make_mut(&mut db.songs) {
+                    if song.id == "sample:trail" {
+                        song.energy = 2;
+                    }
+                }
+                self.view.current = Some("sample:trail".into());
+            }
             self.app = fixture_app(ctx, &self.view);
             let (tx, commands) = mpsc::channel();
             self.app.engine.tx = tx;

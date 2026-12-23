@@ -1,9 +1,9 @@
-//! Bardwidth v0.23.0 | Stable musical phrases and fresh choices for game events.
+//! Bardwidth v0.24.0 | Stable musical phrases and fresh choices for game events.
 #[cfg(test)]
 use crate::installed_games::DetectedGame;
 use crate::{
-    adaptive_music::{self, Status as AdaptiveStatus},
-    audio::{OutputDevice, OutputHealth, Player, output_devices},
+    adaptive_music::{self, PlayAtLeast, Status as AdaptiveStatus},
+    audio::{Entry, OutputDevice, OutputHealth, Player, output_devices},
     auto_cues,
     catalog::{
         AutoQueueMode, Catalog, MusicCategory, PlaylistAction, ResumePlayback, SourceMode, genres,
@@ -50,7 +50,9 @@ use std::{
     time::{Duration, Instant},
 };
 
+mod ahead;
 mod listening;
+mod shapes;
 pub use listening::{Found, FoundUse};
 
 const FOCUS_FADE_SECONDS: f32 = 0.65;
@@ -67,8 +69,18 @@ const MAX_START_RETRIES: u8 = 2;
 const MAX_START_SEARCHES: u8 = 3;
 const AUTO_QUEUE_LENGTH: usize = 5;
 const RESUME_INTERVAL: Duration = Duration::from_secs(10);
-/// About one second of pictures.
-const BOSS_PICTURES: u8 = 4;
+const PLANNING_INTERVAL: Duration = Duration::from_secs(1);
+
+/// Everything that can lead to another choice of songs.
+#[derive(PartialEq)]
+struct Planned {
+    library: usize,
+    started: u64,
+    music: (u8, Mood, Option<Situation>),
+    prepared: [Option<bool>; 2],
+    unavailable: usize,
+    running: bool,
+}
 
 struct Discovery {
     result: Receiver<Result<Vec<Track>, String>>,
@@ -354,6 +366,8 @@ pub enum Command {
     Adaptive(bool),
     Target(TargetMode, Vec<String>),
     Away(AwayMode),
+    PlayAtLeast(PlayAtLeast),
+    SofterWhenQuiet(bool),
     GameGenre(String, GameGenre),
     FixedIntensity(String, Option<u8>),
     SceneRule(String, Situation, Option<SituationRule>),
@@ -443,6 +457,10 @@ pub struct View {
     pub playback_response: PlaybackDecision,
     pub adaptive_response: AdaptiveStatus,
     pub automatic_transitions: u64,
+    /// 0 while a song plays in full, up to 1 while it steps back in a quiet moment.
+    pub softness: f32,
+    /// Local songs whose energy is still a guess from their tags.
+    pub unmeasured: usize,
     pub tracks_started: u64,
     pub system_status: String,
     pub capture_status: CaptureStatus,
@@ -757,6 +775,8 @@ struct Session {
     lookahead: Option<Online>,
     local_preparation: Option<LocalPreparation>,
     local_prepared: Option<String>,
+    ahead: ahead::Ahead,
+    planned: Option<(Instant, Planned)>,
     pending_selection_reason: Option<(String, String)>,
     selection_origin: Option<&'static str>,
     discovery: Option<Discovery>,
@@ -777,7 +797,7 @@ struct Session {
     scene_tracker: Tracker,
     combat_tracker: auto_cues::CombatTracker,
     action: crate::action::Sense,
-    boss_pictures: u8,
+    shapes: shapes::Shapes,
     scene_window: Option<Window>,
     scene_profile: Option<String>,
     scene_content_epoch: u64,
@@ -895,6 +915,8 @@ impl Session {
             lookahead: None,
             local_preparation: None,
             local_prepared: None,
+            ahead: ahead::Ahead::default(),
+            planned: None,
             pending_selection_reason: None,
             selection_origin: None,
             discovery: None,
@@ -915,7 +937,7 @@ impl Session {
             scene_tracker: Tracker::default(),
             combat_tracker: auto_cues::CombatTracker::default(),
             action: crate::action::Sense::default(),
-            boss_pictures: 0,
+            shapes: shapes::Shapes::default(),
             scene_window: None,
             scene_profile: None,
             scene_content_epoch: 0,
@@ -1389,6 +1411,31 @@ impl Session {
         })
     }
 
+    /// The song for a change in the middle of the current one. A request that waits for its
+    /// moment comes first.
+    fn pick_for_change(&self, rule: SituationRule, situation: Option<Situation>) -> Option<&Track> {
+        let db = &self.view.db;
+        let current = self.view.track()?;
+        let now = current.fit(rule).0;
+        db.active_requests()
+            .filter(|request| !self.unavailable.contains(&request.id))
+            .filter_map(|request| db.playable(&request.id))
+            .find(|song| {
+                song.fit(rule).0 < now
+                    && !db.recent_scene_repeat(song)
+                    && db.recording_key(&song.id) != db.recording_key(&current.id)
+            })
+            .or_else(|| {
+                db.pick_for_change(
+                    rule,
+                    situation,
+                    current,
+                    &self.selection_history(),
+                    &self.unavailable,
+                )
+            })
+    }
+
     fn refill_auto_queue(&mut self) {
         self.view.auto_queue.clear();
         if !self.view.db.auto_queue {
@@ -1581,16 +1628,66 @@ impl Session {
             && !self.view.db.recent_scene_repeat(song)
             // Explicit queued tracks take priority over an in-game transition.
             && !self.requested
-            && self.view.track().is_some_and(|current| {
-                // Lyrics and tempo preferences alone do not interrupt an already fitting song.
-                let fit = |track| {
-                    let (energy, mood, _) =
-                        self.view.db.match_score(track, context.rule, context.situation);
-                    (energy, mood)
-                };
-                fit(song) < fit(current)
-                    || self.starts_new_match_phase(context) && fit(song) == fit(current)
-            })
+            // Mood, lyrics and tempo alone do not interrupt a song with the right energy.
+            && self
+                .view
+                .track()
+                .is_some_and(|current| song.fit(context.rule).0 < current.fit(context.rule).0)
+    }
+
+    /// Time the current song was really heard. Pauses and seeking do not add to it.
+    fn heard_seconds(&self) -> f32 {
+        self.audio
+            .as_ref()
+            .map_or(self.view.elapsed, |player| player.listened().as_secs_f32())
+    }
+
+    fn almost_over(&self) -> bool {
+        self.view.length > 0.0 && self.view.length - self.view.elapsed < adaptive_music::ALMOST_OVER
+    }
+
+    /// A song that starts by itself in the middle of a fight skips a long quiet introduction.
+    fn opening(&self, song: &Track, start: TrackStart) -> f32 {
+        let at_least = self.view.db.play_at_least.seconds();
+        if !start.automatic
+            || start.requested
+            || at_least.is_infinite()
+            || !self.view.scene.is_some_and(adaptive_music::is_pressure)
+            || self.view.energy < 2
+            || self.resume_seek.is_some()
+        {
+            return 0.0;
+        }
+        self.view
+            .db
+            .song_map(&song.id)
+            .map_or(0.0, |map| map.strong_opening(at_least + start.fade))
+    }
+
+    /// Let a strong song step back while the moment asks for less, and open up again with it.
+    fn follow_inside_song(&mut self) {
+        let follows = self.view.db.softer_when_quiet
+            // A fixed music energy is no quiet moment.
+            && self.view.db.adaptive
+            && self.view.db.auto_queue
+            && self.view.db.auto_queue_mode == AutoQueueMode::Context
+            && !self.requested;
+        let amount = self.view.track().filter(|_| follows).map_or(0.0, |song| {
+            adaptive_music::softness(song.energy, self.view.energy)
+        });
+        if amount == self.view.softness {
+            return;
+        }
+        // A fight has to be heard at once. A quiet moment may take its time.
+        let seconds = if amount > self.view.softness {
+            3.0
+        } else {
+            0.9
+        };
+        self.view.softness = amount;
+        if let Some(player) = &self.audio {
+            player.soften(amount, seconds);
+        }
     }
 
     fn starts_new_match_phase(&self, context: SceneTransition) -> bool {
@@ -1805,10 +1902,13 @@ impl Session {
         let evidence = evidence?;
         let context = self.scene_transition()?;
         let scene = context.situation?;
+        let misfit = adaptive_music::Misfit(self.view.track()?.fit(context.rule).0);
         let response = adaptive_music::response(
             scene,
             evidence,
             self.starts_new_match_phase(context),
+            misfit,
+            self.view.db.play_at_least,
             self.view.db.fade,
         )?;
         if let Some(detail) = &mut self.view.diagnostic_detail {
@@ -1841,6 +1941,14 @@ impl Session {
             self.view.adaptive_response = AdaptiveStatus::Preparing;
             return None;
         }
+        if misfit.0 == 0 {
+            self.view.adaptive_response = AdaptiveStatus::CurrentFits;
+            return None;
+        }
+        if self.almost_over() {
+            self.view.adaptive_response = AdaptiveStatus::AlmostOver;
+            return None;
+        }
         if let Some(status) = self.music_continuity.waiting(
             Detection {
                 situation: scene,
@@ -1848,10 +1956,15 @@ impl Session {
             },
             context.rule,
             response,
-            self.view.elapsed,
+            self.heard_seconds(),
             now,
         ) {
-            self.view.adaptive_response = status;
+            self.view.adaptive_response =
+                if self.view.softness > 0.0 && status != AdaptiveStatus::WholeSong {
+                    AdaptiveStatus::Softer
+                } else {
+                    status
+                };
             return None;
         }
         if self.transition_attempt_at.is_some_and(|attempt| {
@@ -1860,7 +1973,10 @@ impl Session {
             self.view.adaptive_response = AdaptiveStatus::Confirming;
             return None;
         }
-        let Some(candidate) = self.pick().cloned() else {
+        let Some(candidate) = self
+            .pick_for_change(context.rule, context.situation)
+            .cloned()
+        else {
             self.view.adaptive_response = AdaptiveStatus::FindingMatch;
             self.seek_scene_match(now);
             return None;
@@ -1868,21 +1984,8 @@ impl Session {
         let fits = self.scene_start_still_fits_at(context, &candidate, now);
         self.trace_candidate(&candidate, Some(context), "candidate selection", !fits);
         if !fits {
-            let current_fits = self.view.track().is_some_and(|song| {
-                let (energy, mood, _) =
-                    self.view
-                        .db
-                        .match_score(song, context.rule, context.situation);
-                energy == 0 && mood == 0
-            });
-            self.view.adaptive_response = if current_fits {
-                AdaptiveStatus::CurrentFits
-            } else {
-                AdaptiveStatus::FindingMatch
-            };
-            if !current_fits {
-                self.seek_scene_match(now);
-            }
+            self.view.adaptive_response = AdaptiveStatus::FindingMatch;
+            self.seek_scene_match(now);
             return None;
         }
         self.transition_attempt_at = Some(now);
@@ -2545,7 +2648,7 @@ impl Session {
         {
             self.clear_online_start();
         }
-        if self.local_prepared.as_deref() != Some(&song.id) {
+        if self.local_prepared.as_deref() != Some(&song.id) && !self.ahead.is_ready(&song.id) {
             return self.prepare_local(song, start);
         }
         let level = self.view.db.track_level(&song.id);
@@ -2556,11 +2659,15 @@ impl Session {
                     .map_or(self.view.elapsed, |player| player.position().as_secs_f32()),
             );
         }
+        let entry = Entry {
+            fade: start.fade,
+            start: self.opening(song, start),
+        };
         let output = self.output();
         match output {
             Ok(player) => {
                 player.set_track_level(level);
-                player.play(&song.path, start.fade)?;
+                player.play(&song.path, entry)?;
             }
             Err(_) => {
                 self.pending_start = Some((song.clone(), start));
@@ -2584,6 +2691,12 @@ impl Session {
         }
         self.local_preparation = None;
         self.local_prepared = None;
+        if let Some(reading) = self.ahead.hand_over(&song.id, start) {
+            self.local_preparation = Some(reading);
+            self.view.preparing_local = Some(song.title.clone());
+            self.view.pending_playback = true;
+            return Ok(());
+        }
         let path = song.path.clone();
         let cancel = Arc::new(AtomicBool::new(false));
         let worker_cancel = cancel.clone();
@@ -2639,6 +2752,9 @@ impl Session {
                 return;
             }
         };
+        if analysis.level.frames > 0 {
+            self.ahead.mark_ready(&song.id);
+        }
         Arc::make_mut(&mut self.view.db).record_analysis(&song.id, analysis);
         if task
             .start
@@ -2870,6 +2986,7 @@ impl Session {
         self.pick().filter(|song| song.video_id().is_some())
     }
 
+    /// The song for the opposite kind of moment, so a change does not have to wait for it.
     fn prefetch_response_candidate(&self) -> Option<&Track> {
         if !self.view.db.adaptive
             || !self.view.db.auto_queue
@@ -2884,33 +3001,13 @@ impl Session {
         } else if self.view.energy < 2 {
             Situation::Combat
         } else {
-            Situation::Traversal
+            Situation::Exploration
         };
-        let mut blocked = self.unavailable.clone();
-        blocked.extend(self.view.current.iter().cloned());
-        blocked.extend(
-            self.view
-                .db
-                .requests
-                .iter()
-                .map(|request| request.id.clone()),
-        );
-        if let Some(next) = self.pick() {
-            blocked.insert(next.id.clone());
-        }
-        self.view.db.block_matching_recordings(&mut blocked);
-        self.view
-            .db
-            .pick_for_situation(
-                self.scene_music_rule(Detection {
-                    situation: scene,
-                    evidence: Evidence::GameData,
-                }),
-                Some(scene),
-                &self.selection_history(),
-                &blocked,
-            )
-            .filter(|song| song.video_id().is_some())
+        let rule = self.scene_music_rule(Detection {
+            situation: scene,
+            evidence: Evidence::GameData,
+        });
+        self.pick_for_change(rule, Some(scene))
     }
 
     fn prefetch_next(&mut self) {
@@ -3371,9 +3468,13 @@ impl Session {
                         .map_or(self.view.elapsed, |player| player.position().as_secs_f32()),
                 );
             }
+            let entry = Entry {
+                fade: start.fade,
+                start: self.opening(&song, start),
+            };
             match self.output().and_then(|player| {
                 player.set_track_level(Some(clip.analysis.level));
-                player.play_clip(audio_key(&song), clip, start.fade)
+                player.play_clip(audio_key(&song), clip, entry)
             }) {
                 Ok(()) => self.track_started(&song, start),
                 Err(error) => {
@@ -3455,6 +3556,7 @@ impl Session {
         self.view.paused = false;
         self.view.away_paused = false;
         self.view.elapsed = 0.;
+        self.view.softness = 0.;
         self.view.length = self
             .audio
             .as_ref()
@@ -3470,9 +3572,7 @@ impl Session {
         if let Some((id, position)) = self.resume_seek.take()
             && id == song.id
             && self.view.seekable
-            && position.is_finite()
-            && position > 0.
-            && (self.view.length <= 0. || position < self.view.length - 0.5)
+            && adaptive_music::worth_resuming(position, self.view.length)
             && let Some(player) = &mut self.audio
             && player.seek(Duration::from_secs_f32(position)).is_ok()
         {
@@ -4325,6 +4425,8 @@ impl Session {
                 }
             }
             Fade(secs) => Arc::make_mut(db).fade = secs.clamp(0.5, 12.),
+            PlayAtLeast(choice) => Arc::make_mut(db).play_at_least = choice,
+            SofterWhenQuiet(enabled) => Arc::make_mut(db).softer_when_quiet = enabled,
             ResumePrevious => {
                 self.retry_intent = None;
                 self.view.retry_message.clear();
@@ -4538,6 +4640,7 @@ impl Session {
             self.scene_tracker = Tracker::default();
             self.music_continuity.clear_candidate();
             self.combat_tracker.reset();
+            self.shapes.reset();
             self.text_reader.reset();
             self.text_region = self.sensor.initial_text_region();
             self.health.reset();
@@ -4620,6 +4723,7 @@ impl Session {
         }
         self.scene_window?;
         self.view.action = self.sense_action(Instant::now());
+        self.shapes.feel(self.view.action, Instant::now());
         let current = self.scene_profile.as_deref();
         let settings = current.and_then(|key| self.view.db.profiles.get(key));
         if let Some(energy) = settings.and_then(|settings| settings.fixed_intensity) {
@@ -4711,25 +4815,14 @@ impl Session {
                 });
             }
             let combat = self.combat_tracker.observe(genre, &rgb, now);
-            // A red bar in a menu can look like the health of a boss. A fight is also loud or fast.
-            let calm = self
-                .view
-                .scene
-                .is_none_or(|scene| !adaptive_music::is_pressure(scene))
-                && self.view.action.is_some_and(|action| {
-                    action.pace != crate::action::Pace::Action && action.level < 0.5
-                });
-            let shape = auto_cues::detect(genre, &rgb);
-            // A boss keeps its health bar for a while. A passing shape does not.
-            self.boss_pictures = if shape == Some(Situation::Boss) {
-                self.boss_pictures.saturating_add(1)
-            } else {
-                0
-            };
-            shape
-                .filter(|scene| *scene != Situation::Boss || self.boss_pictures >= BOSS_PICTURES)
-                .or_else(|| combat.then_some(Situation::Combat))
-                .filter(|scene| !calm || !adaptive_music::is_pressure(*scene))
+            self.shapes
+                .judge(
+                    auto_cues::detect(genre, &rgb),
+                    combat,
+                    self.view.scene,
+                    self.view.action,
+                    now,
+                )
                 .map(|situation| Detection {
                     situation,
                     evidence: Evidence::Hud,
@@ -4997,16 +5090,20 @@ impl Session {
         self.collect_local();
         self.collect_lookahead();
         self.collect_online();
+        let plan = self.planning_is_due(Instant::now());
+        self.read_ahead(Instant::now(), plan);
         if self.reselect {
             self.refill_auto_queue();
         }
         self.publish_trail();
-        self.view.can_replay_recent = self.pick().is_none()
-            && self
-                .view
-                .db
-                .replay_candidate(&self.unavailable, self.view.current.as_deref())
-                .is_some();
+        if plan {
+            self.view.can_replay_recent = self.pick().is_none()
+                && self
+                    .view
+                    .db
+                    .replay_candidate(&self.unavailable, self.view.current.as_deref())
+                    .is_some();
+        }
         let Some(player) = &self.audio else {
             self.view.adaptive_response = if self.view.pending_playback
                 || self.view.loading.is_some()
@@ -5022,6 +5119,8 @@ impl Session {
         if let Some(length) = player.duration() {
             self.view.length = length.as_secs_f32();
         }
+        let ended = player.ended();
+        self.follow_inside_song();
         if !self.running() {
             self.try_scene_transition(detection, Instant::now());
             return;
@@ -5029,11 +5128,11 @@ impl Session {
         let fade = self.view.db.fade;
         let length = self.view.length;
         let overlap = fade.min(length * 0.4);
-        let ended = player.ended();
         if self.resume_at.elapsed() >= RESUME_INTERVAL {
             self.remember_playback();
         }
-        if self.view.db.auto_queue
+        if plan
+            && self.view.db.auto_queue
             && (self
                 .view
                 .auto_queue
@@ -5062,8 +5161,31 @@ impl Session {
             return;
         }
         // Prepare upcoming music and a possible response while the current track continues.
-        self.prefetch_next();
+        if plan {
+            self.prefetch_next();
+        }
         self.try_scene_transition(detection, Instant::now());
+    }
+
+    /// Choosing from thousands of songs takes a while. A computer that runs a game should do it
+    /// when something changed and otherwise once a second, not with every step.
+    fn planning_is_due(&mut self, now: Instant) -> bool {
+        let moment = Planned {
+            library: Arc::as_ptr(&self.view.db) as usize,
+            started: self.view.tracks_started,
+            music: (self.view.energy, self.view.mood, self.music_scene),
+            prepared: [&self.online, &self.lookahead]
+                .map(|task| task.as_ref().map(|task| task.start.is_some())),
+            unavailable: self.unavailable.len(),
+            running: self.running(),
+        };
+        let due = self.planned.as_ref().is_none_or(|(at, planned)| {
+            *planned != moment || now.saturating_duration_since(*at) >= PLANNING_INTERVAL
+        });
+        if due {
+            self.planned = Some((now, moment));
+        }
+        due
     }
 
     fn refresh_screen_share(&mut self) {

@@ -1,4 +1,4 @@
-//! Bardwidth v0.23.0 | Native navigation, settings, screenshots and motion captures.
+//! Bardwidth v0.24.0 | Native navigation, settings, screenshots and motion captures.
 
 use super::*;
 use crate::{
@@ -246,10 +246,23 @@ const SCREENS: &[Screen] = &[
     Screen::new(
         "game-sync.png",
         Tab::Games,
-        "What the game is doing right now, the music it gets and which games are followed.",
+        "What the game is doing right now, the music it gets and how long every song plays.",
     ),
     Screen {
         appearance: DARK_GREEN,
+        scroll: -400.,
+        scroll_anchor: Some("Every song plays at least"),
+        hover: Some("Softer in quiet moments"),
+        ..Screen::new(
+            "song-changes.png",
+            Tab::Games,
+            "How long every song plays at least, and the explanation of softer music in quiet moments.",
+        )
+    },
+    Screen {
+        appearance: DARK_GREEN,
+        scroll: -500.,
+        scroll_anchor: Some("Games to follow"),
         hover: Some("Only games I pick"),
         ..Screen::new(
             "game-sync-explained.png",
@@ -258,7 +271,7 @@ const SCREENS: &[Screen] = &[
         )
     },
     Screen {
-        scroll: -440.,
+        scroll: -800.,
         scroll_anchor: Some("Installed games"),
         first_click: Some("Installed games  ·  3"),
         expand: Some("Launcher scan details"),
@@ -976,7 +989,9 @@ impl eframe::App for CaptureApp {
             }
         }
         self.frames += 1;
-        if matches!(self.frames, 3 | 32 | 50) && screen.scroll != 0. {
+        // The last correction comes before the pointer rests on something.
+        let scrolls = matches!(self.frames, 3 | 32) || self.frames == 50 && screen.hover.is_none();
+        if scrolls && screen.scroll != 0. {
             let anchor = screen.scroll_anchor.unwrap_or("");
             let position = text_position(ctx, anchor);
             let scroll = position.map_or_else(

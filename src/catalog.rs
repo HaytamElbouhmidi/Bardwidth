@@ -1,15 +1,17 @@
-//! Bardwidth v0.23.0 | Durable rotation, saved preferences and choices for online music.
+//! Bardwidth v0.24.0 | Durable rotation, saved preferences and choices for online music.
 mod evidence;
 mod recording;
 mod rotation;
 pub use crate::music_match::MusicCategory;
 use crate::{
+    adaptive_music::PlayAtLeast,
     engine::SceneSettings,
     import::{LibraryScan, Track, path_key, tagged_id, under, unique_paths},
     music_evidence::Version,
     music_match::MusicMatch,
     profile::{Mood, Situation, SituationRule},
     song_language::{Language, LanguagePreferences},
+    song_map::SongMap,
 };
 pub use evidence::Exclusion;
 pub(crate) use evidence::{Facts, MAX_BLOCKED_WORDS};
@@ -234,6 +236,10 @@ pub struct Catalog {
     pub volume: f32,
     pub output_device: Option<String>,
     pub fade: f32,
+    /// No automatic change ends a song sooner.
+    pub play_at_least: PlayAtLeast,
+    /// Strong songs step back while a game is quiet.
+    pub softer_when_quiet: bool,
     pub adaptive: bool,
     pub game: String,
     #[serde(default)]
@@ -257,6 +263,9 @@ pub struct Catalog {
     readings: Arc<evidence::Readings>,
     #[serde(skip)]
     recordings: Arc<Vec<String>>,
+    /// Keys from the tags of songs that were heard under another key.
+    #[serde(skip)]
+    own_keys: Arc<HashMap<usize, String>>,
 }
 
 impl Default for Catalog {
@@ -304,6 +313,8 @@ impl Default for Catalog {
             volume: 0.65,
             output_device: None,
             fade: 4.0,
+            play_at_least: PlayAtLeast::default(),
+            softer_when_quiet: true,
             adaptive: true,
             game: String::new(),
             target_mode: Some(crate::game::TargetMode::Automatic),
@@ -318,6 +329,7 @@ impl Default for Catalog {
             discovered: Arc::default(),
             readings: Arc::default(),
             recordings: Arc::default(),
+            own_keys: Arc::default(),
         }
     }
 }
@@ -336,6 +348,9 @@ impl Track {
             self.genre.clone_from(&previous.genre);
             self.energy = previous.energy;
             self.edited = true;
+        } else if previous.measured {
+            self.energy = previous.energy;
+            self.measured = true;
         }
         if self.mood_override.is_none() {
             self.mood_override = previous.mood_override;
@@ -344,6 +359,19 @@ impl Track {
             self.bpm = previous.bpm;
             self.bpm_override = true;
         }
+    }
+
+    /// Its energy may come from its sound. A mood tag and a choice by the listener know better.
+    fn energy_is_a_guess(&self) -> bool {
+        !self.edited && self.tagged_mood == Mood::Any
+    }
+
+    /// A file that nobody listened to yet. A jingle is too short to be measured.
+    pub fn wants_measuring(&self) -> bool {
+        self.video_id().is_none()
+            && !self.measured
+            && self.energy_is_a_guess()
+            && !(self.duration_secs > 0.0 && self.duration_secs < 20.0)
     }
 
     pub fn soundtrack_mood(&self) -> Mood {
@@ -577,7 +605,14 @@ impl Catalog {
             cached.remove(&oldest);
             aliases.remove(&oldest);
         }
+        let measured = (!analysis.map.is_empty())
+            .then_some(analysis.map.measured)
+            .filter(|measured| measured.valid())
+            .map(|measured| measured.energy());
         cached.insert(id.to_owned(), analysis);
+        if let Some(energy) = measured {
+            self.record_energies(&[(id.to_owned(), energy)]);
+        }
         if self.audio_aliases.get(id) != previous_alias.as_ref() {
             self.refresh();
         }
@@ -609,6 +644,35 @@ impl Catalog {
             .get(id)
             .map(|analysis| Arc::clone(&analysis.waveform))
             .filter(|waveform| !waveform.is_empty())
+    }
+
+    /// What a song sounds like replaces a guess from its tempo or genre.
+    pub fn record_energies(&mut self, measured: &[(String, u8)]) {
+        let measured: HashMap<&str, u8> = measured
+            .iter()
+            .map(|(id, energy)| (id.as_str(), (*energy).min(2)))
+            .collect();
+        let news = |song: &Track| {
+            measured.get(song.id.as_str()).copied().filter(|energy| {
+                song.energy_is_a_guess() && (!song.measured || song.energy != *energy)
+            })
+        };
+        if self.songs.iter().any(|song| news(song).is_some()) {
+            for song in Arc::make_mut(&mut self.songs) {
+                if let Some(energy) = news(song) {
+                    song.energy = energy;
+                    song.measured = true;
+                }
+            }
+        }
+    }
+
+    /// The strong and calm parts of a song that was read since the app started.
+    pub fn song_map(&self, id: &str) -> Option<Arc<SongMap>> {
+        self.analysis
+            .get(id)
+            .map(|analysis| Arc::clone(&analysis.map))
+            .filter(|map| !map.is_empty())
     }
 
     pub fn track_level(&self, id: &str) -> Option<crate::audio::AudioLevel> {
@@ -696,22 +760,6 @@ impl Catalog {
                 entry.sequence = self.play_sequence - index as u64;
             }
         }
-    }
-
-    pub fn block_matching_recordings(&self, blocked: &mut BTreeSet<String>) {
-        let recordings: HashSet<_> = blocked
-            .iter()
-            .filter_map(|id| self.recording_key(id))
-            .collect();
-        blocked.extend(
-            self.songs
-                .iter()
-                .filter(|song| {
-                    self.recording_key(&song.id)
-                        .is_some_and(|key| recordings.contains(key))
-                })
-                .map(|song| song.id.clone()),
-        );
     }
 
     pub fn is_disliked(&self, song: &Track) -> bool {
@@ -897,11 +945,25 @@ impl Catalog {
     pub fn automatic_eligible(&self, song: &Track) -> bool {
         self.eligible(song)
             && crate::youtube_playlist::automatic_candidate(song)
-            && !self.disliked_playback.contains(&playback_key(song))
-            && self
-                .recording_key(&song.id)
-                .is_none_or(|key| !self.disliked_playback.contains(key))
+            && !self.disliked_elsewhere(song)
             && self.automatic_exclusion(song).is_none()
+    }
+
+    /// Whether another upload or file of the same recording was disliked.
+    fn disliked_elsewhere(&self, song: &Track) -> bool {
+        if self.disliked_playback.is_empty() {
+            return false;
+        }
+        let disliked = |key: &str| self.disliked_playback.contains(key);
+        // Building the key again takes longer than all other checks together.
+        let stored = self.by_id.get(&song.id).and_then(|index| {
+            self.own_keys
+                .get(index)
+                .or_else(|| self.recordings.get(*index))
+        });
+        debug_assert!(stored.is_none_or(|key| *key == playback_key(song)));
+        stored.map_or_else(|| disliked(&playback_key(song)), |key| disliked(key))
+            || self.recording_key(&song.id).is_some_and(disliked)
     }
 
     fn category_allows(&self, song: &Track) -> bool {
@@ -960,16 +1022,24 @@ impl Catalog {
             .iter()
             .map(|entry| (entry.id.as_str(), entry.key.as_str()))
             .collect();
+        let mut own_keys = HashMap::new();
         self.recordings = Arc::new(
             self.songs
                 .iter()
-                .map(|song| {
-                    remembered_keys
-                        .get(song.id.as_str())
-                        .map_or_else(|| playback_key(song), |key| (*key).to_owned())
+                .enumerate()
+                .map(|(index, song)| {
+                    let key = playback_key(song);
+                    match remembered_keys.get(song.id.as_str()) {
+                        Some(remembered) if *remembered != key => {
+                            own_keys.insert(index, key);
+                            (*remembered).to_owned()
+                        }
+                        _ => key,
+                    }
                 })
                 .collect(),
         );
+        self.own_keys = Arc::new(own_keys);
         let disliked_keys: Vec<_> = self
             .disliked
             .iter()
@@ -1339,6 +1409,40 @@ impl Catalog {
         unavailable: &BTreeSet<String>,
     ) -> Option<&Track> {
         self.pick_with_anchor(rule, situation, None, history, unavailable)
+    }
+
+    /// The song for a change in the middle of another one. Its energy has to fit better than that
+    /// of the playing song, and it must not be one that was heard a moment ago.
+    pub fn pick_for_change(
+        &self,
+        rule: SituationRule,
+        situation: Option<Situation>,
+        current: &Track,
+        history: &VecDeque<String>,
+        unavailable: &BTreeSet<String>,
+    ) -> Option<&Track> {
+        let now = current.fit(rule).0;
+        let candidates = self
+            .automatic_pool(rule, situation, history, unavailable)
+            .into_iter()
+            .filter(|candidate| {
+                !candidate.blocked
+                    && candidate.song.fit(rule).0 < now
+                    && !self.recent_scene_repeat(candidate.song)
+            })
+            .collect::<Vec<_>>();
+        let best = candidates
+            .iter()
+            .map(|candidate| candidate.song.fit(rule).0)
+            .min()?;
+        self.best_automatic(
+            candidates
+                .into_iter()
+                .filter(|candidate| candidate.song.fit(rule).0 == best),
+            None,
+            history,
+        )
+        .map(|candidate| candidate.song)
     }
 
     pub fn pick_related(

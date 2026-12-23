@@ -454,7 +454,7 @@ pub(crate) fn recorded(rows: &str) -> Vec<(f32, Reading)> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     struct Game {
@@ -747,7 +747,6 @@ mod tests {
         }
     }
 
-    #[cfg(target_os = "linux")]
     pub(crate) fn readings(rows: &str) -> Vec<(f32, Reading)> {
         let mut result = Vec::new();
         replay(rows, 0.0, |time, reading| result.push((time, reading)));

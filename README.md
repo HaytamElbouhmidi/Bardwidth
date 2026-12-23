@@ -1,16 +1,16 @@
 # Bardwidth
 
-**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip)** · **[Linux setup](#linux-setup)** · **[Appearance](#appearance)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.23.0
+**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip)** · **[Linux setup](#linux-setup)** · **[Appearance](#appearance)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.24.0
 
-Bardwidth is a Rust music player that follows the pace of your game. A quiet stretch of exploration can bring in a slower song. When the action picks up, Bardwidth can crossfade to something faster.
+Bardwidth is a Rust music player that follows the pace of your game. A quiet stretch of exploration can bring in a slower song. When the action picks up, Bardwidth can crossfade to something faster. Every song still gets its time. You choose how long it plays at least.
 
 It works in every game, new or old, without a list or a setup. Bardwidth hears how loud your game is and sees whether its picture moves, and compares that with the last minutes of the same game.
 
 It checks YouTube uploads against offline lists of games, anime, films and artists before they count as that music. A phonk edit with an anime picture does not pass as anime music. You also choose which song languages can play.
 
-![Bardwidth v0.23.0 Now playing in Dark mode with the live sound display and the activity of the game](docs/now-playing-dark-v0.23.0.png)
+![Bardwidth v0.24.0 Now playing in Dark mode with the live sound display and the activity of the game](docs/now-playing-dark-v0.24.0.png)
 
-*All screenshots and GIFs show the native v0.23.0 interface with labeled sample data. The captures use Linux and the same shared interface as Windows.*
+*All screenshots and GIFs show the native v0.24.0 interface with labeled sample data. The captures use Linux and the same shared interface as Windows.*
 
 ## Find your way around
 
@@ -21,10 +21,10 @@ It checks YouTube uploads against offline lists of games, anime, films and artis
 | **Library** | Browse, sort and filter songs, link music folders and choose what can play |
 | **Playlists** | Import playlists and play, like, dislike or queue their songs |
 | **Queue** | Choose what plays next, manage suggestions and see recently played songs |
-| **Game sync** | See what Bardwidth notices in your game, choose the music energy and which games count, and set rules for one game |
+| **Game sync** | See what Bardwidth notices in your game, choose the music energy, how long songs play and which games count, and set rules for one game |
 | **Settings** | Change appearance, audio, backups, diagnostics and updates |
 
-The search field and **Add music** are available on every screen. **Music source** in the left navigation switches between local music, YouTube and both. **Song language** below it chooses the languages that automatic picks can use. Rest the pointer on a choice to see what it does. The player stays at the bottom while you browse. The [v0.23.0 release notes](docs/release-v0.23.0.md) describe what changed.
+The search field and **Add music** are available on every screen. **Music source** in the left navigation switches between local music, YouTube and both. **Song language** below it chooses the languages that automatic picks can use. Rest the pointer on a choice to see what it does. The player stays at the bottom while you browse. The [v0.24.0 release notes](docs/release-v0.24.0.md) describe what changed.
 
 ### Control music from the keyboard
 
@@ -63,7 +63,7 @@ Existing v0.13 installations receive a compatible update ZIP through the same co
 
 **Automatic checks are off by default.** Enable **Check automatically when Bardwidth starts** to check once at launch. You still choose when to download and install. Turn it off to return to manual checks.
 
-![The current Updates screen with automatic checks turned off](docs/settings-updates-v0.23.0.png)
+![The current Updates screen with automatic checks turned off](docs/settings-updates-v0.24.0.png)
 
 *This native Linux capture shows the shared manual update controls. Package-managed installations show their platform update instructions.*
 
@@ -145,11 +145,11 @@ The native window frame follows the selected mode on desktops that support appli
 
 Choose **Green**, **Navy**, **Teal**, **Slate** or **Amber** as a preset theme. Each preset works with either light or dark mode. Green keeps Bardwidth's original accent. Selecting a preset turns off the custom accent override.
 
-![Bardwidth appearance and animation controls in Dark mode](docs/settings-appearance-v0.23.0.png)
+![Bardwidth appearance and animation controls in Dark mode](docs/settings-appearance-v0.24.0.png)
 
 Enable **Custom accent color** to choose a different color with the color picker. To enter an exact color, type a hex value such as `#167C80`, then select **Apply color** or press **Enter**. The accent is used for primary controls, selected items and highlights. Text and hover colors adjust to remain readable with very light or very dark accents. Warning and error indicators keep their status colors.
 
-![Bardwidth with a custom accent color and hex input](docs/settings-custom-accent-v0.23.0.png)
+![Bardwidth with a custom accent color and hex input](docs/settings-custom-accent-v0.24.0.png)
 
 Use **Reset appearance** to restore light mode and the green accent. It keeps your animation preference.
 
@@ -164,41 +164,41 @@ These short recordings use actual clicks in the native app with sample data.
 <details>
 <summary>Move between the main screens</summary>
 
-![Actual navigation through Now playing, Library, Playlists, Queue, Game sync and Settings](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/main/docs/navigation-v0.23.0.gif)
+![Actual navigation through Now playing, Library, Playlists, Queue, Game sync and Settings](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/main/docs/navigation-v0.24.0.gif)
 
 </details>
 
 <details>
 <summary>See the player while a song plays</summary>
 
-![The native Now playing page with its sound display, turning record and playing marks](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/main/docs/live-player-v0.23.0.gif)
+![The native Now playing page with its sound display, turning record and playing marks](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/main/docs/live-player-v0.24.0.gif)
 
 </details>
 
 <details>
 <summary>See the activity of a game</summary>
 
-![The activity mark moves between quiet and action during a recorded run of Freedoom, then a choice explains itself](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/main/docs/game-sync-v0.23.0.gif)
+![The activity mark follows a recorded run of Freedoom while a strong song steps back in quiet moments, then a choice explains itself](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/main/docs/game-sync-v0.24.0.gif)
 
 </details>
 
 <details>
 <summary>Choose a song language</summary>
 
-![Two clicks leave one language out of automatic picks](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/main/docs/song-language-v0.23.0.gif)
+![Two clicks leave one language out of automatic picks](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/main/docs/song-language-v0.24.0.gif)
 
 </details>
 
 <details>
 <summary>Turn off animations for a still interface</summary>
 
-![The actual Interface animations switch is turned off, then Now playing opens as a still page](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/main/docs/disable-animations-v0.23.0.gif)
+![The actual Interface animations switch is turned off, then Now playing opens as a still page](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/main/docs/disable-animations-v0.24.0.gif)
 
 </details>
 
 ## Start playing
 
-Open your game, then press **Play** in Bardwidth. A new session starts with a fresh selection for the current game or app. Your listening history survives closing the app, so reopening it does not reset the rotation. To continue exactly where you left off, choose **Resume last song** on **Now playing** or under **Queue → Queue options**. Pausing and pressing Play again during the same session resumes the current song.
+Open your game, then press **Play** in Bardwidth. A new session starts with a fresh selection for the current game or app. Your listening history survives closing the app, so reopening it does not reset the rotation. To continue exactly where you left off, choose **Resume last song** on **Now playing** or under **Queue → Queue options**. A song that was almost over starts again. Pausing and pressing Play again during the same session resumes the current song.
 
 During automatic queue startup, a missing or unreadable local file can trigger a limited retry with another eligible song. If an explicitly resumed song cannot open, playback returns to selection for the current context. A failed direct song selection keeps the file's playback error visible. Switching to a local song cancels an earlier online start that is still being prepared.
 
@@ -214,7 +214,7 @@ Open **Settings → Audio & playback → Audio output** to choose an available a
 
 If that output disappears, playback waits with its position preserved. Switching to another system output is off by default. Enable **Switch to System default if the output disconnects** under **Advanced playback** if you want that behavior. A manually selected new output takes effect immediately. Output failures keep a prepared song available instead of marking the song as broken.
 
-![Audio output, volume and crossfade controls in Settings](docs/settings-audio-v0.23.0.png)
+![Audio output, volume and crossfade controls in Settings](docs/settings-audio-v0.24.0.png)
 
 ### Music during other activity
 
@@ -259,7 +259,7 @@ Calls and unrelated media are evaluated together. The strongest active response 
 2. The full Windows download uses its bundled, verified playback components. Linux, source builds and the compatibility Windows ZIP can obtain the required components automatically. Keep the app open if it shows **Preparing YouTube**.
 3. Leave **Auto queue** enabled to keep music coming. You can switch between music related to the current song and music selected for the screen context.
 
-![Search results with the source, language and version of each sample upload](docs/search-v0.23.0.png)
+![Search results with the source, language and version of each sample upload](docs/search-v0.24.0.png)
 
 Every result shows what Bardwidth knows about it, such as the anime it comes from, its language, or that it is a cover or a fan edit. **Play** starts it, the list button plays it next, and the plus button saves it to your library. Songs you only play are temporary. Bardwidth contacts YouTube for a search when you press **Enter**, never while you type. A result outside your music filters says which filter leaves it out.
 
@@ -278,7 +278,7 @@ Use music you own or have permission to play and mix. Supported local formats in
 <details>
 <summary>See how to link multiple folders</summary>
 
-![Three sample music folders within Library, with Rescan and Unlink controls](docs/library-folders-v0.23.0.png)
+![Three sample music folders within Library, with Rescan and Unlink controls](docs/library-folders-v0.24.0.png)
 
 Linked folders include subfolders. Bardwidth checks them on startup when personal music is enabled. Use **Rescan** after adding or retagging songs. **Unlink** removes that folder from Bardwidth and leaves the files on disk.
 
@@ -294,7 +294,7 @@ Select **Add music → YouTube playlist**, paste a public or unlisted playlist l
 | **Play playlist next** | Plays the eligible tracks in their playlist order after the current track. Starts right away when the player is idle. |
 | **Mix by situation** | Adds the tracks to the adaptive library. Bardwidth chooses songs based on the game and available track details. |
 
-![The native playlist import dialog with ordered and adaptive playback options](docs/playlist-import-v0.23.0.png)
+![The native playlist import dialog with ordered and adaptive playback options](docs/playlist-import-v0.24.0.png)
 
 Importing a playlist keeps your current source. In **Local music** mode, the playlist is saved without starting or queuing it. Switch to **YouTube** or **Local + YouTube**, open **Playlists** and choose the tracks you want to queue.
 
@@ -304,7 +304,7 @@ Imported energy and mood are estimates when the playlist has limited track detai
 
 Open **Playlists**, choose an imported playlist, and check individual tracks or use **Select all**. Choose **Like selected** or **Dislike selected** to rate them together. **Play next** queues the eligible selection in playlist order. **When it fits** lets Bardwidth schedule each selected song using the game situation.
 
-![The actual Select all action selects five sample playlist tracks for bulk rating and queue actions](docs/playlist-selection-v0.23.0.png)
+![The actual Select all action selects five sample playlist tracks for bulk rating and queue actions](docs/playlist-selection-v0.24.0.png)
 
 Bardwidth keeps the playlist and its track order after you close the app. If you imported a playlist before v0.8.0, import its link again to manage it in **Playlists**.
 
@@ -330,7 +330,7 @@ The reason for the current song appears below its title on **Now playing**. Hove
 
 Without a game, Bardwidth looks at the active program and its window title. Document work, text editing and browsing get relaxed music. Document and text programs keep their label in fullscreen. **Pause**, **Keep playing** and **Match the other window** decide what happens to the music when you leave a game.
 
-![Music categories and the song language choice in Library](docs/library-filters-v0.23.0.png)
+![Music categories and the song language choice in Library](docs/library-filters-v0.24.0.png)
 
 ### Music that belongs in its category
 
@@ -362,13 +362,13 @@ Titles often name their language, and the writing system helps too. When a title
 
 **Skip these versions** leaves out fan edits and videos that are not music, nightcore, slowed or sped up versions, and covers. These three start enabled. A translation sung by somebody else, such as a Hindi version of an anime opening, counts as a cover unless you asked for its language. You can also skip remixes and live performances. **Block words and channels** keeps a word or an uploader out of automatic picks.
 
-![Skipped versions, blocked words and blocked channels](docs/filters-versions-v0.23.0.png)
+![Skipped versions, blocked words and blocked channels](docs/filters-versions-v0.24.0.png)
 
 ### Correct a song in one step
 
 Select **Not right?** on **Now playing** when a song does not belong. You can mark it as the wrong kind of music, stop its language, skip that kind of version, or block its channel. Bardwidth moves on to the next song, and **Undo** appears for a few seconds.
 
-![The Not right? menu on a sample song in an unwanted language](docs/correct-a-song-v0.23.0.png)
+![The Not right? menu on a sample song in an unwanted language](docs/correct-a-song-v0.24.0.png)
 
 ### Streaming and game-music filters
 
@@ -387,12 +387,14 @@ The player shows **Stream credit** for an approved track. Use **Copy credit** an
 
 ## Game sync
 
-![Game sync with the activity of the game, the music energy and the games to follow](docs/game-sync-v0.23.0.png)
+![Game sync with the activity of the game, the music energy and how long every song plays](docs/game-sync-v0.24.0.png)
 
 | Part of the page | What it is for |
 | --- | --- |
 | **Right now** | The game, how busy it is, the moment Bardwidth noticed and the music that brings. **Hears the game** and **Sees the game** show what the reading is based on. |
 | **Music energy** | Let the music follow the game, or keep one kind of music |
+| **Every song plays at least** | How long a song stays before Bardwidth may change it by itself |
+| **Softer in quiet moments** | Lets a powerful song step back when a fight is over, instead of cutting it off |
 | **Games to follow** | Every game, only games you pick, or whatever you use |
 | **When I switch to another window** | Pause, keep playing, or match the other window |
 | **Installed games** | Games found in your launchers, with a way to remove one |
@@ -401,7 +403,7 @@ The player shows **Stream credit** for an approved track. Use **Copy credit** an
 
 Every choice explains itself. Rest the pointer on it, or reach it with the keyboard. The small **i** beside a heading explains the whole setting.
 
-![An explanation opens while the pointer rests on a choice](docs/game-sync-explained-v0.23.0.png)
+![An explanation opens while the pointer rests on a choice](docs/game-sync-explained-v0.24.0.png)
 
 ### Choose the music energy
 
@@ -413,6 +415,32 @@ Every choice explains itself. Rest the pointer on it, or reach it with the keybo
 | **High energy** | Fast and powerful songs all the time |
 
 The same control is on **Now playing**. Earlier versions called these choices Auto, Calm, Steady and Intense.
+
+### Choose how long every song plays
+
+![The four choices for how long a song plays at least, with the explanation of softer music in quiet moments](docs/song-changes-v0.24.0.png)
+
+| Choice | What happens |
+| --- | --- |
+| **30 seconds** | The music follows your game closely |
+| **1 minute** | A balance between staying with a song and following your game. This is the default. |
+| **2 minutes** | Songs change less often. A short fight rarely changes the song. |
+| **The whole song** | Every song plays to its end. Only the next song is chosen to fit your game. |
+
+Bardwidth never changes a song by itself before this time is over, whatever happens in your game. Only the time you really heard counts, so a pause does not use it up. **Next**, a song you pick and your other choices always work at once.
+
+After that time, a change still has to be worth it:
+
+- A song whose energy fits stays, even when another one has a slightly better mood.
+- A fight that lasts about three to five seconds brings strong music. In a calmer moment, a song that is only one step off stays twice as long.
+- After a fight, a strong song waits at least 45 seconds for the next one. In a game whose fights come back after a short walk, it waits longer, up to two minutes.
+- A song with less than 25 seconds left plays to its end, and the next one fits the moment.
+- A song that starts by itself in the middle of a fight skips a long quiet introduction. A song you pick always starts at its beginning.
+- Jingles under 45 seconds play by themselves only when nothing longer fits.
+
+**Softer in quiet moments** lets the music follow your game without changing the song. When a fight is over, a powerful song gets a little softer and less bright over three seconds and goes on. It opens up again within a second when the next fight begins. A song you picked yourself keeps its full sound.
+
+In an hour with each of three [recorded games](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/action/README.md), v0.23.0 replaced a song before its end 49, 84 and 80 times. v0.24.0 does so 4, 6 and 15 times, and more of the fight time gets strong music.
 
 ### Choose which games count
 
@@ -452,7 +480,7 @@ Open **Installed games** and select **Scan installed games**. Bardwidth reads th
 
 Select **Remove** beside a game that should never change your music. It stays removed when you scan again. Open **Removed games** and select **Restore** to bring it back. Saved games on a disconnected drive remain listed. **Launcher scan details** reports unreadable records, limits and unavailable install locations.
 
-![Expanded launcher scan details and sample saved game status](docs/game-scan-v0.23.0.png)
+![Expanded launcher scan details and sample saved game status](docs/game-scan-v0.24.0.png)
 
 ### A fixed screen or window
 
@@ -464,7 +492,7 @@ Bardwidth finds the right window by itself, on any screen. Open **More options**
 
 ### Rules for each game
 
-![Music for each moment of one game in the Navy theme](docs/game-rules-v0.23.0.png)
+![Music for each moment of one game in the Navy theme](docs/game-rules-v0.24.0.png)
 
 Bardwidth already picks fitting music. Open **Rules for each game** if one game should sound different. **Kind of game** decides the style, for example epic music for fights in a role-playing game. **Music energy** can keep one kind of music for this game. **Music for each moment** lists quiet moments, travel, action and menus first, then danger, winning and losing, waiting for a match, and story. Rest the pointer on a moment to see what it means.
 
@@ -508,7 +536,7 @@ Other supported phases include dialogue, cinematics, being downed, death, respaw
 
 With **Settings → Audio & playback → Advanced playback → Keep game context during brief app switches** enabled, a fully visible native game can remain the source for up to 5 seconds. It must stay on the selected monitor. A partial overlay can preserve identity for that bounded interval, but covered pixels do not count as a fresh scene. The configured Alt+Tab policy applies after the interval. If a specifically selected monitor disappears, choose another monitor explicitly. Bardwidth does not silently analyze a different screen.
 
-The text reader prepares its models while automatic game detection is enabled and processes one snapshot at a time. It requests new readings at intervals between 0.75 and 2 seconds, adjusted to the time the last read took. A useful first cue can update the **Now playing → Game sync** card before a song changes. Music follows sustained phases, with a listening interval between automatic changes and a longer quiet period before leaving combat music. Brief gaps in combat, respawn messages and small matching improvements do not each restart the soundtrack. Confirmed matchmaking and the first gameplay entry can still start suitable music promptly. Automatic changes use the selected crossfade duration once a suitable song is ready. Detection, confirmation and an uncached online song can add time. The current song keeps playing during preparation, and the new choice is checked again before it starts. Dialogue uses your interruption preference. Explicit song choices and **Play next** requests retain their priority.
+The text reader prepares its models while automatic game detection is enabled and processes one snapshot at a time. It requests new readings at intervals between 0.75 and 2 seconds, adjusted to the time the last read took. A useful first cue can update the **Now playing → Game sync** card before a song changes. Music follows sustained phases. Every song plays for the time you chose first, and there is a longer quiet period before leaving combat music. Brief gaps in combat, respawn messages and small matching improvements do not each restart the soundtrack. Matchmaking and the start of a match do not cut a song short either. Automatic changes use the selected crossfade duration once a suitable song is ready. Bardwidth prepares the next song and one for the opposite kind of moment ahead of time, so a change rarely has to wait for a file or a download. The current song keeps playing during preparation, and the new choice is checked again before it starts. Dialogue uses your interruption preference. Explicit song choices and **Play next** requests retain their priority.
 
 On Windows, League of Legends can also use fresh data from its local game client. Health loss, personal combat events, death and respawn support the soundtrack alongside screen cues. This works from the reported player state without requiring a particular HUD or a whitelist of game modes, so ARAM: Mayhem uses the same path. A fresh running-match reading can establish a provisional game baseline when pixels are unavailable. It does not turn an idle player or an unrelated kill elsewhere on the map into a combat cue. Open **Game sync → Rules for each game**, select League of Legends, and expand **League of Legends match data** to turn off **Use what the game reports**. An earlier choice to turn it off stays.
 
@@ -524,7 +552,7 @@ On Windows, League of Legends can also use fresh data from its local game client
 | **Related music** | Choose upcoming music using the current song's available artist, genre, mood and energy details. |
 | **Auto queue off** | Finish the current track and your manual requests, then stop. You can still press Play to choose starting music. |
 
-The **Suggestions** list is a flexible shortlist. A new scene can reorder it, bring in another eligible song, or trigger a crossfade before the current song ends. **Now playing → Up next** shows the present choice and whether it is a request or an automatic suggestion. Use **Play next** to make a suggestion an explicit request, or its thumbs-down button to exclude it. Your manual requests appear above the automatic list. Changing the automatic queue mode does not remove them.
+The **Suggestions** list is a flexible shortlist. A new scene can reorder it, bring in another eligible song, or trigger a crossfade once the current song had its time. **Now playing → Up next** shows the present choice and whether it is a request or an automatic suggestion. Use **Play next** to make a suggestion an explicit request, or its thumbs-down button to exclude it. Your manual requests appear above the automatic list. Changing the automatic queue mode does not remove them.
 
 Automatic choices skip the current recording and active queued copies. A saved history of up to **1,024 recordings** tracks play order across sessions without a four-hour reset. Selection considers suitable songs at the same or adjacent energy and treats an exact mood tag as a preference. Unheard and older suitable recordings take priority over repeatedly replaying a tiny exact-mood category. Automatic changes during a song also exclude the **last 12 recordings across all moods**. If no fresh improvement is ready, the current song continues. At a natural song ending, a small suitable pool can revisit its oldest song while retaining your filters. Suggested songs do not count as listened to.
 
@@ -542,7 +570,7 @@ Both modes respect the selected source, music categories, **Liked only**, dislik
 
 In **Library → Songs**, use **Play next** or **More → Queue when it fits**.
 
-![The dedicated Queue screen in Dark mode with manual requests and adaptive suggestions](docs/queue-dark-v0.23.0.png)
+![The dedicated Queue screen in Dark mode with manual requests and adaptive suggestions](docs/queue-dark-v0.24.0.png)
 
 - **Play next** reserves the next slot, even when a song has a different energy. Your newest Play next request goes first.
 - **When it fits** looks for matching energy and mood. After three other selections, the request takes priority over automatic picks. Play next still comes first.
@@ -550,14 +578,14 @@ In **Library → Songs**, use **Play next** or **More → Queue when it fits**.
 - **Queue → Recently played** lists the songs you heard. Play or queue one again, or search for it when it was only borrowed from a search.
 - **More → Edit song details** lets you correct the genre, BPM, energy and mood in Bardwidth. Your original file stays unchanged.
 
-Bardwidth uses a recognized mood tag first, then tempo, then genre. It defaults to **Upbeat** if it has too little information. BPM comes from file tags or your entry. Unknown values are left out. Personal tracks show the JPEG or PNG cover embedded in the file. A record icon appears if the file has no usable artwork. YouTube links show the original video thumbnail.
+Bardwidth needs to know how energetic a song is. Your own edit counts first, then a recognized mood tag. For every other song it listens: your files are read once in the background, one minute of each, and a YouTube song is measured while it loads. **Library** shows how many files are still waiting. Until then Bardwidth estimates the energy from tempo and genre, and uses **Upbeat** if it has too little information. Everything stays on your computer. BPM comes from file tags or your entry. Unknown values are left out. Personal tracks show the JPEG or PNG cover embedded in the file. A record icon appears if the file has no usable artwork. YouTube links show the original video thumbnail.
 
 <details>
 <summary>See the rating buttons and song editor</summary>
 
-![The actual song menu with thumbs up and thumbs down ratings, queue choices and song details](docs/song-menu-v0.23.0.png)
+![The actual song menu with thumbs up and thumbs down ratings, queue choices and song details](docs/song-menu-v0.24.0.png)
 
-![The native Edit song dialog with genre, tempo and energy controls](docs/song-details-v0.23.0.png)
+![The native Edit song dialog with genre, tempo and energy controls](docs/song-details-v0.24.0.png)
 
 </details>
 
@@ -570,7 +598,7 @@ Enter comma-separated genres in **Library → Music filters** or choose **More �
 <details>
 <summary>See genre exclusions and how to restore songs</summary>
 
-![Library music filters with excluded genres and a restore action for a disliked sample song](docs/filters-exclusions-v0.23.0.png)
+![Library music filters with excluded genres and a restore action for a disliked sample song](docs/filters-exclusions-v0.24.0.png)
 
 </details>
 
@@ -592,15 +620,17 @@ Windows outputs with unique device names use their stable endpoint identity, wit
 
 Open **Settings → Backup & diagnostics → Library backups** to export, import or restore a library backup. Successful saves retain a valid previous snapshot. A damaged or missing primary file with a saved backup opens a recovery session instead of overwriting that backup. Explicit restore preserves the pre-restore file. A second Bardwidth window cannot restore over the window holding the library writer lock, and exports cannot target the active data folder.
 
-**Copy diagnostic report** creates a report you can review and share yourself. The button shows **Copied** and a clipboard confirmation for four seconds. Report version 3 includes version, output scope, automatic or fixed display selection, successful capture counts, display-fallback counts, mood, filter counts, buffering state, the activity of the game as a percentage, whether it was heard or seen, local League data availability, the selected crossfade duration and recording-variety counts. It keeps up to 256 recent changes with a heartbeat every 30 seconds, so a long unchanged reading remains visible. Song-selection decisions are separate from pause and volume handling. It omits screen images, OCR text, document titles, song identities, personal paths, device names and account details.
+**Copy diagnostic report** creates a report you can review and share yourself. The button shows **Copied** and a clipboard confirmation for four seconds. Report version 3 includes version, output scope, automatic or fixed display selection, successful capture counts, display-fallback counts, mood, filter counts, buffering state, the activity of the game as a percentage, whether it was heard or seen, local League data availability, the selected crossfade duration, how long every song plays at least, whether a powerful song is softer right now, and recording-variety counts. It keeps up to 256 recent changes with a heartbeat every 30 seconds, so a long unchanged reading remains visible. Song-selection decisions are separate from pause and volume handling. It omits screen images, OCR text, document titles, song identities, personal paths, device names and account details.
 
 Enable **Settings → Backup & diagnostics → Verbose logging** before reproducing a music-selection or capture problem. It adds bounded detail to copied reports, including anonymous recording labels, hold and rejection reasons, candidate fit, song starts and capture freshness. The option is off by default and saves with your preferences. Its detailed history stays in memory, so copy the report before closing the app. Turning the option off clears that detail. Anonymous labels let the report expose repeated recordings without including song titles or personal paths.
 
-![Bardwidth confirming that the diagnostic report was copied with verbose logging enabled](docs/diagnostics-copied-v0.23.0.png)
+![Bardwidth confirming that the diagnostic report was copied with verbose logging enabled](docs/diagnostics-copied-v0.24.0.png)
 
 ## What has been verified
 
-The v0.23.0 source passed **830 tests on Windows** and **889 on Linux**, plus the **24 required asynchronous Reader cases on each platform**. The tests replay the loudness and movement of ten [recorded games](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/action/README.md), at normal volume and turned far down. In five runs of Doom, 94% of the fight time was read as action, and 8% of the calm time. A run that I kept out of the tuning reached 71% and 13%. The complete app also followed twelve real games on a Linux desktop. The level meters of Windows are compiled and checked, but still need a check beside a running game. The [v0.23.0 release record](docs/release-v0.23.0.md) lists the results and what remains unverified.
+The v0.24.0 source passed **854 tests on Windows** and **913 on Linux**, plus the **24 required asynchronous Reader cases on each platform**. One test plays an hour of random moments with each choice of **Every song plays at least** and fails if a single song gets less than its time. Another one replays an hour of three [recorded games](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/action/README.md) through the complete rules. There, 88% to 94% of the fight time got strong music, with 4 to 15 changes in the middle of a song. Nobody has judged the softer playback by ear yet. The [v0.24.0 release record](docs/release-v0.24.0.md) lists the results and what remains unverified.
+
+How the pace of a game is read has not changed since v0.23.0. In five runs of Doom, 94% of the fight time was read as action, and 8% of the calm time. A run that I kept out of the tuning reached 71% and 13%. The complete app also followed twelve real games on a Linux desktop. The level meters of Windows are compiled and checked, but still need a check beside a running game. The [v0.23.0 release record](docs/release-v0.23.0.md) has the details.
 
 The category lists of v0.22.0 were checked with 670 live uploads. v0.21.0 accepted 128 of them, and 73 of those were top lists, quizzes, fan videos, raps, phonk or covers. v0.22.0 rejected all 73 and accepted 259 uploads. In a fresh sample from every category, 92% of 779 accepted uploads were the right music in a fitting category. Some mislabeled uploads still get through, which is what **Not right?** is for. The [v0.22.0 release record](docs/release-v0.22.0.md) lists the runs and the mistakes that were found.
 
@@ -633,7 +663,7 @@ The Reader cases cover the rendered Final Lap control, Dota queue and discovery 
 
 The same successful native run passed Clippy, packaged-model and platform integration checks. It validated and installed the actual portable Linux archive in a disposable user folder, including the application layout, version marker, launcher and preservation of saved library data. Update recovery tests cover interrupted replacement, failed startup and rollback. The Windows package gate also exercised the frozen v0.13 updater against the built compatibility ZIP.
 
-The [controlled resource workload](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/resources/README.md) measures repeated selection from 5,000 song records, a bounded five-song queue, recent history and local audio analysis. It does not measure gameplay frame rates or complete application memory. The 33 native v0.23.0 interface images use sample data and [recorded capture provenance](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/ui_screenshots/manifest-0.23.0.json). Five [native motion recordings](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/ui_screenshots/motion-manifest-0.23.0.json) show navigation, the live player, the activity of a game, the song language choice and disabling animations.
+The [controlled resource workload](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/resources/README.md) measures repeated selection from 5,000 song records, a bounded five-song queue, recent history and local audio analysis. It does not measure gameplay frame rates or complete application memory. The 34 native v0.24.0 interface images use sample data and [recorded capture provenance](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/ui_screenshots/manifest-0.24.0.json). Five [native motion recordings](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/ui_screenshots/motion-manifest-0.24.0.json) show navigation, the live player, the activity of a game, the song language choice and disabling animations.
 
 The metadata coverage audit is also incomplete. Verified Steam Store metadata and partial public SteamDB observations are recorded separately in the [coverage audit](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/data/coverage/AUDIT.md). This release does not claim complete current rankings or complete gameplay recognition across Steam tags.
 

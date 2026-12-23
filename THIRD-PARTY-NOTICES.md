@@ -1,6 +1,6 @@
 # Third-party notices
 
-Version 0.23.0
+Version 0.24.0
 
 Bardwidth is distributed under the GNU General Public License, version 3 only.
 
