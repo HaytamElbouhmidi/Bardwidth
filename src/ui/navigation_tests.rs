@@ -190,8 +190,8 @@ fn grouped_destinations_are_reachable_at_minimum_window_size() {
     h.navigate("Playlists", Tab::Playlists);
     h.navigate("Queue", Tab::Queue);
     h.navigate("Game sync", Tab::Games);
-    h.choose_page("Game rules", Tab::Profiles);
-    h.choose_page("Detection", Tab::Games);
+    h.choose_page("Rules for each game", Tab::Profiles);
+    h.choose_page("Overview", Tab::Games);
     h.navigate("Settings", Tab::Settings);
     h.click("Audio & playback", 176., WINDOW.x);
     assert_eq!(h.app.settings_section, SettingsSection::Audio);

@@ -1882,6 +1882,24 @@ fn reg_text(
 }
 
 #[cfg(windows)]
+pub(super) fn windows_game_programs() -> Vec<String> {
+    use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, KEY_WOW64_64KEY};
+    const LIST: &str = r"System\GameConfigStore\Children";
+    reg_children(HKEY_CURRENT_USER, LIST, KEY_WOW64_64KEY)
+        .into_iter()
+        .filter_map(|entry| {
+            let entry = format!(r"{LIST}\{entry}");
+            reg_text(
+                HKEY_CURRENT_USER,
+                &entry,
+                "MatchedExeFullPath",
+                KEY_WOW64_64KEY,
+            )
+        })
+        .collect()
+}
+
+#[cfg(windows)]
 fn reg_children(
     root: windows_sys::Win32::System::Registry::HKEY,
     path: &str,

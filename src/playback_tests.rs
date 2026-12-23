@@ -2732,8 +2732,7 @@ fn selection_reasons_follow_the_selection_origin_and_freeze_when_playback_starts
         },
     );
     let selected = session.selection_explanation(&song);
-    assert!(selected.contains("intense"));
-    assert!(selected.contains("Boss"));
+    assert_eq!(selected, "Boss fight: high energy epic music");
     session.pending_selection_reason = Some((song.id.clone(), selected.clone()));
     session.set_music(SituationRule {
         energy: 0,

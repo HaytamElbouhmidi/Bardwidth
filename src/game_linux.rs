@@ -1391,8 +1391,8 @@ mod tests {
             issue,
             ..Default::default()
         };
-        assert!(status.label().contains("shared source"));
-        assert!(status.detail().contains("overlays"));
+        assert!(status.label().contains("Choose a window"));
+        assert!(status.detail().contains("Screen sharing"));
     }
 
     #[test]

@@ -1,4 +1,4 @@
-//! Bardwidth v0.22.0 | Native navigation, settings, screenshots and motion captures.
+//! Bardwidth v0.23.0 | Native navigation, settings, screenshots and motion captures.
 
 use super::*;
 use crate::{
@@ -44,6 +44,8 @@ struct Screen {
     scroll_anchor: Option<&'static str>,
     first_click: Option<&'static str>,
     expand: Option<&'static str>,
+    /// The pointer rests here, so its explanation box is open in the picture.
+    hover: Option<&'static str>,
     description: &'static str,
     appearance: AppearancePreferences,
     dialog: Option<SampleDialog>,
@@ -60,6 +62,7 @@ impl Screen {
             scroll_anchor: None,
             first_click: None,
             expand: None,
+            hover: None,
             description,
             appearance: LIGHT_GREEN,
             dialog: None,
@@ -82,6 +85,11 @@ const DARK_CUSTOM: AppearancePreferences = AppearancePreferences {
     custom_accent: Some([240, 160, 48]),
     ..DARK_GREEN
 };
+
+fn wanted(file: &str) -> bool {
+    std::env::var("BARDWIDTH_SCREENSHOT_ONLY")
+        .map_or(true, |files| files.split(',').any(|name| name == file))
+}
 
 const SCREENS: &[Screen] = &[
     Screen {
@@ -238,8 +246,17 @@ const SCREENS: &[Screen] = &[
     Screen::new(
         "game-sync.png",
         Tab::Games,
-        "Game detection and screen source controls grouped under Game sync.",
+        "What the game is doing right now, the music it gets and which games are followed.",
     ),
+    Screen {
+        appearance: DARK_GREEN,
+        hover: Some("Only games I pick"),
+        ..Screen::new(
+            "game-sync-explained.png",
+            Tab::Games,
+            "Resting the pointer on a choice opens a box that explains it.",
+        )
+    },
     Screen {
         scroll: -440.,
         scroll_anchor: Some("Installed games"),
@@ -259,7 +276,7 @@ const SCREENS: &[Screen] = &[
         ..Screen::new(
             "game-rules.png",
             Tab::Profiles,
-            "Per-game soundtrack rules within Game sync in the Navy theme.",
+            "Music for each moment of one game, in the Navy theme.",
         )
     },
     Screen {
@@ -516,29 +533,25 @@ fn sample_view() -> View {
     View {
         db: Arc::new(db),
         current: Some("sample:harbor".into()),
-        current_selection_reason:
-            "Calm music for the matchmaking queue. Fits your video game music category.".into(),
+        current_selection_reason: "Waiting for a match: relaxed ambient music.".into(),
         queue_reasons: Arc::new(BTreeMap::from([
             (
                 "sample:lobby".into(),
-                "Waiting for a match. Calm game music with a different soundtrack.".into(),
+                "Waiting for a match: relaxed ambient music.".into(),
             ),
             (
                 "sample:starlight".into(),
-                "Calm anime music within your enabled categories.".into(),
+                "Waiting for a match: relaxed ambient music.".into(),
             ),
-            (
-                "sample:trail".into(),
-                "A steady option ready for the next scene.".into(),
-            ),
+            ("sample:trail".into(), "Ready for a livelier moment.".into()),
         ])),
         live_reading: LiveReading {
             mood: Some(Mood::Ambient),
             energy: Some(0),
             scene: Some(Situation::Waiting),
             activity: "Waiting for a match",
-            source: "League client and matchmaking cues",
-            status: "Current game situation",
+            source: "Text in the game",
+            status: "Live game reading",
             active: true,
             provisional: false,
         },
@@ -548,6 +561,12 @@ fn sample_view() -> View {
             ..CaptureStatus::default()
         },
         adaptive_response: crate::adaptive_music::Status::CurrentFits,
+        action: Some(crate::action::Reading {
+            pace: crate::action::Pace::Quiet,
+            level: 0.21,
+            hears: true,
+            sees: true,
+        }),
         next: Some("sample:lobby".into()),
         auto_queue: vec![
             "sample:lobby".into(),
@@ -834,6 +853,16 @@ impl eframe::App for CaptureApp {
                 return;
             }
         }
+        if self.frames == 0 {
+            // A few pictures are enough while a page is being designed.
+            while self.page < SCREENS.len() && !wanted(SCREENS[self.page].file) {
+                self.page += 1;
+            }
+            if self.page == SCREENS.len() {
+                ctx.send_viewport_cmd(ViewportCommand::Close);
+                return;
+            }
+        }
         let screen = SCREENS[self.page];
         if self.frames == 0 {
             // Each image starts with independent scroll and expansion state.
@@ -978,9 +1007,24 @@ impl eframe::App for CaptureApp {
             }
         }
         if self.frames == 44 {
-            self.input.push(Event::PointerMoved(pos2(3., 3.)));
+            let rest = match screen.hover {
+                None => pos2(3., 3.),
+                Some(label) => match text_position(ctx, label) {
+                    Some(position) => position,
+                    None => {
+                        self.fail(ctx, format!("The actual UI did not expose {label:?}."));
+                        return;
+                    }
+                },
+            };
+            self.input.push(Event::PointerMoved(rest));
         }
-        let capture_frame = if screen.scroll == 0. { 60 } else { 80 };
+        // An explanation opens after the pointer has been still for a moment.
+        let capture_frame = match (screen.hover, screen.scroll) {
+            (Some(_), _) => 120,
+            (None, 0.) => 60,
+            _ => 80,
+        };
         if self.frames == capture_frame {
             if screen.file == "animations-off.png" && self.view.db.appearance.animations_enabled {
                 self.fail(
@@ -1424,10 +1468,12 @@ fn native_ui_screenshots() {
     );
     assert_eq!(
         result.files.len(),
-        SCREENS.len(),
+        SCREENS.iter().filter(|screen| wanted(screen.file)).count(),
         "The native renderer did not return every requested screenshot."
     );
-    write_manifest(&output, &result);
+    if result.files.len() == SCREENS.len() {
+        write_manifest(&output, &result);
+    }
 }
 
 #[test]

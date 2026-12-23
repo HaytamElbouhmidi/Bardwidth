@@ -1450,12 +1450,9 @@ mod tests {
         assert_eq!(sensor.capture_diagnostics().polls, 4);
         assert_eq!(sensor.capture_diagnostics().visual_attempts, 3);
         assert_eq!(sensor.capture_diagnostics().visual_frames, 3);
-        assert!(
-            sensor
-                .capture_status()
-                .detail()
-                .contains("does not establish")
-        );
+        // A game that draws nothing new for a moment is not called frozen.
+        let detail = sensor.capture_status().detail();
+        assert!(detail.contains("sound still counts") && !detail.contains("frozen"));
     }
 
     #[test]

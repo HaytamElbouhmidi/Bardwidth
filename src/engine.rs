@@ -387,7 +387,7 @@ impl Default for LiveReading {
             energy: Some(0),
             scene: None,
             activity: "Reading the selected screen",
-            source: "Calm starting estimate",
+            source: "Starting up",
             status: "Estimate · checking current activity",
             active: false,
             provisional: true,
@@ -1292,7 +1292,7 @@ impl Session {
                 "Your queue, placed when it fits the music".into()
             };
         }
-        let energy = ["calm", "steady", "intense"][self.view.energy.min(2) as usize];
+        let energy = crate::catalog::ENERGY[usize::from(self.view.energy.min(2))].to_lowercase();
         if let Some(anchor) = self.related_anchor() {
             return if !anchor.artist.trim().is_empty()
                 && anchor.artist.eq_ignore_ascii_case(&song.artist)
@@ -1306,19 +1306,19 @@ impl Session {
                 "Related to your current song, closest available mood and energy".into()
             };
         }
-        let mood = self.view.mood.label();
-        let fit = if song.fit(self.desired_music()) == (0, 0) {
-            "Matches"
-        } else {
-            "Closest available match for"
+        let music = match self.view.mood {
+            Mood::Any | Mood::Energetic => format!("{energy} music"),
+            mood => format!("{energy} {} music", mood.label().to_lowercase()),
         };
+        let fits = song.fit(self.desired_music()) == (0, 0);
         let context = self
             .music_scene
             .map_or(self.view.live_reading.activity, Situation::label);
-        if self.view.db.adaptive {
-            format!("{fit} {energy} / {mood} music for {context}")
-        } else {
-            format!("{fit} your {energy} energy setting")
+        match (self.view.db.adaptive, fits) {
+            (true, true) => format!("{context}: {music}"),
+            (true, false) => format!("{context}: closest to {music}"),
+            (false, true) => format!("Your choice: {music}"),
+            (false, false) => format!("Closest to your choice: {music}"),
         }
     }
 

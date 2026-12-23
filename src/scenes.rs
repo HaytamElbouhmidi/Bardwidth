@@ -80,13 +80,13 @@ impl Evidence {
     pub fn label(self) -> &'static str {
         match self {
             Self::Health => "Player health",
-            Self::GameData => "Local game data",
-            Self::GameBaseline => "Local match baseline",
-            Self::Visual => "Custom visual cue",
-            Self::Hud => "On-screen HUD cue",
-            Self::Text => "On-screen text",
-            Self::Fixed => "Fixed intensity for this game",
-            Self::Held => "Holding the last confirmed cue",
+            Self::GameData => "Data from the game itself",
+            Self::GameBaseline => "Data from the game itself",
+            Self::Visual => "Your screenshots",
+            Self::Hud => "The game's display",
+            Self::Text => "Text in the game",
+            Self::Fixed => "Your choice for this game",
+            Self::Held => "The last clear moment",
             Self::Action => "The game's sound and movement",
         }
     }

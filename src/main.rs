@@ -15,6 +15,7 @@ mod discovery;
 mod engine;
 mod game;
 mod game_emulators;
+mod game_files;
 mod game_media;
 mod game_process;
 mod game_stores;

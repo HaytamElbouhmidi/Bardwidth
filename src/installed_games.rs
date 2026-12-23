@@ -32,6 +32,40 @@ pub(crate) fn is_shared_runtime(name: &str) -> bool {
     matches!(lower.as_str(), "java" | "java.exe" | "javaw" | "javaw.exe")
 }
 
+pub(crate) fn is_helper(stem: &str) -> bool {
+    helper_name(stem)
+}
+
+/// A folder shared by many programs says nothing about one of them.
+pub(crate) fn is_broad_folder(path: &Path) -> bool {
+    safe_install(path).is_none()
+        || path.file_name().is_some_and(|name| {
+            matches!(
+                &*name.to_string_lossy().to_lowercase(),
+                "apps"
+                    | "applications"
+                    | "desktop"
+                    | "documents"
+                    | "downloads"
+                    | "home"
+                    | "onedrive"
+                    | "portable"
+                    | "program files"
+                    | "program files (x86)"
+                    | "programs"
+                    | "temp"
+                    | "tmp"
+                    | "users"
+            )
+        })
+}
+
+/// Programs that Windows itself lists as games for Game Mode and Game Bar.
+#[cfg(windows)]
+pub(crate) fn windows_game_programs() -> Vec<String> {
+    launchers::windows_game_programs()
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DetectedGame {
     pub id: String,

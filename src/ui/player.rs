@@ -1,4 +1,4 @@
-//! Bardwidth v0.22.0 | Player bar, now playing page and live sound display.
+//! Bardwidth v0.23.0 | Player bar, now playing page and live sound display.
 
 use super::widgets::{Icon, Place, Seek, Timeline, Tone};
 use super::*;
@@ -773,66 +773,10 @@ impl App {
     }
 
     fn game_summary(&mut self, ui: &mut Ui, v: &View) {
-        let p = appearance::palette(ui);
         let (_, settings) = widgets::card_with(ui, Some(("Game sync", "Game settings")), |ui| {
-            capture_attention(ui, v);
-            let game = v.game.as_deref().unwrap_or(if v.db.adaptive {
-                "Waiting for a game"
-            } else {
-                "You choose the energy"
-            });
-            line(ui, RichText::new(game).size(15.).color(p.text));
-            let mood = v
-                .live_reading
-                .mood
-                .filter(|mood| *mood != Mood::Any)
-                .map(Mood::label)
-                .unwrap_or_else(|| ENERGY[v.energy.min(2) as usize]);
-            ui.horizontal(|ui| {
-                ui.label(widgets::bold(mood, 20.).color(p.accent_text));
-                if !v.live_reading.activity.is_empty() {
-                    compact_text(ui, v.live_reading.activity, p.muted, 1);
-                }
-            });
-            // One control answers one question: who decides the energy.
-            let current = if v.db.adaptive { 3 } else { v.energy.min(2) };
-            if let Some(choice) = widgets::segmented(
-                ui,
-                "energy",
-                current,
-                &[
-                    (3, "Auto", "Match music to the active game"),
-                    (0, ENERGY[0], "Keep music calm and turn off Auto"),
-                    (1, ENERGY[1], "Keep music steady and turn off Auto"),
-                    (2, ENERGY[2], "Keep music intense and turn off Auto"),
-                ],
-            ) {
-                self.send(if choice == 3 {
-                    Command::Adaptive(true)
-                } else {
-                    Command::Level(choice)
-                });
-            }
-            CollapsingHeader::new("Detection details")
-                .id_salt("live-detection-details")
-                .show(ui, |ui| {
-                    ui.label(v.capture_status.label())
-                        .on_hover_text(v.capture_status.detail());
-                    ui.label(v.adaptive_response.label());
-                    if !v.live_reading.status.is_empty() {
-                        ui.label(v.live_reading.status);
-                    }
-                    if !v.live_reading.source.is_empty() {
-                        ui.label(format!("Source: {}", v.live_reading.source));
-                    }
-                    if let Some(ready) = v.league_signal_ready {
-                        ui.label(if ready {
-                            "Following League match data"
-                        } else {
-                            "League match data unavailable"
-                        });
-                    }
-                });
+            games::live_status(ui, v, false);
+            ui.add_space(4.);
+            self.energy_control(ui, v, false);
         });
         if settings {
             self.tab = Tab::Games;

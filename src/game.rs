@@ -165,93 +165,95 @@ impl CaptureCounters {
 impl CaptureStatus {
     pub(crate) fn label(self) -> &'static str {
         match self.issue {
-            CaptureIssue::Disabled => "Screen capture disabled",
-            CaptureIssue::SessionInactive => "Capture paused by the session",
-            CaptureIssue::NotSelected => "No selected game in focus",
-            CaptureIssue::Excluded => "Game excluded from sync",
-            CaptureIssue::OutsideSelectedMonitor => "Outside the selected display",
-            CaptureIssue::Occluded => "Game partially covered",
+            CaptureIssue::Disabled => "Game sync is off",
+            CaptureIssue::SessionInactive => "Paused while the computer is locked",
+            CaptureIssue::NotSelected => "No followed game in front",
+            CaptureIssue::Excluded => "You removed this game",
+            CaptureIssue::OutsideSelectedMonitor => "On another screen than the chosen one",
+            CaptureIssue::Occluded => "Another window covers the game",
             #[cfg(windows)]
-            CaptureIssue::Minimized => "Source minimized",
-            CaptureIssue::SourceClosed => "Source closed",
-            CaptureIssue::SourceHidden => "Source hidden",
+            CaptureIssue::Minimized => "The game is minimized",
+            CaptureIssue::SourceClosed => "The followed window is closed",
+            CaptureIssue::SourceHidden => "The game is hidden",
             #[cfg(target_os = "linux")]
-            CaptureIssue::NoRecentFrame => "Waiting for a fresh frame",
-            CaptureIssue::NoUsablePixels => "No usable screen pixels",
+            CaptureIssue::NoRecentFrame => "Waiting for a new picture",
+            CaptureIssue::NoUsablePixels => "The picture of the game is empty",
             #[cfg(windows)]
-            CaptureIssue::AccessRestricted => "Capture restricted by the source",
+            CaptureIssue::AccessRestricted => "The game does not allow pictures",
             #[cfg(not(windows))]
-            CaptureIssue::Unsupported => "Capture format unsupported",
+            CaptureIssue::Unsupported => "The picture cannot be read",
             #[cfg(windows)]
-            CaptureIssue::Unresponsive => "Source is not responding",
+            CaptureIssue::Unresponsive => "The game does not respond",
             #[cfg(target_os = "linux")]
-            CaptureIssue::ExplicitSourceRequired => "Choose an explicit shared source",
+            CaptureIssue::ExplicitSourceRequired => "Choose a window to share",
             #[cfg(target_os = "linux")]
-            CaptureIssue::PortalPending => "Waiting for screen selection",
-            CaptureIssue::Unavailable => "Screen capture unavailable",
+            CaptureIssue::PortalPending => "Waiting for your choice",
+            CaptureIssue::Unavailable => "No picture of the game",
             CaptureIssue::None => match self.mode {
-                CaptureMode::Foreground => "Reading the foreground",
-                CaptureMode::VisibleGameGrace => "Keeping the visible game",
-                CaptureMode::Pinned => "Reading the pinned source",
-                CaptureMode::ExplicitShared => "Reading the shared source",
-                CaptureMode::Unavailable => "Screen capture unavailable",
+                CaptureMode::Foreground => "Looking at the game in front",
+                CaptureMode::VisibleGameGrace => "Still following the game you left",
+                CaptureMode::Pinned => "Looking at the window you chose",
+                CaptureMode::ExplicitShared => "Looking at what you share",
+                CaptureMode::Unavailable => "No picture of the game",
             },
         }
     }
 
     pub(crate) fn detail(self) -> &'static str {
         match self.issue {
-            CaptureIssue::Disabled => "Screen-based readings are paused.",
-            CaptureIssue::SessionInactive => {
-                "The operating system reports a locked or sleeping session."
-            }
-            CaptureIssue::NotSelected => "Desktop identity can still supply an activity estimate.",
-            CaptureIssue::Excluded => "This game's pixels are not used for music selection.",
+            CaptureIssue::Disabled => "Bardwidth does not look at any game.",
+            CaptureIssue::SessionInactive => "Bardwidth looks and listens again when you are back.",
+            CaptureIssue::NotSelected => "The music can still fit what you do on the desktop.",
+            CaptureIssue::Excluded => "You can bring it back under Installed games.",
             CaptureIssue::OutsideSelectedMonitor => {
-                "Return to the chosen display or change Capture monitor."
+                "Move the game back or choose another screen under More options."
             }
             CaptureIssue::Occluded => {
-                "Source identity can remain selected. New gameplay readings wait until the full client area is visible."
+                "The sound of the game still counts. Pictures continue when the whole game is visible."
             }
             #[cfg(windows)]
-            CaptureIssue::Minimized => "Restore the source window to resume pixel readings.",
-            CaptureIssue::SourceHidden => "Restore the source window to resume pixel readings.",
-            CaptureIssue::SourceClosed => "The previous window identity is no longer valid.",
+            CaptureIssue::Minimized => "Pictures continue when you open the window again.",
+            CaptureIssue::SourceHidden => "Pictures continue when you open the window again.",
+            CaptureIssue::SourceClosed => {
+                "Choose another window or let Bardwidth follow your games by itself."
+            }
             #[cfg(target_os = "linux")]
             CaptureIssue::NoRecentFrame => {
-                "The capture source has not supplied a recent frame. This does not establish that the app is frozen."
+                "The game has not drawn anything new for a moment. Its sound still counts."
             }
             CaptureIssue::NoUsablePixels => {
-                "Capture returned no usable pixels. Dark pixels do not establish protection or an unresponsive app."
+                "Some fullscreen games only show black to other programs. Borderless mode in the game's settings usually helps. The sound of the game still counts."
             }
             #[cfg(windows)]
             CaptureIssue::AccessRestricted => {
-                "Windows reports a display-affinity restriction for this window."
+                "Windows says that this window is protected. The sound of the game still counts."
             }
             #[cfg(not(windows))]
             CaptureIssue::Unsupported => {
-                "The capture API did not provide a supported readable pixel format."
+                "The desktop sends pictures in a form Bardwidth does not know. The sound of the game still counts."
             }
             #[cfg(windows)]
-            CaptureIssue::Unresponsive => "Windows reports that this window is not responding.",
+            CaptureIssue::Unresponsive => "Windows says that this window hangs at the moment.",
             #[cfg(target_os = "linux")]
             CaptureIssue::ExplicitSourceRequired => {
-                "Wayland does not expose all foreground windows or overlays. Choose a window or screen to supply pixels."
+                "Wayland hides windows from other programs. Choose the game under More options and Screen sharing."
             }
             #[cfg(target_os = "linux")]
-            CaptureIssue::PortalPending => "Choose a window or screen in the desktop portal.",
-            CaptureIssue::Unavailable => "The capture API could not supply a valid current sample.",
+            CaptureIssue::PortalPending => "Your desktop asks which window or screen to share.",
+            CaptureIssue::Unavailable => {
+                "No picture arrived from the game. Its sound still counts."
+            }
             CaptureIssue::None if self.mode == CaptureMode::VisibleGameGrace => {
-                "A recognized game remains visible during the brief focus-change grace period."
+                "The game stays the source for a moment after you switch away."
             }
             CaptureIssue::None if self.mode == CaptureMode::ExplicitShared => {
-                "The chosen source stays explicit. Global foreground identity is unavailable."
+                "The window or screen you shared stays the source until you stop sharing."
             }
             CaptureIssue::None if self.mode == CaptureMode::Pinned => {
-                "The chosen window stays selected while another app has focus. Its identity and visibility are checked before capture."
+                "The window you chose stays the source, even while you use another one."
             }
             CaptureIssue::None => {
-                "The window identity, display and sampled viewport are checked before and after capture."
+                "Small pictures of the game are compared on this computer and never saved."
             }
         }
     }
@@ -864,6 +866,7 @@ pub struct GameSensor {
     excluded_games: Vec<DetectedGame>,
     detected_games: Vec<DetectedGame>,
     java: crate::game_process::JavaDirectory,
+    finder: crate::game_files::Finder,
     monitor: Option<String>,
     monitors: Vec<Monitor>,
     monitors_updated: Option<Instant>,
@@ -1446,6 +1449,7 @@ impl GameSensor {
             excluded_games: self.excluded_games.clone(),
             detected_games: self.detected_games.clone(),
             java: std::mem::take(&mut self.java),
+            finder: std::mem::take(&mut self.finder),
             ..Self::default()
         };
         probe.steam.poll();
@@ -1565,6 +1569,7 @@ impl GameSensor {
         self.steam = probe.steam;
         self.stores = probe.stores;
         self.java = probe.java;
+        self.finder = probe.finder;
         result.or(desktop_fallback)
     }
 
@@ -2054,33 +2059,44 @@ impl GameSensor {
             }
             return;
         }
+        // A window title helps to name a game that no store and no list knows.
+        let title = self
+            .image_path
+            .as_deref()
+            .filter(|program| !self.finder.asked(program))
+            .and_then(|_| self.foreground_title());
         let path = self
             .image_path
             .as_deref()
             .or(self.launch_directory.as_deref())
             .filter(|_| self.steam_id.is_none());
-        let game = self.stores.lookup(path);
-        let source = game.map(|game| match game.source {
-            StoreSource::Epic => "Epic Games",
-            StoreSource::Gog => "GOG",
-        });
+        let game = match self.stores.lookup(path) {
+            Some(game) => Some((
+                game.title.as_str(),
+                match game.source {
+                    StoreSource::Epic => "Epic Games",
+                    StoreSource::Gog => "GOG",
+                },
+            )),
+            None => self
+                .image_path
+                .as_deref()
+                .filter(|_| self.steam_id.is_none())
+                .and_then(|program| self.finder.find(program, title))
+                .map(|game| (game.name.as_str(), "Recognized by its files")),
+        };
         // A successful lookup is borrowed from the cache, so steady-state polling
         // does not clone titles or repeat catalog work.
-        if game.is_some_and(|game| {
+        if game.is_some_and(|(name, source)| {
             self.installed_game
                 .as_ref()
-                .is_some_and(|context| context.name == game.title && Some(context.source) == source)
+                .is_some_and(|context| context.name == name && context.source == source)
         }) || (game.is_none() && self.installed_game.is_none())
         {
             return;
         }
-        self.installed_game = game.zip(source).map(|(game, source)| {
-            GameContext::new(
-                &game.title,
-                source,
-                GameGenre::infer_title(&game.title),
-                Some(&game.title),
-            )
+        self.installed_game = game.map(|(name, source)| {
+            GameContext::new(name, source, GameGenre::infer_title(name), Some(name))
         });
         self.content_changed();
     }
@@ -2324,6 +2340,7 @@ impl GameSensor {
                     excluded_games: std::mem::take(&mut self.excluded_games),
                     detected_games: std::mem::take(&mut self.detected_games),
                     java: std::mem::take(&mut self.java),
+                    finder: std::mem::take(&mut self.finder),
                     monitor: self.monitor.take(),
                     monitors: std::mem::take(&mut self.monitors),
                     monitors_updated: self.monitors_updated,
@@ -2370,6 +2387,7 @@ impl GameSensor {
                     excluded_games: std::mem::take(&mut self.excluded_games),
                     detected_games: std::mem::take(&mut self.detected_games),
                     java: std::mem::take(&mut self.java),
+                    finder: std::mem::take(&mut self.finder),
                     monitor: self.monitor.take(),
                     monitors: std::mem::take(&mut self.monitors),
                     monitors_updated: self.monitors_updated,
@@ -4170,7 +4188,7 @@ mod tests {
         assert!(sensor.desktop_title.is_none());
         assert_eq!(
             sensor.desktop_context_at(now).activity,
-            "Game excluded from sync"
+            "You removed this game"
         );
         sensor.set_excluded_targets(Vec::new());
         sensor.focus(Some(Window { handle: 2, pid: 3 }), |_| {
@@ -4220,10 +4238,7 @@ mod tests {
             Some("dota2.exe".into())
         });
         sensor.last_poll = Some(now);
-        assert_eq!(
-            sensor.desktop_context_at(now).activity,
-            "Gameplay · reading cues"
-        );
+        assert_eq!(sensor.desktop_context_at(now).activity, "Playing");
     }
 
     #[test]

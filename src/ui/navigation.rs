@@ -1,4 +1,4 @@
-//! Bardwidth v0.22.0 | Header search and task-based desktop navigation.
+//! Bardwidth v0.23.0 | Header search and task-based desktop navigation.
 use super::*;
 
 impl Tab {
@@ -26,10 +26,9 @@ impl Tab {
                 "Choose what plays next, or let Bardwidth follow the moment.",
             ),
             Self::Find => ("Search", "Your library first, then YouTube."),
-            Self::Games | Self::Profiles => (
-                "Game sync",
-                "Choose what Bardwidth follows and how the music responds.",
-            ),
+            Self::Games | Self::Profiles => {
+                ("Game sync", "Music that follows what happens in your game.")
+            }
             Self::Settings => ("Settings", "Make Bardwidth work the way you like."),
         }
     }
@@ -155,16 +154,18 @@ impl App {
                         let status = if v.db.adaptive {
                             "Game sync on"
                         } else {
-                            "Manual energy"
+                            "Game sync off"
                         };
-                        if ui
-                            .add(
-                                Button::new(RichText::new(status).size(12.).color(p.header_muted))
-                                    .frame(false),
-                            )
-                            .on_hover_text("Open game detection and soundtrack rules")
-                            .clicked()
-                        {
+                        let button = ui.add(
+                            Button::new(RichText::new(status).size(12.).color(p.header_muted))
+                                .frame(false),
+                        );
+                        let help = if v.db.adaptive {
+                            "The music follows your game. Click to see what Bardwidth notices."
+                        } else {
+                            "The music does not follow games. Click to change that."
+                        };
+                        if widgets::explain(button, "Game sync", help).clicked() {
                             self.tab = Tab::Games;
                         }
                         // The field fills the middle of the header and gives way in small windows.
@@ -360,8 +361,16 @@ impl App {
                 ),
             ],
             Tab::Games => &[
-                (Tab::Games, "Detection", ""),
-                (Tab::Profiles, "Game rules", ""),
+                (
+                    Tab::Games,
+                    "Overview",
+                    "What your game is doing, the music it gets and which games are followed.",
+                ),
+                (
+                    Tab::Profiles,
+                    "Rules for each game",
+                    "Choose different music for one game. Bardwidth already picks fitting music without rules.",
+                ),
             ],
             _ => &[],
         };
