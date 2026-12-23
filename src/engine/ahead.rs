@@ -86,7 +86,8 @@ impl Ahead {
 }
 
 impl Session {
-    pub(super) fn read_ahead(&mut self, now: Instant) {
+    /// `plan` says that it is time to choose upcoming songs again.
+    pub(super) fn read_ahead(&mut self, now: Instant, plan: bool) {
         self.collect_ahead(now);
         if self.ahead.task.is_some()
             || self.local_preparation.is_some()
@@ -98,23 +99,23 @@ impl Session {
             return;
         }
         self.ahead.last_look = Some(now);
-        let song = self.song_to_prepare();
+        let song = plan.then(|| self.song_to_prepare()).flatten();
         let whole = song.is_some();
         let pause = if self.view.game.is_some() {
             PAUSE_IN_A_GAME
         } else {
             PAUSE_BETWEEN_FILES
         };
-        let song = song.or_else(|| {
-            self.ahead
-                .last_file
-                .is_none_or(|last| now.saturating_duration_since(last) >= pause)
-                .then(|| self.songs_to_measure().next())
-                .flatten()
-        });
+        let rested = self
+            .ahead
+            .last_file
+            .is_none_or(|last| now.saturating_duration_since(last) >= pause);
+        let song = song.or_else(|| rested.then(|| self.songs_to_measure().next()).flatten());
         let Some((id, path)) = song.map(|song| (song.id.clone(), song.path.clone())) else {
-            // Nothing is left to wait for.
-            self.enter_measured();
+            // Every file was read, so nothing is left to wait for.
+            if rested && self.view.unmeasured > 0 {
+                self.enter_measured();
+            }
             return;
         };
         self.ahead.last_file = Some(now);

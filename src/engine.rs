@@ -69,6 +69,18 @@ const MAX_START_RETRIES: u8 = 2;
 const MAX_START_SEARCHES: u8 = 3;
 const AUTO_QUEUE_LENGTH: usize = 5;
 const RESUME_INTERVAL: Duration = Duration::from_secs(10);
+const PLANNING_INTERVAL: Duration = Duration::from_secs(1);
+
+/// Everything that can lead to another choice of songs.
+#[derive(PartialEq)]
+struct Planned {
+    library: usize,
+    started: u64,
+    music: (u8, Mood, Option<Situation>),
+    prepared: [Option<bool>; 2],
+    unavailable: usize,
+    running: bool,
+}
 
 struct Discovery {
     result: Receiver<Result<Vec<Track>, String>>,
@@ -764,6 +776,7 @@ struct Session {
     local_preparation: Option<LocalPreparation>,
     local_prepared: Option<String>,
     ahead: ahead::Ahead,
+    planned: Option<(Instant, Planned)>,
     pending_selection_reason: Option<(String, String)>,
     selection_origin: Option<&'static str>,
     discovery: Option<Discovery>,
@@ -903,6 +916,7 @@ impl Session {
             local_preparation: None,
             local_prepared: None,
             ahead: ahead::Ahead::default(),
+            planned: None,
             pending_selection_reason: None,
             selection_origin: None,
             discovery: None,
@@ -5074,17 +5088,20 @@ impl Session {
         self.collect_local();
         self.collect_lookahead();
         self.collect_online();
-        self.read_ahead(Instant::now());
+        let plan = self.planning_is_due(Instant::now());
+        self.read_ahead(Instant::now(), plan);
         if self.reselect {
             self.refill_auto_queue();
         }
         self.publish_trail();
-        self.view.can_replay_recent = self.pick().is_none()
-            && self
-                .view
-                .db
-                .replay_candidate(&self.unavailable, self.view.current.as_deref())
-                .is_some();
+        if plan {
+            self.view.can_replay_recent = self.pick().is_none()
+                && self
+                    .view
+                    .db
+                    .replay_candidate(&self.unavailable, self.view.current.as_deref())
+                    .is_some();
+        }
         let Some(player) = &self.audio else {
             self.view.adaptive_response = if self.view.pending_playback
                 || self.view.loading.is_some()
@@ -5112,7 +5129,8 @@ impl Session {
         if self.resume_at.elapsed() >= RESUME_INTERVAL {
             self.remember_playback();
         }
-        if self.view.db.auto_queue
+        if plan
+            && self.view.db.auto_queue
             && (self
                 .view
                 .auto_queue
@@ -5141,8 +5159,31 @@ impl Session {
             return;
         }
         // Prepare upcoming music and a possible response while the current track continues.
-        self.prefetch_next();
+        if plan {
+            self.prefetch_next();
+        }
         self.try_scene_transition(detection, Instant::now());
+    }
+
+    /// Choosing from thousands of songs takes a while. A computer that runs a game should do it
+    /// when something changed and otherwise once a second, not with every step.
+    fn planning_is_due(&mut self, now: Instant) -> bool {
+        let moment = Planned {
+            library: Arc::as_ptr(&self.view.db) as usize,
+            started: self.view.tracks_started,
+            music: (self.view.energy, self.view.mood, self.music_scene),
+            prepared: [&self.online, &self.lookahead]
+                .map(|task| task.as_ref().map(|task| task.start.is_some())),
+            unavailable: self.unavailable.len(),
+            running: self.running(),
+        };
+        let due = self.planned.as_ref().is_none_or(|(at, planned)| {
+            *planned != moment || now.saturating_duration_since(*at) >= PLANNING_INTERVAL
+        });
+        if due {
+            self.planned = Some((now, moment));
+        }
+        due
     }
 
     fn refresh_screen_share(&mut self) {

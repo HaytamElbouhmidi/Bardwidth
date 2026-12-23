@@ -263,6 +263,9 @@ pub struct Catalog {
     readings: Arc<evidence::Readings>,
     #[serde(skip)]
     recordings: Arc<Vec<String>>,
+    /// Keys from the tags of songs that were heard under another key.
+    #[serde(skip)]
+    own_keys: Arc<HashMap<usize, String>>,
 }
 
 impl Default for Catalog {
@@ -326,6 +329,7 @@ impl Default for Catalog {
             discovered: Arc::default(),
             readings: Arc::default(),
             recordings: Arc::default(),
+            own_keys: Arc::default(),
         }
     }
 }
@@ -941,11 +945,25 @@ impl Catalog {
     pub fn automatic_eligible(&self, song: &Track) -> bool {
         self.eligible(song)
             && crate::youtube_playlist::automatic_candidate(song)
-            && !self.disliked_playback.contains(&playback_key(song))
-            && self
-                .recording_key(&song.id)
-                .is_none_or(|key| !self.disliked_playback.contains(key))
+            && !self.disliked_elsewhere(song)
             && self.automatic_exclusion(song).is_none()
+    }
+
+    /// Whether another upload or file of the same recording was disliked.
+    fn disliked_elsewhere(&self, song: &Track) -> bool {
+        if self.disliked_playback.is_empty() {
+            return false;
+        }
+        let disliked = |key: &str| self.disliked_playback.contains(key);
+        // Building the key again takes longer than all other checks together.
+        let stored = self.by_id.get(&song.id).and_then(|index| {
+            self.own_keys
+                .get(index)
+                .or_else(|| self.recordings.get(*index))
+        });
+        debug_assert!(stored.is_none_or(|key| *key == playback_key(song)));
+        stored.map_or_else(|| disliked(&playback_key(song)), |key| disliked(key))
+            || self.recording_key(&song.id).is_some_and(disliked)
     }
 
     fn category_allows(&self, song: &Track) -> bool {
@@ -1004,16 +1022,24 @@ impl Catalog {
             .iter()
             .map(|entry| (entry.id.as_str(), entry.key.as_str()))
             .collect();
+        let mut own_keys = HashMap::new();
         self.recordings = Arc::new(
             self.songs
                 .iter()
-                .map(|song| {
-                    remembered_keys
-                        .get(song.id.as_str())
-                        .map_or_else(|| playback_key(song), |key| (*key).to_owned())
+                .enumerate()
+                .map(|(index, song)| {
+                    let key = playback_key(song);
+                    match remembered_keys.get(song.id.as_str()) {
+                        Some(remembered) if *remembered != key => {
+                            own_keys.insert(index, key);
+                            (*remembered).to_owned()
+                        }
+                        _ => key,
+                    }
                 })
                 .collect(),
         );
+        self.own_keys = Arc::new(own_keys);
         let disliked_keys: Vec<_> = self
             .disliked
             .iter()

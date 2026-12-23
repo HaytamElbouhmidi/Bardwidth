@@ -1106,6 +1106,34 @@ fn write_song(path: &Path, seconds: usize, strong: bool) {
     fs::write(path, file).unwrap();
 }
 
+#[test]
+fn songs_are_chosen_again_when_something_changed_or_after_a_second() {
+    let (_directory, mut session) = session();
+    let song = game_with_songs(&mut session, 1, 10);
+    let start = Instant::now();
+    let due = |session: &mut Session, milliseconds| {
+        session.planning_is_due(start + Duration::from_millis(milliseconds))
+    };
+    assert!(due(&mut session, 0));
+    assert!(!due(&mut session, 125));
+    assert!(!due(&mut session, 875));
+    assert!(due(&mut session, 1_000));
+    // A fight begins.
+    moment(&mut session, Situation::Combat, 2);
+    assert!(due(&mut session, 1_125));
+    assert!(!due(&mut session, 1_250));
+    // A dislike reaches the library while the window shows the old one.
+    let shown = session.view.clone();
+    Arc::make_mut(&mut session.view.db).set_disliked(&song.id, true);
+    drop(shown);
+    assert!(due(&mut session, 1_375));
+    session.unavailable.insert(song.id);
+    assert!(due(&mut session, 1_500));
+    session.view.paused = true;
+    assert!(due(&mut session, 1_625));
+    assert!(!due(&mut session, 1_750));
+}
+
 /// A song in a followed game, with a calm and a strong file to go to.
 fn game_with_files(directory: &Path) -> (Session, Track, Track) {
     let mut session = Session::load(&directory.join("library.json"));
@@ -1151,14 +1179,14 @@ fn the_song_for_a_fight_is_read_before_the_fight_begins() {
     let mut now = Instant::now();
     // Not in the first seconds of a song, when everything can still change.
     session.view.elapsed = 1.0;
-    session.read_ahead(now);
+    session.read_ahead(now, true);
     assert!(!session.ahead.is_busy());
     session.view.elapsed = PREFETCH_AFTER_SECONDS + 1.0;
     let deadline = now + Duration::from_secs(30);
     while !(session.ahead.is_ready(&strong.id) && session.ahead.is_ready(&calm.id)) {
         assert!(Instant::now() < deadline, "the songs were not read in time");
         now += Duration::from_secs(1);
-        session.read_ahead(now);
+        session.read_ahead(now, true);
         thread::sleep(Duration::from_millis(2));
     }
     let map = session.view.db.song_map(&strong.id).unwrap();
@@ -1185,7 +1213,7 @@ fn a_song_that_is_needed_now_never_waits_for_reading_ahead() {
         let (mut session, calm, strong) = game_with_files(directory.path());
         moment(&mut session, Situation::Exploration, 0);
         session.view.elapsed = PREFETCH_AFTER_SECONDS + 1.0;
-        session.read_ahead(Instant::now());
+        session.read_ahead(Instant::now(), true);
         let reading = session.ahead.reading().unwrap().to_owned();
         let other = if reading == strong.id { &calm } else { &strong };
         let wanted = if reading == strong.id { &strong } else { &calm };
@@ -1252,13 +1280,13 @@ fn files_without_tags_are_listened_to_once_and_choices_stay() {
     while !(read(&session, "quiet").1 && read(&session, "strong").1) {
         assert!(Instant::now() < deadline, "the files were not read in time");
         now += Duration::from_secs(2);
-        session.read_ahead(now);
+        session.read_ahead(now, true);
         thread::sleep(Duration::from_millis(5));
     }
     // One more round, so the file that is gone was tried as well.
     for _ in 0..40 {
         now += Duration::from_secs(2);
-        session.read_ahead(now);
+        session.read_ahead(now, true);
         thread::sleep(Duration::from_millis(5));
     }
     assert_eq!(read(&session, "quiet"), (0, true));
