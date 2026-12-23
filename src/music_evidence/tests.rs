@@ -763,10 +763,16 @@ fn a_title_used_for_something_else_names_no_work() {
     let other = &[OtherSoundtracks];
     check(&[
         (
-            "Gta 6: Steal the mamba GT mission OST | (Extended in-game version)",
+            "Steal the mamba GT mission OST | (Extended in-game version)",
             "Uploader",
             other,
             "",
+        ),
+        (
+            "Gta 6: Steal the mamba GT mission OST | (Extended in-game version)",
+            "Uploader",
+            GAME,
+            "Grand Theft Auto VI",
         ),
         (
             "Lauv - Steal The Show [lyrics] | 엘리멘탈 OST",
@@ -1088,6 +1094,19 @@ fn clips_previews_and_shared_names_do_not_count_as_that_music() {
             "Uploader",
         ),
         ("Undertale | ALL Undertale Naming Eastereggs!", "Uploader"),
+        ("25 Questions with Stick To Your Guns", "Uploader"),
+        (
+            "Ramin Djawadi on Composing the Music of 3 Body Problem | Netflix",
+            "Uploader",
+        ),
+        (
+            "9th Wonder & Alchemist Style Beat Hip Hop Underground Instrumental",
+            "Uploader",
+        ),
+        (
+            "Mirror's Edge Catalyst - Still Alive (Game Music Video)",
+            "Uploader",
+        ),
         ("Audiosurf - Darude - Sandstorm", "Uploader"),
     ] {
         assert!(
@@ -1120,10 +1139,26 @@ fn clips_previews_and_shared_names_do_not_count_as_that_music() {
         "Ed Sheeran - Perfect (Acoustic Version)",
         "Hans Zimmer - Interstellar Theme | EPIC EMOTIONAL VERSION",
         "Interstellar (Main Theme Piano)",
+        "Naruto - Sadness and Sorrow | CINEMATIC VERSION (Hans Zimmer Style)",
+        "Len Kagamine- Uragiri no Yuuyake [Theatre Brook]",
+        "Uragiri no Yuuyake [THEATRE BROOK] - Durarara!! Opening (Isolated Tracks)",
         "GLADIATOR - Hans Zimmer & Lisa Gerrard, arr. Frank Bernaerts - Concert Band Version",
     ] {
         assert!(
             versions(title, "Uploader").contains(Version::Covers),
+            "{title}"
+        );
+    }
+    for (title, channel) in [
+        ("Undertale", "Sheet Music Boss"),
+        ("Elden Ring (from \"Elden Ring\")", "ROZEN"),
+        (
+            "Attack on Titan OST - YouSeeBIGGIRL/T:T",
+            "Samuel Kim Music",
+        ),
+    ] {
+        assert!(
+            versions(title, channel).contains(Version::Covers),
             "{title}"
         );
     }
@@ -1149,6 +1184,18 @@ fn clips_previews_and_shared_names_do_not_count_as_that_music() {
         ("LOFI (Video Oficial)", "Uploader", NONE, ""),
         // Two performers called Lucero make different kinds of music.
         ("Lucero - Ya No (Video Oficial)", "Uploader", NONE, ""),
+        (
+            "GTA VI Official Soundtrack | Rockstar Games",
+            "Uploader",
+            GAME,
+            "Grand Theft Auto VI",
+        ),
+        (
+            "FALLEN LEAVES - Miracle Of Sound ft Vaatividya (Elden Ring Song)",
+            "miracleofsound",
+            ROCK,
+            "",
+        ),
         // On the channel of the performer, the other half of the title is the song.
         ("Jessie Reyez - Body Count", "Jessie Reyez", NONE, ""),
         (

@@ -474,13 +474,33 @@ const FAN_EDIT: &[&str] = &[
     "parodi", "parodia", "parodie",
     "ai generated", "suno", "udio", "ai song", "ai music", "unofficial lyrics", "fan made song",
     "fan song", "fansong", "diss track", "nerdcore", "cypher", "rap battle", "epic rap",
-    "fan animation", "fanmade", "fan made", "in the style of", "but its", "but it s", "buts its",
+    "style beat", "game music video", "fan animation", "fanmade", "fan made", "in the style of", "but its", "but it s", "buts its",
     "brainrot", "skibidi", "glmv", "gcmv", "gacha", "gacha life", "gacha club", "mmd", "sfm", "pmv",
     "ytpmv", "ytp", "otomad", "音mad", "animation meme", "minecraft animation", "roblox animation",
     "music animation", "fan ost", "fan soundtrack", "unofficial soundtrack", "unofficial ost",
 ];
 /// These channels publish altered or joke versions under the names of real soundtracks.
 const PARODY_CHANNELS: &[&str] = &["siivagunner", "giivasunner"];
+/// Well known channels that play or sing other people's music.
+#[rustfmt::skip]
+const COVER_CHANNELS: &[&str] = &[
+    "samuel kim", "rozen", "amalee", "leeandlie", "jonathan young", "natewantstobattle",
+    "caleb hyles", "pellek", "richaadeb", "familyjules", "little v", "string player gamer",
+    "insaneintherainmusic", "the 8 bit big band", "smooth mcgroove", "the consouls",
+    "animenz piano sheets", "animenz", "theishter anime on piano", "theishter", "slsmusic",
+    "patrik pietschmann", "sheet music boss", "the theorist", "kyle landry", "fonzi m",
+    "costantino carrara", "vitamin string quartet", "midnite string quartet",
+    "piano tribute players", "l orchestra cinematique", "baltic house orchestra",
+    "grissini project", "taylor davis", "raon", "raon lee", "akie秋絵", "first to eleven",
+    "frog leap studios", "leo moracchioli", "halocene", "kurt hugo schneider",
+];
+/// Voice programs sing covers of nearly every known theme.
+#[rustfmt::skip]
+const VOICES: &[&str] = &[
+    "hatsune miku", "miku hatsune", "kagamine len", "len kagamine", "kagamine rin", "rin kagamine",
+    "megurine luka", "luka megurine", "kasane teto", "teto kasane", "初音ミク", "鏡音レン", "鏡音リン",
+    "巡音ルカ", "重音テト", "vocaloid", "synthv", "synthesizer v", "utau",
+];
 /// Channels that name what they make. None of it is the original recording.
 #[rustfmt::skip]
 const EDITORS: &[&str] = &[
@@ -538,7 +558,9 @@ const NOT_A_SONG: &[&str] = &[
     "rig rundown", "gear tour", "tracking shot", "opening shot", "opening scene", "ending scene",
     "deleted scene", "deleted scenes", "clip of the week", "studio diary", "studio report",
     "recording drums", "got talent", "blind audition", "blind auditions", "revolutionized",
-    "starter kit", "starter kits", "for beginners", "easter eggs", "eastereggs",
+    "starter kit", "starter kits", "for beginners", "easter eggs", "eastereggs", "questions with",
+    "on composing", "on writing", "on creating", "on making", "on recording", "on working with",
+    "creation of the score", "talk all things", "great composers", "rhythm roulette",
 ];
 /// Someone plays these over a song, so the upload is a performance unless it names a soundtrack.
 #[rustfmt::skip]
@@ -600,6 +622,7 @@ const COVER: &[&str] = &[
     "sheet music", "midi", "backing track", "backing tracks", "minus track", "minus tracks",
     "drumless", "isolated vocals", "vocals only", "vocal only", "without vocals",
     "without the vocals", "no vocals", "vocals removed", "play along", "playalong", "dance cover",
+    "isolated track", "isolated tracks", "isolated stems",
 ];
 /// Before "version", these describe a new arrangement. Performers release their own songs this
 /// way too. From anybody else it is a cover.
@@ -608,7 +631,7 @@ const STYLES: &[&str] = &[
     "epic", "emotional", "orchestral", "orchestra", "symphonic", "piano", "guitar", "violin",
     "cello", "flute", "sax", "saxophone", "trumpet", "harp", "ukulele", "metal", "metalcore",
     "rock", "punk", "jazz", "lofi", "acoustic", "choir", "male", "female", "trap", "synthwave",
-    "eurobeat", "medieval", "celtic", "gospel", "marimba",
+    "eurobeat", "medieval", "celtic", "gospel", "marimba", "cinematic",
 ];
 #[rustfmt::skip]
 const REMIX: &[&str] = &[
@@ -1759,12 +1782,17 @@ fn read_versions(track: &Track, reading: &Reading) -> (Versions, bool, bool) {
         && (ARRANGED.iter().any(|term| text.key.contains(term))
             || (reading.work
                 && (instrument
+                    || text.mentions(VOICES, hidden)
                     || text.mentions(PLAYED, hidden)
                     || uploader.mentions(INSTRUMENTS, &[]))));
     if arranged
         || text.mentions(COVER, hidden)
         || restyled
-        || uploader.mentions(&["covers", "cover", "karaoke"], &[])
+        || uploader.mentions(&["covers", "cover", "karaoke", "sheet music"], &[])
+        || channel
+            .names
+            .iter()
+            .any(|name| COVER_CHANNELS.contains(&name.as_str()))
     {
         versions.insert(Version::Covers);
     }
@@ -2359,6 +2387,8 @@ fn every_term() -> impl Iterator<Item = &'static str> {
         GAME_PLACES,
         STYLES,
         COMPARED,
+        COVER_CHANNELS,
+        VOICES,
     ]
     .into_iter()
     .flatten()

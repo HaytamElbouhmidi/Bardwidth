@@ -10,7 +10,7 @@ A YouTube upload can show an anime picture, use the word anime and still be a ph
 
 | Table | Names | Used for |
 | --- | ---: | --- |
-| `games.tsv` | 251,186 | Video game titles on PC, consoles and handhelds, popular or not |
+| `games.tsv` | 251,189 | Video game titles on PC, consoles and handhelds, popular or not |
 | `anime.tsv` | 82,845 | Anime titles in English, Japanese and other languages, with their common spellings |
 | `anime-songs.tsv` | 40,490 | Openings, endings and insert songs with their performers |
 | `films.tsv` | 50,181 | Films and series from every country |

@@ -19,7 +19,7 @@
         1160,
         740
       ],
-      "sha256": "893b8b95f471eecedde1738131fe4602b206bf9f25100c1a6ed2fed204bf0a3d",
+      "sha256": "9514c93c3d2d311fb91d4eea7438a6d34e5ccd002d848737c27bbedf68252c2a",
       "repository_file": "docs/now-playing-dark-v0.22.0.png"
     },
     {
@@ -36,7 +36,7 @@
         1160,
         740
       ],
-      "sha256": "cd56da1b2280225950641e7cd6c6fd577478895b64b6798ca8e874a03b5d4790",
+      "sha256": "9ddeaf84a3315c228c4faa48faa21fc4eb070e9c7793c76f2fe1bb4ff92b1255",
       "repository_file": "docs/now-playing-light-v0.22.0.png"
     },
     {
@@ -53,7 +53,7 @@
         960,
         600
       ],
-      "sha256": "106b80498d24a614ac9846f6d868c6602e5ff08d777236607133592b20bfb90d",
+      "sha256": "5d1b588192ebb79c4e0945470f72af3b93f8c3fbd83dacbdd6ed950211952ed9",
       "repository_file": "docs/now-playing-compact-v0.22.0.png"
     },
     {
@@ -121,7 +121,7 @@
         1160,
         740
       ],
-      "sha256": "32630ca18e76f37d982b06ca721c59c0333f97b8b9201e51ec733edb6e08d443",
+      "sha256": "153beb5140895708fe4a9b1baa5af3945645029fdb50ca18aafa7d21d183477a",
       "repository_file": "docs/correct-a-song-v0.22.0.png"
     },
     {
@@ -533,7 +533,7 @@
         1160,
         740
       ],
-      "sha256": "195d2117e75a1e5b9aab3889e503e93722da744918d97c84191aa8f431833131",
+      "sha256": "ac72abb687c54ac2ff9c22e489a588414a1c437963d1ef7fa10aeac1db65ec88",
       "repository_file": "docs/keyboard-shortcuts-v0.22.0.png"
     },
     {
@@ -558,13 +558,13 @@
   "version": "0.22.0",
   "provenance": {
     "base_commit": "f0413e6d63675edb7af75540661989087fdd0f5c",
-    "source_commit": "2b82d724feb910800f132497ff62cdf4b360bafe",
+    "source_commit": "04b95dcd82d02518e33c1331b922bfed1df84a03",
     "state": "Committed v0.22.0 development source",
     "source_file_sha256": {
       "Cargo.toml": "20d4fecd13ac767e650be7448230f49bfdaefb25c7bbfc8ede868d3d24050641",
       "Cargo.lock": "56c1094e5b20a6bb7c3d3033081ec21a0ea1d8bb56816c8d58b750f7badf026c",
       "src/ui.rs": "e4bc099da3291836bfadf1e13ecfb4e32bd3455e2d1c5ce2249f0a6d6379376f",
-      "src/ui/choices.rs": "591f2f25c79d1b79db45c88283e6dac9308d407a2530415a09dcc980d45ae3b3",
+      "src/ui/choices.rs": "5446b17f1306414440462de9288348e3b70ad4ac11be824949f11624b0d72eff",
       "src/ui/find.rs": "591cdbb5b3d1c6a8f8ef7dc2db37ad03b5f126d2dfc3a4715b73a600f5617205",
       "src/ui/fonts.rs": "4cee6e52aa7900c7f63613dc997470e3197e342fcb019a300aa3dfff18ddf42f",
       "src/ui/keys.rs": "0d6b93298b1386122d60eeedeed4fe0e59af90727f7e88c054f353bec7e032f8",
@@ -578,7 +578,7 @@
       "src/spectrum.rs": "be01a152148d4349b3d3e38d9f8e456d523e3e317f283c4209d3a7e478829e9a",
       "src/covers.rs": "3a3452807c277bb8b7a1055204b7449894729dda4f132d2a554deb6dfeb78f5a",
       "tests/ui_screenshots/mod.rs": "a985cfac5eee0ee174b2a8f43958e5692f6b02c55bf92989fa875185790ebf39",
-      "src/music_evidence.rs": "4908de960fbc51223a1033f9e5e29c218b57dac9d8a4fde48f082e954b9e471d"
+      "src/music_evidence.rs": "df8b26c8cffbfa1b24919a4d27c5abc860d4f159e06dbab207f132001fd499eb"
     },
     "environment": {
       "platform": "Linux",

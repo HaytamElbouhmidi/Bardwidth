@@ -12,7 +12,7 @@ Bardwidth compares the title, channel and video details with offline lists of na
 
 | List | Names |
 | --- | ---: |
-| Video games | 251,186 |
+| Video games | 251,189 |
 | Anime titles | 82,845 |
 | Anime openings, endings and insert songs | 40,490 |
 | Films and series from every country | 50,181 |
