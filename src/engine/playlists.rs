@@ -89,10 +89,11 @@ impl Session {
             .filter(|song| db.find(&song.id).is_none())
             .collect();
         db.merge(new_tracks);
-        db.save_playlist(import.id, list.title.clone(), ids);
+        db.save_playlist(import.id.clone(), list.title.clone(), ids);
         let count = |count: usize| format!("{count} {}", if count == 1 { "song" } else { "songs" });
-        let total = db.playlists.iter().find(|saved| saved.title == list.title);
-        let total = total.map_or(0, |saved| saved.track_ids.len());
+        let total = db
+            .playlist(&import.id)
+            .map_or(0, |saved| saved.track_ids.len());
         self.view.message = if list.skipped == 0 {
             format!("{} is ready with {}.", list.title, count(total))
         } else {
@@ -136,6 +137,7 @@ impl Session {
     pub(super) fn change_playlist(&mut self, id: &str, change: PlaylistChange) {
         self.view.message.clear();
         let db = Arc::make_mut(&mut self.view.db);
+        let plays_alone = db.only().is_some_and(|playlist| playlist.id == id);
         match change {
             PlaylistChange::Check(songs, keep) => db.check_playlist_songs(id, &songs, keep),
             PlaylistChange::Arrange(songs) => db.arrange_playlist(id, &songs),
@@ -150,7 +152,9 @@ impl Session {
         }
         // Exceptions decide which songs count as playable.
         self.apply_filters();
-        self.forget_automatic_starts();
+        if plays_alone {
+            self.forget_automatic_starts();
+        }
         self.changed();
     }
 

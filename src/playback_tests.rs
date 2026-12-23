@@ -1124,6 +1124,32 @@ fn a_playlist_starts_right_and_ends_with_its_last_playable_song() {
 }
 
 #[test]
+fn a_change_to_a_playlist_cancels_prepared_songs_only_while_it_plays_alone() {
+    let (_directory, mut session, members) = session_with_playlist();
+    let song = session.view.db.find(&members[1]).unwrap().clone();
+    let uncheck = |index: usize| {
+        Command::Playlist(
+            "PLmix".into(),
+            PlaylistChange::Check(vec![members[index].clone()], false),
+        )
+    };
+    session.lookahead = Some(pending_song(&song).0);
+    session.handle(uncheck(4));
+    assert!(session.lookahead.is_some(), "other music goes on");
+    session.handle(Command::PlayOnly(Some("PLmix".into())));
+    session.cancel_online();
+    session.lookahead = Some(pending_song(&song).0);
+    session.handle(uncheck(1));
+    assert!(
+        session
+            .lookahead
+            .as_ref()
+            .is_none_or(|task| task.id != song.id),
+        "a song without a check mark must not start by itself"
+    );
+}
+
+#[test]
 fn songs_of_a_playlist_that_matches_the_game_are_heard_one_by_one() {
     use crate::catalog::PlaylistOrder;
     let (_directory, mut session, members) = session_with_playlist();
@@ -1160,7 +1186,7 @@ fn songs_of_a_playlist_that_matches_the_game_are_heard_one_by_one() {
         PlaylistChange::Order(PlaylistOrder::Game),
     ));
     // One song arrives. Its energy is known from now on, and the next one has to wait a while.
-    let mut deliver = |session: &mut Session, id: &str, now, result| {
+    let deliver = |session: &mut Session, id: &str, now, result| {
         let (sender, state) = mpsc::channel();
         sender.send(result).unwrap();
         let online = Online {
@@ -4066,6 +4092,35 @@ fn a_loaded_playlist_waits_for_the_listener() {
             assert!(session.view.paused);
         }
     }
+}
+
+#[test]
+fn playlists_with_the_same_title_keep_their_own_songs_and_counts() {
+    let (_directory, mut session) = session();
+    for (id, names) in [
+        ("PLfirst", vec!["same0000001"]),
+        ("PLsecond", vec!["same0000002", "same0000003"]),
+    ] {
+        let token = Arc::new(AtomicBool::new(false));
+        session.playlist_import = Some(token.clone());
+        session.apply_playlist(PlaylistImport {
+            id: id.into(),
+            token,
+            result: Ok(youtube_playlist::Playlist {
+                title: "Favorites".into(),
+                tracks: names.iter().map(|name| online(name)).collect(),
+                skipped: 1,
+            }),
+        });
+        let count = names.len();
+        assert_eq!(session.view.db.playlist(id).unwrap().track_ids.len(), count);
+        let noun = if count == 1 { "song" } else { "songs" };
+        assert_eq!(
+            session.view.message,
+            format!("Favorites is ready with {count} {noun}. 1 song cannot be played.")
+        );
+    }
+    assert_eq!(session.view.db.playlists.len(), 2);
 }
 
 #[test]
