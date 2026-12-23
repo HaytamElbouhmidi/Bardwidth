@@ -475,6 +475,7 @@ fn sample_view() -> View {
         id: "sample:evening".into(),
         title: "Evening Soundtracks".into(),
         track_ids: db.songs.iter().map(|song| song.id.clone()).collect(),
+        ..crate::catalog::SavedPlaylist::default()
     }]);
     db.detected_games = vec![league.clone(), minecraft.clone(), steam.clone()];
     db.music_categories = BTreeSet::from([MusicCategory::GameSoundtracks, MusicCategory::Anime]);

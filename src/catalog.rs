@@ -1,5 +1,6 @@
-//! Bardwidth v0.24.0 | Durable rotation, saved preferences and choices for online music.
+//! Bardwidth v0.25.0 | Durable rotation, saved preferences and choices for online music.
 mod evidence;
+mod playlists;
 mod recording;
 mod rotation;
 pub use crate::music_match::MusicCategory;
@@ -15,6 +16,7 @@ use crate::{
 };
 pub use evidence::Exclusion;
 pub(crate) use evidence::{Facts, MAX_BLOCKED_WORDS};
+pub use playlists::{HeldBack, PlaylistAction, PlaylistOrder, SavedPlaylist};
 pub(crate) use recording::playback_key;
 use serde::{Deserialize, Serialize};
 use std::{
@@ -173,21 +175,6 @@ pub struct Request {
     pub waited: u8,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct SavedPlaylist {
-    pub id: String,
-    pub title: String,
-    pub track_ids: Vec<String>,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PlaylistAction {
-    Like,
-    Dislike,
-    QueueNext,
-    QueueAdaptive,
-}
-
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Catalog {
@@ -196,6 +183,12 @@ pub struct Catalog {
     pub folders: Vec<PathBuf>,
     pub singles: Vec<PathBuf>,
     pub playlists: Arc<Vec<SavedPlaylist>>,
+    /// Nothing but this playlist plays, apart from songs the listener asks for.
+    pub only_playlist: Option<String>,
+    /// The last song of it that played, so its own order goes on after a restart.
+    playlist_song: Option<String>,
+    /// Playlist songs that may play although the music filters leave them out.
+    let_through: BTreeSet<String>,
     pub requests: VecDeque<Request>,
     pub auto_queue: bool,
     pub auto_queue_mode: AutoQueueMode,
@@ -266,6 +259,9 @@ pub struct Catalog {
     /// Keys from the tags of songs that were heard under another key.
     #[serde(skip)]
     own_keys: Arc<HashMap<usize, String>>,
+    /// The checked songs of the playlist that plays alone.
+    #[serde(skip)]
+    members: Arc<HashSet<String>>,
 }
 
 impl Default for Catalog {
@@ -276,6 +272,9 @@ impl Default for Catalog {
             folders: Vec::new(),
             singles: Vec::new(),
             playlists: Arc::default(),
+            only_playlist: None,
+            playlist_song: None,
+            let_through: BTreeSet::new(),
             requests: VecDeque::new(),
             auto_queue: true,
             auto_queue_mode: AutoQueueMode::default(),
@@ -330,6 +329,7 @@ impl Default for Catalog {
             readings: Arc::default(),
             recordings: Arc::default(),
             own_keys: Arc::default(),
+            members: Arc::default(),
         }
     }
 }
@@ -448,76 +448,6 @@ impl Catalog {
 
     pub fn disliked_track(&self, id: &str) -> Option<&Track> {
         self.find(id).or_else(|| self.dislike_labels.get(id))
-    }
-
-    pub fn save_playlist(&mut self, id: String, title: String, mut track_ids: Vec<String>) {
-        let mut members = HashSet::new();
-        track_ids.retain(|id| self.find(id).is_some() && members.insert(id.clone()));
-        Arc::make_mut(&mut self.discovered).retain(|id| !members.contains(id));
-
-        let playlist = SavedPlaylist {
-            id,
-            title,
-            track_ids,
-        };
-        let playlists = Arc::make_mut(&mut self.playlists);
-        if let Some(existing) = playlists.iter_mut().find(|entry| entry.id == playlist.id) {
-            *existing = playlist;
-        } else {
-            playlists.push(playlist);
-        }
-    }
-
-    pub fn apply_playlist_selection(
-        &mut self,
-        playlist_id: &str,
-        selected_ids: &[String],
-        action: PlaylistAction,
-    ) -> usize {
-        let Some(playlist) = self.playlists.iter().find(|entry| entry.id == playlist_id) else {
-            return 0;
-        };
-        let mut selected: HashSet<_> = selected_ids.iter().map(String::as_str).collect();
-        let ordered_ids: Vec<_> = playlist
-            .track_ids
-            .iter()
-            .filter(|id| selected.remove(id.as_str()))
-            .cloned()
-            .collect();
-        match action {
-            PlaylistAction::QueueNext => return self.queue_playlist_next(&ordered_ids),
-            PlaylistAction::QueueAdaptive => return self.queue_playlist(&ordered_ids, false),
-            PlaylistAction::Like | PlaylistAction::Dislike => {}
-        }
-
-        // Visible playlist members can be rated while playback filters are active.
-        let reactions: Vec<_> = ordered_ids
-            .into_iter()
-            .filter_map(|id| {
-                let song = self.find(&id).filter(|song| !self.is_disliked(song))?;
-                Some((id, tagged_id(&song.artist, &song.title)))
-            })
-            .collect();
-        let count = reactions.len();
-        if count == 0 {
-            return 0;
-        }
-        if action == PlaylistAction::Like {
-            Arc::make_mut(&mut self.liked).extend(reactions);
-        } else {
-            let ids: HashSet<_> = reactions.iter().map(|(id, _)| id.as_str()).collect();
-            let keys: HashSet<_> = reactions
-                .iter()
-                .filter_map(|(_, key)| key.as_deref())
-                .collect();
-            Arc::make_mut(&mut self.liked).retain(|id, key| {
-                !ids.contains(id.as_str()) && key.as_deref().is_none_or(|key| !keys.contains(key))
-            });
-            self.disliked
-                .extend(reactions.into_iter().map(|(id, _)| id));
-        }
-        self.refresh();
-        count
     }
 
     pub fn set_mode(&mut self, mode: SourceMode) {
@@ -875,12 +805,14 @@ impl Catalog {
             Some(Block::Channel)
         } else if !self.allowed(song) {
             Some(Block::Genre)
+        } else if self.stream_safe && !crate::music_policy::streaming_allowed(song) {
+            Some(Block::Streaming)
+        } else if self.let_through.contains(&song.id) {
+            None
         } else if self.liked_only && !self.is_liked(song) {
             Some(Block::NotLiked)
         } else if !self.category_allows(song) {
             Some(Block::Category)
-        } else if self.stream_safe && !crate::music_policy::streaming_allowed(song) {
-            Some(Block::Streaming)
         } else if self.youtube_game_music_only && !crate::music_policy::youtube_game_music(song) {
             Some(Block::GameMusic)
         } else {
@@ -936,14 +868,29 @@ impl Catalog {
 
     pub fn eligible(&self, song: &Track) -> bool {
         self.allowed(song)
-            && (!self.liked_only || self.is_liked(song))
-            && self.category_allows(song)
+            && (self.let_through.contains(&song.id) || self.passes_filters(song))
             && (!self.stream_safe || crate::music_policy::streaming_allowed(song))
+    }
+
+    /// The kinds of music the listener chose. Single playlist songs can be let through.
+    fn passes_filters(&self, song: &Track) -> bool {
+        (!self.liked_only || self.is_liked(song))
+            && self.category_allows(song)
             && (!self.youtube_game_music_only || crate::music_policy::youtube_game_music(song))
     }
 
     pub fn automatic_eligible(&self, song: &Track) -> bool {
+        if self.only_playlist.is_some() {
+            // The listener chose these songs. Their length and kind of upload do not matter.
+            return self.members.contains(&song.id)
+                && self.eligible(song)
+                && !self.disliked_elsewhere(song)
+                && (self.let_through.contains(&song.id)
+                    || self.automatic_exclusion(song).is_none());
+        }
         self.eligible(song)
+            // An exception for a playlist is not a wish for more of this music.
+            && (!self.let_through.contains(&song.id) || self.passes_filters(song))
             && crate::youtube_playlist::automatic_candidate(song)
             && !self.disliked_elsewhere(song)
             && self.automatic_exclusion(song).is_none()
@@ -1040,6 +987,7 @@ impl Catalog {
                 .collect(),
         );
         self.own_keys = Arc::new(own_keys);
+        self.refresh_members();
         let disliked_keys: Vec<_> = self
             .disliked
             .iter()
@@ -1225,7 +1173,10 @@ impl Catalog {
         Arc::make_mut(&mut self.discovered).retain(|candidate| candidate != id);
         for playlist in Arc::make_mut(&mut self.playlists) {
             playlist.track_ids.retain(|candidate| candidate != id);
+            playlist.on_youtube.retain(|candidate| candidate != id);
+            playlist.left_out.remove(id);
         }
+        self.let_through.remove(id);
         if !song.path.as_os_str().is_empty() {
             self.singles.retain(|file| !under(file, &song.path));
         }
@@ -1271,43 +1222,6 @@ impl Catalog {
         } else {
             self.requests.push_back(request)
         }
-    }
-
-    pub fn queue_playlist_next(&mut self, ordered_ids: &[String]) -> usize {
-        self.queue_playlist(ordered_ids, true)
-    }
-
-    fn queue_playlist(&mut self, ordered_ids: &[String], next: bool) -> usize {
-        let mut seen = HashSet::new();
-        let requests: Vec<_> = ordered_ids
-            .iter()
-            .filter(|id| {
-                self.playable(id).is_some()
-                    && self
-                        .recording_key(id)
-                        .is_some_and(|key| seen.insert(key.to_owned()))
-            })
-            .map(|id| Request {
-                id: id.clone(),
-                next,
-                waited: 0,
-            })
-            .collect();
-        let mut previous = std::mem::take(&mut self.requests);
-        previous.retain(|item| {
-            self.recording_key(&item.id)
-                .is_none_or(|key| !seen.contains(key))
-        });
-        self.requests = previous;
-        let count = requests.len();
-        if next {
-            for request in requests.into_iter().rev() {
-                self.requests.push_front(request);
-            }
-        } else {
-            self.requests.extend(requests);
-        }
-        count
     }
 
     pub fn played(&mut self, id: &str) {
