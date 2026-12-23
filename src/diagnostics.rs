@@ -1,4 +1,4 @@
-//! Bardwidth v0.23.0 | Bounded private diagnostics with optional decision traces.
+//! Bardwidth v0.24.0 | Bounded private diagnostics with optional decision traces.
 
 use crate::{catalog::Catalog, engine::View, scenes::Evidence};
 use serde::Serialize;

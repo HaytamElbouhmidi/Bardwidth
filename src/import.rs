@@ -1,4 +1,4 @@
-//! Bardwidth v0.15.0 | Compatible 32-bit lyric themes and source metadata.
+//! Bardwidth v0.24.0 | Compatible 32-bit lyric themes and source metadata.
 
 use crate::music_match::lyric_themes;
 use crate::profile::Mood;

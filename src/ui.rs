@@ -1,4 +1,4 @@
-//! Bardwidth v0.23.0 | Clear navigation, one search, focused playback and optional motion.
+//! Bardwidth v0.24.0 | Clear navigation, one search, focused playback and optional motion.
 use crate::{
     action::{Pace, Reading},
     appearance::{

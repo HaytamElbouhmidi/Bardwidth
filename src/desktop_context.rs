@@ -1,4 +1,4 @@
-//! Bardwidth 0.20.0 | Typed local activity hints with shared browser identities.
+//! Bardwidth v0.24.0 | Typed local activity hints with shared browser identities.
 
 use crate::profile::Mood;
 
