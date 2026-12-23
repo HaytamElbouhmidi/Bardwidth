@@ -108,12 +108,18 @@ The [controlled resource workload](https://github.com/HaytamElbouhmidi/Bardwidth
 
 ### Interface
 
-The 32 [screenshots](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/ui_screenshots/manifest-0.22.0.json) and four [recordings](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/ui_screenshots/motion-manifest-0.22.0.json) come from the native window with sample data. Tests cover the 960 by 600 minimum window, keyboard focus, both themes, custom accents, and animations on and off. The release build also opened a v0.21.0 library of 5,000 songs with its theme and volume kept.
+The 32 [screenshots](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/ui_screenshots/manifest-0.22.0.json) and four [recordings](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/ui_screenshots/motion-manifest-0.22.0.json) come from the native window with sample data. Tests cover the 960 by 600 minimum window, keyboard focus, both themes, custom accents, and animations on and off.
+
+### Updating
+
+Before publication, the official v0.21.0 Linux build updated itself to this version with **Update and restart**, using a local copy of the release page. It reopened with all 5,000 sample songs, the queue, filters, theme and volume kept, and then reported that it was up to date.
+
+On Windows, the build server unpacked both ZIP files with the update code that v0.21.0 uses, and the smaller one with the v0.13 code. Versions 0.9.0 through 0.13.0 share that code.
 
 ### Not verified
 
 - YouTube asked the build server to sign in when it opened a single video link, so that check did not pass there. The live search did.
-- Playback beside a running game on a physical PC still needs a check.
+- Playback beside a running game on a physical PC still needs a check. So does pressing **Update and restart** on one that runs Windows.
 - Game and scene recognition is unchanged. The [v0.20.0 recognition report](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/gameplay/REPORT-0.20.0.md) keeps its results and limits.
 
 ## Known limits
@@ -121,8 +127,16 @@ The 32 [screenshots](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tes
 - The artist source describes Wikipedia as of September 2015, extended with a curated list. A recent or small artist can be missing.
 - YouTube does not report a language for every video. A song without one can still play.
 - An opening theme on its own usually plays in Japanese. It counts as Japanese unless its title or audio says otherwise.
-- Windows signing, Microsoft Store publication and the Linux system package feeds are unchanged. Their status is in the [README](https://github.com/HaytamElbouhmidi/Bardwidth#windows-setup).
+- The Windows download has no trusted publisher signature yet, so Windows may show an unknown publisher or SmartScreen warning. Bardwidth is not in the Microsoft Store.
+- Copies installed through APT, DNF or pacman do not receive this version, because the original package signing key is missing. [Move such a copy to portable updates](https://github.com/HaytamElbouhmidi/Bardwidth#move-a-package-installation-to-portable-updates) to get it. Your library and settings stay.
 
 ## Install or update
 
-This version uses the same update controls as before. When it is published, open **Settings > Updates** and select **Check for updates**. For a fresh Windows installation, extract **Bardwidth-Windows-x64-full.zip** and open **Bardwidth.exe**. Linux installation and migration instructions are in the [setup guide](https://github.com/HaytamElbouhmidi/Bardwidth#linux-setup). Automatic update checks remain optional.
+To update from inside the app:
+
+1. Open **Settings > Updates** and select **Check for updates**. Versions before v0.21.0 call this area **App updates**.
+2. Select **Update and restart** when you are ready to stop playback.
+
+This works from v0.9.0 on Windows and from v0.18.0 on portable Linux copies. Older copies need the current download once. Automatic update checks remain optional.
+
+For a new Windows installation, extract **Bardwidth-Windows-x64-full.zip** and open **Bardwidth.exe**. Keep the extracted files together. Linux installation and migration instructions are in the [setup guide](https://github.com/HaytamElbouhmidi/Bardwidth#linux-setup).

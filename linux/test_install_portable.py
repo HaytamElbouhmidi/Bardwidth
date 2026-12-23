@@ -9,6 +9,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import stat
 import tarfile
 import tempfile
@@ -465,6 +466,8 @@ class ModelManifestTests(unittest.TestCase):
         manifest = json.loads((root / "windows/store-assets.json").read_text())
         assets = {asset["file"]: asset for asset in manifest["assets"] if asset["kind"] == "model"}
         self.assertEqual(set(assets), {"text-detection.onnx", "text-recognition.onnx"})
+        application = re.search(r'^version = "([^"]+)"$', (root / "Cargo.toml").read_text(), re.MULTILINE).group(1)
+        self.assertEqual((manifest["version"], installer.VERSION), (application, application))
         expected = installer.model_pins(manifest["version"])
         self.assertEqual({"vision/" + name: (asset["bytes"], asset["sha256"]) for name, asset in assets.items()}, expected)
         spec = importlib.util.spec_from_file_location("gameplay_fetch", root / "tools/gameplay/fetch.py")
