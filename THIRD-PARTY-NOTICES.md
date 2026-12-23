@@ -1,6 +1,6 @@
 # Third-party notices
 
-Version 0.19.0
+Version 0.22.0
 
 Bardwidth is distributed under the GNU General Public License, version 3 only.
 
@@ -294,6 +294,27 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
+
+## Music reference tables
+
+The offline tables in `data/reference` combine the sources below with curated lists by Haytam Elbouhmidi. Bardwidth keeps names, spellings, categories and simple popularity grades. It includes no descriptions, artwork, lyrics or audio. Exact versions and limits are recorded in the [reference record](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/data/reference/SOURCES.md).
+
+- `anime.tsv` is derived from the [Anime Offline Database](https://github.com/manami-project/anime-offline-database) by manami-project, made available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/) with contents under the [Database Contents License 1.0](https://opendatacommons.org/licenses/dbcl/1-0/). The derived table remains available under the Open Database License.
+- `games.tsv` includes names from the [SteamDB dataset](https://github.com/leinstay/steamdb) by leinstay under GPL-3.0, and from the [libretro database](https://github.com/libretro/libretro-database) by the libretro contributors under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Names were folded, merged and graded.
+- `artists.tsv` includes names and genres from English Wikipedia articles through the [Wikipedia biography dataset](https://github.com/DavidGrangier/wikipedia-biography-dataset) by Rémi Lebret, David Grangier and Michael Auli, under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Genres were reduced to Bardwidth's categories. The table is available under CC BY-SA 4.0.
+- `films.tsv` includes names from [Filming Locations of the World](https://github.com/Flightmussy/filmmap-dataset), dedicated to the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+The following sources use the MIT license:
+
+- [AMQ Artists DB](https://github.com/xSardine/AMQ-Artists-DB), Copyright (c) 2021 xSardine, in `anime-songs.tsv` and `artists.tsv`
+- [titledb](https://github.com/blawar/titledb), Copyright (c) 2019 Blake Warner, in `games.tsv`
+- [Wikipedia movie data](https://github.com/prust/wikipedia-movie-data), Copyright (c) 2016 Peter Rust, in `films.tsv`
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## PipeWire and libspa compatibility
 

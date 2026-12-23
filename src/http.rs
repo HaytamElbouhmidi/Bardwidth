@@ -1,4 +1,4 @@
-//! Bardwidth v0.6.0 | Transport for public YouTube thumbnails.
+//! Bardwidth v0.22.0 | Transport for public YouTube thumbnails.
 
 #[cfg(any(windows, target_os = "linux", test))]
 fn thumbnail_path(video_id: &str) -> Option<String> {
@@ -15,6 +15,7 @@ pub fn thumbnail(_video_id: &str) -> Option<Vec<u8>> {
 }
 
 #[cfg(target_os = "linux")]
+#[cfg_attr(test, allow(dead_code))]
 pub fn thumbnail(video_id: &str) -> Option<Vec<u8>> {
     use std::{sync::OnceLock, time::Duration};
     use ureq::{
@@ -100,6 +101,7 @@ pub(crate) fn linux_https_proxy() -> Option<ureq::Proxy> {
 }
 
 #[cfg(windows)]
+#[cfg_attr(test, allow(unused_imports))]
 pub use win::thumbnail;
 
 #[cfg(windows)]

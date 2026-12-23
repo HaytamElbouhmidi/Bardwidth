@@ -1,6 +1,6 @@
 [package]
 name = "bardwidth"
-version = "0.21.0"
+version = "0.22.0"
 edition = "2024"
 authors = ["Haytam Elbouhmidi"]
 description = "An adaptive music player for gaming"
@@ -8,6 +8,7 @@ publish = false
 license = "GPL-3.0-only"
 
 [dependencies]
+ab_glyph = "0.2.32"
 blake3 = { version = "1.8", features = ["pure"] }
 eframe = { version = "0.31.1", default-features = false, features = ["default_fonts", "glow"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
@@ -40,7 +41,7 @@ windows = { version = "=0.54.0", features = [
     "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_WindowsAndMessaging", "Win32_Devices_Properties", "Win32_System_Com_StructuredStorage",
     "Win32_System_Variant", "Win32_UI_Shell_PropertiesSystem", "Win32_System_LibraryLoader",
-    "Win32_Graphics_Gdi"
+    "Win32_Graphics_Gdi", "Win32_System_WinRT", "Foundation", "Media", "Storage_Streams"
 ] }
 windows-sys = { version = "0.59.0", features = [
     "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Graphics_Dwm", "Win32_UI_WindowsAndMessaging",
@@ -48,6 +49,9 @@ windows-sys = { version = "0.59.0", features = [
     "Win32_Storage_Packaging_Appx", "Win32_System_Diagnostics_ToolHelp", "Win32_UI_Input_XboxController",
     "Win32_Storage_FileSystem"
 ] }
+
+[target.'cfg(windows)'.dev-dependencies]
+windows = { version = "=0.54.0", features = ["Foundation_Collections", "Media_Control"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 tempfile = "3.27"

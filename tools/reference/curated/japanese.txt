@@ -1,0 +1,157 @@
+# Bardwidth v0.22.0 | Japanese names of performers and anime songs.
+# The song data only holds the names in Latin letters, but official uploads often use the original.
+# [performers] lists a known name and the same name in Japanese.
+# [songs] lists a title and its performer, then the title in Japanese. The builder refuses a song
+# that the anime song data does not hold under that title and performer.
+
+[performers]
+Kenshi Yonezu = 米津玄師 | Yoko Takahashi = 高橋洋子 | Shinsei Kamattechan = 神聖かまってちゃん | Ai Higuchi = ヒグチアイ
+Yuko Ando = 安藤裕子 | Tatsuya Kitani = キタニタツヤ | Soushi Sakiyama = 崎山蒼志 | Kana Hanazawa = 花澤香菜
+Ikimono gakari = いきものがかり | Sambomaster = サンボマスター | Motohiro Hata = 秦基博 | Yorushika = ヨルシカ
+Ziyoou vachi = 女王蜂 | Sayuri = さユり | Gen Hoshino = 星野源 | Yuzu = ゆず | Masatoshi Ono = 小野正利
+Official HIGE DANdism = Official髭男dism | Minori Chihara = 茅原実里 | Nagi Yanagi = やなぎなぎ | Hironobu Kageyama = 影山ヒロノブ
+Hiroki Takahashi = 高橋洋樹 | Kouji Wada = 和田光司 | Ayumi Miyazaki = 宮崎歩 | Hiroshi Kitadani = きただにひろし
+Matsuko Mawatari = 馬渡松子 | Yoshimi Iwasaki = 岩崎良美 | Masami Okui = 奥井雅美 | Maaya Sakamoto = 坂本真綾
+Porno Graffitti = ポルノグラフィティ | Nana Kitade = 北出菜奈 | Sukima Switch = スキマスイッチ | SID = シド
+Miho Fukuhara = 福原美穂 | Mai Hoshimura = 星村麻衣 | Maximum the Hormone = マキシマム ザ ホルモン | Vickeblanka = ビッケブランカ
+Kankaku Piero = 感覚ピエロ | Keina Suda = 須田景凪 | Masaki Suda = 菅田将暉 | Nogizaka46 = 乃木坂46 | Hikaru Utada = 宇多田ヒカル
+Utada Hikaru = 宇多田ヒカル | Shoko Nakagawa = 中川翔子 | Mika Nakashima = 中島美嘉 | Togenashi Togeari = トゲナシトゲアリ
+Kessoku Band = 結束バンド | Ryokuoushoku Shakai = 緑黄色社会 | Lilas Ikuta = 幾田りら | ZUTOMAYO = ずっと真夜中でいいのに
+Zutto Mayonaka de Ii no ni = ずっと真夜中でいいのに | Sakanaction = サカナクション | Kocchi no Kento = こっちのけんと
+AiNA THE END = アイナ ジ エンド | Yoh Kamiyama = 神山羊 | Frederic = フレデリック | Walkure = ワルキューレ | Megumi Nakajima = 中島愛
+Masayoshi Oishi = 大石昌良 | Masayoshi Oishi = オーイシマサヨシ | Yousei Teikoku = 妖精帝國 | Eiko Shimamiya = 島みやえい子
+Yumi Kimura = 木村弓 | Chieko Baisho = 倍賞千恵子 | Azumi Inoue = 井上あずみ | Yoshikazu Mera = 米良美一 | Yumi Matsutoya = 松任谷由実
+Yumi Arai = 荒井由実 | Aoi Teshima = 手嶌葵 | Rica Matsumoto = 松本梨香 | Godiego = ゴダイゴ | Isao Sasaki = ささきいさお
+Ichiro Mizuki = 水木一郎 | Masato Shimon = 子門真人 | Miho Komatsu = 小松未歩 | Mai Kuraki = 倉木麻衣 | Rina Aiuchi = 愛内里菜
+Eir Aoi = 藍井エイル | Miku Sawai = 沢井美空 | Yui Horie = 堀江由衣 | Mami Kawada = 川田まみ | Ayumi Hamasaki = 浜崎あゆみ
+Nanase Aikawa = 相川七瀬 | Kou Ikeda = 池田鴻 | Mami Ayukawa = 鮎川麻弥 | Hiroko Moriguchi = 森口博子 | Luck Life = ラックライフ
+Kiro Akiyama = 秋山黄色 | Fujifabric = フジファブリック | Huwie Ishizaki = 石崎ひゅーい | Takuma Terashima = 寺島拓篤
+Azusa Tadokoro = 田所あずさ | Chiai Fujikawa = 藤川千愛 | Soraru = そらる | Yuiko Ohara = 大原ゆい子 | Daichi Miura = 三浦大知
+Suzuko Mimori = 三森すずこ | Mai Yamane = 山根麻衣 | Saori Codama = こだまさおり | Nana Mizuki = 水樹奈々 | Konomi Suzuki = 鈴木このみ
+Ai Kayano = 茅野愛衣 | Haruka Tomatsu = 戸松遥 | Luna Haruna = 春奈るな | Sachi Tainaka = タイナカ彩智 | Kanako Itou = いとうかなこ
+Masayuki Suzuki = 鈴木雅之 | Haruka Fukuhara = 福原遥 | Hitsujibungaku = 羊文学 | Mariya Takeuchi = 竹内まりや
+Megumi Hayashibara = 林原めぐみ | Hiroyuki Sawano = 澤野弘之 | Yuki Kajiura = 梶浦由記 | Yoko Kanno = 菅野よう子
+Joe Hisaishi = 久石譲 | Susumu Hirasawa = 平沢進 | Ringo Sheena = 椎名林檎 | Saori Hayami = 早見沙織 | Sora Amamiya = 雨宮天
+Inori Minase = 水瀬いのり | Maaya Uchida = 内田真礼 | Sumire Uesaka = 上坂すみれ | Akari Kito = 鬼頭明里 | Nao Touyama = 東山奈央
+Yui Ogura = 小倉唯 | Maon Kurosaki = 黒崎真音 | Sangatsu no Phantasia = 三月のパンタシア | Maiko Fujita = 藤田麻衣子
+Taiiku Okazaki = 岡崎体育 | Uchikubi Gokumon Doukoukai = 打首獄門同好会 | Ling Tosite Sigure = 凛として時雨
+Kinniku Shoujo Tai = 筋肉少女帯 | Ningen Isu = 人間椅子 | Atarashii Gakko = 新しい学校のリーダーズ | Hitorie = ヒトリエ
+KAF = 花譜 | Suisei Hoshimachi = 星街すいせい | Hatsune Miku = 初音ミク | Seikima II = 聖飢魔II | Ai Otsuka = 大塚愛 | Ayaka = 絢香
+Kana Nishino = 西野カナ | Kousuke Atari = 中孝介 | Chitose Hajime = 元ちとせ | Hitoto Yo = 一青窈 | Ken Hirai = 平井堅
+Miyuki Nakajima = 中島みゆき | Noriyuki Makihara = 槇原敬之 | Akino Arai = 新居昭乃 | Akiko Shikata = 志方あきこ
+Fujii Kaze = 藤井風 | Aimyon = あいみょん | Yuuri = 優里 | Wagakki Band = 和楽器バンド | Mucc = ムック | Spitz = スピッツ
+Tokyo Jihen = 東京事変 | Creep Hyp = クリープハイプ | Aya Hirano = 平野綾 | Minoru Shiraishi = 白石稔 | Yuuko Gotou = 後藤邑子
+Kiyoshi Hikawa = 氷川きよし | Tatsuro Yamashita = 山下達郎 | Akina Nakamori = 中森明菜 | Seiko Matsuda = 松田聖子
+Kaori Ishihara = 石原夏織 | Miku Itou = 伊藤美来 | Ayaka Ohashi = 大橋彩香 | Sayaka Sasaki = 佐咲紗花 | Yuki Saito = 斉藤由貴
+
+[songs]
+Zankoku na Tenshi no Thesis / Yoko Takahashi = 残酷な天使のテーゼ | Tamashii no Refrain / Yoko Takahashi = 魂のルフラン
+Boku no Sensou / Shinsei Kamattechan = 僕の戦争 | Guren no Yumiya / Linked Horizon = 紅蓮の弓矢 | Jiyuu no Tsubasa / Linked Horizon = 自由の翼
+Shinzou o Sasageyo / Linked Horizon = 心臓を捧げよ | Shoukei to Shikabane no Michi / Linked Horizon = 憧憬と屍の道
+Akatsuki no Requiem / Linked Horizon = 暁の鎮魂歌 | Akuma no Ko / Ai Higuchi = 悪魔の子 | Shougeki / Yuko Ando = 衝撃
+Utsukushiki Zankoku na Sekai / Yoko Hikasa = 美しき残酷な世界 | Gurenge / LiSA = 紅蓮華 | Homura / LiSA = 炎 | Akeboshi / LiSA = 明け星
+Shirogane / LiSA = 白銀 | Zankyou Sanka / Aimer = 残響散歌 | Asa ga Kuru / Aimer = 朝が来る | Kizuna no Kiseki / MAN WITH A MISSION = 絆ノ奇跡
+Koi Kogare / MAN WITH A MISSION = コイコガレ | Mugen / MY FIRST STORY = 夢幻 | Tokoshie / MY FIRST STORY = 永久 トコシエ | Kaikai Kitan / Eve = 廻廻奇譚
+Ao no Sumika / Tatsuya Kitani = 青のすみか | Akari / Soushi Sakiyama = 燈 | Kawaki o Ameku / Minami = カワキヲアメク
+Hikaru Nara / Goose house = 光るなら | Kirameki / wacci = キラメキ | Orange / 7!! = オレンジ | Nana Iro Symphony / Coalamode = 七色シンフォニー
+Hitorigoto / ClariS = ヒトリゴト | Connect / ClariS = コネクト | Luminous / ClariS = ルミナス | Colorful / ClariS = カラフル
+Fukashigi no Karte / Asami Seto = 不可思議のカルテ | Kimi no Sei / the peggies = 君のせい | Goya no Machiawase / Hello Sleepwalkers = 午夜の待ち合わせ
+Kyouran Hey Kids / THE ORAL CIGARETTES = 狂乱 Hey Kids | Motteke Sailor Fuku / Aya Hirano = もってけ セーラーふく
+Hare Hare Yukai / Aya Hirano = ハレ晴レユカイ | Bouken Desho Desho / Aya Hirano = 冒険でしょでしょ | Renai Circulation / Kana Hanazawa = 恋愛サーキュレーション
+Kimi no Shiranai Monogatari / supercell = 君の知らない物語 | Seijaku no Apostle / JAM Project = 静寂のアポストル
+Otonoke / Creepy Nuts = オトノケ | Yofukashi no Uta / Creepy Nuts = よふかしのうた | Daten / Creepy Nuts = 堕天
+Seishun Satsubatsuron / 3 nen E gumi Utatan = 青春サツバツ論 | Sora ni Utaeba / amazarashi = 空に歌えば | Kyoukaisen / amazarashi = 境界線
+Kisetsu wa Tsugitsugi Shindeiku / amazarashi = 季節は次々死んでいく | Sayonara Gokko / amazarashi = さよならごっこ
+Sora Iro Days / Shoko Nakagawa = 空色デイズ | Uma Pyoi Densetsu / Umayuru = うまぴょい伝説 | Yume o Kanaete Doraemon / mao = 夢をかなえてドラえもん
+Yume Tourou / RADWIMPS = 夢灯籠 | Zen Zen Zense / RADWIMPS = 前前前世 | Nandemonaiya / RADWIMPS = なんでもないや | Sparkle / RADWIMPS = スパークル
+Suzume / Toaka = すずめ | Kanata Haruka / RADWIMPS = カナタハルカ | Daijoubu / RADWIMPS = 大丈夫 | Grand Escape / RADWIMPS = グランドエスケープ
+Ai ni Dekiru Koto wa Mada Aru Kai / RADWIMPS = 愛にできることはまだあるかい | Aoi Shiori / Galileo Galilei = 青い栞
+Moonlight Densetsu / DALI = ムーンライト伝説 | Haruka Kanata / ASIAN KUNG FU GENERATION = 遥か彼方 | Blue Bird / Ikimono gakari = ブルーバード
+Silhouette / KANA BOON = シルエット | Hotaru no Hikari / Ikimono gakari = ホタルノヒカリ | Netsujou no Spectrum / Ikimono gakari = 熱情のスペクトラム
+Kaze no Uta / FLOW = 風ノ唄 | Harmonia / RYTHEM = ハルモニア | Kanashimi o Yasashisa ni / little by little = 悲しみをやさしさに
+Seishun Kyousoukyoku / Sambomaster = 青春狂騒曲 | Toumei Datta Sekai / Motohiro Hata = 透明だった世界 | Himawari no Yakusoku / Motohiro Hata = ひまわりの約束
+Shukufuku / YOASOBI = 祝福 | Kaibutsu / YOASOBI = 怪物 | Yasashii Suisei / YOASOBI = 優しい彗星 | Idol / YOASOBI = アイドル | Yuusha / YOASOBI = 勇者
+Haru / Yorushika = 晴る | Mephisto / Ziyoou vachi = メフィスト | Kaen / Ziyoou vachi = 火炎 | Violence / Ziyoou vachi = バイオレンス | Fatal / GEMN = ファタール
+Peace Sign / Kenshi Yonezu = ピースサイン | Chikyuugi / Kenshi Yonezu = 地球儀 | Hana no Tou / Sayuri = 花の塔
+Sore wa Chiisana Hikari no You na / Sayuri = それは小さな光のような | Mikazuki / Sayuri = ミカヅキ | Namae no Nai Kaibutsu / EGOIST = 名前のない怪物
+Euterpe / EGOIST = エウテルペ | Eiyuu Unmei no Uta / EGOIST = 英雄 運命の詩 | Munou / osterreich = 無能 | Kigeki / Gen Hoshino = 喜劇
+Mixed Nuts / Official HIGE DANdism = ミックスナッツ | White Noise / Official HIGE DANdism = ホワイトノイズ | Kura Kura / Ado = クラクラ
+Shinjidai / Ado = 新時代 | Watashi wa Saikyou / Ado = 私は最強 | Gyakkou / Ado = 逆光 | Utakata Lullaby / Ado = ウタカタララバイ
+Kaze no Yukue / Ado = 風のゆくえ | Sekai no Tsuzuki / Ado = 世界のつづき
+Hikari Are / BURNOUT SYNDROMES = ヒカリアレ | Imagination / SPYAIR = イマジネーション | Samurai Heart Some Like It Hot / SPYAIR = サムライハート
+Genjou Destruction / SPYAIR = 現状ディストラクション | Orange / SPYAIR = オレンジ | Toppakou / SUPER BEAVER = 突破口 | Hitamuki / SUPER BEAVER = ひたむき
+Donten / DOES = 曇天 | Shura / DOES = 修羅 | Bakuchi Dancer / DOES = バクチ ダンサー | Guren / DOES = 紅蓮 | Tooi Nioi / YO KING = 遠い匂い
+Gin Iro no Sora / redballoon = 銀色の空 | Kasanaru Kage / Hearts Grow = カサナルカゲ | Hyouri Ittai / Yuzu = 表裏一体
+Michishirube / Minori Chihara = みちしるべ | Kyoukai no Kanata / Minori Chihara = 境界の彼方 | Yukitoki / Nagi Yanagi = ユキトキ | Harumodoki / Nagi Yanagi = 春擬き
+Uragiri no Yuuyake / THEATRE BROOK = 裏切りの夕焼け | Complication / ROOKiEZ is PUNK'D = コンプリケイション
+Dan Dan Kokoro Hikareteku / FIELD OF VIEW = DAN DAN 心魅かれてく | Makafushigi Adventure / Hiroki Takahashi = 魔訶不思議アドベンチャー
+We Are / Hiroshi Kitadani = ウィーアー | We Go / Hiroshi Kitadani = ウィーゴー | Hikari E / The Babystars = ヒカリへ | Kokoro no Chizu / BOYSTYLE = ココロのちず
+Sobakasu / JUDY AND MARY = そばかす | 1 3 no Junjou na Kanjou / SIAM SHADE = 1 3の純情な感情 | Hohoemi no Bakudan / Matsuko Mawatari = 微笑みの爆弾
+Pegasus Fantasy / MAKE UP = ペガサス幻想 | Ai o Torimodose / Crystal King = 愛をとりもどせ | Touch / Yoshimi Iwasaki = タッチ
+Moete Hero / Hiroyuki Okita = 燃えてヒーロー | Rondo Revolution / Masami Okui = 輪舞 revolution | Tobira o Akete / ANZA = 扉をあけて
+Platinum / Maaya Sakamoto = プラチナ | Yakusoku wa Iranai / Maaya Sakamoto = 約束はいらない | Kiseki no Umi / Maaya Sakamoto = 奇跡の海
+Triangler / Maaya Sakamoto = トライアングラー | Melissa / Porno Graffitti = メリッサ | Rewrite / ASIAN KUNG FU GENERATION = リライト
+Kesenai Tsumi / Nana Kitade = 消せない罪 | Tobira no Mukou e / YeLLOW Generation = 扉の向こうへ | Hologram / NICO Touches the Walls = ホログラム
+Golden Time Lover / Sukima Switch = ゴールデンタイムラバー | Rain / SID = レイン | Monochrome no Kiss / SID = モノクロのキス | Uso / SID = 嘘
+Ranbu no Melody / SID = 乱舞のメロディ | Shunkan Sentimental / SCANDAL = 瞬間センチメンタル | Shoujo S / SCANDAL = 少女S | Asterisk / ORANGE RANGE = アスタリスク
+Ichirin no Hana / HIGH and MIGHTY COLOR = 一輪の花 | After Dark / ASIAN KUNG FU GENERATION = アフターダーク | Sen no Yoru o Koete / Aqua Timez = 千の夜をこえて
+Houkiboshi / Younha = ほうき星 | Sakura Biyori / Mai Hoshimura = 桜日和 | Zetsubou Billy / Maximum the Hormone = 絶望ビリー | Alumina / NIGHTMARE = アルミナ
+Haruka Mirai / Kankaku Piero = ハルカミライ | Inferno / Mrs GREEN APPLE = インフェルノ | Polaris / BLUE ENCOUNT = ポラリス
+Long Hope Philia / Masaki Suda = ロングホープ フィリア | Datte Atashi no Hero / LiSA = だってアタシのヒーロー | Sayonara Memory / 7!! = サヨナラメモリー
+Niwaka Ame ni mo Makezu / NICO Touches the Walls = ニワカ雨ニモ負ケズ | Moshimo / Daisuke = もしも | Tsuki no Ookisa / Nogizaka46 = 月の大きさ
+Kara no Kokoro / Anly = カラノココロ | Kaze / Yamazaru = 風 | Blood Circulator / ASIAN KUNG FU GENERATION = ブラッドサーキュレーター
+Baton Road / KANA BOON = バトンロード | Uchiage Hanabi / DAOKO = 打上花火 | Sakura Nagashi / Hikaru Utada = 桜流し
+Bokura wa Ima no Naka de / μ's = 僕らは今のなかで | Donna Toki mo Zutto / μ's = どんなときもずっと
+Kitto Seishun ga Kikoeru / μ's = きっと青春が聞こえる | Aozora Jumping Heart / Aqours = 青空Jumping Heart | Tutti / Kitauji Quartet = トゥッティ
+Ichiban no Takaramono / LiSA = 一番の宝物 | Dango Daikazoku / Chata = だんご大家族 | Mag Mell / riya = メグメル | Toki o Kizamu Uta / Lia = 時を刻む唄
+Tori no Uta / Lia = 鳥の詩 | Rakuen Made / How Low Hello = 楽園まで
+Fuwa Fuwa Time / Ho kago Tea Time = ふわふわ時間 | Tenshi ni Fureta yo / Ho kago Tea Time = 天使にふれたよ | Gohan wa Okazu / Ho kago Tea Time = ごはんはおかず
+Hyadain no Kakakata Kataomoi C / Hyadain = ヒャダインのカカカタ カタオモイ C | Hyadain no Joujou Yuujou / Hyadain = ヒャダインのじょーじょーゆーじょー
+Aozora no Rhapsody / fhana = 青空のラプソディ | Ai no Supreme / fhana = 愛のシュプリーム | Hoshikuzu no Interlude / fhana = 星屑のインターリュード
+Ishukan Communication / Chorogons = イシュカン コミュニケーション | Bon Appetit S / Blend A = ぼなぺてぃーと S | Love Dramatic / Masayuki Suzuki = ラブ ドラマティック
+Sentimental Crisis / halca = センチメンタル クライシス | Kaze ni Fukarete / Haruka Fukuhara = 風に吹かれて | Oracion / Ai Kayano = オラシオン
+Chiisana Boukensha / Sora Amamiya = ちいさな冒険者 | Ouchi ni Kaeritai / Sora Amamiya = おうちに帰りたい | Yume Sekai / Haruka Tomatsu = ユメセカイ
+Shirushi / LiSA = シルシ | Iris / Eir Aoi = アイリス | Sora wa Takaku Kaze wa Utau / Luna Haruna = 空は高く風は歌う | Hana no Uta / Aimer = 花の唄
+Haru wa Yuku / Aimer = 春はゆく | Kirameku Namida wa Hoshi ni / Sachi Tainaka = きらめく涙は星に | Hikari Furu / Kalafina = ひかりふる
+Kimi no Gin no Niwa / Kalafina = 君の銀の庭 | Skyclad no Kansokusha / Kanako Itou = スカイクラッドの観測者
+Toki Tsukasadoru Juuni no Meiyaku / Phantasm = 刻司ル十二ノ盟約 | Fatima / Kanako Itou = ファティマ | Kono Yubi Tomare / JUNNA = この指とまれ
+Shiki no Uta / MINMI = 四季ノ唄 | Torikago / XX me = トリカゴ | Unmei no Hana / TOGENASHI TOGEARI = 運命の華 | Zattou Bokura no Machi / TOGENASHI TOGEARI = 雑踏 僕らの街
+Dare ni mo Narenai Watashi Dakara / TOGENASHI TOGEARI = 誰にもなれない私だから | Kuuhaku to Catharsis / TOGENASHI TOGEARI = 空白とカタルシス
+Seishun Complex / Kessoku Band = 青春コンプレックス | Karakara / Kessoku Band = カラカラ | Nani ga Warui / Kessoku Band = なにが悪い
+Guitar to Kodoku to Aoi Hoshi / Kessoku Band = ギターと孤独と蒼い惑星 | Ano Band / Kessoku Band = あのバンド | Wasurete Yaranai / Kessoku Band = 忘れてやらない
+Seiza ni Naretara / Kessoku Band = 星座になれたら | Korogaru Iwa Kimi ni Asa ga Furu / Kessoku Band = 転がる岩 君に朝が降る
+Watashi Dake Yuurei / SICK HACK = ワタシダケユウレイ | Haruhikage / CRYCHIC = 春日影 | Haruhikage MyGO ver / MyGO = 春日影 | Hitoshizuku / MyGO = 壱雫空 | Shika Iro Days / Shika bu = シカ色デイズ
+Kawaikute Gomen / Sumire Uesaka = 可愛くてごめん | Kekka Orai / Kocchi no Kento = けっかおーらい | Hana ni Natte / Ryokuoushoku Shakai = 花になって
+Hyakka Ryouran / Lilas Ikuta = 百花繚乱 | Ichizu / King Gnu = 一途 | Sakayume / King Gnu = 逆夢 | Kakumei Douchuu / AiNA THE END = 革命道中 | Kaijuu / Sakanaction = 怪獣
+Hengenjizai no Magical Star / GRANRODEO = 変幻自在のマジカルスター | Kyoumen no Nami / YURiKA = 鏡面の波 | Kuchizuke Diamond / WEAVER = くちづけDiamond
+Iro Kousui / Yoh Kamiyama = 色香水 | Yakusoku / Friends = 約束 | Kanashii Ureshii / Frederic = かなしいうれしい
+Ikenai Borderline / Walkure = いけないボーダーライン | Ichido Dake no Koi Nara / Walkure = 一度だけの恋なら | Rune ga Pikatto Hikattara / Walkure = ルンがピカッと光ったら
+Hametsu no Junjou / Walkure = 破滅の純情 | Lion / May'n = ライオン | Seikan Hikou / Megumi Nakajima = 星間飛行
+Kimi ja Nakya Dame Mitai / Masayoshi Oishi = 君じゃなきゃダメみたい | Otome no Route wa Hitotsu ja Nai / angela = 乙女のルートはひとつじゃない
+Sidonia / angela = シドニア | Boku ja Nai / angela = 僕じゃない | Kuusou Mesorogiwi / Yousei Teikoku = 空想メソロギヰ | Kyoumu Densen / ALI PROJECT = 凶夢伝染
+Seishoujo Ryouiki / ALI PROJECT = 聖少女領域 | Kinjirareta Asobi / ALI PROJECT = 禁じられた遊び | Yuukyou Seishunka / ALI PROJECT = 勇侠青春謳
+Higurashi no Naku Koro ni / Eiko Shimamiya = ひぐらしのなく頃に | Naraku no Hana / Eiko Shimamiya = 奈落の花 | Sakasama no Chou / SNoW = 逆さまの蝶
+Itsumo Nando Demo / Yumi Kimura = いつも何度でも | Sekai no Yakusoku / Chieko Baisho = 世界の約束 | Tonari no Totoro / Azumi Inoue = となりのトトロ
+Sanpo / Azumi Inoue = さんぽ | Kimi o Nosete / Azumi Inoue = 君をのせて | Mononoke Hime / Yoshikazu Mera = もののけ姫 | Rouge no Dengon / Yumi Arai = ルージュの伝言
+Yasashisa ni Tsutsumareta Nara / Yumi Arai = やさしさに包まれたなら | Gake no Ue no Ponyo / Fujioka Fujimaki = 崖の上のポニョ | Therru no Uta / Aoi Teshima = テルーの唄
+Country Road / Youko Honna = カントリー ロード | Sayonara no Natsu Coquelicot zaka kara / Aoi Teshima = さよならの夏 コクリコ坂から | Hikoukigumo / Yumi Arai = ひこうき雲 | Inochi no Kioku / Kazumi Nikaido = いのちの記憶
+Mezase Pokemon Master / Rica Matsumoto = めざせポケモンマスター | Ginga Tetsudou 999 / Godiego = 銀河鉄道999 | Uchuu Senkan Yamato / Isao Sasaki = 宇宙戦艦ヤマト
+Mazinger Z / Ichiro Mizuki = マジンガーZ | Gatchaman no Uta / Masato Shimon = ガッチャマンの歌 | Devilman no Uta / Keizo Toda = デビルマンのうた
+Gegege no Kitarou / Kazuo Kumakura = ゲゲゲの鬼太郎 | Doraemon no Uta / Kumiko Oosugi = ドラえもんのうた | Doraemon / Gen Hoshino = ドラえもん
+Odoru Ponpokorin / B B QUEENS = おどるポンポコリン | Yume Ippai / Yumiko Seki = ゆめいっぱい | Sazae san / Yuuko Uno = サザエさん | Anpanman no March / Dreaming = アンパンマンのマーチ
+Ora wa Ninkimono / Akiko Yajima = オラはにんきもの | Nazo / Miho Komatsu = 謎 | Koi wa Thrill Shock Suspense / Rina Aiuchi = 恋はスリル ショック サスペンス
+Mune ga Dokidoki / THE HIGH LOWS = 胸がドキドキ | Togetsukyou Kimi Omou / Mai Kuraki = 渡月橋 君 想ふ | JoJo Sono Chi no Sadame / Hiroaki TOMMY Tominaga = ジョジョ その血の運命
+JoJo Sono Chi no Kioku end of THE WORLD / JO STARS TOMMY CODA JIN = ジョジョ その血の記憶 end of THE WORLD | Uragirimono no Requiem / Daisuke Hasegawa = 裏切り者のレクイエム
+Sirius / Eir Aoi = シリウス | Gomen ne Ii Ko ja Irarenai / Miku Sawai = ごめんね いいコじゃいられない | Paradigm / eufonius = パラダイム | Pre Parade / Rie Kugimiya = プレパレード
+Vanilla Salt / Yui Horie = バニラソルト | Hishoku no Sora / Mami Kawada = 緋色の空 | Owarinai Yume / Nanase Aikawa = 終わりない夢 | Fukai Mori / Do As Infinity = 深い森
+Shinjitsu no Uta / Do As Infinity = 真実の詩 | Kimi ga Inai Mirai / Do As Infinity = 君がいない未来 | Kaidoku Funou / Jinn = 解読不能 | Mosaic Kakera / SunSet Swish = モザイクカケラ
+Tobe Gundam / Kou Ikeda = 翔べ ガンダム | Mizu no Hoshi e Ai o Komete / Hiroko Moriguchi = 水の星へ愛をこめて | Akatsuki no Kuruma / FictionJunction YUUKA = 暁の車
+Orphans no Namida / MISIA = オルフェンズの涙 | Freesia / Uru = フリージア | Senkou / Alexandros = 閃光 | Namae o Yobu yo / Luck Life = 名前を呼ぶよ | Kaze ga Fuku Machi / Luck Life = 風が吹く街
+Tetsu no Ori / GRANRODEO = 鉄の檻 | Identity / Kiro Akiyama = アイデンティティ | Zettai Zetsumei / Co shu Nie = 絶体絶命 | Mahou / Myuk = 魔法 | Sangenshoku / PELICAN FANCLUB = 三原色
+Rakuen / Fujifabric = 楽園 | Zanki / Zutto Mayonaka de Ii no ni = 残機 | Hawatari 2 oku Centi / Maximum the Hormone = 刃渡り2億センチ | Jouzai / TOOBOE = 錠剤
+Tabibito no Uta / Yuiko Ohara = 旅人の唄 | Mezame no Uta / Yuiko Ohara = 目覚めの唄 | Keishou no Uta / Yuiko Ohara = 継承の唄 | Meguru Mono / Takuma Terashima = メグルモノ
+Little Soldier / Azusa Tadokoro = リトルソルジャー | Kimi no Namae / Chiai Fujikawa = きみの名前 | Gin no Kisei / Soraru = 銀の祈誓 | Tabi no Hidarite Saihate no Migite / Miyu Tomita = 旅の左手 最果ての右手
+Dororo / ASIAN KUNG FU GENERATION = どろろ | Yamiyo / Eve = 闇夜 | Shounen Shoujo / Ging Nang Boyz = 少年少女
+Odoru Akachan Ningen / Kenji Ohtsuki = 踊る赤ちゃん人間 | Soramimi Cake / Oranges and Lemons = 空耳ケーキ | Hitori no Yoru / Porno Graffitti = ヒトリノ夜
+Yasashisa no Riyuu / ChouCho = 優しさの理由 | Mikansei Stride / Saori Codama = 未完成ストライド | Katyusha / Sumire Uesaka = カチューシャ | Kakumei Dualism / Nana Mizuki = 革命デュアリズム
+Shinai / Nana Mizuki = 深愛 | Baikai / Susumu Hirasawa = 白虎野 | Kaimin Anmin Syalist Seikatsu / Inori Minase = 快眠 安眠 スヤリスト生活

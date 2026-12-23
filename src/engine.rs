@@ -1,4 +1,4 @@
-//! Bardwidth v0.20.1 | Stable musical phrases and fresh choices for game events.
+//! Bardwidth v0.22.0 | Stable musical phrases and fresh choices for game events.
 #[cfg(test)]
 use crate::installed_games::DetectedGame;
 use crate::{
@@ -10,7 +10,10 @@ use crate::{
     },
     cue::{CueExample, CueModel, CueRegion, MAX_EXAMPLES},
     desktop_context::{ContextKind, DesktopContext},
-    discovery::{bounded_query, category_search, discovery_query, related_query},
+    discovery::{
+        Voices, bounded_query, category_search, discovery_query, fitting_category,
+        known_music_query, related_query,
+    },
     game::{
         CaptureMode, CaptureStatus, GameSensor, Intensity, Monitor, ScreenShareStatus,
         SourceChoice, StartContext, TargetMode, TextCapture, TextRegion, Window, normalize_targets,
@@ -19,6 +22,7 @@ use crate::{
     import::{self, LibraryScan, ScanResult, Track},
     installed_games::{self, SavedGameStatus, ScanReport},
     league::LeagueHealth,
+    music_evidence::Version,
     playback_policy::{
         Controller as PlaybackController, Decision as PlaybackDecision,
         Preferences as PlaybackPreferences,
@@ -29,6 +33,7 @@ use crate::{
         CaptureState, Detection, Evidence, GameSignal, Tracker, matching_profile, profile_exe,
         profile_key, profile_title,
     },
+    song_language::LanguagePreferences,
     system_context::{Snapshot as SystemSnapshot, Watcher as SystemWatcher},
     youtube, youtube_playlist, youtube_runtime,
 };
@@ -45,6 +50,9 @@ use std::{
     time::{Duration, Instant},
 };
 
+mod listening;
+pub use listening::{Found, FoundUse};
+
 const FOCUS_FADE_SECONDS: f32 = 0.65;
 const PREFETCH_AFTER_SECONDS: f32 = 2.;
 const PREFETCH_TRACKS: usize = 2;
@@ -53,6 +61,8 @@ const CONTEXT_DISCOVERY_INTERVAL: Duration = Duration::from_secs(8);
 const TRANSITION_RETRY_INTERVAL: Duration = Duration::from_millis(750);
 const DISCOVERY_BATCH_SEARCHES: usize = 3;
 const DISCOVERY_BATCH_TRACKS: usize = 24;
+/// One search usually returns a single performer. Leave room for others in the same batch.
+const DISCOVERY_PERFORMER_TRACKS: usize = 8;
 const MAX_START_RETRIES: u8 = 2;
 const MAX_START_SEARCHES: u8 = 3;
 const AUTO_QUEUE_LENGTH: usize = 5;
@@ -75,6 +85,7 @@ struct DiscoverySelection {
     catalog: Arc<Catalog>,
     blocked: BTreeSet<String>,
     recordings: BTreeSet<String>,
+    performers: BTreeMap<String, usize>,
 }
 
 impl DiscoverySelection {
@@ -85,9 +96,14 @@ impl DiscoverySelection {
             && !self
                 .recordings
                 .contains(&crate::catalog::playback_key(song))
+            && self
+                .performers
+                .get(&song.artist)
+                .is_none_or(|count| *count < DISCOVERY_PERFORMER_TRACKS)
     }
 
     fn exclude(&mut self, song: &Track) {
+        *self.performers.entry(song.artist.clone()).or_default() += 1;
         self.blocked.insert(song.id.clone());
         self.recordings.insert(crate::catalog::playback_key(song));
     }
@@ -277,6 +293,7 @@ pub enum Command {
     Play(String),
     ResumePrevious,
     Toggle,
+    Previous,
     Next,
     Stop,
     Seek(f32),
@@ -324,6 +341,14 @@ pub enum Command {
     SurpriseMe(bool),
     LikedOnly(bool),
     Block(String, bool),
+    SongLanguage(LanguagePreferences),
+    SkipVersion(Version, bool),
+    BlockWord(String, bool),
+    BlockChannel(String),
+    UnblockChannel(String),
+    WrongMusic(String, bool),
+    FindMusic(String),
+    UseFound(Box<Track>, FoundUse),
     Adaptive(bool),
     Target(TargetMode, Vec<String>),
     Away(AwayMode),
@@ -421,6 +446,9 @@ pub struct View {
     pub capture_status: CaptureStatus,
     pub capture_diagnostics: crate::game::CaptureDiagnostics,
     pub can_replay_recent: bool,
+    pub can_go_back: bool,
+    pub finding: bool,
+    pub found: Arc<Found>,
     pub pending_playback: bool,
     pub buffered_tracks: usize,
     pub preparing_tracks: usize,
@@ -518,8 +546,10 @@ impl Engine {
             let mut needs_scan =
                 !session.view.db.folders.is_empty() || !session.view.db.singles.is_empty();
             let mut refresh = true;
+            let mut media_keys = crate::media_keys::MediaKeys::start(scanner_tx.clone());
             loop {
                 let old_loading = session.view.loading.clone();
+                let was_finding = session.view.finding;
                 let was_discovering = session.view.discovering;
                 let old_current = session.view.current.clone();
                 let old_unavailable = session.unavailable.len();
@@ -531,6 +561,7 @@ impl Engine {
                 let old_capture = session.view.capture_status;
                 if needs_scan && session.view.db.mode != SourceMode::YouTube {
                     session.begin_scan(LibraryAction::Refresh, scanner_tx.clone());
+                    session.startup_scan = true;
                     needs_scan = false;
                 }
                 session.tick();
@@ -554,9 +585,11 @@ impl Engine {
                     session.reselect = false;
                 }
                 *published.lock().unwrap() = session.view.clone();
+                media_keys.update(&session.view);
                 if refresh
                     || old_loading != session.view.loading
                     || was_discovering != session.view.discovering
+                    || was_finding != session.view.finding
                     || old_current != session.view.current
                     || old_unavailable != session.unavailable.len()
                     || old_screen_share != session.view.screen_share
@@ -573,15 +606,17 @@ impl Engine {
                     *published.lock().unwrap() = session.view.clone();
                     ctx.request_repaint();
                 }
-                let delay =
-                    if session.running() || session.online.is_some() || session.discovery.is_some()
-                    {
-                        125
-                    } else if session.view.db.adaptive || session.save_after.is_some() {
-                        250
-                    } else {
-                        1000
-                    };
+                let delay = if session.running()
+                    || session.online.is_some()
+                    || session.discovery.is_some()
+                    || session.finding.is_some()
+                {
+                    125
+                } else if session.view.db.adaptive || session.save_after.is_some() {
+                    250
+                } else {
+                    1000
+                };
                 refresh = false;
                 match rx.recv_timeout(Duration::from_millis(delay)) {
                     Ok(Command::Quit) | Err(RecvTimeoutError::Disconnected) => break,
@@ -632,7 +667,8 @@ impl Drop for Engine {
     }
 }
 
-fn state_path() -> PathBuf {
+/// Everything Bardwidth remembers stays in this folder of the user's own profile.
+pub fn state_folder() -> PathBuf {
     #[cfg(windows)]
     let root = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
     #[cfg(not(windows))]
@@ -647,7 +683,23 @@ fn state_path() -> PathBuf {
         });
     root.unwrap_or_else(|| std::env::temp_dir().join("BardwidthUser"))
         .join("Bardwidth")
-        .join("library.json")
+}
+
+fn state_path() -> PathBuf {
+    state_folder().join("library.json")
+}
+
+fn scan_summary(found: usize, skipped: usize, offline: usize) -> String {
+    let mut summary = match found {
+        1 => "1 song in your music folders".to_owned(),
+        _ => format!("{found} songs in your music folders"),
+    };
+    for (count, label) in [(skipped, "skipped"), (offline, "unavailable")] {
+        if count > 0 {
+            summary.push_str(&format!("  ·  {count} {label}"));
+        }
+    }
+    summary
 }
 
 fn lock_storage(path: &Path) -> io::Result<fs::File> {
@@ -734,6 +786,10 @@ struct Session {
     title_profile: Option<(Window, Option<String>, Instant)>,
     seen_target: bool,
     history: VecDeque<String>,
+    trail: listening::Trail,
+    finding: Option<listening::Finding>,
+    /// The first scan after opening. It stays silent when nothing changed.
+    startup_scan: bool,
     unavailable: BTreeSet<String>,
     retries: RetryBook,
     retry_intent: Option<(Option<String>, TrackStart)>,
@@ -861,6 +917,9 @@ impl Session {
             title_profile: None,
             seen_target: false,
             history: VecDeque::new(),
+            trail: listening::Trail::default(),
+            finding: None,
+            startup_scan: false,
             unavailable: BTreeSet::new(),
             retries: RetryBook::default(),
             retry_intent: None,
@@ -1927,6 +1986,7 @@ impl Session {
             catalog: Arc::clone(&self.view.db),
             blocked,
             recordings,
+            performers: BTreeMap::new(),
         }
     }
 
@@ -1956,9 +2016,31 @@ impl Session {
             .related_anchor()
             .map(related_query)
             .unwrap_or_else(|| discovery_query(situation, rule).to_owned());
-        let categories = &self.view.db.music_categories;
+        let db = &self.view.db;
+        let categories = &db.music_categories;
         let round = self.discovery_category;
         self.discovery_category = self.discovery_category.wrapping_add(1);
+        // The reviewed streaming catalog keeps its own searches.
+        if !db.stream_safe && (self.related_anchor().is_none() || round % 2 == 1) {
+            let category = if db.youtube_game_music_only {
+                MusicCategory::GameSoundtracks
+            } else if db.surprise_me || categories.is_empty() {
+                self.related_anchor()
+                    .and_then(|song| db.related_category(song))
+                    .unwrap_or_else(|| fitting_category(rule, round))
+            } else {
+                *categories.iter().nth(round % categories.len()).unwrap()
+            };
+            let turn = round / categories.len().max(1);
+            let voices = Voices {
+                choice: &db.language,
+                familiar: db.familiar_languages(),
+            };
+            let seed = db.discovery_seed(round);
+            if let Some(query) = known_music_query(category, rule, situation, &voices, turn, seed) {
+                return query;
+            }
+        }
         let query = if self.view.db.surprise_me || categories.is_empty() {
             let form = [
                 "song",
@@ -2019,6 +2101,7 @@ impl Session {
         let cancel = Arc::new(AtomicBool::new(false));
         let worker_cancel = Arc::clone(&cancel);
         let selection = self.discovery_selection();
+        let round = std::cell::Cell::new(self.discovery_category);
         if thread::Builder::new()
             .name("bardwidth-discovery".into())
             .spawn(move || {
@@ -2027,7 +2110,13 @@ impl Session {
                     &worker_cancel,
                     selection,
                     |query, cancel, eligible| {
-                        youtube_playlist::search_for_music_matching(query, cancel, eligible)
+                        // Full songs first. Every third search looks for shorter themes.
+                        let length = if round.replace(round.get().wrapping_add(1)) % 3 == 2 {
+                            youtube_playlist::SongLength::Short
+                        } else {
+                            youtube_playlist::SongLength::Full
+                        };
+                        youtube_playlist::search_for_music_matching(query, length, cancel, eligible)
                     },
                 ));
             })
@@ -3056,11 +3145,20 @@ impl Session {
         };
         match result {
             Some(Ok(clip)) => {
-                Arc::make_mut(&mut self.view.db).record_analysis(&task.id, clip.analysis.clone());
-                let current_copy = self.view.current.as_ref().is_some_and(|current| {
-                    self.view.db.recording_key(current) == self.view.db.recording_key(&task.id)
-                });
-                if current_copy {
+                let db = Arc::make_mut(&mut self.view.db);
+                db.record_analysis(&task.id, clip.analysis.clone());
+                db.record_details(&task.id, &clip.details);
+                let db = &self.view.db;
+                let current_copy =
+                    self.view.current.as_ref().is_some_and(|current| {
+                        db.recording_key(current) == db.recording_key(&task.id)
+                    });
+                let requested = db.requests.iter().any(|request| request.id == task.id);
+                let unwanted = !requested
+                    && db
+                        .find(&task.id)
+                        .is_none_or(|song| db.automatic_exclusion(song).is_some());
+                if current_copy || unwanted {
                     self.lookahead = None;
                     self.reselect = true;
                 } else {
@@ -3126,8 +3224,15 @@ impl Session {
             match result {
                 Ok(clip) => {
                     let start = online.start;
-                    Arc::make_mut(&mut self.view.db)
-                        .record_analysis(&song.id, clip.analysis.clone());
+                    let db = Arc::make_mut(&mut self.view.db);
+                    db.record_analysis(&song.id, clip.analysis.clone());
+                    db.record_details(&song.id, &clip.details);
+                    let song = self
+                        .view
+                        .db
+                        .find(&song.id)
+                        .cloned()
+                        .unwrap_or_else(|| song.clone());
                     if start
                         .and_then(|start| start.scene)
                         .is_some_and(|context| !self.scene_start_still_fits(context, &song))
@@ -3144,10 +3249,17 @@ impl Session {
                     let blocked = if let Some(start) = start {
                         !start.requested && self.automatic_repeat_blocked(&song)
                     } else {
-                        self.view.current.as_ref().is_some_and(|current| {
-                            self.view.db.recording_key(current)
-                                == self.view.db.recording_key(&song.id)
-                        })
+                        let requested = self
+                            .view
+                            .db
+                            .requests
+                            .iter()
+                            .any(|request| request.id == song.id);
+                        (!requested && self.view.db.automatic_exclusion(&song).is_some())
+                            || self.view.current.as_ref().is_some_and(|current| {
+                                self.view.db.recording_key(current)
+                                    == self.view.db.recording_key(&song.id)
+                            })
                     };
                     if blocked {
                         self.trace_rejected_start(
@@ -3157,8 +3269,10 @@ impl Session {
                         );
                         self.clear_online_start();
                         self.reselect = true;
-                        self.view.message =
-                            "Skipped another copy of a recently played recording.".into();
+                        self.view.message = self.view.db.automatic_exclusion(&song).map_or_else(
+                            || "Skipped another copy of a recently played recording.".into(),
+                            |reason| reason.message(),
+                        );
                         if let Some(start) = start.filter(|start| start.scene.is_none()) {
                             self.advance_with_origin(start.fade, start.automatic);
                         }
@@ -3323,6 +3437,7 @@ impl Session {
         self.history.retain(|k| k != &song.id);
         self.history.push_front(song.id.clone());
         self.history.truncate(12);
+        self.trail.started(&song.id);
         self.view.current = Some(song.id.clone());
         self.view.pending_playback = false;
         self.view.can_replay_recent = false;
@@ -3655,6 +3770,38 @@ impl Session {
                 }
                 return;
             }
+            SongLanguage(preferences) => {
+                self.set_song_language(preferences);
+                return;
+            }
+            SkipVersion(version, skip) => {
+                self.skip_version(version, skip);
+                return;
+            }
+            BlockWord(word, block) => {
+                self.block_words(&word, block);
+                return;
+            }
+            BlockChannel(song) => {
+                self.block_channel(&song);
+                return;
+            }
+            UnblockChannel(channel) => {
+                self.unblock_channel(&channel);
+                return;
+            }
+            WrongMusic(id, wrong) => {
+                self.wrong_music(&id, wrong);
+                return;
+            }
+            FindMusic(query) => {
+                self.find_music(&query);
+                return;
+            }
+            UseFound(song, choice) => {
+                self.use_found(*song, choice);
+                return;
+            }
             StreamSafe(enabled) => {
                 Arc::make_mut(&mut self.view.db).stream_safe = enabled;
                 self.cancel_discovery();
@@ -3843,6 +3990,9 @@ impl Session {
         match cmd {
             Mode(mode) => {
                 Arc::make_mut(db).set_mode(mode);
+                if mode == SourceMode::Personal {
+                    self.find_music("");
+                }
                 self.apply_filters();
             }
             Scanned(Inventory {
@@ -3854,6 +4004,11 @@ impl Session {
                 let skipped = scan.skipped;
                 let offline = scan.unavailable.len();
                 let found = scan.tracks.len();
+                let known = db
+                    .songs
+                    .iter()
+                    .filter(|song| song.video_id().is_none())
+                    .count();
                 self.view.unavailable_paths = Arc::new(scan.unavailable.clone());
                 self.unavailable.clear();
                 Arc::make_mut(db).sync_library(roots, singles, scan);
@@ -3865,9 +4020,11 @@ impl Session {
                     });
                 }
                 self.apply_filters();
-                self.view.message = format!(
-                    "Personal music  ·  {found} found  ·  {skipped} skipped  ·  {offline} unavailable"
-                );
+                let changed = (found, skipped, offline) != (known, 0, 0);
+                if changed || !std::mem::take(&mut self.startup_scan) {
+                    self.view.message = scan_summary(found, skipped, offline);
+                }
+                self.startup_scan = false;
             }
             Import(result) => {
                 self.unavailable.clear();
@@ -4173,36 +4330,18 @@ impl Session {
                 return;
             }
             Play(id) => {
-                self.retry_intent = None;
-                self.view.retry_message.clear();
-                self.view.playback_error.clear();
-                self.seen_target = false;
-                self.unavailable.remove(&id);
-                if let Some(song) = db.playable(&id).cloned() {
-                    self.resume_seek = None;
-                    self.view.paused = false;
-                    self.view.away_paused = false;
-                    let fade = db.fade;
-                    self.acknowledge_play();
-                    self.reconnect_screen_for_play();
-                    self.cancel_discovery();
-                    let start = TrackStart {
-                        requested: false,
-                        fade,
-                        startup_retries: 0,
-                        scene: None,
-                        automatic: false,
-                    };
-                    self.selection_origin = Some("You chose this song");
-                    if let Err(e) = self.start_track(&song, true, start) {
-                        self.view.playback_error = e.clone();
-                        self.view.message = e;
-                    }
-                    self.selection_origin = None;
-                }
+                self.play_chosen(&id, "You chose this song");
+                return;
+            }
+            Previous => {
+                self.previous();
                 return;
             }
             Next => {
+                if self.go_forward() {
+                    return;
+                }
+                let db = &mut self.view.db;
                 self.resume_seek = None;
                 if let Some(task) = self.local_preparation.take() {
                     Arc::make_mut(db).played(&task.id);
@@ -4281,12 +4420,7 @@ impl Session {
                 return;
             }
             Seek(secs) => {
-                if let Some(p) = &mut self.audio
-                    && let Err(e) = p.seek(Duration::from_secs_f32(secs.max(0.)))
-                {
-                    self.view.message = e;
-                }
-                self.remember_playback();
+                self.seek_to(secs);
                 return;
             }
             Stop => {
@@ -4296,6 +4430,14 @@ impl Session {
             }
             ClearNotice
             | Quit
+            | SongLanguage(_)
+            | SkipVersion(..)
+            | BlockWord(..)
+            | BlockChannel(_)
+            | UnblockChannel(_)
+            | WrongMusic(..)
+            | FindMusic(_)
+            | UseFound(..)
             | Library(_)
             | AddCueFiles(..)
             | ImportPlaylist(..)
@@ -4816,12 +4958,14 @@ impl Session {
         self.cancel_stale_scene_starts();
         self.retry_pending(Instant::now());
         self.collect_discovery();
+        self.collect_found();
         self.collect_local();
         self.collect_lookahead();
         self.collect_online();
         if self.reselect {
             self.refill_auto_queue();
         }
+        self.publish_trail();
         self.view.can_replay_recent = self.pick().is_none()
             && self
                 .view
@@ -4936,6 +5080,43 @@ fn confirm_text_scene(session: &mut Session, scene: Situation) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn opening_the_app_reports_a_music_scan_only_when_something_changed() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path().join("music");
+        let mut session = Session::load(&directory.path().join("library.json"));
+        let song = |name: &str| Track {
+            id: name.into(),
+            path: root.join(name),
+            ..Track::default()
+        };
+        let mut scan = |startup: bool, names: &[&str], skipped: usize| {
+            session.startup_scan = startup;
+            session.view.message.clear();
+            session.handle(Command::Scanned(Inventory {
+                roots: vec![root.clone()],
+                singles: Vec::new(),
+                scan: crate::import::LibraryScan {
+                    tracks: names.iter().map(|name| song(name)).collect(),
+                    skipped,
+                    unavailable: Vec::new(),
+                },
+            }));
+            session.view.message.clone()
+        };
+        assert_eq!(scan(true, &["one.flac"], 0), "1 song in your music folders");
+        assert_eq!(scan(true, &["one.flac"], 0), "");
+        assert_eq!(
+            scan(false, &["one.flac"], 0),
+            "1 song in your music folders",
+            "a requested scan always answers"
+        );
+        assert_eq!(
+            scan(true, &["one.flac", "two.flac"], 3),
+            "2 songs in your music folders  ·  3 skipped"
+        );
+    }
 
     #[test]
     fn appearance_saves_without_reselecting_music_or_resetting_capture() {

@@ -1,4 +1,4 @@
-//! Bardwidth v0.16.0 | Reviewed release identities, creator permissions and origin evidence.
+//! Bardwidth v0.22.0 | Reviewed release identities, creator permissions and origin evidence.
 
 use crate::{
     import::Track,
@@ -18,6 +18,13 @@ pub struct MusicProvenance {
     pub youtube_channel_id: String,
     pub youtube_description: String,
     pub official_release: Option<ReleaseProof>,
+    /// Read from the video itself when its audio is prepared, so they can be missing.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub youtube_language: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub youtube_tags: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub youtube_category: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -103,7 +110,8 @@ pub fn youtube_game_music(track: &Track) -> bool {
     }
     match reviewed_category(track) {
         Some(category) => category == MusicCategory::GameSoundtracks,
-        None => MusicMatch::classify(track).includes(MusicCategory::GameSoundtracks),
+        None => MusicMatch::from_evidence(track, &crate::music_evidence::read(track))
+            .includes(MusicCategory::GameSoundtracks),
     }
 }
 

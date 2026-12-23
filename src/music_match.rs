@@ -1,7 +1,8 @@
-//! Bardwidth v0.15.0 | Compatible lifecycle themes and local metadata matching.
+//! Bardwidth v0.22.0 | Categories from proven sources, and lifecycle themes from metadata.
 
 use crate::import::Track;
-use crate::profile::{GameGenre, Mood, Situation, SituationRule};
+use crate::music_evidence::Evidence;
+use crate::profile::{Mood, Situation, SituationRule};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -62,6 +63,64 @@ impl MusicCategory {
     fn bit(self) -> u16 {
         1 << self as u16
     }
+
+    /// Music that belongs to another work instead of a style.
+    pub(crate) const WORKS: [Self; 4] = [
+        Self::GameSoundtracks,
+        Self::Anime,
+        Self::FilmTv,
+        Self::OtherSoundtracks,
+    ];
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Categories(u16);
+
+impl Categories {
+    pub(crate) fn contains(self, category: MusicCategory) -> bool {
+        self.0 & category.bit() != 0
+    }
+
+    pub(crate) fn intersects(self, categories: &[MusicCategory]) -> bool {
+        categories.iter().any(|category| self.contains(*category))
+    }
+
+    pub(crate) fn insert(&mut self, category: MusicCategory) {
+        self.0 |= category.bit();
+    }
+
+    pub(crate) fn remove(&mut self, category: MusicCategory) {
+        self.0 &= !category.bit();
+    }
+
+    pub(crate) fn union(self, other: Self) -> Self {
+        Self(self.0 | other.0)
+    }
+
+    pub(crate) fn is_empty(self) -> bool {
+        self.0 == 0
+    }
+
+    pub(crate) fn count(self) -> u32 {
+        self.0.count_ones()
+    }
+
+    pub(crate) fn works_only(self) -> Self {
+        MusicCategory::WORKS
+            .into_iter()
+            .filter(|category| self.contains(*category))
+            .collect()
+    }
+}
+
+impl FromIterator<MusicCategory> for Categories {
+    fn from_iter<T: IntoIterator<Item = MusicCategory>>(categories: T) -> Self {
+        let mut result = Self::default();
+        for category in categories {
+            result.insert(category);
+        }
+        result
+    }
 }
 
 const GENRE_CUES: &[(MusicCategory, &[&str])] = &[
@@ -75,7 +134,16 @@ const GENRE_CUES: &[(MusicCategory, &[&str])] = &[
     ),
     (
         MusicCategory::RockMetal,
-        &["rock", "metal", "punk", "hardcore", "grunge"],
+        &[
+            "rock",
+            "metal",
+            "punk",
+            "hardcore",
+            "grunge",
+            "metalcore",
+            "deathcore",
+            "emo",
+        ],
     ),
     (
         MusicCategory::Electronic,
@@ -91,6 +159,15 @@ const GENRE_CUES: &[(MusicCategory, &[&str])] = &[
             "drum and bass",
             "dnb",
             "industrial",
+            "electro",
+            "electronica",
+            "future bass",
+            "hardstyle",
+            "vaporwave",
+            "phonk",
+            "chiptune",
+            "eurobeat",
+            "jungle",
         ],
     ),
     (
@@ -117,7 +194,7 @@ const GENRE_CUES: &[(MusicCategory, &[&str])] = &[
     ),
     (
         MusicCategory::JazzBlues,
-        &["jazz", "blues", "bebop", "swing", "bossa nova"],
+        &["jazz", "blues", "bebop", "swing", "bossa nova", "big band"],
     ),
     (
         MusicCategory::SoulRnb,
@@ -126,6 +203,40 @@ const GENRE_CUES: &[(MusicCategory, &[&str])] = &[
     (
         MusicCategory::CountryFolk,
         &["country", "folk", "americana", "bluegrass"],
+    ),
+];
+
+/// Words an owner can use in a tag or an album to state where a recording comes from.
+const SOURCE_CUES: &[(MusicCategory, &[&str])] = &[
+    (MusicCategory::Anime, &["anime", "anison"]),
+    (
+        MusicCategory::FilmTv,
+        &[
+            "film score",
+            "movie score",
+            "film soundtrack",
+            "movie soundtrack",
+            "motion picture",
+            "tv soundtrack",
+            "television soundtrack",
+            "television score",
+            "series soundtrack",
+            "from the series",
+            "from the motion picture",
+        ],
+    ),
+    (
+        MusicCategory::GameSoundtracks,
+        &[
+            "video game",
+            "videogame",
+            "game soundtrack",
+            "game music",
+            "gaming soundtrack",
+            "game score",
+            "game ost",
+            "vgm",
+        ],
     ),
 ];
 
@@ -389,15 +500,29 @@ pub(crate) fn lyric_themes(text: &str) -> u32 {
     themes(&words(text), 2)
 }
 
+/// Read style words, such as the ones in a genre tag, as player categories.
+pub(crate) fn genre_categories(words: &str) -> Categories {
+    GENRE_CUES
+        .iter()
+        .filter(|(_, cues)| mentions_any(words, cues))
+        .map(|(category, _)| *category)
+        .collect()
+}
+
 #[derive(Clone, Copy, Default)]
 pub(crate) struct MusicMatch {
-    categories: u16,
+    categories: Categories,
     themes: u32,
     mood: Mood,
 }
 
 impl MusicMatch {
+    #[cfg(test)]
     pub(crate) fn classify(track: &Track) -> Self {
+        Self::from_evidence(track, &crate::music_evidence::read(track))
+    }
+
+    pub(crate) fn from_evidence(track: &Track, evidence: &Evidence) -> Self {
         use MusicCategory::*;
 
         let genre = words(&track.genre);
@@ -405,63 +530,36 @@ impl MusicMatch {
             "{} {} {} {}",
             track.title, track.album, track.genre, track.music_provenance.youtube_description
         ));
-        // Titles and albums describe a soundtrack's origin even when tags describe its style.
-        let anime = mentions_any(&context, &["anime", "anison"]);
-        let film = mentions_any(
-            &context,
-            &[
-                "film score",
-                "movie score",
-                "film soundtrack",
-                "movie soundtrack",
-                "motion picture",
-                "tv soundtrack",
-                "television soundtrack",
-                "television score",
-                "series soundtrack",
-                "from the series",
-                "from the motion picture",
-            ],
-        );
-        let soundtrack = mentions_any(&context, &["soundtrack", "ost", "score music"]);
-        let game = mentions_any(
-            &context,
-            &[
-                "video game",
-                "videogame",
-                "game soundtrack",
-                "game music",
-                "gaming soundtrack",
-                "game score",
-                "game ost",
-                "vgm",
-            ],
-        ) || (soundtrack
-            && !anime
-            && !film
-            && GameGenre::infer_title(&context) != GameGenre::Auto);
-
-        let mut categories = 0;
-        for (category, matched) in [
-            (GameSoundtracks, game),
-            (Anime, anime),
-            (FilmTv, film),
-            (OtherSoundtracks, soundtrack && !game && !film && !anime),
-        ] {
-            if matched {
-                categories |= category.bit();
+        let tagged = genre_categories(&genre);
+        // A genre tag is chosen by the listener or the file's owner, so it settles the style.
+        let mut categories = if tagged.is_empty() {
+            evidence.categories
+        } else {
+            evidence.categories.works_only().union(tagged)
+        };
+        // Search results cannot use their own title as proof. Tags and local albums still can.
+        let owned = if track.video_id().is_some() {
+            genre.clone()
+        } else {
+            context.clone()
+        };
+        for (category, cues) in SOURCE_CUES {
+            if mentions_any(&owned, cues) {
+                categories.insert(*category);
             }
+        }
+        if mentions_any(&owned, &["soundtrack", "ost", "score music"])
+            && !categories.intersects(&[GameSoundtracks, Anime, FilmTv])
+        {
+            categories.insert(OtherSoundtracks);
+        } else if categories.intersects(&[GameSoundtracks, Anime, FilmTv]) {
+            categories.remove(OtherSoundtracks);
         }
         if let Some(category) = crate::music_policy::reviewed_category(track) {
-            categories |= category.bit();
+            categories.insert(category);
         }
-        for (category, cues) in GENRE_CUES {
-            if mentions_any(&genre, cues) || (genre.is_empty() && mentions_any(&context, cues)) {
-                categories |= category.bit();
-            }
-        }
-        if categories == 0 {
-            categories = Other.bit();
+        if categories.is_empty() {
+            categories.insert(Other);
         }
         let genre_mood = if mentions_any(&genre, &["horror", "dark ambient", "suspense"]) {
             Mood::Tense
@@ -478,7 +576,7 @@ impl MusicMatch {
         ) {
             Mood::Energetic
         } else {
-            Mood::Any
+            evidence.mood
         };
         let mood = match track.soundtrack_mood() {
             Mood::Any => genre_mood,
@@ -492,7 +590,11 @@ impl MusicMatch {
     }
 
     pub(crate) fn includes(self, category: MusicCategory) -> bool {
-        self.categories & category.bit() != 0
+        self.categories.contains(category)
+    }
+
+    pub(crate) fn categories(self) -> Categories {
+        self.categories
     }
 
     pub(crate) fn score(

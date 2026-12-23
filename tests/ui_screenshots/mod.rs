@@ -1,4 +1,4 @@
-//! Bardwidth v0.21.0 | Native navigation, settings, screenshots and motion captures.
+//! Bardwidth v0.22.0 | Native navigation, settings, screenshots and motion captures.
 
 use super::*;
 use crate::{
@@ -7,10 +7,11 @@ use crate::{
         Theme as AppearanceTheme,
     },
     audio::OutputDevice,
-    engine::LiveReading,
+    engine::{Found, LiveReading},
     game::{CaptureMode, CaptureStatus, Monitor},
     installed_games::{DetectedGame, LauncherReport, SavedGameStatus, ScanReport},
     profile::Situation,
+    song_language::{Language, LanguageMode, LanguagePreferences},
 };
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -31,6 +32,7 @@ enum SampleDialog {
     YouTubeLink,
     Playlist,
     SongDetails,
+    Shortcuts,
 }
 
 #[derive(Clone, Copy)]
@@ -114,21 +116,43 @@ const SCREENS: &[Screen] = &[
         Tab::Folders,
         "Music folders grouped under Library with three clearly labeled sample paths.",
     ),
+    Screen::new(
+        "search.png",
+        Tab::Find,
+        "One search for the library and YouTube, with the source, language and version of each sample result.",
+    ),
     Screen {
-        expand: Some("Why songs are excluded"),
+        appearance: DARK_GREEN,
+        expand: Some("Not right?"),
         ..Screen::new(
-            "library-filters.png",
+            "correct-a-song.png",
+            Tab::NowPlaying,
+            "The Not right? menu corrects a mislabeled song, its language, its version or its channel.",
+        )
+    },
+    Screen::new(
+        "library-filters.png",
+        Tab::Filters,
+        "Music categories and the song language choice.",
+    ),
+    Screen {
+        appearance: DARK_GREEN,
+        scroll: -520.,
+        scroll_anchor: Some("Skip these versions"),
+        ..Screen::new(
+            "filters-versions.png",
             Tab::Filters,
-            "Music categories and the actual expandable filter explanation.",
+            "Skipped versions, blocked words and blocked channels.",
         )
     },
     Screen {
-        scroll: -420.,
+        scroll: -1400.,
         scroll_anchor: Some("Excluded genres"),
+        expand: Some("Why songs are excluded"),
         ..Screen::new(
             "filters-exclusions.png",
             Tab::Filters,
-            "Excluded genre tags and a sample disliked song with its restore control.",
+            "Excluded genre tags, a sample disliked song and the actual expandable filter explanation.",
         )
     },
     Screen::new(
@@ -181,6 +205,16 @@ const SCREENS: &[Screen] = &[
             "The dedicated queue in Dark mode with the Green theme.",
         )
     },
+    Screen::new(
+        "undo-notice.png",
+        Tab::Library,
+        "A dislike confirmation that offers Undo without moving the page.",
+    ),
+    Screen::new(
+        "queue-history.png",
+        Tab::History,
+        "Recently played songs, which can be played or queued again.",
+    ),
     Screen {
         expand: Some("More"),
         ..Screen::new(
@@ -282,6 +316,15 @@ const SCREENS: &[Screen] = &[
     },
     Screen {
         appearance: DARK_GREEN,
+        dialog: Some(SampleDialog::Shortcuts),
+        ..Screen::new(
+            "keyboard-shortcuts.png",
+            Tab::NowPlaying,
+            "The keyboard shortcut list opened with F1.",
+        )
+    },
+    Screen {
+        appearance: DARK_GREEN,
         expand: Some("Interface animations"),
         ..Screen::new(
             "animations-off.png",
@@ -292,6 +335,22 @@ const SCREENS: &[Screen] = &[
 ];
 
 #[allow(clippy::field_reassign_with_default)]
+/// An invented song shape with an intro, verses, louder choruses and a fade.
+fn sample_loudness() -> Arc<[u8]> {
+    (0..crate::audio_analysis::WAVEFORM_BARS)
+        .map(|bar| {
+            let section = match bar {
+                0..=13 => 0.18 + bar as f32 * 0.02,
+                14..=43 | 76..=101 => 0.5,
+                44..=75 | 102..=139 => 0.86,
+                _ => 0.86 - (bar - 139) as f32 * 0.036,
+            };
+            let beat = ((bar * 37 % 11) as f32 / 11. - 0.5) * 0.26;
+            ((section + beat).clamp(0.06, 1.) * 255.) as u8
+        })
+        .collect()
+}
+
 fn sample_view() -> View {
     let songs = [
         (
@@ -395,7 +454,20 @@ fn sample_view() -> View {
     db.playback.idle_after_minutes = 10;
     db.playback.speech = PlaybackAction::Lower;
     db.playback.other_audio = PlaybackAction::Pause;
+    db.language = LanguagePreferences {
+        mode: LanguageMode::Except,
+        languages: BTreeSet::from([Language::Hindi]),
+    };
+    db.blocked_words = BTreeSet::from(["karaoke".into(), "8D audio".into()]);
+    db.blocked_channels = BTreeMap::from([("name:example edits".into(), "Example Edits".into())]);
     db.refresh();
+    db.record_analysis(
+        "sample:harbor",
+        crate::audio_analysis::Analysis {
+            waveform: sample_loudness(),
+            ..Default::default()
+        },
+    );
     db.set_liked("sample:harbor", true);
     for id in [
         "sample:harbor",
@@ -495,7 +567,6 @@ fn sample_view() -> View {
         scene: Some(Situation::Waiting),
         scene_reason: "Matchmaking queue",
         game: Some("League of Legends".into()),
-        message: "Example library and activity. Screenshots use sample data.".into(),
         game_scan_message: report.summary(),
         game_scan_report: Arc::new(report),
         saved_game_status: Arc::new(BTreeMap::from([
@@ -515,6 +586,57 @@ fn sample_view() -> View {
         filter_counts: Arc::new(filter_counts),
         library_writable: true,
         ..View::default()
+    }
+}
+
+/// Invented uploads that show how each kind of result is labelled.
+fn sample_results() -> Found {
+    let songs = [
+        (
+            "sample00001",
+            "Attack on Titan Season 2 Opening (Official)",
+            "Example Records",
+            252.,
+        ),
+        (
+            "sample00002",
+            "Attack on Titan OST - Beyond the Wall",
+            "Example Soundtracks",
+            228.,
+        ),
+        (
+            "sample00003",
+            "ATTACK ON TITAN x PHONK EDIT",
+            "Example Uploads",
+            131.,
+        ),
+        (
+            "sample00004",
+            "Attack on Titan Opening Hindi Version",
+            "Example Voices",
+            96.,
+        ),
+        (
+            "sample00005",
+            "Attack on Titan Theme - Piano Cover",
+            "Example Keys",
+            187.,
+        ),
+    ]
+    .into_iter()
+    .map(|(id, title, artist, seconds)| Track {
+        id: format!("yt:{id}"),
+        title: title.into(),
+        artist: artist.into(),
+        energy: 2,
+        duration_secs: seconds,
+        ..Track::default()
+    })
+    .collect();
+    Found {
+        query: "attack on titan".into(),
+        songs,
+        error: String::new(),
     }
 }
 
@@ -543,6 +665,10 @@ fn fixture_app(ctx: &Context, view: &View) -> App {
         appearance_hex_source: None,
         appearance_hex_error: false,
         diagnostic_copied_until: None,
+        state: Interface {
+            sample: true,
+            ..Interface::default()
+        },
     }
 }
 
@@ -660,10 +786,10 @@ impl eframe::App for CaptureApp {
             ctx.send_viewport_cmd(ViewportCommand::Close);
             return;
         }
-        if self.started.elapsed() > Duration::from_secs(120) {
+        if self.started.elapsed() > Duration::from_secs(180) {
             self.fail(
                 ctx,
-                "Native screenshot capture exceeded 120 seconds.".into(),
+                "Native screenshot capture exceeded 180 seconds.".into(),
             );
             return;
         }
@@ -735,7 +861,41 @@ impl eframe::App for CaptureApp {
                     invalid: false,
                 },
                 SampleDialog::SongDetails => Dialog::Edit(self.view.db.songs[0].clone()),
+                SampleDialog::Shortcuts => Dialog::Shortcuts,
             });
+            self.app.state.finder = find::Finder::default();
+            self.app.state.toasts.clear();
+            if screen.file == "undo-notice.png" {
+                let song = self.view.db.songs[2].clone();
+                Arc::make_mut(&mut self.view.db).set_disliked(&song.id, true);
+                self.app.dislike(ctx, &song, true);
+            }
+            if screen.tab == Tab::Find {
+                self.app.state.finder = find::Finder::sample("attack on titan");
+                self.view.found = Arc::new(sample_results());
+                Arc::make_mut(&mut self.view.db).youtube_game_music_only = false;
+            }
+            if screen.file == "correct-a-song.png" {
+                let song = sample_results().songs.remove(3);
+                self.view.current = Some(song.id.clone());
+                self.view.current_selection_reason =
+                    "Tense music for the current scene. Fits your anime music category.".into();
+                let db = Arc::make_mut(&mut self.view.db);
+                db.youtube_game_music_only = false;
+                db.language = LanguagePreferences::default();
+                db.merge(vec![song]);
+            }
+            if screen.tab == Tab::History {
+                let db = Arc::make_mut(&mut self.view.db);
+                for id in [
+                    "sample:trail",
+                    "sample:starlight",
+                    "sample:lobby",
+                    "sample:harbor",
+                ] {
+                    db.played(id);
+                }
+            }
             if screen.file == "filters-exclusions.png" {
                 let db = Arc::make_mut(&mut self.view.db);
                 db.set_disliked("sample:drive", true);

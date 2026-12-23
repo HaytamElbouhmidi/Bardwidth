@@ -1,23 +1,5 @@
-//! Bardwidth v0.21.0 | Focused settings groups with saved motion preferences.
+//! Bardwidth v0.22.0 | Focused settings groups with saved motion preferences.
 use super::*;
-
-fn settings_card(ui: &mut Ui, title: &str, content: impl FnOnce(&mut Ui)) {
-    let p = appearance::palette(ui);
-    Frame::new()
-        .fill(p.surface)
-        .stroke(Stroke::new(1_f32, p.rule))
-        .corner_radius(8)
-        .inner_margin(16)
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            if !title.is_empty() {
-                ui.label(RichText::new(title).size(17.).strong().color(p.text));
-                ui.add_space(4.);
-            }
-            content(ui);
-        });
-    ui.add_space(12.);
-}
 
 fn hint(ui: &mut Ui, text: &str) {
     ui.label(
@@ -29,22 +11,22 @@ fn hint(ui: &mut Ui, text: &str) {
 
 impl App {
     pub(super) fn settings_navigation(&mut self, ui: &mut Ui) {
-        ui.horizontal_wrapped(|ui| {
-            for (section, label) in [
-                (SettingsSection::Appearance, "Appearance"),
-                (SettingsSection::Audio, "Audio & playback"),
-                (SettingsSection::Support, "Backup & diagnostics"),
-                (SettingsSection::Updates, "Updates"),
-            ] {
-                if ui
-                    .selectable_value(&mut self.settings_section, section, label)
-                    .clicked()
-                    && section == SettingsSection::Audio
-                {
-                    self.send(Command::RefreshOutputDevices);
-                }
+        if let Some(section) = widgets::segmented(
+            ui,
+            "settings-section",
+            self.settings_section,
+            &[
+                (SettingsSection::Appearance, "Appearance", ""),
+                (SettingsSection::Audio, "Audio & playback", ""),
+                (SettingsSection::Support, "Backup & diagnostics", ""),
+                (SettingsSection::Updates, "Updates", ""),
+            ],
+        ) {
+            self.settings_section = section;
+            if section == SettingsSection::Audio {
+                self.send(Command::RefreshOutputDevices);
             }
-        });
+        }
         ui.add_space(12.);
     }
 
@@ -55,51 +37,52 @@ impl App {
             SettingsSection::Support => "support",
             SettingsSection::Updates => "updates",
         };
-        ScrollArea::vertical()
-            .id_salt(("bardwidth-settings", section_id))
-            .animated(appearance::animations_enabled(ui.ctx()))
-            .auto_shrink([false, false])
-            .show(ui, |ui| {
-                ui.set_max_width(ui.available_width().min(940.));
-                match self.settings_section {
-                    SettingsSection::Appearance => self.appearance_settings(ui, v),
-                    SettingsSection::Audio => {
-                        settings_card(ui, "Audio output", |ui| self.output_settings(ui, v));
-                        self.playback_settings(ui, v);
-                    }
-                    SettingsSection::Support => self.recovery_settings(ui, v),
-                    SettingsSection::Updates => {
-                        #[cfg(any(windows, target_os = "linux", test))]
-                        settings_card(ui, "App updates", |ui| self.update_settings(ui, v));
-                    }
+        widgets::page(ui, ("bardwidth-settings", section_id), |ui| {
+            ui.set_max_width(ui.available_width().min(940.));
+            match self.settings_section {
+                SettingsSection::Appearance => self.appearance_settings(ui, v),
+                SettingsSection::Audio => {
+                    widgets::card(ui, "Audio output", |ui| self.output_settings(ui, v));
+                    self.playback_settings(ui, v);
                 }
-            });
+                SettingsSection::Support => self.recovery_settings(ui, v),
+                SettingsSection::Updates => {
+                    #[cfg(any(windows, target_os = "linux", test))]
+                    widgets::card(ui, "App updates", |ui| self.update_settings(ui, v));
+                }
+            }
+        });
     }
 
     pub(super) fn appearance_settings(&mut self, ui: &mut Ui, v: &View) {
         let p = appearance::palette(ui);
         let mut preferences = self.appearance_pending.unwrap_or(v.db.appearance);
         let previous = preferences;
-        settings_card(ui, "Color & theme", |ui| {
-            ui.horizontal_wrapped(|ui| {
-                ui.label(caption(ui, "Mode"));
-                for mode in AppearanceMode::ALL {
-                    ui.selectable_value(&mut preferences.mode, mode, mode.label())
-                        .on_hover_text(match mode {
-                            AppearanceMode::System => {
-                                "Follow your desktop appearance. Defaults to Light when unavailable."
-                            }
-                            AppearanceMode::Light => "Use a light background.",
-                            AppearanceMode::Dark => "Use a dark background.",
-                        });
-                }
+        widgets::card(ui, "Color & theme", |ui| {
+            ui.label(caption(ui, "Mode"));
+            let modes = AppearanceMode::ALL.map(|mode| {
+                let hint = match mode {
+                    AppearanceMode::System => {
+                        "Follow your desktop appearance. Defaults to Light when unavailable."
+                    }
+                    AppearanceMode::Light => "Use a light background.",
+                    AppearanceMode::Dark => "Use a dark background.",
+                };
+                (mode, mode.label(), hint)
             });
+            if let Some(mode) = widgets::segmented(ui, "appearance-mode", preferences.mode, &modes)
+            {
+                preferences.mode = mode;
+            }
+            ui.add_space(4.);
+            ui.label(caption(ui, "Theme"));
             ui.horizontal_wrapped(|ui| {
-                ui.label(caption(ui, "Theme"));
                 for theme in AppearanceTheme::ALL {
                     let selected =
                         preferences.theme == theme && preferences.custom_accent.is_none();
-                    if ui.selectable_label(selected, theme.label()).clicked() {
+                    let [r, g, b] = theme.accent();
+                    let color = Color32::from_rgb(r, g, b);
+                    if widgets::swatch(ui, color, selected, theme.label()).clicked() {
                         preferences.theme = theme;
                         preferences.custom_accent = None;
                         self.appearance_hex_error = false;
@@ -107,8 +90,7 @@ impl App {
                 }
             });
             let mut custom = preferences.custom_accent.is_some();
-            if ui
-                .checkbox(&mut custom, "Custom accent color")
+            if widgets::switch(ui, &mut custom, "Custom accent color")
                 .on_hover_text("Choose an accent. Text and icons adjust to keep their contrast.")
                 .changed()
             {
@@ -133,7 +115,8 @@ impl App {
                     let edit = ui.add(
                         TextEdit::singleline(&mut self.appearance_hex)
                             .id_salt("appearance-accent-hex")
-                            .desired_width(100.)
+                            .desired_width(84.)
+                            .margin(Margin::symmetric(8, 6))
                             .char_limit(7)
                             .hint_text("#00843D"),
                     );
@@ -186,12 +169,24 @@ impl App {
                 hint(ui, "Reset colors and display mode.");
             });
         });
-        settings_card(ui, "Motion", |ui| {
-            ui.checkbox(&mut preferences.animations_enabled, "Interface animations")
-                .on_hover_text(
-                    "Brief navigation and panel transitions. This setting affects visual motion only.",
-                );
-            hint(ui, "Turn off for a still interface on slower PCs.");
+        widgets::card(ui, "Motion", |ui| {
+            widgets::switch(
+                ui,
+                &mut preferences.animations_enabled,
+                "Interface animations",
+            )
+            .on_hover_text(
+                "Page transitions, the live sound display and moving artwork. This setting affects visual motion only.",
+            );
+            hint(
+                ui,
+                "Turn off for a still interface on slower PCs. Motion also stops while another window has the focus.",
+            );
+        });
+        widgets::card(ui, "Keyboard", |ui| {
+            CollapsingHeader::new("Keyboard shortcuts")
+                .id_salt("keyboard-shortcuts-section")
+                .show(ui, Self::shortcut_list);
         });
         hint(ui, "Changes save automatically.");
         if preferences != previous {
@@ -205,8 +200,9 @@ impl App {
     pub(super) fn playback_settings(&self, ui: &mut Ui, v: &View) {
         let p = appearance::palette(ui);
         let mut preferences = v.db.playback.clone();
-        settings_card(ui, "Volume & transitions", |ui| {
-            ui.checkbox(
+        widgets::card(ui, "Volume & transitions", |ui| {
+            widgets::switch(
+                ui,
                 &mut preferences.consistent_volume,
                 "Keep track volumes more consistent",
             )
@@ -214,22 +210,17 @@ impl App {
                 "Use measured song levels while preserving your volume setting and song dynamics.",
             );
             let mut fade = v.db.fade;
-            if ui
-                .add(
-                    Slider::new(&mut fade, 0.5..=12.)
-                        .text("Crossfade")
-                        .suffix(" s")
-                        .step_by(0.5)
-                        .trailing_fill(true),
-                )
-                .on_hover_text("Blend automatic song changes over this duration.")
-                .changed()
+            if widgets::slider(ui, "Crossfade", &mut fade, 0.5..=12., 0.5, |value| {
+                format!("{value:.1} s")
+            })
+            .on_hover_text("Blend automatic song changes over this duration.")
+            .changed()
             {
                 self.send(Command::Fade(fade));
             }
         });
-        settings_card(ui, "", |ui| self.auto_queue_controls(ui, v));
-        settings_card(ui, "During calls & other audio", |ui| {
+        widgets::card(ui, "", |ui| self.auto_queue_controls(ui, v));
+        widgets::card(ui, "During calls & other audio", |ui| {
             for (id, label, value) in [
                 (
                     "speech-response",
@@ -256,10 +247,13 @@ impl App {
             let can_lower = preferences.speech == PlaybackAction::Lower
                 || preferences.other_audio == PlaybackAction::Lower;
             ui.add_enabled_ui(can_lower, |ui| {
-                ui.add(
-                    Slider::new(&mut preferences.lowered_volume, 0.05..=0.8)
-                        .text("Volume while lowered")
-                        .custom_formatter(|value, _| format!("{:.0}%", value * 100.0)),
+                widgets::slider(
+                    ui,
+                    "Volume while lowered",
+                    &mut preferences.lowered_volume,
+                    0.05..=0.8,
+                    0.05,
+                    |value| format!("{:.0}%", value * 100.0),
                 )
                 .on_hover_text("Relative to your normal volume. Your main volume setting is kept.");
             });
@@ -272,44 +266,51 @@ impl App {
                 .on_hover_text("Calls and computer lock handling use available system signals.");
             }
         });
-        settings_card(ui, "", |ui| {
+        widgets::card(ui, "", |ui| {
             CollapsingHeader::new("Advanced playback")
                 .id_salt("advanced-playback")
                 .show(ui, |ui| {
                     ui.label(caption(ui, "While away"));
-                    ui.checkbox(
+                    widgets::switch(
+                        ui,
                         &mut preferences.pause_on_lock,
                         "Pause when the computer locks",
                     );
-                    ui.checkbox(
+                    widgets::switch(
+                        ui,
                         &mut preferences.resume_after_unlock,
                         "Resume after unlocking or waking",
                     );
                     let mut idle = preferences.idle_after_minutes > 0;
-                    if ui.checkbox(&mut idle, "Pause after inactivity").changed() {
+                    if widgets::switch(ui, &mut idle, "Pause after inactivity").changed() {
                         preferences.idle_after_minutes = if idle { 10 } else { 0 };
                     }
                     if idle {
-                        ui.add(
-                            Slider::new(&mut preferences.idle_after_minutes, 1..=120)
-                                .text("Idle time")
-                                .suffix(" min"),
-                        )
+                        let mut minutes = f32::from(preferences.idle_after_minutes);
+                        if widgets::slider(ui, "Idle time", &mut minutes, 1.0..=120., 1., |value| {
+                            format!("{value:.0} min")
+                        })
                         .on_hover_text(
                             "Keyboard, mouse and supported controller input reset the timer. Turn off while watching without input.",
-                        );
+                        )
+                        .changed()
+                        {
+                            preferences.idle_after_minutes = minutes.round() as u16;
+                        }
                         if !v.controller_status.is_empty() {
                             compact_text(ui, &v.controller_status, p.muted, 2);
                         }
                     }
                     ui.add_space(12.);
                     ui.label(caption(ui, "Audio device changes"));
-                    ui.checkbox(
+                    widgets::switch(
+                        ui,
                         &mut preferences.allow_default_fallback,
                         "Switch to System default if the output disconnects",
                     )
                     .on_hover_text("When off, playback waits for your chosen audio device.");
-                    ui.checkbox(
+                    widgets::switch(
+                        ui,
                         &mut preferences.resume_when_device_returns,
                         "Resume when the selected audio device returns",
                     );
@@ -333,7 +334,8 @@ impl App {
                                 "Choose the selected output when game, chat or virtual audio use separate routes. Calls remain a separate signal.",
                             );
                     });
-                    ui.checkbox(
+                    widgets::switch(
+                        ui,
                         &mut preferences.context_continuity,
                         "Keep game context during brief app switches",
                     )
@@ -353,7 +355,7 @@ impl App {
 
     pub(super) fn recovery_settings(&mut self, ui: &mut Ui, v: &View) {
         let p = appearance::palette(ui);
-        settings_card(ui, "Library backups", |ui| {
+        widgets::card(ui, "Library backups", |ui| {
             hint(
                 ui,
                 "Save playlists, likes, music locations and preferences.",
@@ -422,7 +424,7 @@ impl App {
                 );
             }
         });
-        settings_card(ui, "Troubleshooting", |ui| {
+        widgets::card(ui, "Troubleshooting", |ui| {
             hint(
                 ui,
                 "Copy a report to help diagnose playback or game detection.",
@@ -446,10 +448,7 @@ impl App {
 
     pub(super) fn diagnostic_copy_controls(&mut self, ui: &mut Ui, v: &View) {
         let mut verbose_logging = v.db.verbose_logging;
-        if ui
-            .checkbox(&mut verbose_logging, "Verbose logging")
-            .changed()
-        {
+        if widgets::switch(ui, &mut verbose_logging, "Verbose logging").changed() {
             self.send(Command::VerboseLogging(verbose_logging));
         }
         hint(
@@ -510,9 +509,12 @@ impl App {
             self.updates.check(ui.ctx());
         }
         let mut automatic = self.updates.automatic;
-        if ui
-            .checkbox(&mut automatic, "Check automatically when Bardwidth starts")
-            .changed()
+        if widgets::switch(
+            ui,
+            &mut automatic,
+            "Check automatically when Bardwidth starts",
+        )
+        .changed()
         {
             self.updates.set_automatic(automatic);
         }

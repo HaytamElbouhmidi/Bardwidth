@@ -1,4 +1,4 @@
-//! Bardwidth v0.20.1 | Clear, smooth song fades with stable playback volume.
+//! Bardwidth v0.22.0 | Clear, smooth song fades with stable playback volume.
 
 use crate::youtube::Clip;
 use rodio::cpal::traits::HostTrait;
@@ -907,6 +907,8 @@ impl Iterator for PlaybackSource {
             for sample in &mut self.samples {
                 *sample = mixer.next().unwrap_or(0.0);
             }
+            drop(mixer);
+            crate::spectrum::push(&self.samples, self.channels, self.rate);
             self.index = 0;
         }
         let sample = self.samples[self.index];

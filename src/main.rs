@@ -1,5 +1,5 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
-//! Bardwidth 0.21.0 | Haytam Elbouhmidi, Mechanical Engineer
+//! Bardwidth 0.22.0 | Haytam Elbouhmidi, Mechanical Engineer
 mod adaptive_music;
 mod appearance;
 mod audio;
@@ -23,13 +23,18 @@ mod http;
 mod import;
 mod installed_games;
 mod league;
+mod media_keys;
+mod music_evidence;
 mod music_match;
 mod music_policy;
+mod music_reference;
 mod playback_policy;
 mod playback_retry;
 mod profile;
 mod scene_ui;
 mod scenes;
+mod song_language;
+mod spectrum;
 mod steam_appinfo;
 mod steam_catalog;
 mod steam_games;
@@ -39,12 +44,11 @@ mod system_context;
 mod ui;
 #[cfg(any(windows, target_os = "linux", test))]
 mod update;
+mod window_size;
 mod youtube;
 mod youtube_playlist;
 mod youtube_runtime;
 mod ytm_mp4;
-
-use eframe::egui;
 
 fn main() -> eframe::Result<()> {
     if std::env::var_os("RTEN_NUM_THREADS").is_none() {
@@ -53,18 +57,16 @@ fn main() -> eframe::Result<()> {
     }
     #[cfg(any(windows, target_os = "linux"))]
     update::finish_restart();
+    let window = window_size::WindowSize::load(&engine::state_folder());
     let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default()
-            .with_inner_size([1160., 740.])
-            .with_min_inner_size([960., 600.])
-            .with_icon(ui::icon()),
+        viewport: window.viewport().with_icon(ui::icon()),
         renderer: eframe::Renderer::Glow,
         ..Default::default()
     };
     let result = eframe::run_native(
         "Bardwidth",
         options,
-        Box::new(|cc| Ok(Box::new(ui::App::new(&cc.egui_ctx)))),
+        Box::new(move |cc| Ok(Box::new(ui::App::new(&cc.egui_ctx, window)))),
     );
     #[cfg(any(windows, target_os = "linux"))]
     if let Err(error) = &result {

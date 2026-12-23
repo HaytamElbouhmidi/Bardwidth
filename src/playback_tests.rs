@@ -1,4 +1,4 @@
-//! Bardwidth v0.20.1 | Musical continuity, fresh recordings and delayed playback regressions.
+//! Bardwidth v0.22.0 | Musical continuity, fresh recordings and delayed playback regressions.
 
 use super::*;
 
@@ -2745,47 +2745,201 @@ fn the_live_reading_distinguishes_current_observation_from_a_held_music_decision
     assert!(!session.view.live_reading.active);
 }
 
+/// Phrases that often return an anime or game picture over unrelated music.
+const LOOSE_SEARCHES: &[(MusicCategory, &str)] = &[
+    (MusicCategory::Anime, "anime music"),
+    (MusicCategory::Anime, "sad anime song"),
+    (MusicCategory::Anime, "anime phonk"),
+    (MusicCategory::Anime, "naruto music"),
+    (MusicCategory::Anime, "attack on titan song"),
+    (MusicCategory::Anime, "gojo song"),
+    (MusicCategory::Anime, "demon slayer opening"),
+    (MusicCategory::Anime, "gurenge hindi"),
+    (MusicCategory::Anime, "one piece ost"),
+    (MusicCategory::GameSoundtracks, "gaming music"),
+    (MusicCategory::GameSoundtracks, "video game music"),
+    (MusicCategory::GameSoundtracks, "boss battle music"),
+    (MusicCategory::GameSoundtracks, "minecraft music"),
+    (MusicCategory::GameSoundtracks, "elden ring soundtrack"),
+    (MusicCategory::GameSoundtracks, "fortnite song"),
+    (MusicCategory::GameSoundtracks, "indie game soundtrack"),
+    (MusicCategory::FilmTv, "epic movie soundtrack"),
+    (MusicCategory::FilmTv, "interstellar theme"),
+    (MusicCategory::FilmTv, "stranger things soundtrack"),
+    (MusicCategory::FilmTv, "marvel theme song"),
+    (MusicCategory::OtherSoundtracks, "epic trailer music"),
+    (MusicCategory::RockMetal, "rock music"),
+    (MusicCategory::RockMetal, "metal song official"),
+    (MusicCategory::Pop, "hindi cover english song"),
+    (MusicCategory::Pop, "kpop song"),
+    (MusicCategory::Rap, "rap song"),
+    (MusicCategory::Electronic, "edm music"),
+    (MusicCategory::Electronic, "phonk music"),
+    (MusicCategory::AmbientLoFi, "lofi hip hop"),
+    (MusicCategory::Classical, "classical piano music"),
+    (MusicCategory::JazzBlues, "jazz music"),
+    (MusicCategory::SoulRnb, "r&b songs"),
+    (MusicCategory::CountryFolk, "country songs"),
+    (MusicCategory::Anime, "jujutsu kaisen opening"),
+    (MusicCategory::Anime, "my hero academia ost"),
+    (MusicCategory::GameSoundtracks, "undertale soundtrack"),
+    (MusicCategory::GameSoundtracks, "genshin impact ost"),
+    (MusicCategory::GameSoundtracks, "zelda music"),
+];
+
+/// One line of the review: the decision, what the upload proves, its title, channel and the start
+/// of its description.
+fn judge_upload(db: &Catalog, category: MusicCategory, track: &Track) -> (bool, String) {
+    let exclusion = db.automatic_exclusion(track);
+    let plays = db.reading(track).music.includes(category) && exclusion.is_none();
+    let facts = db.facts(track);
+    let versions: Vec<_> = facts
+        .versions
+        .iter()
+        .map(|version| version.label())
+        .collect();
+    let line = [
+        if plays { "yes" } else { "no" }.to_owned(),
+        facts.origin.unwrap_or_default(),
+        facts.kinds.join(", "),
+        facts
+            .language
+            .map_or("", |language| language.label())
+            .to_owned(),
+        versions.join(", "),
+        exclusion.map(|reason| reason.note()).unwrap_or_default(),
+        track.title.replace(['\t', '\n'], " "),
+        track.artist.replace(['\t', '\n'], " "),
+        track
+            .music_provenance
+            .youtube_description
+            .chars()
+            .take(400)
+            .collect::<String>()
+            .replace(['\t', '\n', '\r'], " "),
+    ]
+    .join("\t");
+    (plays, line + "\n")
+}
+
+/// Judge a saved review again after changing a rule, without contacting YouTube.
+#[test]
+#[ignore = "Requires BARDWIDTH_MUSIC_REVIEW, a report from public_uploads_must_prove_their_category"]
+fn saved_uploads_can_be_judged_again() {
+    let path = std::env::var_os("BARDWIDTH_MUSIC_REVIEW").expect("BARDWIDTH_MUSIC_REVIEW");
+    let saved = std::fs::read_to_string(&path).unwrap();
+    let db = Catalog::default();
+    let mut category = MusicCategory::Anime;
+    let mut report = String::new();
+    for line in saved.lines() {
+        let fields: Vec<_> = line.split('\t').collect();
+        if fields[0] == "SEARCH" {
+            category = MusicCategory::ALL
+                .into_iter()
+                .find(|known| known.label() == fields[2])
+                .unwrap();
+            report += &format!("{line}\n");
+            continue;
+        }
+        let mut track = Track {
+            id: "yt:sample00001".into(),
+            title: fields[6].into(),
+            artist: fields[7].into(),
+            duration_secs: 200.0,
+            ..Track::default()
+        };
+        if let Some(description) = fields.get(8) {
+            track.music_provenance.youtube_description = (*description).into();
+        }
+        report += &judge_upload(&db, category, &track).1;
+    }
+    std::fs::write(
+        std::path::Path::new(&path).with_extension("again.tsv"),
+        report,
+    )
+    .unwrap();
+}
+
+/// Print what the app decides about real uploads, so the rules can be reviewed after a change.
 #[test]
 #[ignore = "Requires public YouTube metadata access and verified playback helpers"]
-fn public_game_and_anime_searches_find_eligible_music() {
-    for category in [MusicCategory::GameSoundtracks, MusicCategory::Anime] {
-        let query = category_search(category, 1, "", 0);
-        let tracks =
-            youtube_playlist::search_for_music_matching(&query, &AtomicBool::new(false), |track| {
-                crate::music_match::MusicMatch::classify(track).includes(category)
-            })
-            .expect("public category metadata search");
-        let eligible = tracks
-            .iter()
-            .filter(|track| crate::music_match::MusicMatch::classify(track).includes(category))
-            .count();
-        println!(
-            "{}: {} songs returned, {} eligible",
-            category.label(),
-            tracks.len(),
-            eligible
-        );
-        if eligible == 0 {
-            for track in tracks.iter().take(8) {
-                println!(
-                    "{} | {} | {} | {}",
-                    track.id,
-                    track.title,
-                    track.artist,
-                    track
-                        .music_provenance
-                        .youtube_description
-                        .chars()
-                        .take(160)
-                        .collect::<String>()
-                );
-            }
+fn public_uploads_must_prove_their_category() {
+    let choice = crate::song_language::LanguagePreferences::default();
+    let voices = crate::discovery::Voices {
+        choice: &choice,
+        familiar: Catalog::default().familiar_languages(),
+    };
+    // Another number looks up other names from the reference tables.
+    let first = std::env::var("BARDWIDTH_MUSIC_SEED")
+        .ok()
+        .and_then(|seed| seed.parse().ok())
+        .unwrap_or(2_022_u64);
+    println!("Names chosen with seed {first}");
+    let mut searches: Vec<(MusicCategory, String, youtube_playlist::SongLength)> = Vec::new();
+    for category in MusicCategory::ALL {
+        for round in 0..4 {
+            let rule = SituationRule {
+                energy: round as u8 % 3,
+                mood: Mood::Any,
+            };
+            let seed = first.wrapping_mul(31).wrapping_add(round as u64);
+            let Some(query) = known_music_query(category, rule, None, &voices, round, seed) else {
+                continue;
+            };
+            let length = if round == 2 {
+                youtube_playlist::SongLength::Short
+            } else {
+                youtube_playlist::SongLength::Full
+            };
+            searches.push((category, query, length));
         }
-        assert!(
-            eligible > 0,
-            "No songs met the selected category: {category:?}"
-        );
     }
+    let own = searches.len();
+    for (category, query) in LOOSE_SEARCHES {
+        let length = youtube_playlist::SongLength::Full;
+        searches.push((*category, (*query).to_owned(), length));
+    }
+    let db = Catalog::default();
+    let mut accepted = BTreeMap::<MusicCategory, usize>::new();
+    let mut report = String::new();
+    let mut failures = 0;
+    for (index, (category, query, length)) in searches.into_iter().enumerate() {
+        let origin = if index < own { "own" } else { "loose" };
+        let stop = AtomicBool::new(false);
+        let tracks =
+            match youtube_playlist::search_for_music_matching(&query, length, &stop, |_| true) {
+                Ok(tracks) => tracks,
+                Err(error) => {
+                    failures += 1;
+                    report +=
+                        &format!("SEARCH\t{origin}\t{}\t{query}\t{error}\n", category.label());
+                    continue;
+                }
+            };
+        report += &format!(
+            "SEARCH\t{origin}\t{}\t{query}\t{}\n",
+            category.label(),
+            tracks.len()
+        );
+        for track in &tracks {
+            let (plays, line) = judge_upload(&db, category, track);
+            if index < own {
+                *accepted.entry(category).or_default() += usize::from(plays);
+            }
+            report += &line;
+        }
+    }
+    println!("{report}");
+    if let Some(path) = std::env::var_os("BARDWIDTH_MUSIC_REPORT") {
+        std::fs::write(path, &report).unwrap();
+    }
+    assert!(failures < 6, "{failures} searches failed");
+    let empty: Vec<_> = MusicCategory::ALL
+        .into_iter()
+        .filter(|category| *category != MusicCategory::Other)
+        .filter(|category| accepted.get(category).is_none_or(|count| *count == 0))
+        .collect();
+    assert!(empty.is_empty(), "No songs met these categories: {empty:?}");
 }
 
 #[test]

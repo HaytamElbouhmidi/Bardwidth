@@ -1,13 +1,18 @@
-//! Bardwidth v0.20.1 | Durable rotation across moods and saved library preferences.
+//! Bardwidth v0.22.0 | Durable rotation, saved preferences and choices for online music.
+mod evidence;
 mod recording;
 mod rotation;
 pub use crate::music_match::MusicCategory;
 use crate::{
     engine::SceneSettings,
     import::{LibraryScan, Track, path_key, tagged_id, under, unique_paths},
+    music_evidence::Version,
     music_match::MusicMatch,
     profile::{Mood, Situation, SituationRule},
+    song_language::{Language, LanguagePreferences},
 };
+pub use evidence::Exclusion;
+pub(crate) use evidence::{Facts, MAX_BLOCKED_WORDS};
 pub(crate) use recording::playback_key;
 use serde::{Deserialize, Serialize};
 use std::{
@@ -39,6 +44,62 @@ struct RecentRecording {
     album: String,
     #[serde(default)]
     signature: Option<crate::audio_analysis::RecordingSignature>,
+    /// Shown in the listening history, which can outlast a temporary search result.
+    #[serde(default)]
+    title: String,
+    #[serde(default)]
+    performer: String,
+}
+
+/// One row of the listening history, newest first.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Heard {
+    pub id: String,
+    pub title: String,
+    pub performer: String,
+    pub played_at: u64,
+    pub available: bool,
+}
+
+/// A setting that applies to every way of starting a song.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Block {
+    Source,
+    Disliked,
+    Channel,
+    Genre,
+    NotLiked,
+    Category,
+    Streaming,
+    GameMusic,
+}
+
+impl Block {
+    fn label(self) -> &'static str {
+        match self {
+            Self::Source => "Different playback source",
+            Self::Disliked => "Disliked recordings",
+            Self::Channel => "Blocked channels",
+            Self::Genre => "Blocked genres",
+            Self::NotLiked => "Not liked",
+            Self::Category => "Outside your music categories",
+            Self::Streaming => "Streaming permission not verified",
+            Self::GameMusic => "Outside YouTube game music",
+        }
+    }
+
+    pub fn message(self) -> &'static str {
+        match self {
+            Self::Source => "Your Music source leaves this song out.",
+            Self::Disliked => "You disliked this song. Restore it in Music filters.",
+            Self::Channel => "You blocked this channel. Restore it in Music filters.",
+            Self::Genre => "This song has a genre you excluded.",
+            Self::NotLiked => "Liked only is on, and this song is not liked yet.",
+            Self::Category => "This song is outside your music categories.",
+            Self::Streaming => "Streaming-safe music is on. This song has no verified permission.",
+            Self::GameMusic => "Only video game music from YouTube is on.",
+        }
+    }
 }
 
 fn playback_time() -> u64 {
@@ -154,6 +215,16 @@ pub struct Catalog {
     pub music_categories: BTreeSet<MusicCategory>,
     pub surprise_me: bool,
     pub genres: BTreeSet<String>,
+    pub language: LanguagePreferences,
+    pub skipped_versions: BTreeSet<Version>,
+    pub blocked_words: BTreeSet<String>,
+    /// Channel ID, or a normalized name when YouTube gave no ID, with the name to show.
+    pub blocked_channels: BTreeMap<String, String>,
+    known_languages: Arc<VecDeque<(String, Language)>>,
+    #[serde(skip)]
+    language_index: Arc<HashMap<String, Language>>,
+    /// Online songs marked as the wrong kind of music, with a title for the restore list.
+    pub unsuitable: BTreeMap<String, String>,
     pub volume: f32,
     pub output_device: Option<String>,
     pub fade: f32,
@@ -177,7 +248,7 @@ pub struct Catalog {
     #[serde(skip)]
     discovered: Arc<VecDeque<String>>,
     #[serde(skip)]
-    music: Arc<Vec<MusicMatch>>,
+    readings: Arc<evidence::Readings>,
     #[serde(skip)]
     recordings: Arc<Vec<String>>,
 }
@@ -217,6 +288,13 @@ impl Default for Catalog {
             music_categories: BTreeSet::new(),
             surprise_me: false,
             genres: BTreeSet::new(),
+            language: LanguagePreferences::default(),
+            skipped_versions: [Version::FanEdits, Version::Altered, Version::Covers].into(),
+            blocked_words: BTreeSet::new(),
+            blocked_channels: BTreeMap::new(),
+            known_languages: Arc::default(),
+            language_index: Arc::default(),
+            unsuitable: BTreeMap::new(),
             volume: 0.65,
             output_device: None,
             fade: 4.0,
@@ -232,7 +310,7 @@ impl Default for Catalog {
             disliked_playback: Arc::default(),
             liked_recordings: Arc::default(),
             discovered: Arc::default(),
-            music: Arc::default(),
+            readings: Arc::default(),
             recordings: Arc::default(),
         }
     }
@@ -505,6 +583,28 @@ impl Catalog {
         })
     }
 
+    pub fn heard(&self, limit: usize) -> Vec<Heard> {
+        self.recent
+            .iter()
+            .filter(|entry| !entry.title.is_empty())
+            .take(limit)
+            .map(|entry| Heard {
+                id: entry.id.clone(),
+                title: entry.title.clone(),
+                performer: entry.performer.clone(),
+                played_at: entry.played_at,
+                available: self.playable(&entry.id).is_some(),
+            })
+            .collect()
+    }
+
+    pub fn waveform(&self, id: &str) -> Option<Arc<[u8]>> {
+        self.analysis
+            .get(id)
+            .map(|analysis| Arc::clone(&analysis.waveform))
+            .filter(|waveform| !waveform.is_empty())
+    }
+
     pub fn track_level(&self, id: &str) -> Option<crate::audio::AudioLevel> {
         self.analysis.get(id).map(|analysis| analysis.level)
     }
@@ -621,6 +721,7 @@ impl Catalog {
 
     pub fn allowed(&self, song: &Track) -> bool {
         !self.is_disliked(song)
+            && !self.channel_blocked(song)
             && (self.genres.is_empty() || !genres(&song.genre).any(|g| self.genres.contains(&g)))
     }
 
@@ -710,49 +811,54 @@ impl Catalog {
         None
     }
 
+    /// The first setting that keeps a song from playing, even when it is chosen directly.
+    pub fn block(&self, song: &Track) -> Option<Block> {
+        if !self.in_source(song) {
+            Some(Block::Source)
+        } else if self.is_disliked(song) {
+            Some(Block::Disliked)
+        } else if self.channel_blocked(song) {
+            Some(Block::Channel)
+        } else if !self.allowed(song) {
+            Some(Block::Genre)
+        } else if self.liked_only && !self.is_liked(song) {
+            Some(Block::NotLiked)
+        } else if !self.category_allows(song) {
+            Some(Block::Category)
+        } else if self.stream_safe && !crate::music_policy::streaming_allowed(song) {
+            Some(Block::Streaming)
+        } else if self.youtube_game_music_only && !crate::music_policy::youtube_game_music(song) {
+            Some(Block::GameMusic)
+        } else {
+            None
+        }
+    }
+
     pub fn filter_counts(&self) -> Vec<(String, usize)> {
-        let mut excluded = [0_usize; 7];
+        let mut excluded: BTreeMap<(u8, &str), usize> = BTreeMap::new();
         let mut eligible = 0;
         for song in self.songs.iter() {
-            let reason = if !self.in_source(song) {
-                Some(0)
-            } else if self.is_disliked(song) {
-                Some(1)
-            } else if !self.allowed(song) {
-                Some(2)
-            } else if self.liked_only && !self.is_liked(song) {
-                Some(3)
-            } else if !self.category_allows(song) {
-                Some(4)
-            } else if self.stream_safe && !crate::music_policy::streaming_allowed(song) {
-                Some(5)
-            } else if self.youtube_game_music_only && !crate::music_policy::youtube_game_music(song)
-            {
-                Some(6)
+            let reason = if let Some(block) = self.block(song) {
+                (block as u8, block.label())
             } else {
-                None
+                match self.automatic_exclusion(song) {
+                    None => {
+                        eligible += 1;
+                        continue;
+                    }
+                    Some(Exclusion::Language(_)) => (20, "Outside your song languages"),
+                    Some(Exclusion::Word(_)) => (22, "Titles with a blocked word"),
+                    Some(Exclusion::Unsuitable) => (23, "Marked as the wrong music"),
+                    Some(_) => (21, "Skipped versions and videos"),
+                }
             };
-            if let Some(reason) = reason {
-                excluded[reason] += 1;
-            } else {
-                eligible += 1;
-            }
+            *excluded.entry(reason).or_default() += 1;
         }
         let mut counts = vec![("Songs matching your filters".into(), eligible)];
         counts.extend(
-            [
-                "Different playback source",
-                "Disliked recordings",
-                "Blocked genres",
-                "Not liked",
-                "Outside your music categories",
-                "Streaming permission not verified",
-                "Outside YouTube game music",
-            ]
-            .into_iter()
-            .zip(excluded)
-            .filter(|(_, count)| *count > 0)
-            .map(|(label, count)| (label.into(), count)),
+            excluded
+                .into_iter()
+                .map(|((_, label), count)| (label.into(), count)),
         );
         counts
     }
@@ -789,6 +895,7 @@ impl Catalog {
             && self
                 .recording_key(&song.id)
                 .is_none_or(|key| !self.disliked_playback.contains(key))
+            && self.automatic_exclusion(song).is_none()
     }
 
     fn category_allows(&self, song: &Track) -> bool {
@@ -863,11 +970,7 @@ impl Catalog {
             .filter_map(|id| self.recording_key(id).map(str::to_owned))
             .collect();
         Arc::make_mut(&mut self.disliked_playback).extend(disliked_keys);
-        self.music = if self.surprise_me || !self.music_categories.is_empty() {
-            Arc::new(self.songs.iter().map(MusicMatch::classify).collect())
-        } else {
-            Arc::default()
-        };
+        self.refresh_readings();
         self.visible = Arc::new(
             self.songs
                 .iter()
@@ -1136,6 +1239,10 @@ impl Catalog {
         let (artist, album) = self.find(id).map_or_else(Default::default, |song| {
             (variety_key(&song.artist), variety_key(&song.album))
         });
+        let shown = |text: &str| text.chars().take(160).collect::<String>();
+        let (title, performer) = self.find(id).map_or_else(Default::default, |song| {
+            (shown(&song.title), shown(&song.artist))
+        });
         let signature = self
             .analysis
             .get(id)
@@ -1153,6 +1260,8 @@ impl Catalog {
                 artist,
                 album,
                 signature,
+                title,
+                performer,
             });
             recent.truncate(RECENT_RECORDINGS);
         }
@@ -1199,11 +1308,7 @@ impl Catalog {
     }
 
     fn music_for(&self, song: &Track) -> MusicMatch {
-        self.by_id
-            .get(&song.id)
-            .and_then(|&i| self.music.get(i))
-            .copied()
-            .unwrap_or_else(|| MusicMatch::classify(song))
+        self.reading(song).music
     }
 
     pub fn match_score(

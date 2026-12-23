@@ -1,0 +1,84 @@
+{
+  "version": "0.22.0",
+  "author": "Haytam Elbouhmidi",
+  "sample_data": true,
+  "renderer": "eframe / egui Glow",
+  "capture": "ViewportCommand::Screenshot and Event::Screenshot",
+  "viewport_pixels": [
+    1160,
+    740
+  ],
+  "encoding": "192 color global GIF palette, observed frame timing and an 800 ms end hold",
+  "recordings": [
+    {
+      "file": "navigation.gif",
+      "description": "Actual pointer clicks move through the six primary destinations with short page and navigation transitions.",
+      "native_frames": 103,
+      "gif_frames": 55,
+      "bytes": 862073,
+      "sha256": "43a27951dd6d4c93e66f5e74f28119828ab1db159a602cf40a67157539488bf9",
+      "repository_file": "docs/navigation-v0.22.0.gif"
+    },
+    {
+      "file": "live-player.gif",
+      "description": "The sound display, turning record and playing marks move while a sample song plays. The levels are sample data.",
+      "native_frames": 91,
+      "gif_frames": 91,
+      "bytes": 310006,
+      "sha256": "23fa9cc2add2b4b80682d4c946d5b764d88b9eae4116642cc7c311546e9ec4a5",
+      "repository_file": "docs/live-player-v0.22.0.gif"
+    },
+    {
+      "file": "song-language.gif",
+      "description": "Two actual pointer clicks leave one song language out of automatic picks.",
+      "native_frames": 80,
+      "gif_frames": 12,
+      "bytes": 97825,
+      "sha256": "735b13f5c70d3a1046c20592356e7d9a58d1ad91b14c36b865101a7f70a06609",
+      "repository_file": "docs/song-language-v0.22.0.gif"
+    },
+    {
+      "file": "disable-animations.gif",
+      "description": "The actual Interface animations switch is turned off, then Now playing opens as a still page.",
+      "native_frames": 59,
+      "gif_frames": 3,
+      "bytes": 95239,
+      "sha256": "e895aecff45997a0ff510fc40b8232edd250d0bd3d36b1cb56c6c96de3c2bfdf",
+      "repository_file": "docs/disable-animations-v0.22.0.gif"
+    }
+  ],
+  "limits": "These recordings show actual native UI transitions with sample data. They do not measure game or audio performance.",
+  "provenance": {
+    "base_commit": "f0413e6d63675edb7af75540661989087fdd0f5c",
+    "source_commit": "04b95dcd82d02518e33c1331b922bfed1df84a03",
+    "state": "Committed v0.22.0 development source",
+    "source_file_sha256": {
+      "Cargo.toml": "20d4fecd13ac767e650be7448230f49bfdaefb25c7bbfc8ede868d3d24050641",
+      "Cargo.lock": "56c1094e5b20a6bb7c3d3033081ec21a0ea1d8bb56816c8d58b750f7badf026c",
+      "src/ui.rs": "e4bc099da3291836bfadf1e13ecfb4e32bd3455e2d1c5ce2249f0a6d6379376f",
+      "src/ui/choices.rs": "5446b17f1306414440462de9288348e3b70ad4ac11be824949f11624b0d72eff",
+      "src/ui/find.rs": "591cdbb5b3d1c6a8f8ef7dc2db37ad03b5f126d2dfc3a4715b73a600f5617205",
+      "src/ui/fonts.rs": "4cee6e52aa7900c7f63613dc997470e3197e342fcb019a300aa3dfff18ddf42f",
+      "src/ui/keys.rs": "0d6b93298b1386122d60eeedeed4fe0e59af90727f7e88c054f353bec7e032f8",
+      "src/ui/navigation.rs": "e1527efe53d3a19a4761ded7530b6e660da58708a064a5250d19149162dd3283",
+      "src/ui/player.rs": "fcc56145680622705d6b70692dda8a76780907aedaf6e10099e945f8bceaed6e",
+      "src/ui/settings.rs": "c30f78f7353dd3312365544398a9d6154434d05f1fdc279cf7c6b9424bde33c1",
+      "src/ui/toasts.rs": "313c3a519224b538ef95015b930a75e9cd9ac86aa15a008fea67a1b620d2daec",
+      "src/ui/widgets.rs": "7f7f00998c8566d490aeb1a5f2764fa17357869e3046f47eef30011bb4cd8617",
+      "src/appearance.rs": "49274806fee4d591d4156509760e3be599855b7872d20183d4361fad5134cfcd",
+      "src/scene_ui.rs": "0ad66e0aab972e07957034a935ecce22ab21300f980dbfd64a35cf2cec62dfed",
+      "src/spectrum.rs": "be01a152148d4349b3d3e38d9f8e456d523e3e317f283c4209d3a7e478829e9a",
+      "src/covers.rs": "3a3452807c277bb8b7a1055204b7449894729dda4f132d2a554deb6dfeb78f5a",
+      "tests/ui_screenshots/mod.rs": "a985cfac5eee0ee174b2a8f43958e5692f6b02c55bf92989fa875185790ebf39",
+      "tests/ui_screenshots/motion.rs": "e69ca6a203649a1d278dceb84f68a505b90eea513c8514b1893b6669214ad23f",
+      "tools/ui/make_gifs.py": "5b690806d51f3ebdae9b913ae938b14c99bdf0458044f7e69b14f159b49c0014"
+    },
+    "environment": {
+      "platform": "Linux",
+      "display": "Xvfb",
+      "renderer": "Glow with Mesa software rendering",
+      "pixels_per_point": 1
+    }
+  },
+  "generated_at_utc": "2026-12-22T22:32:11.309442+00:00"
+}

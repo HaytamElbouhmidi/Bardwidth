@@ -1,6 +1,8 @@
-//! Bardwidth v0.5.0 | On-demand local covers and YouTube video thumbnails.
+//! Bardwidth v0.22.0 | On-demand local covers and YouTube video thumbnails in two sizes.
 
-use crate::{http, import::Track};
+#[cfg(not(test))]
+use crate::http;
+use crate::import::Track;
 use eframe::egui::{ColorImage, Context, TextureHandle, TextureId, TextureOptions};
 use image::{ImageFormat, ImageReader, Limits};
 use lofty::{
@@ -21,7 +23,9 @@ use std::{
 
 const MAX_PENDING: usize = 8;
 const MAX_CACHED: usize = 96;
+const MAX_LARGE: usize = 4;
 const THUMBNAIL_EDGE: u32 = 128;
+const ARTWORK_EDGE: u32 = 480;
 const MAX_TAG_BYTES: usize = 12 * 1024 * 1024;
 const MAX_ART_BYTES: usize = 4 * 1024 * 1024;
 const MAX_ART_EDGE: u32 = 3072;
@@ -41,18 +45,62 @@ impl Artwork {
         (!song.path.as_os_str().is_empty()).then(|| Self::File(song.path.clone()))
     }
 
-    fn load(&self) -> Option<ColorImage> {
+    fn load(&self, edge: u32) -> Option<ColorImage> {
         match self {
-            Self::File(path) => read_cover(path),
-            Self::Video(id) => decode_image(&http::thumbnail(id)?),
+            Self::File(path) => read_cover(path, edge),
+            // Interface tests never contact YouTube. They draw a pattern instead.
+            #[cfg(test)]
+            Self::Video(id) => Some(sample_art(id)),
+            #[cfg(not(test))]
+            Self::Video(id) => decode_image(&http::thumbnail(id)?, edge),
         }
+    }
+}
+
+#[cfg(test)]
+fn sample_art(id: &str) -> ColorImage {
+    use eframe::egui::Color32;
+    let seed = id
+        .bytes()
+        .fold(7_usize, |sum, byte| sum * 31 + usize::from(byte));
+    let tones = [
+        [0, 132, 61],
+        [18, 52, 71],
+        [22, 124, 128],
+        [32, 37, 34],
+        [200, 138, 0],
+    ];
+    let [back, front] = [tones[seed % 4], tones[(seed / 7 + 1) % 5]];
+    let size = [320, 180];
+    let mut image = ColorImage::new(size, Color32::from_rgb(back[0], back[1], back[2]));
+    for bar in 0..16 {
+        let height = 24 + (seed / (bar + 3)) % 110;
+        for y in (180 - height) / 2..(180 + height) / 2 {
+            for x in bar * 20 + 6..bar * 20 + 14 {
+                image.pixels[y * size[0] + x] = Color32::from_rgb(front[0], front[1], front[2]);
+            }
+        }
+    }
+    image
+}
+
+/// The same artwork at list size or, for the current song, at player size.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+struct Picture {
+    art: Artwork,
+    large: bool,
+}
+
+impl Picture {
+    fn video(&self) -> bool {
+        matches!(self.art, Artwork::Video(_))
     }
 }
 
 #[derive(Default)]
 pub struct Covers {
-    entries: HashMap<Artwork, Entry>,
-    pending: HashSet<Artwork>,
+    entries: HashMap<Picture, Entry>,
+    pending: HashSet<Picture>,
     local: Option<Worker>,
     videos: Option<Worker>,
     generation: u64,
@@ -66,7 +114,7 @@ struct Entry {
 }
 
 struct Job {
-    key: Artwork,
+    key: Picture,
     generation: u64,
 }
 
@@ -83,7 +131,12 @@ impl Worker {
             .name(name.into())
             .spawn(move || {
                 while let Ok(job) = jobs.recv() {
-                    let image = job.key.load();
+                    let edge = if job.key.large {
+                        ARTWORK_EDGE
+                    } else {
+                        THUMBNAIL_EDGE
+                    };
+                    let image = job.key.art.load(edge);
                     if results.send((job, image)).is_err() {
                         break;
                     }
@@ -100,8 +153,29 @@ impl Worker {
 
 impl Covers {
     pub fn get(&mut self, ctx: &Context, song: &Track) -> Option<(TextureId, eframe::egui::Vec2)> {
+        self.fetch(ctx, song, false)
+    }
+
+    /// Player-size artwork. The list-size image stands in until it is ready.
+    pub fn large(
+        &mut self,
+        ctx: &Context,
+        song: &Track,
+    ) -> Option<(TextureId, eframe::egui::Vec2)> {
+        self.fetch(ctx, song, true).or_else(|| self.get(ctx, song))
+    }
+
+    fn fetch(
+        &mut self,
+        ctx: &Context,
+        song: &Track,
+        large: bool,
+    ) -> Option<(TextureId, eframe::egui::Vec2)> {
         self.collect(ctx);
-        let key = Artwork::for_song(song)?;
+        let key = Picture {
+            art: Artwork::for_song(song)?,
+            large,
+        };
         if let Some(entry) = self.entries.get_mut(&key)
             && entry.retry.is_none_or(|until| Instant::now() < until)
         {
@@ -113,12 +187,12 @@ impl Covers {
                 .map(|tex| (tex.id(), tex.size_vec2()));
         }
 
-        let video = matches!(key, Artwork::Video(_));
+        let video = key.video();
         if self.pending.contains(&key)
             || self
                 .pending
                 .iter()
-                .filter(|k| matches!(k, Artwork::Video(_)) == video)
+                .filter(|pending| pending.video() == video)
                 .count()
                 >= MAX_PENDING
         {
@@ -146,13 +220,12 @@ impl Covers {
 
     pub fn clear_files(&mut self) {
         self.generation += 1;
-        self.entries
-            .retain(|key, _| matches!(key, Artwork::Video(_)));
+        self.entries.retain(|key, _| key.video());
     }
 
     pub fn stop_video_requests(&mut self) {
         if self.videos.take().is_some() {
-            self.pending.retain(|key| matches!(key, Artwork::File(_)));
+            self.pending.retain(|key| !key.video());
         }
     }
 
@@ -160,13 +233,19 @@ impl Covers {
         for worker in [&self.local, &self.videos].into_iter().flatten() {
             while let Ok((job, image)) = worker.completed.try_recv() {
                 self.pending.remove(&job.key);
-                let video = matches!(job.key, Artwork::Video(_));
+                let video = job.key.video();
                 if !video && job.generation != self.generation {
                     continue;
                 }
-                if self.entries.len() == MAX_CACHED
-                    && let Some(oldest) =
-                        self.entries.iter().min_by_key(|(_, entry)| entry.last_used)
+                let large = job.key.large;
+                let crowded = self.entries.len() >= MAX_CACHED
+                    || (large && self.entries.keys().filter(|key| key.large).count() >= MAX_LARGE);
+                if crowded
+                    && let Some(oldest) = self
+                        .entries
+                        .iter()
+                        .filter(|(key, _)| !large || key.large)
+                        .min_by_key(|(_, entry)| entry.last_used)
                 {
                     let key = oldest.0.clone();
                     self.entries.remove(&key);
@@ -215,7 +294,7 @@ impl<R: Seek> Seek for ReadBudget<R> {
     }
 }
 
-fn read_cover(path: &Path) -> Option<ColorImage> {
+fn read_cover(path: &Path, edge: u32) -> Option<ColorImage> {
     let file = File::open(path).ok()?;
     if !file.metadata().ok()?.is_file() {
         return None;
@@ -228,10 +307,10 @@ fn read_cover(path: &Path) -> Option<ColorImage> {
     if let Some(format) = FileType::from_path(path) {
         probe = probe.set_file_type(format);
     }
-    decode_cover(probe)
+    decode_cover(probe, edge)
 }
 
-fn decode_cover<R: Read + Seek>(probe: Probe<R>) -> Option<ColorImage> {
+fn decode_cover<R: Read + Seek>(probe: Probe<R>, edge: u32) -> Option<ColorImage> {
     let audio = probe
         .options(ParseOptions::new().read_properties(false))
         .guess_file_type()
@@ -246,10 +325,10 @@ fn decode_cover<R: Read + Seek>(probe: Probe<R>) -> Option<ColorImage> {
         .map(|picture| picture.data())
         .filter(|data| data.len() <= MAX_ART_BYTES)
         .take(4)
-        .find_map(decode_image)
+        .find_map(|data| decode_image(data, edge))
 }
 
-fn decode_image(bytes: &[u8]) -> Option<ColorImage> {
+fn decode_image(bytes: &[u8], edge: u32) -> Option<ColorImage> {
     let format = image::guess_format(bytes).ok()?;
     if !matches!(format, ImageFormat::Png | ImageFormat::Jpeg) {
         return None;
@@ -261,8 +340,8 @@ fn decode_image(bytes: &[u8]) -> Option<ColorImage> {
     let mut reader = ImageReader::with_format(Cursor::new(bytes), format);
     reader.limits(limits);
     let image = reader.decode().ok()?;
-    let small = if image.width() > THUMBNAIL_EDGE || image.height() > THUMBNAIL_EDGE {
-        image.thumbnail(THUMBNAIL_EDGE, THUMBNAIL_EDGE)
+    let small = if image.width() > edge || image.height() > edge {
+        image.thumbnail(edge, edge)
     } else {
         image
     };
@@ -276,7 +355,7 @@ mod tests {
     use super::*;
     use eframe::egui::Color32;
     use image::{Rgb, RgbImage};
-    use lofty::picture::{MimeType, Picture, PictureInformation};
+    use lofty::picture::{MimeType, Picture as TagPicture, PictureInformation};
 
     #[test]
     fn artwork_uses_the_exact_video_or_local_path_even_for_identical_song_titles() {
@@ -333,24 +412,26 @@ mod tests {
             (PictureType::CoverFront, 0x86, [0, 132, 61]),
         ] {
             let png = solid(256, 128, ImageFormat::Png, color);
-            let picture = Picture::new_unchecked(kind, Some(MimeType::Png), None, png);
+            let picture = TagPicture::new_unchecked(kind, Some(MimeType::Png), None, png);
             let data = picture.as_flac_bytes(PictureInformation::default(), false);
             flac.push(flag);
             flac.extend_from_slice(&(data.len() as u32).to_be_bytes()[1..]);
             flac.extend(data);
         }
-        let art = decode_cover(Probe::new(Cursor::new(flac))).unwrap();
+        let art = decode_cover(Probe::new(Cursor::new(flac.clone())), THUMBNAIL_EDGE).unwrap();
         assert_eq!(art.size, [128, 64]);
         assert_eq!(art.pixels[0], Color32::from_rgb(0, 132, 61));
+        let art = decode_cover(Probe::new(Cursor::new(flac)), ARTWORK_EDGE).unwrap();
+        assert_eq!(art.size, [256, 128], "small artwork is never enlarged");
     }
 
     #[test]
     fn decodes_small_jpegs_and_rejects_oversized_or_invalid_images() {
         let jpeg = solid(12, 16, ImageFormat::Jpeg, [18, 52, 71]);
-        assert_eq!(decode_image(&jpeg).unwrap().size, [12, 16]);
+        assert_eq!(decode_image(&jpeg, THUMBNAIL_EDGE).unwrap().size, [12, 16]);
 
         let large = solid(MAX_ART_EDGE + 1, 1, ImageFormat::Png, [18, 52, 71]);
-        assert!(decode_image(&large).is_none());
-        assert!(decode_image(b"not an image").is_none());
+        assert!(decode_image(&large, ARTWORK_EDGE).is_none());
+        assert!(decode_image(b"not an image", ARTWORK_EDGE).is_none());
     }
 }

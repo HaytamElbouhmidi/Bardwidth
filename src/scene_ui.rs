@@ -1,4 +1,4 @@
-//! Bardwidth v0.21.0 | Grouped game rules and optional visual cue tuning.
+//! Bardwidth v0.22.0 | Grouped game rules and optional visual cue tuning.
 
 use crate::{
     appearance::palette,
@@ -8,6 +8,7 @@ use crate::{
     game::{TargetMode, normalize_targets},
     profile::{GameGenre, Mood, Situation},
     scenes::{profile_exe, profile_key, profile_title},
+    ui::{bold, page, switch},
 };
 use eframe::egui::{
     self, Align, Button, CollapsingHeader, ComboBox, DragValue, Frame, Grid, Key, Label, Layout,
@@ -99,18 +100,14 @@ impl Default for ProfileEditor {
 
 impl ProfileEditor {
     pub fn show(&mut self, ui: &mut Ui, view: &View) -> Option<Command> {
-        ScrollArea::vertical()
-            .id_salt("game-profile-editor")
-            .auto_shrink([false, false])
-            .show(ui, |ui| self.show_profile(ui, view))
-            .inner
+        page(ui, "game-profile-editor", |ui| self.show_profile(ui, view))
     }
 
     fn show_profile(&mut self, ui: &mut Ui, view: &View) -> Option<Command> {
         let (selected, command) = section(ui)
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                ui.label(RichText::new("Game rules").strong().size(18.));
+                ui.label(bold("Game rules", 17.).color(palette(ui).text));
                 let Some(exe) = self.choose_game(ui, view) else {
                     ui.label(small(
                         ui,
@@ -168,7 +165,7 @@ impl ProfileEditor {
         let command = section(ui)
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                ui.label(RichText::new("Soundtrack rules").strong().size(18.));
+                ui.label(bold("Soundtrack rules", 17.).color(palette(ui).text));
                 ui.label(small(
                     ui,
                     "Automatic defaults are ready. Open a group to make changes.",
@@ -196,7 +193,7 @@ impl ProfileEditor {
                     .id_salt(("league-match-data", &exe))
                     .show(ui, |ui| {
                         let mut health_enabled = settings.league_health.unwrap_or(true);
-                        ui.checkbox(&mut health_enabled, "Follow match events and player state")
+                        switch(ui, &mut health_enabled, "Follow match events and player state")
                             .on_hover_text(
                                 "Use fresh health, combat, death and respawn signals from the local League client alongside screen cues. No sign-in is needed.",
                             )
@@ -333,7 +330,7 @@ impl ProfileEditor {
     fn choose_genre(&self, ui: &mut Ui, exe: &str, settings: &SceneSettings) -> Option<Command> {
         let mut genre = settings.profile.genre;
         ui.vertical(|ui| {
-            ui.label(small(ui, "Game type").strong());
+            ui.label(bold("Game type", 12.).color(palette(ui).muted));
             ComboBox::from_id_salt(("profile-genre", exe))
                 .selected_text(genre.label())
                 .width(180.)
@@ -360,7 +357,7 @@ impl ProfileEditor {
     fn choose_intensity(&self, ui: &mut Ui, exe: &str, fixed: Option<u8>) -> Option<Command> {
         let mut selected = fixed.map(|level| level.min(2));
         ui.vertical(|ui| {
-            ui.label(small(ui, "Music energy").strong());
+            ui.label(bold("Music energy", 12.).color(palette(ui).muted));
             ComboBox::from_id_salt(("profile-intensity", exe))
                 .selected_text(selected.map_or("Automatic", |level| ENERGY[usize::from(level)]))
                 .width(180.)
@@ -401,7 +398,7 @@ impl ProfileEditor {
                         .spacing([12., 8.])
                         .show(ui, |ui| {
                             for label in ["Situation", "Energy", "Music mood", ""] {
-                                ui.label(small(ui, label).strong());
+                                ui.label(bold(label, 12.).color(palette(ui).muted));
                             }
                             ui.end_row();
                             for &situation in situations {
@@ -499,10 +496,9 @@ impl ProfileEditor {
         ui.horizontal_wrapped(|ui| {
             draw_region(ui, self.region);
             ui.vertical(|ui| {
-                ui.checkbox(&mut self.customize_region, "Custom region")
-                    .on_hover_text(
-                        "Adjust the portion of the game window used for these examples.",
-                    );
+                switch(ui, &mut self.customize_region, "Custom region").on_hover_text(
+                    "Adjust the portion of the game window used for these examples.",
+                );
                 if self.customize_region {
                     self.adjust_region(ui);
                 }
@@ -580,7 +576,9 @@ impl ProfileEditor {
     ) -> Option<Command> {
         let mut command = None;
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(format!("Saved examples ({})", samples.len())).strong());
+            ui.label(
+                bold(format!("Saved examples ({})", samples.len()), 14.).color(palette(ui).text),
+            );
             if self.clear_confirmation {
                 if ui
                     .add_enabled(!teaching, action(ui, "Remove all examples"))
@@ -654,7 +652,7 @@ fn scenario_name(situation: Option<Situation>) -> &'static str {
 }
 
 fn small(ui: &Ui, text: impl Into<String>) -> RichText {
-    RichText::new(text).size(13.).color(palette(ui).navy)
+    RichText::new(text).size(13.).color(palette(ui).muted)
 }
 
 fn section(ui: &Ui) -> Frame {
@@ -676,7 +674,7 @@ fn action<'a>(ui: &Ui, text: &'a str) -> Button<'a> {
 
 fn primary<'a>(ui: &Ui, text: &'a str) -> Button<'a> {
     let colors = palette(ui);
-    Button::new(RichText::new(text).strong().color(colors.on_accent))
+    Button::new(bold(text, 14.).color(colors.on_accent))
         .fill(colors.accent)
         .corner_radius(5)
 }

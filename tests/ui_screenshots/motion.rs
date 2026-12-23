@@ -1,4 +1,4 @@
-//! Bardwidth v0.21.0 | Record actual native transitions for the public UI tour.
+//! Bardwidth v0.22.0 | Record actual native transitions for the public UI tour.
 use super::*;
 use serde::Serialize;
 use std::collections::HashMap;
@@ -34,30 +34,30 @@ const DEMOS: &[Demo] = &[
         expected_motion: true,
     },
     Demo {
-        name: "panel-animation",
-        description: "Actual pointer clicks open and close the Appearance preview with interface animations enabled.",
-        tab: Tab::Settings,
-        actions: &[
-            (0.6, "Preview colors"),
-            (1.6, "Preview colors"),
-            (2.6, "Preview colors"),
-        ],
-        duration: 3.6,
-        expected_tab: Tab::Settings,
+        name: "live-player",
+        description: "The sound display, turning record and playing marks move while a sample song plays. The levels are sample data.",
+        tab: Tab::NowPlaying,
+        actions: &[],
+        duration: 4.2,
+        expected_tab: Tab::NowPlaying,
+        expected_motion: true,
+    },
+    Demo {
+        name: "song-language",
+        description: "Two actual pointer clicks leave one song language out of automatic picks.",
+        tab: Tab::Filters,
+        actions: &[(0.9, "All except these"), (2.1, "Hindi & Urdu")],
+        duration: 3.8,
+        expected_tab: Tab::Filters,
         expected_motion: true,
     },
     Demo {
         name: "disable-animations",
-        description: "The actual Interface animations checkbox is turned off, then the preview opens and closes without a transition.",
+        description: "The actual Interface animations switch is turned off, then Now playing opens as a still page.",
         tab: Tab::Settings,
-        actions: &[
-            (0.6, "Interface animations"),
-            (1.6, "Preview colors"),
-            (2.6, "Preview colors"),
-            (3.6, "Preview colors"),
-        ],
-        duration: 4.6,
-        expected_tab: Tab::Settings,
+        actions: &[(0.8, "Interface animations"), (2.0, "Now playing")],
+        duration: 3.6,
+        expected_tab: Tab::NowPlaying,
         expected_motion: false,
     },
 ];
@@ -101,7 +101,6 @@ struct MotionApp {
     next_capture: f64,
     action: usize,
     last_action: Option<&'static str>,
-    preview_open: bool,
     sequence: usize,
     pending: HashMap<usize, f64>,
     recorded: Vec<RecordedFrame>,
@@ -132,7 +131,7 @@ impl MotionApp {
         Ok(())
     }
 
-    fn verify_previous_action(&self, ctx: &Context) -> Result<(), String> {
+    fn verify_previous_action(&self) -> Result<(), String> {
         let Some(label) = self.last_action else {
             return Ok(());
         };
@@ -151,12 +150,10 @@ impl MotionApp {
             ));
         }
         if label == "Interface animations" && self.view.db.appearance.animations_enabled {
-            return Err("The actual motion checkbox did not save the disabled setting.".into());
+            return Err("The actual motion switch did not save the disabled setting.".into());
         }
-        if label == "Preview colors"
-            && text_position(ctx, "Primary button").is_some() != self.preview_open
-        {
-            return Err("The actual preview click did not open or close its panel.".into());
+        if label == "Hindi & Urdu" && self.view.db.language.allows(Some(Language::Hindi)) {
+            return Err("The actual language click did not leave out the language.".into());
         }
         Ok(())
     }
@@ -180,6 +177,8 @@ impl MotionApp {
 impl eframe::App for MotionApp {
     fn raw_input_hook(&mut self, _: &Context, raw: &mut RawInput) {
         raw.events.append(&mut self.input);
+        // A virtual display has no window manager to focus the window.
+        raw.focused = true;
     }
 
     fn update(&mut self, ctx: &Context, _: &mut eframe::Frame) {
@@ -234,6 +233,7 @@ impl eframe::App for MotionApp {
             ctx.memory_mut(|memory| memory.data.clear());
             self.view = sample_view();
             Arc::make_mut(&mut self.view.db).appearance = DARK_GREEN;
+            Arc::make_mut(&mut self.view.db).language = LanguagePreferences::default();
             self.app = fixture_app(ctx, &self.view);
             let (tx, commands) = mpsc::channel();
             self.app.engine.tx = tx;
@@ -245,7 +245,6 @@ impl eframe::App for MotionApp {
             self.sequence = 0;
             self.action = 0;
             self.last_action = None;
-            self.preview_open = false;
             self.pending.clear();
             self.recorded.clear();
             self.input.clear();
@@ -261,6 +260,9 @@ impl eframe::App for MotionApp {
                 Command::Appearance(preferences) => {
                     Arc::make_mut(&mut self.view.db).appearance = preferences;
                 }
+                Command::SongLanguage(preferences) => {
+                    Arc::make_mut(&mut self.view.db).language = preferences;
+                }
                 Command::RefreshOutputDevices => {}
                 _ => {
                     self.fail(
@@ -273,10 +275,13 @@ impl eframe::App for MotionApp {
         }
 
         let elapsed = now - self.demo_started.unwrap();
+        if demo.name == "live-player" {
+            self.view.elapsed = 67. + elapsed as f32;
+        }
         if let Some(&(time, label)) = demo.actions.get(self.action)
             && elapsed >= time
         {
-            if let Err(error) = self.verify_previous_action(ctx) {
+            if let Err(error) = self.verify_previous_action() {
                 self.fail(ctx, error);
                 return;
             }
@@ -285,9 +290,6 @@ impl eframe::App for MotionApp {
                 return;
             }
             self.last_action = Some(label);
-            if label == "Preview colors" {
-                self.preview_open = !self.preview_open;
-            }
             self.action += 1;
         }
         if elapsed >= self.next_capture && elapsed < demo.duration {
@@ -301,7 +303,7 @@ impl eframe::App for MotionApp {
             self.next_capture = elapsed + FRAME_SECONDS;
         }
         if elapsed >= demo.duration && self.pending.is_empty() {
-            if let Err(error) = self.verify_previous_action(ctx) {
+            if let Err(error) = self.verify_previous_action() {
                 self.fail(ctx, error);
                 return;
             }
@@ -373,7 +375,6 @@ pub(super) fn capture() {
                 next_capture: 0.,
                 action: 0,
                 last_action: None,
-                preview_open: false,
                 sequence: 0,
                 pending: HashMap::new(),
                 recorded: Vec::new(),

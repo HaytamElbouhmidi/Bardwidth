@@ -1,4 +1,4 @@
-//! Bardwidth v0.18.0 | Local, bounded recording fingerprints and static track levels.
+//! Bardwidth v0.22.0 | Local, bounded fingerprints, static track levels and waveforms.
 
 use crate::audio::AudioLevel;
 use rodio::{Decoder, Source};
@@ -9,7 +9,7 @@ use std::{
     fs::File,
     path::Path,
     sync::{
-        Mutex, MutexGuard,
+        Arc, Mutex, MutexGuard,
         atomic::{AtomicBool, Ordering},
     },
     time::{Duration, Instant},
@@ -20,12 +20,41 @@ const LEVEL_SECONDS: u64 = 600;
 const ANALYSIS_BUDGET: Duration = Duration::from_secs(2);
 const MAX_WORDS: usize = 512;
 const MIN_WORDS: usize = 220;
+pub(crate) const WAVEFORM_BARS: usize = 160;
 static ANALYSIS_WORKER: Mutex<()> = Mutex::new(());
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Analysis {
     pub level: AudioLevel,
     pub recording: Option<RecordingSignature>,
+    /// Loudness across the song for the timeline. Measured again instead of stored.
+    #[serde(skip)]
+    pub waveform: Arc<[u8]>,
+}
+
+/// Reduce block levels to a fixed number of bars, relative to the loudest part of the song.
+/// Bars past the measured part stay empty when a long song exceeds the time budget.
+fn waveform(blocks: &[f32], coverage: f32) -> Arc<[u8]> {
+    let measured = (WAVEFORM_BARS as f32 * coverage.clamp(0.0, 1.0)).round() as usize;
+    if measured < 8 || blocks.len() < measured / 2 {
+        return Arc::default();
+    }
+    let loudest = blocks.iter().copied().fold(0.0_f32, f32::max);
+    if loudest <= 0.000_1 {
+        return Arc::default();
+    }
+    (0..WAVEFORM_BARS)
+        .map(|bar| {
+            if bar >= measured {
+                return 0;
+            }
+            let start = (bar * blocks.len() / measured).min(blocks.len() - 1);
+            let end = ((bar + 1) * blocks.len() / measured).max(start + 1);
+            let part = &blocks[start..end.min(blocks.len())];
+            let mean = part.iter().sum::<f32>() / part.len().max(1) as f32;
+            ((mean / loudest).powf(0.8) * 255.0).round() as u8
+        })
+        .collect()
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -153,9 +182,11 @@ fn analyze_source(
     let mut peak = 0_f32;
     let mut complete = false;
     let mut chunk = Vec::with_capacity(8192);
+    let mut blocks = Vec::new();
     while count < limit && started.elapsed() < budget && !cancel.load(Ordering::Relaxed) {
         chunk.clear();
         let chunk_end = (count + 8192).min(limit);
+        let (block_start, block_sum) = (count, sum);
         while count < chunk_end {
             let Some(sample) = source.next() else {
                 complete = true;
@@ -174,6 +205,9 @@ fn analyze_source(
         if !chunk.is_empty() {
             printer.consume(&chunk);
         }
+        if count > block_start {
+            blocks.push(((sum - block_sum) / (count - block_start) as f64).sqrt() as f32);
+        }
         if complete {
             break;
         }
@@ -182,6 +216,12 @@ fn analyze_source(
         return Analysis::default();
     }
     printer.finish();
+    let measured = count as f32 / (rate * channels) as f32;
+    let coverage = match duration {
+        _ if complete => 1.0,
+        Some(duration) if duration > 0.0 => measured / duration,
+        _ => 0.0,
+    };
     let signature = RecordingSignature {
         version: 1,
         words: printer
@@ -200,6 +240,7 @@ fn analyze_source(
             frames: count / u64::from(channels),
         },
         recording: (peak > 0.001 && signature.valid()).then_some(signature),
+        waveform: waveform(&blocks, coverage),
     }
 }
 
@@ -207,6 +248,25 @@ fn analyze_source(
 mod tests {
     use super::*;
     use rodio::buffer::SamplesBuffer;
+
+    #[test]
+    fn a_waveform_follows_loudness_and_leaves_unmeasured_time_empty() {
+        let blocks: Vec<f32> = (0..640).map(|i| if i < 320 { 0.1 } else { 0.4 }).collect();
+        let full = waveform(&blocks, 1.0);
+        assert_eq!(full.len(), WAVEFORM_BARS);
+        assert!(full[10] < 100 && full[150] == 255);
+        let half = waveform(&blocks, 0.5);
+        assert!(half[79] == 255 && half[81..].iter().all(|bar| *bar == 0));
+        assert!(waveform(&[], 1.0).is_empty());
+        assert!(waveform(&[0.0; 400], 1.0).is_empty());
+        assert!(waveform(&[0.2; 400], 0.0).is_empty());
+        let stored = serde_json::to_string(&Analysis {
+            waveform: full,
+            ..Analysis::default()
+        })
+        .unwrap();
+        assert!(!stored.contains("waveform"));
+    }
 
     fn analyze_fixture(source: impl Source<Item = f32>, cancel: &AtomicBool) -> Analysis {
         // These regressions check fingerprint correctness in an unoptimized test build.

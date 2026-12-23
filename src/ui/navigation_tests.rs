@@ -1,6 +1,10 @@
-//! Bardwidth v0.21.0 | Native navigation and menu interactions at the minimum window size.
+//! Bardwidth v0.22.0 | Native navigation, choices, search and keys at the minimum window size.
 
 use super::*;
+use crate::{
+    music_evidence::Version,
+    song_language::{Language, LanguageMode},
+};
 use std::sync::mpsc;
 
 const WINDOW: Vec2 = vec2(960., 600.);
@@ -47,6 +51,7 @@ impl Harness {
             appearance_hex_source: None,
             appearance_hex_error: false,
             diagnostic_copied_until: None,
+            state: Interface::default(),
         };
         Self {
             ctx,
@@ -59,16 +64,74 @@ impl Harness {
 
     fn frame(&mut self, events: Vec<Event>) -> FullOutput {
         self.time += 1. / 30.;
-        self.ctx.run(
-            RawInput {
-                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, WINDOW)),
-                time: Some(self.time),
-                events,
-                focused: true,
-                ..RawInput::default()
-            },
-            |ctx| self.app.paint(ctx, &self.view),
-        )
+        let mut raw = RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, WINDOW)),
+            time: Some(self.time),
+            events,
+            focused: true,
+            ..RawInput::default()
+        };
+        // The running app reads shortcuts here too, before the interface sees the keys.
+        self.app.read_shortcuts(&self.ctx, &mut raw);
+        self.ctx.run(raw, |ctx| self.app.paint(ctx, &self.view))
+    }
+
+    fn press(&mut self, key: Key, modifiers: Modifiers) {
+        for pressed in [true, false] {
+            let _ = self.frame(vec![Event::Key {
+                key,
+                physical_key: None,
+                pressed,
+                repeat: false,
+                modifiers,
+            }]);
+        }
+    }
+
+    fn sent(&self) -> Vec<Command> {
+        self.commands.try_iter().collect()
+    }
+
+    fn shows(&mut self, label: &str) -> bool {
+        self.frame(Vec::new()).shapes.iter().any(|clipped| {
+            text_rect(&clipped.shape, label).is_some_and(|rect| clipped.clip_rect.intersects(rect))
+        })
+    }
+
+    /// Bring a label into view the way a person would, with the pointer wheel.
+    fn scroll_to(&mut self, label: &str) {
+        for _ in 0..60 {
+            let output = self.frame(Vec::new());
+            let visible = output.shapes.iter().any(|clipped| {
+                text_rect(&clipped.shape, label)
+                    .is_some_and(|rect| clipped.clip_rect.contains_rect(rect))
+            });
+            if visible {
+                return;
+            }
+            let _ = self.frame(vec![
+                Event::PointerMoved(pos2(500., 380.)),
+                Event::MouseWheel {
+                    unit: MouseWheelUnit::Point,
+                    delta: vec2(0., -60.),
+                    modifiers: Modifiers::default(),
+                },
+            ]);
+            for _ in 0..8 {
+                let _ = self.frame(Vec::new());
+            }
+        }
+        panic!("The page never scrolled to {label:?}.");
+    }
+
+    fn play_sample(&mut self, song: Track) {
+        let id = song.id.clone();
+        Arc::make_mut(&mut self.view.db).merge(vec![song]);
+        self.view.current = Some(id);
+        self.view.elapsed = 30.;
+        self.view.length = 200.;
+        self.view.seekable = true;
+        let _ = self.frame(Vec::new());
     }
 
     fn click(&mut self, label: &str, left: f32, right: f32) {
@@ -198,4 +261,336 @@ fn music_source_menu_stays_reachable_when_navigation_scrolls() {
             .try_iter()
             .any(|command| matches!(command, Command::Mode(SourceMode::Personal)))
     );
+}
+
+fn hindi_cover() -> Track {
+    Track {
+        id: "yt:sample00004".into(),
+        title: "Attack on Titan Opening Hindi Version".into(),
+        artist: "Example Voices".into(),
+        duration_secs: 200.,
+        ..Track::default()
+    }
+}
+
+#[test]
+fn a_song_language_is_chosen_with_two_clicks() {
+    let mut h = Harness::new();
+    h.navigate("Library", Tab::Library);
+    h.choose_page("Music filters", Tab::Filters);
+    h.scroll_to("All except these");
+    h.click("All except these", 176., WINDOW.x);
+    let sent = h.sent();
+    let Some(Command::SongLanguage(choice)) = sent.last() else {
+        panic!("The language control sent nothing.");
+    };
+    assert_eq!(choice.mode, LanguageMode::Except);
+    assert!(choice.languages.is_empty());
+    Arc::make_mut(&mut h.view.db).language = choice.clone();
+    h.scroll_to("Choose at least one language. Until then, every language can play.");
+    h.scroll_to("Hindi & Urdu");
+    h.click("Hindi & Urdu", 176., WINDOW.x);
+    let sent = h.sent();
+    let Some(Command::SongLanguage(choice)) = sent.last() else {
+        panic!("The language chip sent nothing.");
+    };
+    assert!(choice.languages.contains(&Language::Hindi));
+    assert!(!choice.allows(Some(Language::Hindi)));
+    assert!(choice.allows(Some(Language::Japanese)) && choice.allows(None));
+    Arc::make_mut(&mut h.view.db).language = choice.clone();
+    h.scroll_to("More languages");
+    h.click("More languages", 176., WINDOW.x);
+    h.scroll_to("Vietnamese");
+}
+
+#[test]
+fn the_language_choice_opens_from_the_sidebar() {
+    let mut h = Harness::new();
+    assert!(
+        h.shows("Any language"),
+        "the language stays visible beside Music source at 960 × 600"
+    );
+    h.click("Any language", 0., 176.);
+    assert_eq!(h.app.tab, Tab::Filters);
+    for _ in 0..30 {
+        let _ = h.frame(Vec::new());
+    }
+    assert!(h.shows("Song language") && h.shows("All except these"));
+    Arc::make_mut(&mut h.view.db).language = crate::song_language::LanguagePreferences {
+        mode: LanguageMode::Except,
+        languages: [Language::Hindi].into(),
+    };
+    assert!(h.shows("No Hindi & Urdu"));
+}
+
+#[test]
+fn versions_words_and_channels_are_managed_on_one_page() {
+    let mut h = Harness::new();
+    Arc::make_mut(&mut h.view.db).blocked_channels = [(
+        "name:example uploads".to_owned(),
+        "Example Uploads".to_owned(),
+    )]
+    .into();
+    h.navigate("Library", Tab::Library);
+    h.choose_page("Music filters", Tab::Filters);
+    h.scroll_to("Covers");
+    h.click("Covers", 176., WINDOW.x);
+    assert!(matches!(
+        h.sent().last(),
+        Some(Command::SkipVersion(Version::Covers, false))
+    ));
+    h.scroll_to("Block");
+    h.app.state.word = "hour loop".into();
+    h.click("Block", 176., WINDOW.x);
+    assert!(matches!(h.sent().last(), Some(Command::BlockWord(word, true)) if word == "hour loop"));
+    assert!(h.app.state.word.is_empty());
+    h.scroll_to("Example Uploads");
+    h.click("Example Uploads", 176., WINDOW.x);
+    assert!(
+        matches!(h.sent().last(), Some(Command::UnblockChannel(id)) if id == "name:example uploads")
+    );
+}
+
+#[test]
+fn a_wrong_language_is_corrected_from_the_playing_song_and_can_be_undone() {
+    let mut h = Harness::new();
+    h.play_sample(hindi_cover());
+    assert!(
+        h.shows("Hindi & Urdu"),
+        "the language is visible on the song"
+    );
+    h.click("Not right?", 176., WINDOW.x);
+    h.click("No more Hindi & Urdu songs", 176., WINDOW.x);
+    let sent = h.sent();
+    let [Command::SongLanguage(choice), Command::Next] = sent.as_slice() else {
+        panic!("The correction must save the language and move on.");
+    };
+    assert_eq!(choice.mode, LanguageMode::Except);
+    assert!(!choice.allows(Some(Language::Hindi)));
+    h.click("Undo", 176., WINDOW.x);
+    let sent = h.sent();
+    let Some(Command::SongLanguage(choice)) = sent.last() else {
+        panic!("Undo must restore the previous choice.");
+    };
+    assert_eq!(choice.mode, LanguageMode::Any);
+    assert!(h.app.state.toasts.is_empty());
+}
+
+#[test]
+fn search_reads_typing_and_asks_youtube_only_on_enter() {
+    let mut h = Harness::new();
+    h.press(Key::F, Modifiers::COMMAND | Modifiers::CTRL);
+    assert_eq!(h.app.tab, Tab::Find);
+    let _ = h.frame(Vec::new());
+    let _ = h.frame(vec![Event::Text("night song".into())]);
+    // Space and letters belong to the field while it has the focus.
+    h.press(Key::Space, Modifiers::NONE);
+    h.press(Key::M, Modifiers::NONE);
+    assert!(h.app.state.finder.text.starts_with("night song"));
+    assert!(h.sent().is_empty(), "typing never contacts YouTube");
+    h.press(Key::Enter, Modifiers::NONE);
+    assert!(matches!(h.sent().as_slice(), [Command::FindMusic(text)] if text == "night song"));
+    // With YouTube off, one click turns it on and runs the search that was typed.
+    Arc::make_mut(&mut h.view.db).mode = SourceMode::Personal;
+    h.click("Use local music and YouTube", 176., WINDOW.x);
+    assert!(matches!(
+        h.sent().as_slice(),
+        [Command::Mode(SourceMode::Both), Command::FindMusic(text)] if text == "night song"
+    ));
+    Arc::make_mut(&mut h.view.db).mode = SourceMode::Both;
+    h.view.found = Arc::new(crate::engine::Found {
+        query: "night song".into(),
+        songs: vec![hindi_cover()],
+        error: String::new(),
+    });
+    assert!(h.shows("Attack on Titan Opening Hindi Version"));
+    h.click("Play", 176., WINDOW.x);
+    assert!(matches!(
+        h.sent().last(),
+        Some(Command::UseFound(song, crate::engine::FoundUse::Play)) if song.id == "yt:sample00004"
+    ));
+}
+
+#[test]
+fn keys_control_playback_from_every_page() {
+    let mut h = Harness::new();
+    h.play_sample(hindi_cover());
+    let _ = h.sent();
+    let ctrl = Modifiers::COMMAND | Modifiers::CTRL;
+    h.press(Key::Space, Modifiers::NONE);
+    h.press(Key::ArrowRight, ctrl);
+    h.press(Key::ArrowLeft, ctrl);
+    assert!(matches!(
+        h.sent().as_slice(),
+        [Command::Toggle, Command::Next, Command::Previous]
+    ));
+    let volume = h.view.db.volume;
+    h.press(Key::M, Modifiers::NONE);
+    assert!(matches!(h.sent().as_slice(), [Command::Volume(level)] if *level == 0.));
+    Arc::make_mut(&mut h.view.db).volume = 0.;
+    h.press(Key::M, Modifiers::NONE);
+    assert!(matches!(h.sent().as_slice(), [Command::Volume(level)] if *level == volume));
+    h.press(Key::Num4, ctrl);
+    assert_eq!(h.app.tab, Tab::Queue);
+    h.press(Key::F1, Modifiers::NONE);
+    assert!(matches!(h.app.dialog, Some(Dialog::Shortcuts)));
+    assert!(h.shows("Play or pause"));
+    h.press(Key::Space, Modifiers::NONE);
+    assert!(h.sent().is_empty(), "an open dialog keeps the keys");
+    h.press(Key::Escape, Modifiers::NONE);
+    assert!(h.app.dialog.is_none());
+}
+
+#[test]
+fn the_timeline_seeks_once_when_a_drag_ends() {
+    let mut h = Harness::new();
+    h.play_sample(hindi_cover());
+    let _ = h.sent();
+    let bar = containers::panel::PanelState::load(&h.ctx, Id::new("player"))
+        .unwrap()
+        .rect;
+    assert_eq!(
+        bar.bottom(),
+        WINDOW.y,
+        "the bar has its size in the first frame"
+    );
+    let y = bar.bottom() - 10. - 13.;
+    let button = |pos, pressed| Event::PointerButton {
+        pos,
+        button: PointerButton::Primary,
+        pressed,
+        modifiers: Modifiers::default(),
+    };
+    let (from, to) = (pos2(400., y), pos2(560., y));
+    let _ = h.frame(vec![Event::PointerMoved(from)]);
+    let _ = h.frame(vec![button(from, true)]);
+    for step in 1..=8 {
+        let _ = h.frame(vec![Event::PointerMoved(
+            from + (to - from) * step as f32 / 8.,
+        )]);
+    }
+    assert!(h.app.seek.is_some(), "the time follows the pointer");
+    assert!(h.sent().is_empty(), "the song keeps playing until release");
+    let _ = h.frame(vec![button(to, false)]);
+    let sent = h.sent();
+    let [Command::Seek(seconds)] = sent.as_slice() else {
+        panic!("A drag must seek once.");
+    };
+    assert!(*seconds > 30. && *seconds < 200.);
+    assert!(h.app.seek.is_none());
+}
+
+#[test]
+fn history_offers_songs_again() {
+    let mut h = Harness::new();
+    let song = hindi_cover();
+    Arc::make_mut(&mut h.view.db).merge(vec![song.clone()]);
+    Arc::make_mut(&mut h.view.db).played(&song.id);
+    h.navigate("Queue", Tab::Queue);
+    h.choose_page("Recently played", Tab::History);
+    assert!(h.shows(&song.title) && h.shows("Just now"));
+    h.click("Play", 176., WINDOW.x);
+    assert!(matches!(h.sent().last(), Some(Command::Play(id)) if *id == song.id));
+}
+
+/// How soon the interface wants to draw again without any input.
+fn idle_repaint(h: &mut Harness, focused: bool) -> Duration {
+    let mut delay = Duration::MAX;
+    for _ in 0..40 {
+        h.time += 0.1;
+        let output = h.ctx.run(
+            RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, WINDOW)),
+                time: Some(h.time),
+                focused,
+                ..RawInput::default()
+            },
+            |ctx| h.app.paint(ctx, &h.view),
+        );
+        delay = output.viewport_output[&ViewportId::ROOT].repaint_delay;
+    }
+    delay
+}
+
+#[test]
+fn motion_stops_behind_other_windows_when_paused_and_when_turned_off() {
+    let mut h = Harness::new();
+    h.play_sample(hindi_cover());
+    let settled = Duration::from_millis(200);
+    assert!(
+        idle_repaint(&mut h, true) > settled,
+        "animations are off in this fixture"
+    );
+    Arc::make_mut(&mut h.view.db).appearance.animations_enabled = true;
+    assert!(
+        idle_repaint(&mut h, true) <= Duration::from_millis(50),
+        "the display moves while the window is in use"
+    );
+    assert!(
+        idle_repaint(&mut h, false) > settled,
+        "nothing moves behind a game"
+    );
+    h.view.paused = true;
+    assert!(
+        idle_repaint(&mut h, true) > settled,
+        "a paused song comes to rest"
+    );
+}
+
+#[test]
+fn every_dialog_keeps_its_main_action_in_view() {
+    let song = Track::from_link(
+        "https://music.youtube.com/watch?v=sample00001",
+        "Harbor After Rain",
+        "Example game score",
+        "video game soundtrack",
+        0,
+    )
+    .unwrap();
+    let mut h = Harness::new();
+    let dialogs = [
+        (
+            Dialog::Link {
+                url: "https://music.youtube.com/watch?v=sample00001".into(),
+                track: song.clone(),
+                invalid: true,
+            },
+            "Save link",
+        ),
+        (
+            Dialog::Playlist {
+                url: "https://www.youtube.com/playlist?list=PL_SAMPLE_SOUNDTRACKS".into(),
+                placement: PlaylistPlacement::Next,
+                invalid: true,
+            },
+            "Import playlist",
+        ),
+        (Dialog::Edit(song), "Save changes"),
+        (Dialog::Add, "Choose files"),
+    ];
+    for (dialog, action) in dialogs {
+        h.app.dialog = Some(dialog);
+        for _ in 0..4 {
+            let _ = h.frame(Vec::new());
+        }
+        let visible = h.frame(Vec::new()).shapes.iter().any(|clipped| {
+            text_rect(&clipped.shape, action)
+                .is_some_and(|rect| rect.bottom() < 560. && clipped.clip_rect.contains_rect(rect))
+        });
+        assert!(visible, "{action} is out of view at 960 × 600.");
+    }
+}
+
+#[test]
+fn long_counts_are_grouped() {
+    for (count, expected) in [
+        (0, "0"),
+        (12, "12"),
+        (999, "999"),
+        (1_000, "1,000"),
+        (54_321, "54,321"),
+        (1_234_567, "1,234,567"),
+    ] {
+        assert_eq!(grouped(count), expected);
+    }
 }
