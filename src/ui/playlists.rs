@@ -835,15 +835,12 @@ impl App {
                 ui.set_width(width);
                 ui.spacing_mut().item_spacing.y = 1.;
                 ui.add_space(2.);
-                line(
-                    ui,
-                    widgets::bold(format!("Only {} plays", playlist.title), 14.).color(p.text),
-                );
+                line(ui, widgets::bold(&playlist.title, 14.).color(p.text));
                 line(
                     ui,
                     RichText::new(match playlist.order {
-                        PlaylistOrder::Game => "The song that fits the game comes next",
-                        PlaylistOrder::Mine => "One song after the other, in your order",
+                        PlaylistOrder::Game => "Nothing else plays. It matches the game.",
+                        PlaylistOrder::Mine => "Nothing else plays. It keeps your order.",
                     })
                     .size(12.)
                     .color(p.muted),
