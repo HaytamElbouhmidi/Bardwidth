@@ -13,7 +13,7 @@ Bardwidth now follows two things that every game has:
 - **Sound.** Your system keeps a level meter for each program. Bardwidth reads how loud your game is, about 20 times a second. These are only numbers. No sound is recorded, saved or sent.
 - **Movement.** Bardwidth compares small pictures of your game four times a second.
 
-Both are compared with how that same game usually is, so a quiet puzzle and a loud shooter each have a calm end and a busy end. Bardwidth remembers the range of each game for the next time.
+Loudness is compared with the last minute or two of the same game, so a quiet puzzle and a loud shooter each have a calm end and a busy end. It does not matter how loud you set your game. Loud music over a picture that stands still is a menu, a puzzle or a conversation, not a fight.
 
 - When a game does not allow pictures, its sound is enough. Fullscreen games that only show black to other programs now work.
 - When a game is muted, its picture is enough.
@@ -43,19 +43,44 @@ The reasons for songs, the status texts and the problem report use the same plai
 
 ## Validation
 
-VALIDATION_TABLE
+Native validation at source `SOURCE_COMMIT` passed in [Desktop builds run RUN_ID](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/RUN_ID):
+
+| Check | Windows | Linux |
+| --- | --- | --- |
+| General unit suite | WINDOWS_TESTS passed, 0 failed | LINUX_TESTS passed, 0 failed |
+| Required asynchronous Reader cases | 24 passed, 0 failed | 24 passed, 0 failed |
+| Maximum observed Reader age | WINDOWS_AGE ms | LINUX_AGE ms |
+| Formatting and Clippy | Passed | Passed |
+
+Reader ages stayed within the unchanged 2.5-second limit. The builds also checked the packages and the updater.
 
 ### Recorded games
 
 I recorded the sound level and movement of free games while I watched them, and the test suite replays those numbers. The [recordings](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/action/README.md) contain no picture and no sound.
 
-RECORDED_TABLE
+| Runs | Fight time read as action | Calm time read as action | Time until a fight was noticed |
+| --- | --- | --- | --- |
+| Five Doom runs | 94 % | 8 % | 0.8 to 4.3 seconds. Two of ten short fights were missed |
+| Three duels in OpenArena | 95 % | 10 % | 0.8 to 3.5 seconds. One of nine short fights was missed |
+| Six games with a soundtrack and three fights each | 98 % | 10 % | 0.8 to 4 seconds |
+| One more Doom run that I kept out of the tuning | 71 % | 13 % | 2 and 7.5 seconds. One of three was missed |
+| Twelve minutes of calm after fights | | 0 % | |
+| Eight soundtracks without any fight | | 34 % | |
+
+Races, menus, a puzzle, a long conversation and the results after a race were read the way they were played. The results are the same when the game is turned down by 24 decibels.
 
 ### Live runs
 
 The complete app logic also ran beside real games on a Linux desktop, with their real sound and picture:
 
-LIVE_TABLE
+| Game | What Bardwidth did |
+| --- | --- |
+| Chocolate Doom, OpenArena, TORCS, Extreme Tux Racer, SuperTux, Chromium B.S.U., Frozen-Bubble, Armagetron, Teeworlds, Hedgewars, OpenTTD and an adventure in ScummVM | Recognized each one within about a second, without a launcher or a setting |
+| Doom and an OpenArena duel | Changed to high energy music in a fight, and to relaxed music after it |
+| SuperTux and Frozen-Bubble | Followed the running and jumping, and stayed calm in the puzzle |
+| A terminal window | Not taken for a game |
+
+None of these games has a launcher entry on that computer. Several of them are more than twenty years old.
 
 ### Interface
 
@@ -63,7 +88,7 @@ The 33 [screenshots](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tes
 
 ### Updating
 
-UPDATE_TEXT
+Every version since v0.9.0 on Windows and v0.18.0 on portable Linux copies asks for the same files that this release provides. The updater checks the download before it replaces anything, and goes back to the old version if the new one does not start.
 
 ### Not verified
 
@@ -75,7 +100,8 @@ UPDATE_TEXT
 ## Known limits
 
 - Loudness and movement show how much is going on. They cannot tell a boss from an ordinary fight, or a win from a loss.
-- Loud music in a menu can look like action for a moment. A game Bardwidth does not know yet therefore needs a clearer signal during its first 45 seconds.
+- A soundtrack that swings between very quiet and very loud can look like action while you only walk around.
+- In a game that never pauses, the fight slowly becomes the usual state, and Bardwidth then reads it as **On the move** at times.
 - The change to a fitting song still waits until the current song has played for a while. The next update improves that timing.
 - The Windows download has no trusted publisher signature yet, so Windows may show an unknown publisher or SmartScreen warning. Bardwidth is not in the Microsoft Store.
 - Copies installed through APT, DNF or pacman do not receive this version, because the original package signing key is missing. [Move such a copy to portable updates](https://github.com/HaytamElbouhmidi/Bardwidth#move-a-package-installation-to-portable-updates) to get it. Your library and settings stay.

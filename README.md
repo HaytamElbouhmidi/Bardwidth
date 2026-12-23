@@ -4,7 +4,7 @@
 
 Bardwidth is a Rust music player that follows the pace of your game. A quiet stretch of exploration can bring in a slower song. When the action picks up, Bardwidth can crossfade to something faster.
 
-It works in every game, new or old, without a list or a setup. Bardwidth hears how loud your game is and sees how much its picture moves, and compares both with how that same game usually is.
+It works in every game, new or old, without a list or a setup. Bardwidth hears how loud your game is and sees whether its picture moves, and compares that with the last minutes of the same game.
 
 It checks YouTube uploads against offline lists of games, anime, films and artists before they count as that music. A phonk edit with an anime picture does not pass as anime music. You also choose which song languages can play.
 
@@ -476,15 +476,16 @@ Every game has sound and movement, whether it is from 1995 or came out today. Ba
 
 | Value | How often | What it is |
 | --- | --- | --- |
-| Loudness of the game itself | About 20 times a second | The level meter your system keeps for each program, and how suddenly it rises |
+| Loudness of the game itself | About 20 times a second | The level meter your system keeps for each program |
 | Movement in the picture | 4 times a second | The share of a small picture that changed since the last one |
 
-Both are compared with the same game's usual range, so a quiet puzzle and a loud shooter each get a calm end and a busy end of their own. After about 45 seconds the game's own range replaces the first guess. Bardwidth remembers it as six numbers, so the next session starts with it.
+Loudness is compared with the last minute or two of the same game. A quiet puzzle and a loud shooter each get a calm end and a busy end of their own, and it does not matter how loud you set the game. Movement tells whether anything happens at all. Loud music over a picture that stands still is a menu, a puzzle or a conversation, not a fight.
 
-- The result is **quiet**, **on the move** or **action**. In my recordings, a fight was noticed about 1.5 to 2.5 seconds after it began.
-- Calming down takes 4.5 to 6 seconds, so a short pause does not end a fight. A single bang does not start one.
+- The result is **quiet**, **on the move** or **action**. In my recordings, most fights were noticed 1 to 4 seconds after they began.
+- Calming down takes 5 seconds, so a short pause does not end a fight. A single bang does not start one.
 - When a game blocks pictures, its sound is enough. When a game is muted, its picture is enough. Without both, the music stays as it is.
-- Loud music in a menu can look like action. A game Bardwidth does not know yet therefore needs a clearer signal at first.
+- The first seconds of a game never count as action, because most games start with loud music.
+- A soundtrack that swings between very quiet and very loud can still look like action. The [recordings](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/action/README.md) show how often that happened.
 
 Text, health bars and match data then add what loudness cannot tell, such as a menu, a lost match or low health. **This part is incomplete.** A moment that Bardwidth does not recognize still has its sound and movement. The [verification results](#what-has-been-verified) list what was missed.
 
@@ -575,7 +576,7 @@ Enter comma-separated genres in **Library → Music filters** or choose **More �
 
 ## Privacy and playback
 
-Bardwidth reads how loud the followed game is from the level meter of your system. These are numbers. It does not record, save or send any sound. It compares small pictures of 64 × 36 pixels for movement and reads HUD geometry at 384 × 216 up to four times per second. On-device text recognition uses separate snapshots of the followed window or the source you shared through the desktop picker. If a game blocks pictures, its sound still counts. Borderless mode in the game usually brings the picture back. The usual range of each game is saved in your library file as six numbers beside the name of its program. Bardwidth loads art for visible tracks and caches up to 96 images in memory. For YouTube links, it requests the image for the saved video ID from `i.ytimg.com`. A play mark stays visible if the image is unavailable. Personal files are read locally.
+Bardwidth reads how loud the followed game is from the level meter of your system. These are numbers. It does not record, save or send any sound. It compares small pictures of 64 × 36 pixels for movement and reads HUD geometry at 384 × 216 up to four times per second. On-device text recognition uses separate snapshots of the followed window or the source you shared through the desktop picker. If a game blocks pictures, its sound still counts. Borderless mode in the game usually brings the picture back. None of this is saved. Bardwidth loads art for visible tracks and caches up to 96 images in memory. For YouTube links, it requests the image for the saved video ID from `i.ytimg.com`. A play mark stays visible if the image is unavailable. Personal files are read locally.
 
 The game, anime, film and artist lists are part of the app, so checking a song sends nothing. The system media controls receive the title, artist, album and length of the current song, and for YouTube songs the address of its public thumbnail. Local cover images and file locations stay in Bardwidth.
 
@@ -599,7 +600,9 @@ Enable **Settings → Backup & diagnostics → Verbose logging** before reproduc
 
 ## What has been verified
 
-The v0.22.0 source passed **809 tests on Windows** and **867 on Linux**, plus the **24 required asynchronous Reader cases on each platform**. Both versions also judged the same 670 live uploads for anime and game music. v0.21.0 accepted 128 of them, and 73 of those were top lists, quizzes, fan videos, raps, phonk or covers. v0.22.0 rejected all 73 and accepted 259 uploads. In a fresh sample from every category, 92% of 779 accepted uploads were the right music in a fitting category. Some mislabeled uploads still get through, which is what **Not right?** is for. The [v0.22.0 release record](docs/release-v0.22.0.md) lists the runs, the mistakes that were found and what remains unverified.
+The v0.23.0 source passed **WINDOWS_TESTS tests on Windows** and **LINUX_TESTS on Linux**, plus the **24 required asynchronous Reader cases on each platform**. The tests replay the loudness and movement of ten [recorded games](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/action/README.md), at normal volume and turned far down. In five runs of Doom, 94% of the fight time was read as action, and 8% of the calm time. A run that I kept out of the tuning reached 71% and 13%. The complete app also followed twelve real games on a Linux desktop. The level meters of Windows are compiled and checked, but still need a check beside a running game. The [v0.23.0 release record](docs/release-v0.23.0.md) lists the results and what remains unverified.
+
+The category lists of v0.22.0 were checked with 670 live uploads. v0.21.0 accepted 128 of them, and 73 of those were top lists, quizzes, fan videos, raps, phonk or covers. v0.22.0 rejected all 73 and accepted 259 uploads. In a fresh sample from every category, 92% of 779 accepted uploads were the right music in a fitting category. Some mislabeled uploads still get through, which is what **Not right?** is for. The [v0.22.0 release record](docs/release-v0.22.0.md) lists the runs and the mistakes that were found.
 
 **Broad visual scene recognition remains incomplete.** v0.20.1 corrects excessive switching, improves variety across moods, makes crossfades more distinct and adds guarded Windows capture recovery. The [v0.20.1 release record](docs/release-v0.20.1.md) records the behavior and validation. The historical [v0.20.0 release record](docs/release-v0.20.0.md) retains the earlier checks and limitations.
 
@@ -630,7 +633,7 @@ The Reader cases cover the rendered Final Lap control, Dota queue and discovery 
 
 The same successful native run passed Clippy, packaged-model and platform integration checks. It validated and installed the actual portable Linux archive in a disposable user folder, including the application layout, version marker, launcher and preservation of saved library data. Update recovery tests cover interrupted replacement, failed startup and rollback. The Windows package gate also exercised the frozen v0.13 updater against the built compatibility ZIP.
 
-The [controlled resource workload](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/resources/README.md) measures repeated selection from 5,000 song records, a bounded five-song queue, recent history and local audio analysis. It does not measure gameplay frame rates or complete application memory. The 32 native v0.22.0 interface images use sample data and [recorded capture provenance](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/ui_screenshots/manifest-0.22.0.json). Four [native motion recordings](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/ui_screenshots/motion-manifest-0.22.0.json) show navigation, the live player, the song language choice and disabling animations.
+The [controlled resource workload](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/resources/README.md) measures repeated selection from 5,000 song records, a bounded five-song queue, recent history and local audio analysis. It does not measure gameplay frame rates or complete application memory. The 33 native v0.23.0 interface images use sample data and [recorded capture provenance](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/ui_screenshots/manifest-0.23.0.json). Five [native motion recordings](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/ui_screenshots/motion-manifest-0.23.0.json) show navigation, the live player, the activity of a game, the song language choice and disabling animations.
 
 The metadata coverage audit is also incomplete. Verified Steam Store metadata and partial public SteamDB observations are recorded separately in the [coverage audit](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/data/coverage/AUDIT.md). This release does not claim complete current rankings or complete gameplay recognition across Steam tags.
 

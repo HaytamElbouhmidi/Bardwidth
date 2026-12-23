@@ -40,7 +40,7 @@ impl App {
             widgets::heading(
                 ui,
                 "Right now",
-                "What Bardwidth notices in your game at this moment. It works in every game, because it compares the game with how that game usually sounds and moves.",
+                "What Bardwidth notices in your game at this moment. It works in every game, because it compares the sound and movement of the game with its own last minutes.",
             );
             live_status(ui, v, true);
         });
@@ -683,7 +683,7 @@ pub(super) fn detection_details(ui: &mut Ui, v: &View) {
     if let Some(action) = v.action {
         fact(
             "Activity",
-            &format!("{}, {:.0} %", action.pace.label(), action.level * 100.),
+            &format!("{}, {:.0} %", action.pace.label(), action.position() * 100.),
         );
     }
     fact("Moment", v.live_reading.activity);

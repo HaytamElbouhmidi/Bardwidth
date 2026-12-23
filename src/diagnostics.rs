@@ -502,7 +502,6 @@ fn state(view: &View) -> Value {
             "provisional": view.live_reading.provisional,
             "game_activity": activity(view),
         },
-        "games_with_a_learned_range": view.db.game_habits.len(),
         "playback": {
             "playing": view.current.is_some(),
             "paused": view.paused,

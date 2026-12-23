@@ -32,8 +32,6 @@ pub const ENERGY_HELP: [&str; 3] = [
     "Fast and powerful songs. They fit fights, races and boss battles.",
 ];
 const MAX_WAIT: u8 = 3;
-/// Six numbers and a name for each game.
-const MAX_GAME_HABITS: usize = 512;
 const MAX_DISCOVERED: usize = 48;
 const RECENT_RECORDINGS: usize = 1_024;
 const RECENT_WINDOW: usize = 64;
@@ -211,9 +209,6 @@ pub struct Catalog {
     rotation_seed: u64,
     analysis: Arc<BTreeMap<String, crate::audio_analysis::Analysis>>,
     audio_aliases: Arc<BTreeMap<String, String>>,
-    /// What is quiet and what is busy in each game, learned while it was played.
-    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
-    pub game_habits: Arc<BTreeMap<String, crate::action::Habits>>,
     pub detected_games: Vec<crate::installed_games::DetectedGame>,
     pub excluded_games: BTreeSet<String>,
     pub screen_share_token: Option<String>,
@@ -287,7 +282,6 @@ impl Default for Catalog {
             rotation_seed: rotation::seed(),
             analysis: Arc::default(),
             audio_aliases: Arc::default(),
-            game_habits: Arc::default(),
             detected_games: Vec::new(),
             excluded_games: BTreeSet::new(),
             screen_share_token: None,
@@ -1080,33 +1074,8 @@ impl Catalog {
         self.songs.len() - before
     }
 
-    /// Keep what was learned about a game. A full list makes room by dropping one entry.
-    pub fn remember_habits(&mut self, game: &str, habits: crate::action::Habits) -> bool {
-        if !habits.valid()
-            || game.is_empty()
-            || game.len() > 512
-            || self.game_habits.get(game) == Some(&habits)
-        {
-            return false;
-        }
-        let known = Arc::make_mut(&mut self.game_habits);
-        if known.len() >= MAX_GAME_HABITS
-            && !known.contains_key(game)
-            && let Some(first) = known.keys().next().cloned()
-        {
-            known.remove(&first);
-        }
-        known.insert(game.to_owned(), habits);
-        true
-    }
-
     /// Older libraries stored individual songs without their original folder selections.
     pub fn migrate_paths(&mut self) {
-        let mut games = 0;
-        Arc::make_mut(&mut self.game_habits).retain(|game, habits| {
-            games += 1;
-            games <= MAX_GAME_HABITS && game.len() <= 512 && habits.valid()
-        });
         let mut accepted = 0;
         Arc::make_mut(&mut self.analysis).retain(|id, analysis| {
             accepted += 1;
@@ -1591,39 +1560,6 @@ impl Catalog {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn what_was_learned_about_games_is_saved_checked_and_bounded() {
-        use crate::action::{Habits, Span};
-        let habits = |low, high| Habits {
-            loudness: Some(Span { low, high }),
-            ..Habits::default()
-        };
-        let mut db = Catalog::default();
-        assert!(db.remember_habits("game.exe", habits(-40.0, -12.0)));
-        assert!(!db.remember_habits("game.exe", habits(-40.0, -12.0)));
-        assert!(!db.remember_habits("", habits(-40.0, -12.0)));
-        assert!(!db.remember_habits("broken.exe", habits(-12.0, -40.0)));
-        assert!(!db.remember_habits("broken.exe", habits(f32::NAN, 0.0)));
-        let text = serde_json::to_string(&db).unwrap();
-        let restored: Catalog = serde_json::from_str(&text).unwrap();
-        assert_eq!(restored.game_habits, db.game_habits);
-        // A library from before this feature, or one edited by hand, still opens.
-        let mut old: Catalog = serde_json::from_str("{}").unwrap();
-        assert!(old.game_habits.is_empty());
-        Arc::make_mut(&mut old.game_habits).insert("x.exe".into(), habits(5.0, 1.0));
-        old.migrate_paths();
-        assert!(old.game_habits.is_empty());
-        for game in 0..MAX_GAME_HABITS + 40 {
-            db.remember_habits(&format!("game-{game}.exe"), habits(-40.0, -12.0));
-        }
-        assert_eq!(db.game_habits.len(), MAX_GAME_HABITS);
-        assert!(
-            !serde_json::to_string(&Catalog::default())
-                .unwrap()
-                .contains("game_habits")
-        );
-    }
 
     #[test]
     fn variety_prefers_another_artist_only_after_the_music_fits() {

@@ -402,10 +402,10 @@ pub(crate) fn heading(ui: &mut Ui, title: &str, text: &str) {
 
 /// Where the game is between quiet and busy right now. The lit part is what the music follows.
 pub(super) fn pace_meter(ui: &mut Ui, reading: Option<Reading>) -> Response {
-    const PARTS: [(Pace, &str, f32); 3] = [
-        (Pace::Quiet, "Quiet", 0.36),
-        (Pace::Moving, "On the move", 0.30),
-        (Pace::Action, "Action", 0.34),
+    const PARTS: [(Pace, &str); 3] = [
+        (Pace::Quiet, "Quiet"),
+        (Pace::Moving, "On the move"),
+        (Pace::Action, "Action"),
     ];
     let p = appearance::palette(ui);
     let width = ui.available_width().min(520.);
@@ -417,7 +417,7 @@ pub(super) fn pace_meter(ui: &mut Ui, reading: Option<Reading>) -> Response {
                 format!(
                     "Game activity: {}, {:.0} percent",
                     reading.pace.label(),
-                    reading.level * 100.
+                    reading.position() * 100.
                 )
             },
         );
@@ -429,8 +429,8 @@ pub(super) fn pace_meter(ui: &mut Ui, reading: Option<Reading>) -> Response {
     let track = Rect::from_min_size(rect.min + vec2(0., 6.), vec2(width, 10.));
     let painter = ui.painter();
     let mut left = track.left();
-    for (pace, label, share) in PARTS {
-        let next = left + share * width;
+    for (pace, label) in PARTS {
+        let next = left + width / 3.;
         let part = Rect::from_min_max(
             pos2(left, track.top()),
             pos2((next - 3.).min(track.right()), track.bottom()),
@@ -458,17 +458,14 @@ pub(super) fn pace_meter(ui: &mut Ui, reading: Option<Reading>) -> Response {
         );
     }
     if let Some(reading) = reading {
-        let level = if lively(ui.ctx()) {
+        let place = if lively(ui.ctx()) {
             ui.ctx()
-                .animate_value_with_time(response.id.with("level"), reading.level, 0.25)
+                .animate_value_with_time(response.id.with("level"), reading.position(), 0.25)
         } else {
-            reading.level
+            reading.position()
         };
         let mark = Rect::from_center_size(
-            pos2(
-                track.left() + 3. + level.clamp(0., 1.) * (width - 6.),
-                track.center().y,
-            ),
+            pos2(track.left() + place * width, track.center().y),
             vec2(4., 20.),
         );
         painter.rect_filled(mark.expand(1.5), 3, p.surface);

@@ -1193,22 +1193,22 @@ fn a_game_nobody_has_heard_of_is_followed_by_its_sound_alone() {
     assert_eq!(session.view.live_reading.activity, "Lots of action");
     assert!(!session.view.live_reading.provisional);
 
-    // What was learned is kept for the next time. Another game starts with nothing.
-    assert!(session.view.db.game_habits.is_empty());
+    // Another game starts with nothing, and so does the same game the next time.
     session.update_scene_focus(
         Some(Window { handle: 2, pid: 10 }),
         Some("other.exe".to_owned()),
     );
     assert_eq!(session.resolve_scene(CaptureState::Missing), None);
     assert!(session.view.action.is_none());
-    let known: Vec<_> = session.view.db.game_habits.keys().cloned().collect();
-    assert_eq!(known, ["homemade-1998.exe"]);
-    assert!(session.save_after.is_some());
     session.update_scene_focus(Some(Window { handle: 3, pid: 11 }), game);
     now = Instant::now();
     game_sound(&mut session, &mut now, 3, true);
     session.resolve_scene(CaptureState::Missing);
-    assert_eq!(session.view.scene, Some(Situation::Combat));
+    assert_eq!(
+        session.view.scene,
+        Some(Situation::Traversal),
+        "a game that has only just started is not a fight yet"
+    );
 }
 
 /// Run the real worker beside a real game and write down what it notices and plays.

@@ -67,7 +67,6 @@ const MAX_START_RETRIES: u8 = 2;
 const MAX_START_SEARCHES: u8 = 3;
 const AUTO_QUEUE_LENGTH: usize = 5;
 const RESUME_INTERVAL: Duration = Duration::from_secs(10);
-const HABITS_INTERVAL: Duration = Duration::from_secs(120);
 /// About one second of pictures.
 const BOSS_PICTURES: u8 = 4;
 
@@ -649,7 +648,6 @@ impl Engine {
             }
             session.cancel_playlist();
             session.remember_playback();
-            session.remember_habits();
             if session.save_after.is_some() {
                 session.save(&path);
             }
@@ -779,7 +777,6 @@ struct Session {
     scene_tracker: Tracker,
     combat_tracker: auto_cues::CombatTracker,
     action: crate::action::Sense,
-    habits_saved: Instant,
     boss_pictures: u8,
     scene_window: Option<Window>,
     scene_profile: Option<String>,
@@ -918,7 +915,6 @@ impl Session {
             scene_tracker: Tracker::default(),
             combat_tracker: auto_cues::CombatTracker::default(),
             action: crate::action::Sense::default(),
-            habits_saved: Instant::now(),
             boss_pictures: 0,
             scene_window: None,
             scene_profile: None,
@@ -4591,20 +4587,14 @@ impl Session {
 
     /// Listen to and watch the followed game. Nothing here depends on which game it is.
     fn sense_action(&mut self, now: Instant) -> Option<crate::action::Reading> {
-        // A window without a readable name is followed too. Nothing is remembered about it.
+        // A window without a readable name is followed too.
         let mut game = self.scene_profile.clone().unwrap_or_default();
         // One emulator runs many games, and each has a quiet and a busy end of its own.
         if let Some(title) = self.sensor.hosted_game() {
             game.push('|');
             game.extend(title.to_lowercase().chars().take(160));
         }
-        if self.action.game() != Some(&game) {
-            self.remember_habits();
-            let known = self.view.db.game_habits.get(&game).copied();
-            self.action.follow(Some(&game), known);
-        } else if self.habits_saved.elapsed() >= HABITS_INTERVAL {
-            self.remember_habits();
-        }
+        self.action.follow(&game);
         for (heard, level) in self.system_watcher.take_game_levels() {
             self.action.hear(heard, level);
         }
@@ -4615,21 +4605,6 @@ impl Session {
         self.action
             .update(now)
             .filter(|_| !self.sensor.requires_gameplay_cue())
-    }
-
-    fn remember_habits(&mut self) {
-        self.habits_saved = Instant::now();
-        let Some((game, habits)) = self
-            .action
-            .game()
-            .map(str::to_owned)
-            .zip(self.action.habits())
-        else {
-            return;
-        };
-        if Arc::make_mut(&mut self.view.db).remember_habits(&game, habits) {
-            self.save_after = Some(Instant::now() + Duration::from_millis(350));
-        }
     }
 
     fn resolve_scene(&mut self, capture: CaptureState) -> Option<Evidence> {
