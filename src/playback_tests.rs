@@ -929,11 +929,11 @@ fn whatever_happens_in_a_game_every_song_gets_its_minimum() {
 fn recorded_games_get_fitting_music_with_few_changes() {
     let recordings = [
         // Fights with short walks between them.
-        (include_str!("../tests/action/shooter-doom.txt"), 0.75, 12),
+        (include_str!("../tests/action/shooter-doom.txt"), 0.90, 10),
         // Two players who meet and separate.
-        (include_str!("../tests/action/shooter-duel.txt"), 0.70, 20),
+        (include_str!("../tests/action/shooter-duel.txt"), 0.85, 12),
         // Walking around with three fights in four minutes.
-        (include_str!("../tests/action/soundtrack.txt"), 0.45, 40),
+        (include_str!("../tests/action/soundtrack.txt"), 0.80, 25),
     ];
     for (rows, strong_share, most_changes) in recordings {
         let readings: Vec<_> = crate::action::tests::readings(rows)
@@ -989,7 +989,6 @@ fn recorded_games_get_fitting_music_with_few_changes() {
             }
         }
         let share = fitting as f32 / fighting as f32;
-        println!("{share:.2} {changes} {fighting} {loud_in_quiet}");
         assert!(share >= strong_share, "{share} of {fighting} seconds");
         assert!(changes <= most_changes, "{changes} changes in an hour");
         assert_eq!(
