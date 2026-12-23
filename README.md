@@ -1,28 +1,30 @@
 # Bardwidth
 
-**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip)** · **[Linux setup](#linux-setup)** · **[Appearance](#appearance)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.22.0
+**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip)** · **[Linux setup](#linux-setup)** · **[Appearance](#appearance)** · [Release notes](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · v0.23.0
 
 Bardwidth is a Rust music player that follows the pace of your game. A quiet stretch of exploration can bring in a slower song. When the action picks up, Bardwidth can crossfade to something faster.
 
+It works in every game, new or old, without a list or a setup. Bardwidth hears how loud your game is and sees how much its picture moves, and compares both with how that same game usually is.
+
 It checks YouTube uploads against offline lists of games, anime, films and artists before they count as that music. A phonk edit with an anime picture does not pass as anime music. You also choose which song languages can play.
 
-![Bardwidth v0.22.0 Now playing in Dark mode with the live sound display](docs/now-playing-dark-v0.22.0.png)
+![Bardwidth v0.23.0 Now playing in Dark mode with the live sound display and the activity of the game](docs/now-playing-dark-v0.23.0.png)
 
-*All screenshots and GIFs show the native v0.22.0 interface with labeled sample data. The captures use Linux and the same shared interface as Windows.*
+*All screenshots and GIFs show the native v0.23.0 interface with labeled sample data. The captures use Linux and the same shared interface as Windows.*
 
 ## Find your way around
 
 | Screen | Use it for |
 | --- | --- |
 | **Search** | Find a song in your library or on YouTube, or paste a YouTube link |
-| **Now playing** | See the current song, where it comes from, the live sound display, the game mood and the next songs |
+| **Now playing** | See the current song, where it comes from, the live sound display, what your game is doing and the next songs |
 | **Library** | Browse, sort and filter songs, link music folders and choose what can play |
 | **Playlists** | Import playlists and play, like, dislike or queue their songs |
 | **Queue** | Choose what plays next, manage suggestions and see recently played songs |
-| **Game sync** | Choose a screen or game to follow and customize game rules |
+| **Game sync** | See what Bardwidth notices in your game, choose the music energy and which games count, and set rules for one game |
 | **Settings** | Change appearance, audio, backups, diagnostics and updates |
 
-The search field and **Add music** are available on every screen. **Music source** in the left navigation switches between local music, YouTube and both. **Song language** below it chooses the languages that automatic picks can use. The player stays at the bottom while you browse. The [v0.22.0 release notes](docs/release-v0.22.0.md) describe what changed.
+The search field and **Add music** are available on every screen. **Music source** in the left navigation switches between local music, YouTube and both. **Song language** below it chooses the languages that automatic picks can use. Rest the pointer on a choice to see what it does. The player stays at the bottom while you browse. The [v0.23.0 release notes](docs/release-v0.23.0.md) describe what changed.
 
 ### Control music from the keyboard
 
@@ -61,7 +63,7 @@ Existing v0.13 installations receive a compatible update ZIP through the same co
 
 **Automatic checks are off by default.** Enable **Check automatically when Bardwidth starts** to check once at launch. You still choose when to download and install. Turn it off to return to manual checks.
 
-![The current Updates screen with automatic checks turned off](docs/settings-updates-v0.22.0.png)
+![The current Updates screen with automatic checks turned off](docs/settings-updates-v0.23.0.png)
 
 *This native Linux capture shows the shared manual update controls. Package-managed installations show their platform update instructions.*
 
@@ -121,13 +123,13 @@ If you have v0.17.1 or earlier, use that manual update once to get the native up
 
 ### Screen recognition on Linux
 
-**X11** can follow active game windows directly. **Native Wayland** uses your desktop's screen-sharing picker. Open **Game sync → Detection → Screen sharing (Wayland) → Choose window or screen**, then select the game or display in your desktop dialog. The selected source stays active until you choose **Stop sharing**, including while you switch apps.
+**X11** can follow active game windows directly. **Native Wayland** uses your desktop's screen-sharing picker. Open **Game sync → More options → Screen sharing on Wayland**, select **Choose window or screen**, then pick the game or display in your desktop dialog. The selected source stays active until you choose **Stop sharing**, including while you switch apps.
 
-**Reconnect previous source** requests the last saved source. Enable **Reconnect my previous source when I press Play** if you want Bardwidth to request it when playback starts. Your desktop controls permission and may ask you to choose again. A compatible desktop portal and PipeWire service must be available. The selected source is analyzed locally. Native Wayland sharing does not provide the same foreground-window identity and Alt+Tab behavior as X11.
+**Use the last one again** requests the last saved source. Turn on **Share it again when I press Play** if you want Bardwidth to request it when playback starts. Your desktop controls permission and may ask you to choose again. A compatible desktop portal and PipeWire service must be available. The selected source is analyzed locally. Native Wayland sharing does not provide the same foreground-window identity and Alt+Tab behavior as X11, and Bardwidth cannot tell which program's sound belongs to a shared window.
 
 Games running through Xwayland also use this explicit sharing path on a Wayland desktop. Xwayland cannot reliably establish whether a native Wayland window covers the game. Its known window identity can still provide a provisional activity estimate. Bardwidth does not treat that estimate as a fresh captured frame.
 
-Playback, playlists and the player window work in both desktop sessions. If capture is unavailable, choose a fixed music intensity while continuing to use the player.
+Playback, playlists and the player window work in both desktop sessions. If no picture is available, choose **Relaxed**, **Upbeat** or **High energy** under **Music energy** and keep using the player.
 
 ## Appearance
 
@@ -143,11 +145,11 @@ The native window frame follows the selected mode on desktops that support appli
 
 Choose **Green**, **Navy**, **Teal**, **Slate** or **Amber** as a preset theme. Each preset works with either light or dark mode. Green keeps Bardwidth's original accent. Selecting a preset turns off the custom accent override.
 
-![Bardwidth appearance and animation controls in Dark mode](docs/settings-appearance-v0.22.0.png)
+![Bardwidth appearance and animation controls in Dark mode](docs/settings-appearance-v0.23.0.png)
 
 Enable **Custom accent color** to choose a different color with the color picker. To enter an exact color, type a hex value such as `#167C80`, then select **Apply color** or press **Enter**. The accent is used for primary controls, selected items and highlights. Text and hover colors adjust to remain readable with very light or very dark accents. Warning and error indicators keep their status colors.
 
-![Bardwidth with a custom accent color and hex input](docs/settings-custom-accent-v0.22.0.png)
+![Bardwidth with a custom accent color and hex input](docs/settings-custom-accent-v0.23.0.png)
 
 Use **Reset appearance** to restore light mode and the green accent. It keeps your animation preference.
 
@@ -162,28 +164,35 @@ These short recordings use actual clicks in the native app with sample data.
 <details>
 <summary>Move between the main screens</summary>
 
-![Actual navigation through Now playing, Library, Playlists, Queue, Game sync and Settings](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/main/docs/navigation-v0.22.0.gif)
+![Actual navigation through Now playing, Library, Playlists, Queue, Game sync and Settings](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/main/docs/navigation-v0.23.0.gif)
 
 </details>
 
 <details>
 <summary>See the player while a song plays</summary>
 
-![The native Now playing page with its sound display, turning record and playing marks](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/main/docs/live-player-v0.22.0.gif)
+![The native Now playing page with its sound display, turning record and playing marks](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/main/docs/live-player-v0.23.0.gif)
+
+</details>
+
+<details>
+<summary>See the activity of a game</summary>
+
+![The activity mark moves between quiet and action during a recorded run of Freedoom, then a choice explains itself](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/main/docs/game-sync-v0.23.0.gif)
 
 </details>
 
 <details>
 <summary>Choose a song language</summary>
 
-![Two clicks leave one language out of automatic picks](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/main/docs/song-language-v0.22.0.gif)
+![Two clicks leave one language out of automatic picks](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/main/docs/song-language-v0.23.0.gif)
 
 </details>
 
 <details>
 <summary>Turn off animations for a still interface</summary>
 
-![The actual Interface animations switch is turned off, then Now playing opens as a still page](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/main/docs/disable-animations-v0.22.0.gif)
+![The actual Interface animations switch is turned off, then Now playing opens as a still page](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/main/docs/disable-animations-v0.23.0.gif)
 
 </details>
 
@@ -193,19 +202,19 @@ Open your game, then press **Play** in Bardwidth. A new session starts with a fr
 
 During automatic queue startup, a missing or unreadable local file can trigger a limited retry with another eligible song. If an explicitly resumed song cannot open, playback returns to selection for the current context. A failed direct song selection keeps the file's playback error visible. Switching to a local song cancels an earlier online start that is still being prepared.
 
-Bardwidth uses the visible game or app identity and available cues to choose starting music. You do not need to teach it screenshots or configure a cue before pressing Play. When it has too little information about a game, it starts with a steady mix and adjusts as cues become clear. **Now playing** shows the current reading, and the reason for each song appears below its title.
+Bardwidth notices the game by itself and starts with music that fits it. You do not need to teach it anything before pressing Play. When a game has only just started, the music begins in the middle and follows as soon as the game gets quieter or busier. **Now playing** shows what Bardwidth notices, and the reason for each song appears below its title.
 
 With **YouTube** or **Local + YouTube** selected, Bardwidth can find music on YouTube itself. You do not need to paste a song link or build a playlist to get started. Your selected sources, likes-only setting, dislikes and category filters still apply. In **Local music** mode, add local music with **Add music** or link folders first.
 
 **Auto queue is on by default.** Bardwidth keeps upcoming music ready after playback starts. Open **Queue** or **Settings → Audio & playback** to choose **Follow game & screen**, choose **Related music**, or turn Auto queue off. Your own **Play next** requests take priority. See [automatic queue](#automatic-queue) for the controls.
 
-Automatic game recognition is also on by default. To build a saved list without finding executable files yourself, open **Game sync → Detection → Installed games → Scan installed games**. You can remove any result and restore it later.
+Every game is followed by default. No list is needed. Open **Game sync → Installed games** to see the games of your launchers and remove one that should never change your music.
 
 Open **Settings → Audio & playback → Audio output** to choose an available audio output. Bardwidth remembers your choice. **System default** uses the output configured in your operating system. Use **Refresh devices** after connecting a headset, speakers, or DAC. On Linux, some devices managed by PipeWire or PulseAudio appear only in the desktop sound settings. Choose **System default** to use that route.
 
 If that output disappears, playback waits with its position preserved. Switching to another system output is off by default. Enable **Switch to System default if the output disconnects** under **Advanced playback** if you want that behavior. A manually selected new output takes effect immediately. Output failures keep a prepared song available instead of marking the song as broken.
 
-![Audio output, volume and crossfade controls in Settings](docs/settings-audio-v0.22.0.png)
+![Audio output, volume and crossfade controls in Settings](docs/settings-audio-v0.23.0.png)
 
 ### Music during other activity
 
@@ -228,7 +237,7 @@ If a confirmed call or other-audio pause loses its activity signal, Bardwidth ke
 
 Audio activity comes from operating-system session signals and transient output levels. Bardwidth does not record microphone audio or save other applications' audio. An open browser or Discord window alone does not prove that anything is audible. If a game source cannot be attributed to a process, other-audio ducking stays unavailable for that context instead of treating the game's own sound as an interruption. Settings shows signal availability.
 
-Other-app audio handling requires **Auto** game sync. A manual energy setting stops screen-context tracking, so Bardwidth leaves other-audio attribution unavailable in that mode. Calls, session locking and device recovery continue to use their separate system signals.
+Other-app audio handling needs **Match the game**. A fixed music energy stops following games, so Bardwidth leaves other-audio attribution unavailable in that mode. Calls, session locking and device recovery continue to use their separate system signals.
 
 The optional idle timeout also observes supported controllers through XInput on Windows and readable joystick devices on Linux. Settings reports controller availability. This does not cover every controller API or desktop. Leave idle pause off when watching without input. A motionless image alone never means the user is away.
 
@@ -250,7 +259,7 @@ Calls and unrelated media are evaluated together. The strongest active response 
 2. The full Windows download uses its bundled, verified playback components. Linux, source builds and the compatibility Windows ZIP can obtain the required components automatically. Keep the app open if it shows **Preparing YouTube**.
 3. Leave **Auto queue** enabled to keep music coming. You can switch between music related to the current song and music selected for the screen context.
 
-![Search results with the source, language and version of each sample upload](docs/search-v0.22.0.png)
+![Search results with the source, language and version of each sample upload](docs/search-v0.23.0.png)
 
 Every result shows what Bardwidth knows about it, such as the anime it comes from, its language, or that it is a cover or a fan edit. **Play** starts it, the list button plays it next, and the plus button saves it to your library. Songs you only play are temporary. Bardwidth contacts YouTube for a search when you press **Enter**, never while you type. A result outside your music filters says which filter leaves it out.
 
@@ -269,7 +278,7 @@ Use music you own or have permission to play and mix. Supported local formats in
 <details>
 <summary>See how to link multiple folders</summary>
 
-![Three sample music folders within Library, with Rescan and Unlink controls](docs/library-folders-v0.22.0.png)
+![Three sample music folders within Library, with Rescan and Unlink controls](docs/library-folders-v0.23.0.png)
 
 Linked folders include subfolders. Bardwidth checks them on startup when personal music is enabled. Use **Rescan** after adding or retagging songs. **Unlink** removes that folder from Bardwidth and leaves the files on disk.
 
@@ -285,7 +294,7 @@ Select **Add music → YouTube playlist**, paste a public or unlisted playlist l
 | **Play playlist next** | Plays the eligible tracks in their playlist order after the current track. Starts right away when the player is idle. |
 | **Mix by situation** | Adds the tracks to the adaptive library. Bardwidth chooses songs based on the game and available track details. |
 
-![The native playlist import dialog with ordered and adaptive playback options](docs/playlist-import-v0.22.0.png)
+![The native playlist import dialog with ordered and adaptive playback options](docs/playlist-import-v0.23.0.png)
 
 Importing a playlist keeps your current source. In **Local music** mode, the playlist is saved without starting or queuing it. Switch to **YouTube** or **Local + YouTube**, open **Playlists** and choose the tracks you want to queue.
 
@@ -295,7 +304,7 @@ Imported energy and mood are estimates when the playlist has limited track detai
 
 Open **Playlists**, choose an imported playlist, and check individual tracks or use **Select all**. Choose **Like selected** or **Dislike selected** to rate them together. **Play next** queues the eligible selection in playlist order. **When it fits** lets Bardwidth schedule each selected song using the game situation.
 
-![The actual Select all action selects five sample playlist tracks for bulk rating and queue actions](docs/playlist-selection-v0.22.0.png)
+![The actual Select all action selects five sample playlist tracks for bulk rating and queue actions](docs/playlist-selection-v0.23.0.png)
 
 Bardwidth keeps the playlist and its track order after you close the app. If you imported a playlist before v0.8.0, import its link again to manage it in **Playlists**.
 
@@ -313,17 +322,15 @@ Use the thumbs in the player to rate the current song. To rate a song without pl
 
 When YouTube is enabled, starting playback and the automatic queue can search YouTube for music candidates. Follow game & screen uses situation terms such as *tense stealth music*. Related music uses the available song details to find similar music. Selected categories, dislikes and blocked genres apply to both modes. Local lyrics from audio tags or a same-name `.lrc` file can help match a song’s theme. Bardwidth keeps the lyric text on your PC and uses the available song details when tags are sparse.
 
-Every category search retains the current mood and energy, including calm tension, quiet planning and custom scene rules. A steady reading does not automatically become an upbeat search. Related searches retain the anchor song and artist when video game or anime filters are selected.
+Every category search keeps the current mood and energy, including relaxed but tense music, quiet planning and your own rules for a moment. Related searches retain the anchor song and artist when video game or anime filters are selected.
 
 You can select **Video game music** and **Anime music** together. A song may match either selected category. When a search lacks usable metadata, startup can try another selected category and reviewed starter songs while keeping your source, likes-only and exclusion settings. Online discovery retains duration, channel details and a short description so category matching has more evidence than a song title alone. Bardwidth applies your filters while selecting results, preserving eligible songs farther down the results. Reviewed starter choices remain available after an unhelpful search.
 
-The reason for the current song appears below its title on **Now playing**. Hover an upcoming queue entry for its reason. It can identify your own request, a saved session, a relationship to the current track, or the recognized game situation. The **Game sync** card shows the current mood and activity. Expand **Detection details** for its signal source and status. Readings can describe document work, text editing, browsing, an idle or minimal screen, or a game situation.
+The reason for the current song appears below its title on **Now playing**. Hover an upcoming queue entry for its reason. It can identify your own request, a saved session, a relationship to the current track, or the moment in your game. The **Game sync** card shows the game, its activity and the music that brings. **Game sync → More options → Details** lists the exact signals for a question or a problem report.
 
-A first useful game reading appears promptly with **Estimate · checking fresh cues** until it is confirmed. Motion estimates show Calm, Steady or Intense even when a particular music mood is not yet known. Desktop estimates use the active app and bounded window-title information on the selected monitor. If screen information is unavailable, a labeled calm estimate remains visible. Manual music settings also remain visible when automatic game sync is off. A background estimate does not claim that an old boss fight is still on screen.
+Without a game, Bardwidth looks at the active program and its window title. Document work, text editing and browsing get relaxed music. Document and text programs keep their label in fullscreen. **Pause**, **Keep playing** and **Match the other window** decide what happens to the music when you leave a game.
 
-Document and text apps keep their activity labels in fullscreen. Their calm estimate guides a new Play request and **Follow game & screen** selections. **Keep playing** and **Fade and pause** still control what happens to the music when you leave a game.
-
-![Music categories and the song language choice in Library](docs/library-filters-v0.22.0.png)
+![Music categories and the song language choice in Library](docs/library-filters-v0.23.0.png)
 
 ### Music that belongs in its category
 
@@ -355,13 +362,13 @@ Titles often name their language, and the writing system helps too. When a title
 
 **Skip these versions** leaves out fan edits and videos that are not music, nightcore, slowed or sped up versions, and covers. These three start enabled. A translation sung by somebody else, such as a Hindi version of an anime opening, counts as a cover unless you asked for its language. You can also skip remixes and live performances. **Block words and channels** keeps a word or an uploader out of automatic picks.
 
-![Skipped versions, blocked words and blocked channels](docs/filters-versions-v0.22.0.png)
+![Skipped versions, blocked words and blocked channels](docs/filters-versions-v0.23.0.png)
 
 ### Correct a song in one step
 
 Select **Not right?** on **Now playing** when a song does not belong. You can mark it as the wrong kind of music, stop its language, skip that kind of version, or block its channel. Bardwidth moves on to the next song, and **Undo** appears for a few seconds.
 
-![The Not right? menu on a sample song in an unwanted language](docs/correct-a-song-v0.22.0.png)
+![The Not right? menu on a sample song in an unwanted language](docs/correct-a-song-v0.23.0.png)
 
 ### Streaming and game-music filters
 
@@ -378,21 +385,108 @@ Both controls can be enabled together. The current catalog contains 42 reviewed 
 
 The player shows **Stream credit** for an approved track. Use **Copy credit** and include the attribution required by the linked creator policy. These policies cover specified background uses in your own content and have additional conditions. They do not guarantee that a platform or composition rights holder will never make a claim. Check the current [GameChops creator policy](https://gamechops.com/about/) or [NCS terms](https://ncs.io/usage-policy/terms) for the intended use. The bundled source review and exact official links are recorded in the [music policy review](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/music-policy-0.16.0.md) and [music source catalog](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/data/music-sources-0.16.0.json).
 
-## Choose a game window
+## Game sync
 
-**Game sync → Detection → Monitor to follow** defaults to **Follow the game's display (automatic)**. On Windows and X11, the game can move between monitors without losing automatic tracking. Select a specific display to limit capture to that monitor. A disconnected saved monitor is reported rather than silently replaced.
+![Game sync with the activity of the game, the music energy and the games to follow](docs/game-sync-v0.23.0.png)
 
-On Windows and X11, expand **Game sync → Detection → Follow a specific window**, select **Find open windows**, then choose the window to keep following. This enables Auto game sync and retains that window while you use another app. The window must remain visible for fresh pixel readings. Automatic display selection follows it when it moves, while a fixed monitor limits capture to that display. A minimized or covered source retains its identity without pretending to supply new cues. If the window closes or its process identity changes, Bardwidth waits for another selection. **Follow foreground again** restores ordinary tracking. A pin follows one window, so a pinned launcher does not automatically become a separate match window. Native Wayland continues to use its explicit desktop sharing picker.
+| Part of the page | What it is for |
+| --- | --- |
+| **Right now** | The game, how busy it is, the moment Bardwidth noticed and the music that brings. **Hears the game** and **Sees the game** show what the reading is based on. |
+| **Music energy** | Let the music follow the game, or keep one kind of music |
+| **Games to follow** | Every game, only games you pick, or whatever you use |
+| **When I switch to another window** | Pause, keep playing, or match the other window |
+| **Installed games** | Games found in your launchers, with a way to remove one |
+| **More options** | A fixed screen or window, Wayland screen sharing and exact details. Most people never need these. |
+| **Rules for each game** | Different music for one game, moment by moment |
 
-**Scan installed games** shows per-launcher results and reports unreadable records, limits and unavailable install locations. Saved games on a disconnected drive remain listed, and removed games stay excluded from later scans.
+Every choice explains itself. Rest the pointer on it, or reach it with the keyboard. The small **i** beside a heading explains the whole setting.
 
-![Expanded launcher scan details and sample saved game status](docs/game-scan-v0.22.0.png)
+![An explanation opens while the pointer rests on a choice](docs/game-sync-explained-v0.23.0.png)
 
-## Automatic game music
+### Choose the music energy
 
-Bardwidth uses the game genre, HUD shapes and on-screen text to choose music. Detection starts automatically and can follow recognized games in fullscreen, borderless and ordinary windowed modes. It also has recognition paths for emulator windows, console streams and visible gameplay in a browser or call. Fullscreen can provide a fallback when window identity is incomplete. When a game is unfamiliar, the music starts steady and reacts as cues are confirmed. Sustained activity can change the music during a song, while fresh confirmed events receive a faster response.
+| Choice | What plays |
+| --- | --- |
+| **Match the game** | The music follows what happens in your game. Quiet moments get relaxed songs and fights get high energy. This is the default. |
+| **Relaxed** | Soft and slow songs all the time |
+| **Upbeat** | Songs with a steady beat all the time |
+| **High energy** | Fast and powerful songs all the time |
 
-**Scene recognition is partial.** Supported cues can drive music changes, while an unclear or unsupported layout can remain unrecognized. The [verification results](#what-has-been-verified) retain the independent follow-up misses as well as the targeted improvements. Fixed intensity and ordinary music playback remain available when the screen provides no usable cue.
+The same control is on **Now playing**. Earlier versions called these choices Auto, Calm, Steady and Intense.
+
+### Choose which games count
+
+| Choice | What Bardwidth follows |
+| --- | --- |
+| **Every game** | Each game you start, new or old, in a window or fullscreen. Browsers and office programs do not count. This is the default. |
+| **Only games I pick** | Your installed games and the programs you add. All others are ignored. |
+| **Whatever I use** | The window in front, even when it is not a game |
+
+If you chose **Fullscreen** in an earlier version, it stays as **Only fullscreen** until you pick another choice.
+
+A game does not have to come from a launcher. Bardwidth recognizes it by one of these signs:
+
+- Steam, Epic Games, GOG, Riot, Battle.net, Minecraft launchers and others list it.
+- Its folder holds the files of a game engine or a game store, such as Unity, Unreal, Godot, RPG Maker or the data archives of older games.
+- It lies in a folder for games, such as `D:\Games` or `~/Games`.
+- Windows lists it as a game for Game Mode, or Linux shows it in the Games menu.
+- On Linux, it loads a library that games use, such as SDL.
+- It runs in an emulator or a program for old games, such as DOSBox, ScummVM, MAME, RetroArch, Dolphin or Ruffle.
+- It fills a whole screen and is not a known desktop program.
+
+Bardwidth only reads the names of files and folders for this. It opens none of them, and nothing is sent.
+
+### When you switch to another window
+
+| Choice | What you hear |
+| --- | --- |
+| **Pause** | The music fades out over 0.65 seconds and pauses in place. Returning fades it back in. A pause you chose yourself stays. |
+| **Keep playing** | The music goes on as it was in the game. This is the default. |
+| **Match the other window** | The music fits what you do next, such as relaxed music while you write |
+
+Switching between two games you follow keeps the music going.
+
+### Installed games
+
+Open **Installed games** and select **Scan installed games**. Bardwidth reads the records of supported launchers and adds the games it can identify. The scan runs in the background and does not launch any games. Supported sources include Steam, Epic, GOG, Riot, Battle.net and several Minecraft launchers. The exact entries depend on the launcher data on your computer.
+
+Select **Remove** beside a game that should never change your music. It stays removed when you scan again. Open **Removed games** and select **Restore** to bring it back. Saved games on a disconnected drive remain listed. **Launcher scan details** reports unreadable records, limits and unavailable install locations.
+
+![Expanded launcher scan details and sample saved game status](docs/game-scan-v0.23.0.png)
+
+### A fixed screen or window
+
+Bardwidth finds the right window by itself, on any screen. Open **More options** only if you want to limit it.
+
+**Screen** keeps it on one display. If that display is disconnected, Bardwidth says so and does not look at another one. **Refresh** looks for screens that were connected or removed.
+
+**One window only** keeps following a single window while you work in another one. Select **Show open windows** and choose it. Leave the window visible, because a covered or minimized window shows nothing new. If it closes, choose another one or select **Stop following it**. A launcher and its game can be two windows. Native Wayland uses screen sharing instead, and a shared source takes precedence until you stop sharing.
+
+### Rules for each game
+
+![Music for each moment of one game in the Navy theme](docs/game-rules-v0.23.0.png)
+
+Bardwidth already picks fitting music. Open **Rules for each game** if one game should sound different. **Kind of game** decides the style, for example epic music for fights in a role-playing game. **Music energy** can keep one kind of music for this game. **Music for each moment** lists quiet moments, travel, action and menus first, then danger, winning and losing, waiting for a match, and story. Rest the pointer on a moment to see what it means.
+
+**Teach Bardwidth a moment with screenshots** is only needed when Bardwidth keeps missing something you care about.
+
+## How Bardwidth follows a game
+
+Every game has sound and movement, whether it is from 1995 or came out today. Bardwidth reads two simple values from them.
+
+| Value | How often | What it is |
+| --- | --- | --- |
+| Loudness of the game itself | About 20 times a second | The level meter your system keeps for each program, and how suddenly it rises |
+| Movement in the picture | 4 times a second | The share of a small picture that changed since the last one |
+
+Both are compared with the same game's usual range, so a quiet puzzle and a loud shooter each get a calm end and a busy end of their own. After about 45 seconds the game's own range replaces the first guess. Bardwidth remembers it as six numbers, so the next session starts with it.
+
+- The result is **quiet**, **on the move** or **action**. In my recordings, a fight was noticed about 1.5 to 2.5 seconds after it began.
+- Calming down takes 4.5 to 6 seconds, so a short pause does not end a fight. A single bang does not start one.
+- When a game blocks pictures, its sound is enough. When a game is muted, its picture is enough. Without both, the music stays as it is.
+- Loud music in a menu can look like action. A game Bardwidth does not know yet therefore needs a clearer signal at first.
+
+Text, health bars and match data then add what loudness cannot tell, such as a menu, a lost match or low health. **This part is incomplete.** A moment that Bardwidth does not recognize still has its sound and movement. The [verification results](#what-has-been-verified) list what was missed.
 
 | Genre | Example cues |
 | --- | --- |
@@ -401,13 +495,13 @@ Bardwidth uses the game genre, HUD shapes and on-screen text to choose music. De
 | Platformer | A boss health bar or stage clear |
 | Shooter | Buy phase, a visible objective warning or a round result |
 | Fighting | A visible win or loss banner |
-| Simulation | A steady or calm mix during ordinary driving and management |
+| Simulation | A menu or a pause screen |
 | MOBA | Visible objective warnings, low-health cues or the match result |
 | Other genres | Recognized boss, combat, victory and recovery cues |
 
-A recognized boss health bar can keep the music intense through slow phases. Supported low-health meters and screen-edge effects can provide a health cue. A separate combat cue follows a visible health meter across fresh captures and requires confirmed loss of health. A static bar, one fill flicker or unrelated screen motion does not satisfy that cue. Ordinary movement in a race or platformer stays steady. Supported preparation, menu, loading and reconnecting screens have their own calm readings. If a track finishes loading after the moment that triggered it has passed, the player rechecks the situation before switching. The **Game sync** panel shows the situation and its source.
+A boss health bar has to stay for about a second and keeps the music intense through slow phases. Supported low-health meters and screen-edge effects can provide a health cue. A separate combat cue follows a visible health meter across fresh captures and requires confirmed loss of health. A static bar or one flicker does not satisfy it. If a track finishes loading after the moment that triggered it has passed, the player checks the situation again before switching.
 
-Matchmaking distinguishes **Waiting for match**, **Ready check**, **Character or loadout selection** and **Preparing for the match**. Recognized searching, queue timers, match-found prompts and waiting-for-players messages guide calm music. The League client can be followed before the separate match window opens, including in windowed mode. Selecting a scanned or manually added League game also includes its recognized matchmaking client. A generic Play button or a message in chat does not establish an active queue. When a full-screen reading is unclear, focused reads inspect queue labels at the top right, bottom right or top center of the original game window. Simulation and racing contexts also have a focused left-panel scan for menu controls.
+Matchmaking distinguishes **Waiting for a match**, **Match found**, **Choosing a character** and **Before the match**. Recognized searching, queue timers, match-found prompts and waiting-for-players messages guide relaxed music. The League client can be followed before the separate match window opens, including in windowed mode. Selecting a scanned or manually added League game also includes its recognized matchmaking client. A generic Play button or a message in chat does not establish an active queue. When a full-screen reading is unclear, focused reads inspect queue labels at the top right, bottom right or top center of the original game window. Simulation and racing contexts also have a focused left-panel scan for menu controls.
 
 Other supported phases include dialogue, cinematics, being downed, death, respawning, spectating, defeat, results, reconnecting, planning, crafting and explicit idle screens. These use specific supported text, layout or health evidence. A corroborated scorecard can establish **Results** without guessing which side won when the heading is obscured. Winning while dead remains a victory, and a finished match's zero-health feed cannot restore a death cue after the result. Old combat, health and motion observations are cleared when a corroborated lifecycle panel replaces them.
 
@@ -415,43 +509,7 @@ With **Settings → Audio & playback → Advanced playback → Keep game context
 
 The text reader prepares its models while automatic game detection is enabled and processes one snapshot at a time. It requests new readings at intervals between 0.75 and 2 seconds, adjusted to the time the last read took. A useful first cue can update the **Now playing → Game sync** card before a song changes. Music follows sustained phases, with a listening interval between automatic changes and a longer quiet period before leaving combat music. Brief gaps in combat, respawn messages and small matching improvements do not each restart the soundtrack. Confirmed matchmaking and the first gameplay entry can still start suitable music promptly. Automatic changes use the selected crossfade duration once a suitable song is ready. Detection, confirmation and an uncached online song can add time. The current song keeps playing during preparation, and the new choice is checked again before it starts. Dialogue uses your interruption preference. Explicit song choices and **Play next** requests retain their priority.
 
-On Windows, League of Legends can also use fresh data from its local game client. Health loss, personal combat events, death and respawn support the soundtrack alongside screen cues. This works from the reported player state without requiring a particular HUD or a whitelist of game modes, so ARAM: Mayhem uses the same path. A fresh running-match reading can establish a provisional game baseline when pixels are unavailable. It does not turn an idle player or an unrelated kill elsewhere on the map into a combat cue. Open **Game sync → Game rules**, select League of Legends, and expand **League match data** to turn off **Follow match events and player state**. An existing explicit choice to disable it stays disabled.
-
-Games with a hidden HUD, blocked capture, or some localized and custom layouts can still have cues that go unrecognized. You can start without collecting examples or teaching the app a cue. Optional profiles help when the built-in signals are insufficient. For a specific game, open **Game sync → Game rules** and select its executable. Leave **Music energy** on **Automatic** or override it with **Calm**, **Steady** or **Intense**. Other games retain their own settings.
-
-![Game rules within Game sync in the Navy theme](docs/game-rules-v0.22.0.png)
-
-### Scan installed games
-
-Open **Game sync → Detection → Installed games** and select **Scan installed games**. Bardwidth reads supported launcher libraries and adds the games it can identify. The scan runs in the background and does not launch any games. It checks known launcher records and bounded installation folders. Supported sources include Steam, Epic, GOG, Riot, Battle.net and several Minecraft launchers. The exact entries found depend on the launcher metadata available on your computer.
-
-The results appear under **Installed games** and can be followed in **Automatic** or **Selected games** mode. Select **Remove** beside any game you do not want followed. Removed games remain excluded when you scan again. Open **Removed games** and select **Restore** to include one again. Your choices are kept when Bardwidth closes.
-
-**Selected games** keeps manually added executables in their own list. Manage scanned results under **Installed games** so removing one also keeps it out of later scans.
-
-For a game outside the supported launcher libraries, use **Selected games** to add its executable. Scanning identifies installed games and their processes. Their moment-to-moment music still depends on the available screen cues.
-
-### Choose a monitor
-
-In **Game sync → Detection → Monitor to follow**, **Follow the game's display (automatic)** follows the active game window across displays. Choose a named monitor to limit capture to that display. Use **Refresh monitors** after connecting or disconnecting a display. If a saved display is unavailable, choose another monitor explicitly. Changing this setting clears the previous game context immediately.
-
-For native Wayland, use the desktop sharing picker to choose the window or display. An active shared source takes precedence over the ordinary monitor selector until you stop sharing.
-
-## Choose what happens when you Alt+Tab
-
-**Automatic** follows known fullscreen, borderless and windowed games, with a fullscreen fallback. **Fullscreen** follows the focused app when it fills a monitor. **Selected games** follows your scanned games and any executable files or process names you add yourself. It matches executable names in both fullscreen and windowed mode. **Any window** also follows ordinary desktop apps.
-
-![Game sync detection and source controls](docs/game-sync-v0.22.0.png)
-
-Once you leave a matching game for an app outside your selection, Bardwidth uses your Alt+Tab setting.
-
-| Setting | What you hear |
-| --- | --- |
-| **Fade and pause** | The music fades out over 0.65 seconds and pauses in place. Returning fades it back in. A manual pause stays paused. |
-| **Keep playing** | The music continues at the last game energy. This is the default. |
-| **Follow new app** | The new app's profile and activity guide subsequent music selections. |
-
-Switching between two matching apps keeps game sync active. Selecting **Calm**, **Steady** or **Intense** sets a fixed energy and turns off Auto.
+On Windows, League of Legends can also use fresh data from its local game client. Health loss, personal combat events, death and respawn support the soundtrack alongside screen cues. This works from the reported player state without requiring a particular HUD or a whitelist of game modes, so ARAM: Mayhem uses the same path. A fresh running-match reading can establish a provisional game baseline when pixels are unavailable. It does not turn an idle player or an unrelated kill elsewhere on the map into a combat cue. Open **Game sync → Rules for each game**, select League of Legends, and expand **League of Legends match data** to turn off **Use what the game reports**. An earlier choice to turn it off stays.
 
 ## Build your queue
 
@@ -483,7 +541,7 @@ Both modes respect the selected source, music categories, **Liked only**, dislik
 
 In **Library → Songs**, use **Play next** or **More → Queue when it fits**.
 
-![The dedicated Queue screen in Dark mode with manual requests and adaptive suggestions](docs/queue-dark-v0.22.0.png)
+![The dedicated Queue screen in Dark mode with manual requests and adaptive suggestions](docs/queue-dark-v0.23.0.png)
 
 - **Play next** reserves the next slot, even when a song has a different energy. Your newest Play next request goes first.
 - **When it fits** looks for matching energy and mood. After three other selections, the request takes priority over automatic picks. Play next still comes first.
@@ -491,14 +549,14 @@ In **Library → Songs**, use **Play next** or **More → Queue when it fits**.
 - **Queue → Recently played** lists the songs you heard. Play or queue one again, or search for it when it was only borrowed from a search.
 - **More → Edit song details** lets you correct the genre, BPM, energy and mood in Bardwidth. Your original file stays unchanged.
 
-Bardwidth uses a recognized mood tag first, then tempo, then genre. It defaults to Steady if it has too little information. BPM comes from file tags or your entry. Unknown values are left out. Personal tracks show the JPEG or PNG cover embedded in the file. A record icon appears if the file has no usable artwork. YouTube links show the original video thumbnail.
+Bardwidth uses a recognized mood tag first, then tempo, then genre. It defaults to **Upbeat** if it has too little information. BPM comes from file tags or your entry. Unknown values are left out. Personal tracks show the JPEG or PNG cover embedded in the file. A record icon appears if the file has no usable artwork. YouTube links show the original video thumbnail.
 
 <details>
 <summary>See the rating buttons and song editor</summary>
 
-![The actual song menu with thumbs up and thumbs down ratings, queue choices and song details](docs/song-menu-v0.22.0.png)
+![The actual song menu with thumbs up and thumbs down ratings, queue choices and song details](docs/song-menu-v0.23.0.png)
 
-![The native Edit song dialog with genre, tempo and energy controls](docs/song-details-v0.22.0.png)
+![The native Edit song dialog with genre, tempo and energy controls](docs/song-details-v0.23.0.png)
 
 </details>
 
@@ -511,13 +569,13 @@ Enter comma-separated genres in **Library → Music filters** or choose **More �
 <details>
 <summary>See genre exclusions and how to restore songs</summary>
 
-![Library music filters with excluded genres and a restore action for a disliked sample song](docs/filters-exclusions-v0.22.0.png)
+![Library music filters with excluded genres and a restore action for a disliked sample song](docs/filters-exclusions-v0.23.0.png)
 
 </details>
 
 ## Privacy and playback
 
-Bardwidth samples motion at 64 × 36 and reads HUD geometry at 384 × 216 up to four times per second. On-device text recognition uses separate snapshots of the followed window or the source you shared through the desktop picker. If a game blocks screen capture, try borderless mode. Bardwidth loads art for visible tracks and caches up to 96 images in memory. For YouTube links, it requests the image for the saved video ID from `i.ytimg.com`. A play mark stays visible if the image is unavailable. Personal files are read locally.
+Bardwidth reads how loud the followed game is from the level meter of your system. These are numbers. It does not record, save or send any sound. It compares small pictures of 64 × 36 pixels for movement and reads HUD geometry at 384 × 216 up to four times per second. On-device text recognition uses separate snapshots of the followed window or the source you shared through the desktop picker. If a game blocks pictures, its sound still counts. Borderless mode in the game usually brings the picture back. The usual range of each game is saved in your library file as six numbers beside the name of its program. Bardwidth loads art for visible tracks and caches up to 96 images in memory. For YouTube links, it requests the image for the saved video ID from `i.ytimg.com`. A play mark stays visible if the image is unavailable. Personal files are read locally.
 
 The game, anime, film and artist lists are part of the app, so checking a song sends nothing. The system media controls receive the title, artist, album and length of the current song, and for YouTube songs the address of its public thumbnail. Local cover images and file locations stay in Bardwidth.
 
@@ -533,11 +591,11 @@ Windows outputs with unique device names use their stable endpoint identity, wit
 
 Open **Settings → Backup & diagnostics → Library backups** to export, import or restore a library backup. Successful saves retain a valid previous snapshot. A damaged or missing primary file with a saved backup opens a recovery session instead of overwriting that backup. Explicit restore preserves the pre-restore file. A second Bardwidth window cannot restore over the window holding the library writer lock, and exports cannot target the active data folder.
 
-**Copy diagnostic report** creates a report you can review and share yourself. The button shows **Copied** and a clipboard confirmation for four seconds. Report version 3 includes version, output scope, automatic or fixed display selection, successful capture counts, display-fallback counts, mood, filter counts, buffering state, local League data availability, the selected crossfade duration and recording-variety counts. It keeps up to 256 recent changes with a heartbeat every 30 seconds, so a long unchanged reading remains visible. Song-selection decisions are separate from pause and volume handling. It omits screen images, OCR text, document titles, song identities, personal paths, device names and account details.
+**Copy diagnostic report** creates a report you can review and share yourself. The button shows **Copied** and a clipboard confirmation for four seconds. Report version 3 includes version, output scope, automatic or fixed display selection, successful capture counts, display-fallback counts, mood, filter counts, buffering state, the activity of the game as a percentage, whether it was heard or seen, local League data availability, the selected crossfade duration and recording-variety counts. It keeps up to 256 recent changes with a heartbeat every 30 seconds, so a long unchanged reading remains visible. Song-selection decisions are separate from pause and volume handling. It omits screen images, OCR text, document titles, song identities, personal paths, device names and account details.
 
 Enable **Settings → Backup & diagnostics → Verbose logging** before reproducing a music-selection or capture problem. It adds bounded detail to copied reports, including anonymous recording labels, hold and rejection reasons, candidate fit, song starts and capture freshness. The option is off by default and saves with your preferences. Its detailed history stays in memory, so copy the report before closing the app. Turning the option off clears that detail. Anonymous labels let the report expose repeated recordings without including song titles or personal paths.
 
-![Bardwidth confirming that the diagnostic report was copied with verbose logging enabled](docs/diagnostics-copied-v0.22.0.png)
+![Bardwidth confirming that the diagnostic report was copied with verbose logging enabled](docs/diagnostics-copied-v0.23.0.png)
 
 ## What has been verified
 

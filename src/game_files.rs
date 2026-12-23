@@ -451,9 +451,14 @@ fn examine(program: &Path, process: u32, title: Option<&str>) -> Option<FoundGam
         return None;
     }
     if let Some(name) = system_entry(program, &stem, title) {
+        // The Windows folder says nothing about a game that came with the system.
+        let folder = program
+            .parent()
+            .filter(|_| !(cfg!(windows) && belongs_to_system(program)))
+            .unwrap_or(program);
         return name
             .map(|name| FoundGame { name })
-            .or_else(|| named(program.parent()));
+            .or_else(|| named(Some(folder)));
     }
     if uses_game_libraries(process) {
         return named(program.parent());

@@ -15,11 +15,11 @@ The header shows **Sample data** in every capture. The library, playlists, folde
 | Library | Songs, folders, categories, languages, skipped versions, excluded music, song actions and Undo |
 | Imports | Local music, a YouTube song and a YouTube playlist |
 | Playlists and queue | Individual selections, actual Select all, manual requests, suggestions and recently played songs |
-| Game sync | Detection, expanded launcher reports and game rules |
+| Game sync | The activity of a sample game, an explanation opened by the pointer, expanded launcher reports and rules for one game |
 | Settings | Appearance, custom accent, audio, backups, diagnostics, updates and keyboard shortcuts |
 | Motion | The actual animation setting turned off |
 
-The tests use actual pointer input to expand sections, select playlist tracks, enable verbose logging, copy diagnostics and turn off interface animations. Separate interaction tests check that the grouped navigation works at the minimum window size and that a color reset keeps the saved motion setting. The native motion tour rejects unexpected playback commands.
+The tests use actual pointer input to expand sections, rest on a choice until its explanation opens, select playlist tracks, enable verbose logging, copy diagnostics and turn off interface animations. Separate interaction tests check that the grouped navigation works at the minimum window size and that a color reset keeps the saved motion setting. The native motion tour rejects unexpected playback commands.
 
 ## Generate screenshots
 
@@ -37,7 +37,7 @@ The output includes PNGs and `manifest.json`, which records the source, version,
 
 ## Record animations
 
-The motion test records native frames in four tours. The first clicks through navigation. The second shows the player while a sample song plays. The third leaves one song language out with two clicks. The last turns off **Interface animations** with the real switch and opens **Now playing** as a still page. Frame images are encoded after the native recording so PNG compression does not interrupt the transitions.
+The motion test records native frames in five tours. The first clicks through navigation. The second shows the player while a sample song plays. The third replays the recorded [Doom run](../action/README.md) through the production activity reading at five times its speed, then rests on a choice until its explanation opens. The fourth leaves one song language out with two clicks. The last turns off **Interface animations** with the real switch and opens **Now playing** as a still page. Frame images are encoded after the native recording so PNG compression does not interrupt the transitions.
 
 ```bash
 xvfb-run -a -s "-screen 0 1280x800x24" env \

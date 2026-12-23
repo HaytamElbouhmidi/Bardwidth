@@ -436,7 +436,7 @@ impl ProfileEditor {
                                 );
                                 ComboBox::from_id_salt(("energy", exe, situation.label()))
                                     .selected_text(ENERGY[usize::from(rule.energy.min(2))])
-                                    .width(104.)
+                                    .width(118.)
                                     .show_ui(ui, |ui| {
                                         for (level, label) in ENERGY.iter().enumerate() {
                                             explain(

@@ -273,6 +273,8 @@ const SCREENS: &[Screen] = &[
             theme: AppearanceTheme::Navy,
             ..DARK_GREEN
         },
+        scroll: -200.,
+        scroll_anchor: Some("Music for each moment"),
         ..Screen::new(
             "game-rules.png",
             Tab::Profiles,
@@ -908,11 +910,27 @@ impl eframe::App for CaptureApp {
                 let song = sample_results().songs.remove(3);
                 self.view.current = Some(song.id.clone());
                 self.view.current_selection_reason =
-                    "Tense music for the current scene. Fits your anime music category.".into();
+                    "Lots of action: high energy tense music.".into();
                 let db = Arc::make_mut(&mut self.view.db);
                 db.youtube_game_music_only = false;
                 db.language = LanguagePreferences::default();
                 db.merge(vec![song]);
+                self.view.action = Some(crate::action::Reading {
+                    pace: crate::action::Pace::Action,
+                    level: 0.86,
+                    hears: true,
+                    sees: true,
+                });
+                self.view.live_reading = LiveReading {
+                    mood: Some(Mood::Tense),
+                    energy: Some(2),
+                    scene: Some(Situation::Combat),
+                    activity: crate::action::Pace::Action.label(),
+                    source: "The game's sound and movement",
+                    status: "Live game reading",
+                    active: true,
+                    provisional: false,
+                };
             }
             if screen.tab == Tab::History {
                 let db = Arc::make_mut(&mut self.view.db);

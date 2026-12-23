@@ -2,6 +2,10 @@
 //!
 //! Nothing here knows a particular game. Every signal is compared with what the same game usually
 //! does, so a quiet puzzle and a loud shooter both get a calm end and a busy end of their own.
+//!
+//! The numbers below come from 20 recorded runs with known fights, conversations, menus and
+//! results. Loudness over a second and a half tells a fight from a walk best. A picture that
+//! hardly moves tells loud music from a fight.
 
 use crate::profile::Situation;
 use serde::{Deserialize, Serialize};
@@ -16,16 +20,25 @@ const FRESH: Duration = Duration::from_millis(1_250);
 const HALF_LIFE: f32 = 300.0;
 /// The game's own range replaces the starting guess over this many seconds.
 const LEARNING: f32 = 45.0;
+/// Part of the starting guess always stays. In a game that is one long fight, the fight would
+/// otherwise become the new normal.
+const MOST_TRUST: f32 = 0.9;
+/// Loudness is averaged over this many sound levels, about a second and a half.
+const HEARD: usize = 30;
+/// Movement is averaged over the last second and a half. Whether the picture moves at all is
+/// decided over three seconds, so a cut to another camera is not movement.
+const SEEN: usize = 12;
+const RECENT: usize = 6;
 const SILENCE: f32 = -58.0;
 /// A game that made no sound for this long is muted. Its silence then says nothing.
 const MUTED: Duration = Duration::from_secs(20);
 
-const RISE: Duration = Duration::from_millis(1_300);
+const RISE: Duration = Duration::from_millis(750);
 /// Without sound a menu with a moving background or a scrolling map looks like a chase at first.
 const RISE_UNHEARD: Duration = Duration::from_millis(2_600);
-const FALL: Duration = Duration::from_millis(4_500);
+const FALL: Duration = Duration::from_millis(4_000);
 /// Falling from action straight to a quiet moment needs a little more proof than one step down.
-const SETTLE: Duration = Duration::from_millis(6_000);
+const SETTLE: Duration = Duration::from_millis(5_000);
 
 /// The usual low and high end of one signal, kept for the next time the same game runs.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -34,17 +47,16 @@ pub struct Span {
     pub high: f32,
 }
 
-/// What Bardwidth has learned about one game. Two numbers for each signal and the time spent.
+/// What Bardwidth has learned about one game. Two numbers for each signal.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Habits {
     pub loudness: Option<Span>,
-    pub attacks: Option<Span>,
     pub motion: Option<Span>,
 }
 
 impl Habits {
     pub fn valid(&self) -> bool {
-        [self.loudness, self.attacks, self.motion]
+        [self.loudness, self.motion]
             .into_iter()
             .flatten()
             .all(|span| {
@@ -104,14 +116,14 @@ impl Range {
     }
 
     fn span(&self) -> Span {
-        let trust = (self.total / LEARNING).min(1.0);
+        let trust = (self.total / LEARNING).min(1.0) * MOST_TRUST;
         if trust <= 0.0 {
             return self.start;
         }
         let blend = |own: f32, start: f32| own * trust + start * (1.0 - trust);
         let mut span = Span {
-            low: blend(self.quantile(0.15), self.start.low),
-            high: blend(self.quantile(0.90), self.start.high),
+            low: blend(self.quantile(0.20), self.start.low),
+            high: blend(self.quantile(0.85), self.start.high),
         };
         if span.high - span.low < self.narrowest {
             // A game that has only been quiet so far is quiet. One that has only been loud can
@@ -185,15 +197,14 @@ pub struct Reading {
 pub struct Sense {
     game: Option<String>,
     loudness: Range,
-    attacks: Range,
     motion: Range,
     last_sound: Option<Instant>,
     last_audible: Option<Instant>,
-    last_peak: f32,
-    loud: f32,
-    attack: f32,
-    recent_motion: [f32; 4],
-    seen_motion: usize,
+    /// Power of the last sound levels, in a ring.
+    powers: [f32; HEARD],
+    heard: usize,
+    movements: [f32; SEEN],
+    seen: usize,
     last_motion: Option<Instant>,
     last_step: Option<Instant>,
     level: Option<f32>,
@@ -226,39 +237,28 @@ impl Sense {
                 -80.0,
                 0.0,
                 80,
-                12.0,
+                16.0,
                 habits.loudness.unwrap_or(Span {
-                    low: -38.0,
-                    high: -12.0,
-                }),
-            ),
-            attacks: Range::new(
-                0.0,
-                60.0,
-                60,
-                14.0,
-                habits.attacks.unwrap_or(Span {
-                    low: 4.0,
-                    high: 24.0,
+                    low: -42.0,
+                    high: -10.0,
                 }),
             ),
             motion: Range::new(
                 0.0,
                 0.6,
                 60,
-                0.12,
+                0.08,
                 habits.motion.unwrap_or(Span {
-                    low: 0.02,
-                    high: 0.22,
+                    low: 0.01,
+                    high: 0.28,
                 }),
             ),
             last_sound: None,
             last_audible: None,
-            last_peak: -80.0,
-            loud: -80.0,
-            attack: 0.0,
-            recent_motion: [0.0; 4],
-            seen_motion: 0,
+            powers: [0.0; HEARD],
+            heard: 0,
+            movements: [0.0; SEEN],
+            seen: 0,
             last_motion: None,
             last_step: None,
             level: None,
@@ -285,7 +285,6 @@ impl Sense {
     pub fn habits(&self) -> Option<Habits> {
         let habits = Habits {
             loudness: self.loudness.learned(),
-            attacks: self.attacks.learned(),
             motion: self.motion.learned(),
         };
         (habits != Habits::default()).then_some(habits)
@@ -296,25 +295,29 @@ impl Sense {
         if !peak.is_finite() || self.last_sound.is_some_and(|last| at <= last) {
             return;
         }
-        let level = 20.0 * (peak.clamp(0.0, 1.0) + 1e-4).log10();
-        let gap = self
+        if self
             .last_sound
-            .is_none_or(|last| at.saturating_duration_since(last) > FRESH);
-        if gap {
-            // Sound that starts again after a pause is not an attack.
-            (self.loud, self.attack) = (level, 0.0);
-        } else {
-            let rise = (level - self.last_peak - 2.0).max(0.0);
-            // Decibels of sudden rise in each second, averaged over about a second.
-            self.attack += 0.05 * (rise * 20.0 - self.attack);
-            let weight = if level > self.loud { 0.25 } else { 0.15 };
-            self.loud += weight * (level - self.loud);
+            .is_none_or(|last| at.saturating_duration_since(last) > FRESH)
+        {
+            // Sound that starts again after a pause says nothing about the time before it.
+            self.heard = 0;
         }
-        if self.loud > SILENCE {
+        let level = peak.clamp(0.0, 1.0) + 1e-4;
+        self.powers[self.heard % HEARD] = level * level;
+        self.heard += 1;
+        self.last_sound = Some(at);
+        if self.loud() > SILENCE {
             self.last_audible = Some(at);
         }
-        self.last_peak = level;
-        self.last_sound = Some(at);
+    }
+
+    /// Average loudness of the last second and a half in decibels.
+    fn loud(&self) -> f32 {
+        let count = self.heard.min(HEARD);
+        if count == 0 {
+            return -80.0;
+        }
+        10.0 * (self.powers[..count].iter().sum::<f32>() / count as f32).log10()
     }
 
     /// The share of the picture that changed since the last one, from 0 to 1.
@@ -326,11 +329,26 @@ impl Sense {
             .last_motion
             .is_none_or(|last| at.saturating_duration_since(last) > FRESH)
         {
-            self.seen_motion = 0;
+            self.seen = 0;
         }
-        self.recent_motion[self.seen_motion % 4] = motion.clamp(0.0, 1.0);
-        self.seen_motion += 1;
+        self.movements[self.seen % SEEN] = motion.clamp(0.0, 1.0);
+        self.seen += 1;
         self.last_motion = Some(at);
+    }
+
+    /// Movement of the last second and a half, and whether the picture moves at all, from 0 for a
+    /// still picture to 1.
+    fn movement(&self) -> (f32, f32) {
+        let count = self.seen.min(SEEN);
+        let recent = self.seen.min(RECENT);
+        let mean = (1..=recent)
+            .map(|back| self.movements[(self.seen - back) % SEEN])
+            .sum::<f32>()
+            / recent.max(1) as f32;
+        let mut sorted = self.movements;
+        sorted[..count].sort_by(f32::total_cmp);
+        let usual = sorted[count / 2];
+        (mean, ((usual - 0.008) / 0.052).clamp(0.0, 1.0))
     }
 
     fn hears(&self, now: Instant) -> bool {
@@ -339,7 +357,7 @@ impl Sense {
     }
 
     fn sees(&self, now: Instant) -> bool {
-        self.seen_motion > 0
+        self.seen > 0
             && self
                 .last_motion
                 .is_some_and(|last| now.saturating_duration_since(last) < FRESH)
@@ -370,41 +388,40 @@ impl Sense {
         Some(Reading {
             pace: self.pace,
             level: self.level.unwrap_or(0.5).clamp(0.0, 1.0),
-            hears: hears && self.loud > SILENCE,
+            hears: hears && self.loud() > SILENCE,
             sees,
         })
     }
 
     fn step(&mut self, now: Instant, hears: bool, sees: bool, steps: f32) {
         let seconds = STEP.as_secs_f32() * steps;
-        let sound = hears.then(|| {
-            if self.loud <= SILENCE {
-                return 0.0;
-            }
-            self.loudness.add(self.loud, seconds);
-            self.attacks.add(self.attack, seconds);
-            0.6 * self.loudness.place(self.loud) + 0.4 * self.attacks.place(self.attack)
+        let loud = self.loud();
+        let audible = hears && loud > SILENCE;
+        let sound = audible.then(|| {
+            self.loudness.add(loud, seconds);
+            self.loudness.place(loud)
         });
-        let motion = sees.then(|| {
-            let count = self.seen_motion.min(4);
-            let mean = self.recent_motion[..count].iter().sum::<f32>() / count as f32;
+        let picture = sees.then(|| {
+            let (mean, moves) = self.movement();
             self.motion.add(mean, seconds);
-            self.motion.place(mean)
+            (self.motion.place(mean), moves)
         });
-        // Sound reacts first and works when the picture cannot be read. A silent game relies on
-        // its picture.
-        let now_level = match (sound, motion) {
-            (Some(sound), Some(motion)) if self.loud > SILENCE => 0.6 * sound + 0.4 * motion,
-            (Some(sound), None) => sound,
-            (_, Some(motion)) => motion,
-            (None, None) => return,
+        let now_level = match (sound, picture) {
+            // Loud music over a picture that stands still is a menu, a puzzle or a conversation.
+            (Some(sound), Some((motion, moves))) => {
+                (0.8 * sound + 0.1 * motion).min(0.5 + moves)
+            }
+            (Some(sound), None) => 0.8 * sound + 0.05,
+            // A silent game relies on its picture.
+            (None, Some((motion, _))) => motion,
+            (None, None) => 0.0,
         };
         let previous = self.level.unwrap_or(now_level);
-        let weight = if now_level > previous { 0.40 } else { 0.10 };
+        let weight = if now_level > previous { 0.40 } else { 0.30 };
         let level = previous + (1.0 - (1.0_f32 - weight).powf(steps)) * (now_level - previous);
         self.level = Some(level);
 
-        self.busy_since = if now_level > 0.62 {
+        self.busy_since = if now_level > 0.45 {
             self.busy_since.or(Some(now))
         } else {
             None
@@ -415,10 +432,10 @@ impl Sense {
         let learning = !self.known && self.loudness.total.max(self.motion.total) < LEARNING;
         let busy = if learning { 0.78 } else { 0.66 };
         let wanted = match self.pace {
-            Pace::Action if level > 0.52 => Pace::Action,
-            Pace::Quiet if level < 0.46 => Pace::Quiet,
+            Pace::Action if level > 0.50 => Pace::Action,
+            Pace::Quiet if level < 0.50 => Pace::Quiet,
             _ if level > busy => Pace::Action,
-            _ if level < 0.36 => Pace::Quiet,
+            _ if level < 0.30 => Pace::Quiet,
             _ => Pace::Moving,
         };
         if wanted == self.pace {
@@ -432,7 +449,7 @@ impl Sense {
         };
         self.waiting = Some((wanted, since));
         let needed = if wanted > self.pace {
-            if hears && self.loud > SILENCE {
+            if audible {
                 RISE
             } else {
                 RISE_UNHEARD
