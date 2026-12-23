@@ -49,13 +49,13 @@ My test folder holds 127 free songs from games. Before, every one of them counte
 
 ## Validation
 
-Native validation at source `SOURCE_COMMIT` passed in [Desktop builds run RUN_ID](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/RUN_ID):
+Native validation at source `d8493114ae5ceb02490d996892208ead2387c28f` passed in [Desktop builds run 51440429070](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/51440429070):
 
 | Check | Windows | Linux |
 | --- | --- | --- |
-| General unit suite | WINDOWS_TESTS passed, 0 failed | LINUX_TESTS passed, 0 failed |
+| General unit suite | 854 passed, 0 failed | 913 passed, 0 failed |
 | Required asynchronous Reader cases | 24 passed, 0 failed | 24 passed, 0 failed |
-| Maximum observed Reader age | WINDOWS_AGE ms | LINUX_AGE ms |
+| Maximum observed Reader age | 1,755.080 ms | 1,501.997 ms |
 | Formatting and Clippy | Passed | Passed |
 
 Reader ages stayed within the unchanged 2.5-second limit. The builds also checked the packages and the updater.
@@ -79,6 +79,7 @@ The 34 [screenshots](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tes
 - Nobody has judged the softer playback and the later start of a song by ear yet. The tests check the sound levels and the positions.
 - The level meters of Windows still need a check beside a running game on a physical PC, and so does pressing **Update and restart** on Windows.
 - The recorded games were played by their own demos and simple scripts.
+- YouTube asked the build server to sign in when it opened a single video link, as in earlier builds, so that check did not pass there. The live search did.
 
 ## Known limits
 
