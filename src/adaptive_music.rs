@@ -309,7 +309,7 @@ fn is_match_scene(scene: Situation) -> bool {
         )
 }
 
-fn is_pressure(scene: Situation) -> bool {
+pub fn is_pressure(scene: Situation) -> bool {
     matches!(
         scene,
         Situation::Combat

@@ -17,8 +17,12 @@ const HALF_LIFE: f32 = 300.0;
 /// The game's own range replaces the starting guess over this many seconds.
 const LEARNING: f32 = 45.0;
 const SILENCE: f32 = -58.0;
+/// A game that made no sound for this long is muted. Its silence then says nothing.
+const MUTED: Duration = Duration::from_secs(20);
 
 const RISE: Duration = Duration::from_millis(1_300);
+/// Without sound a menu with a moving background or a scrolling map looks like a chase at first.
+const RISE_UNHEARD: Duration = Duration::from_millis(2_600);
 const FALL: Duration = Duration::from_millis(4_500);
 /// Falling from action straight to a quiet moment needs a little more proof than one step down.
 const SETTLE: Duration = Duration::from_millis(6_000);
@@ -184,6 +188,7 @@ pub struct Sense {
     attacks: Range,
     motion: Range,
     last_sound: Option<Instant>,
+    last_audible: Option<Instant>,
     last_peak: f32,
     loud: f32,
     attack: f32,
@@ -196,6 +201,8 @@ pub struct Sense {
     waiting: Option<(Pace, Instant)>,
     /// Action needs signals that are strong right now, not only the echo of one loud moment.
     busy_since: Option<Instant>,
+    /// This game was played before, so its usual range is known from the start.
+    known: bool,
 }
 
 impl Default for Sense {
@@ -213,6 +220,7 @@ impl Sense {
         };
         Self {
             game,
+            known: habits != Habits::default(),
             // Typical levels of a game at normal volume, used until its own range is known.
             loudness: Range::new(
                 -80.0,
@@ -245,6 +253,7 @@ impl Sense {
                 }),
             ),
             last_sound: None,
+            last_audible: None,
             last_peak: -80.0,
             loud: -80.0,
             attack: 0.0,
@@ -301,6 +310,9 @@ impl Sense {
             let weight = if level > self.loud { 0.25 } else { 0.15 };
             self.loud += weight * (level - self.loud);
         }
+        if self.loud > SILENCE {
+            self.last_audible = Some(at);
+        }
         self.last_peak = level;
         self.last_sound = Some(at);
     }
@@ -335,7 +347,11 @@ impl Sense {
 
     /// Combine the fresh signals. Returns nothing while the game can be neither heard nor seen.
     pub fn update(&mut self, now: Instant) -> Option<Reading> {
-        let (hears, sees) = (self.hears(now), self.sees(now));
+        let sees = self.sees(now);
+        let muted = self
+            .last_audible
+            .is_none_or(|last| now.saturating_duration_since(last) >= MUTED);
+        let hears = self.hears(now) && (sees || !muted);
         if !hears && !sees {
             self.level = None;
             self.waiting = None;
@@ -394,10 +410,14 @@ impl Sense {
             None
         };
 
+        // A new game mostly starts with a menu and loud music. Until its range is known, only a
+        // clear case counts as action.
+        let learning = !self.known && self.loudness.total.max(self.motion.total) < LEARNING;
+        let busy = if learning { 0.78 } else { 0.66 };
         let wanted = match self.pace {
             Pace::Action if level > 0.52 => Pace::Action,
             Pace::Quiet if level < 0.46 => Pace::Quiet,
-            _ if level > 0.66 => Pace::Action,
+            _ if level > busy => Pace::Action,
             _ if level < 0.36 => Pace::Quiet,
             _ => Pace::Moving,
         };
@@ -412,7 +432,11 @@ impl Sense {
         };
         self.waiting = Some((wanted, since));
         let needed = if wanted > self.pace {
-            RISE
+            if hears && self.loud > SILENCE {
+                RISE
+            } else {
+                RISE_UNHEARD
+            }
         } else if self.pace == Pace::Action && wanted == Pace::Quiet {
             SETTLE
         } else {
@@ -517,12 +541,30 @@ mod tests {
     }
 
     #[test]
+    fn a_silent_pause_in_a_game_that_can_only_be_heard_is_quiet() {
+        let mut game = Game::new(None);
+        game.play(40.0, 0.5, 5.0, None, Pace::Action);
+        assert_eq!(game.sense.pace, Pace::Action);
+        for _ in 0..200 {
+            game.now += SOUND_INTERVAL;
+            game.sense.hear(game.now, 0.0);
+            assert!(game.sense.update(game.now).is_some());
+        }
+        assert_eq!(game.sense.pace, Pace::Quiet);
+    }
+
+    #[test]
     fn a_muted_game_still_follows_its_picture() {
         let mut game = Game::new(None);
         game.play(70.0, 0.0, 0.0, Some(0.02), Pace::Quiet);
         let rise = game.play(15.0, 0.0, 0.0, Some(0.35), Pace::Action);
-        assert!(rise.is_some_and(|time| time <= 3.0), "{rise:?}");
+        assert!(rise.is_some_and(|time| time <= 4.0), "{rise:?}");
         assert!(!game.sense.update(game.now).unwrap().hears);
+        // Muted and without a picture there is nothing left to go by.
+        for step in 0..60 {
+            game.sense.hear(game.now + SOUND_INTERVAL * step, 0.0);
+        }
+        assert_eq!(game.sense.update(game.now + SOUND_INTERVAL * 60), None);
     }
 
     #[test]
@@ -541,6 +583,13 @@ mod tests {
             Pace::Action,
             "a short lull keeps the fight going"
         );
+    }
+
+    #[test]
+    fn loud_music_in_the_menu_of_a_new_game_is_not_action_yet() {
+        let mut game = Game::new(None);
+        game.play(40.0, 0.35, 2.0, Some(0.10), Pace::Moving);
+        assert_eq!(game.sense.pace, Pace::Moving, "{:?}", game.sense.level);
     }
 
     #[test]

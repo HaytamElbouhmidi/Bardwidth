@@ -2063,7 +2063,7 @@ impl GameSensor {
         let title = self
             .image_path
             .as_deref()
-            .filter(|program| !self.finder.asked(program))
+            .filter(|program| self.finder.needs_title(program))
             .and_then(|_| self.foreground_title());
         let path = self
             .image_path
@@ -2082,7 +2082,10 @@ impl GameSensor {
                 .image_path
                 .as_deref()
                 .filter(|_| self.steam_id.is_none())
-                .and_then(|program| self.finder.find(program, title))
+                .and_then(|program| {
+                    let process = self.window.map_or(0, |window| window.pid);
+                    self.finder.find(program, process, title)
+                })
                 .map(|game| (game.name.as_str(), "Recognized by its files")),
         };
         // A successful lookup is borrowed from the cache, so steady-state polling

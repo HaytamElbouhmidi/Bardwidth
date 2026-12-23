@@ -1211,6 +1211,68 @@ fn a_game_nobody_has_heard_of_is_followed_by_its_sound_alone() {
     assert_eq!(session.view.scene, Some(Situation::Combat));
 }
 
+/// Run the real worker beside a real game and write down what it notices and plays.
+#[test]
+#[ignore = "Needs a desktop with a running game and BARDWIDTH_WATCH_SECONDS"]
+fn watch_a_real_game() {
+    let seconds: f32 = std::env::var("BARDWIDTH_WATCH_SECONDS")
+        .unwrap()
+        .parse()
+        .unwrap();
+    let engine = Engine::start(eframe::egui::Context::default());
+    let start = Instant::now();
+    let mut playing = false;
+    let mut last = String::new();
+    while start.elapsed().as_secs_f32() < seconds {
+        thread::sleep(Duration::from_millis(100));
+        let view = engine.view.lock().unwrap().clone();
+        if !playing && !view.db.songs.is_empty() && !view.scanning {
+            playing = true;
+            let _ = engine.tx.send(Command::Toggle);
+        }
+        let action = view.action.map_or_else(
+            || "no signal".to_owned(),
+            |action| {
+                format!(
+                    "{:<14} hears {} sees {}",
+                    action.pace.label(),
+                    u8::from(action.hears),
+                    u8::from(action.sees)
+                )
+            },
+        );
+        let song = view.track().map_or_else(String::new, |song| {
+            format!("{} (energy {})", song.title, song.energy)
+        });
+        let line = format!(
+            "{:<24} {action} | {:<22} {:<30} | wants {} | {song} | {}",
+            view.game.as_deref().unwrap_or("none"),
+            view.live_reading.activity,
+            view.live_reading.source,
+            view.energy,
+            view.adaptive_response.label(),
+        );
+        if line != last {
+            println!(
+                "{:6.1} level {:.2} song {:5.1} {line}",
+                start.elapsed().as_secs_f32(),
+                view.action.map_or(0.0, |action| action.level),
+                view.elapsed,
+            );
+            last = line;
+        }
+    }
+    let view = engine.view.lock().unwrap().clone();
+    println!(
+        "songs {} playing {:?} {} {} {}",
+        view.db.songs.len(),
+        view.current,
+        view.playback_error,
+        view.storage_error,
+        view.system_status
+    );
+}
+
 #[test]
 fn desktop_play_starts_with_the_reported_calm_context_without_waiting_for_game_cues() {
     let (_directory, mut session) = session();

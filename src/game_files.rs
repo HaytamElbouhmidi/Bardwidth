@@ -52,19 +52,29 @@ const NOT_GAMES: &[&str] = &[
     "borderlessgaming",
     "cheatengine",
     "ds4windows",
+    "ffplay",
+    "flowblade",
     "godot",
     "joytokey",
+    "kdenlive",
+    "kodi",
     "krita",
     "launchbox",
     "losslessscaling",
     "lutris",
+    "melt",
+    "milkytracker",
     "modorganizer",
     "msiafterburner",
     "nexusmods",
     "obs",
+    "openshot",
     "playnite",
+    "qemu",
     "retool",
     "rtss",
+    "scrcpy",
+    "shotcut",
     "skif",
     "soundpad",
     "ue4editor",
@@ -238,17 +248,28 @@ pub(crate) struct Finder {
 }
 
 impl Finder {
-    /// Whether this program was looked at already, or is being looked at now.
-    pub(crate) fn asked(&self, program: &Path) -> bool {
-        self.known.iter().any(|(path, _)| path == program)
-            || self
-                .pending
-                .as_ref()
-                .is_some_and(|pending| pending.program == program)
+    /// Whether a title is needed, because this program was not looked at yet or runs many others.
+    pub(crate) fn needs_title(&self, program: &Path) -> bool {
+        interpreter(&stem(program))
+            || !self.known.iter().any(|(path, _)| path == program)
+                && self
+                    .pending
+                    .as_ref()
+                    .is_none_or(|pending| pending.program != program)
     }
 
     /// The answer for this program once it is known. The first call starts looking.
-    pub(crate) fn find(&mut self, program: &Path, title: Option<String>) -> Option<&FoundGame> {
+    pub(crate) fn find(
+        &mut self,
+        program: &Path,
+        process: u32,
+        title: Option<String>,
+    ) -> Option<&FoundGame> {
+        // One interpreter runs many programs. Their window titles tell them apart.
+        let key = match &title {
+            Some(title) if interpreter(&stem(program)) => program.join(title),
+            _ => program.to_path_buf(),
+        };
         if let Some(pending) = &self.pending {
             let result = match pending.result.try_recv() {
                 Err(TryRecvError::Empty) => None,
@@ -263,7 +284,7 @@ impl Finder {
                 }
             }
         }
-        if let Some(index) = self.known.iter().position(|(path, _)| path == program) {
+        if let Some(index) = self.known.iter().position(|(path, _)| *path == key) {
             return self.known[index].1.as_ref();
         }
         if self.pending.is_none() {
@@ -272,15 +293,15 @@ impl Finder {
             let started = std::thread::Builder::new()
                 .name("game-files".into())
                 .spawn(move || {
-                    let _ = sender.send(examine(&path, title.as_deref()));
+                    let _ = sender.send(examine(&path, process, title.as_deref()));
                 });
             if started.is_ok() {
                 self.pending = Some(Pending {
-                    program: program.to_path_buf(),
+                    program: key,
                     result,
                 });
             } else {
-                self.known.push_back((program.to_path_buf(), None));
+                self.known.push_back((key, None));
             }
         }
         None
@@ -375,6 +396,24 @@ fn other_program(stem: &str) -> bool {
         })
 }
 
+/// Programs that run other programs, such as a game written in Perl.
+fn interpreter(stem: &str) -> bool {
+    let name = stem.trim_end_matches(|c: char| c.is_ascii_digit() || c == '.');
+    matches!(
+        name,
+        "java"
+            | "javaw"
+            | "love"
+            | "lua"
+            | "luajit"
+            | "mono"
+            | "perl"
+            | "python"
+            | "pythonw"
+            | "ruby"
+    )
+}
+
 fn component(path: &Path) -> Option<String> {
     Some(path.file_name()?.to_str()?.to_lowercase())
 }
@@ -391,20 +430,33 @@ fn unreal_root(program: &Path) -> Option<&Path> {
     (component(project)? != "engine").then_some(project)
 }
 
-fn examine(program: &Path, title: Option<&str>) -> Option<FoundGame> {
+fn examine(program: &Path, process: u32, title: Option<&str>) -> Option<FoundGame> {
     let stem = stem(program);
-    if !program.is_absolute() || stem.is_empty() || other_program(&stem) {
+    if !program.is_absolute() || stem.is_empty() {
         return None;
     }
+    let title = title.filter(|title| !title.contains(['/', '\\']));
     let named = |root: Option<&Path>| {
         Some(FoundGame {
             name: name(program, &stem, root, title),
         })
     };
+    if interpreter(&stem) {
+        return title
+            .and_then(titled_entry)
+            .map(|name| FoundGame { name })
+            .or_else(|| uses_game_libraries(process).then(|| named(None)).flatten());
+    }
+    if other_program(&stem) {
+        return None;
+    }
     if let Some(name) = system_entry(program, &stem, title) {
         return name
             .map(|name| FoundGame { name })
             .or_else(|| named(program.parent()));
+    }
+    if uses_game_libraries(process) {
+        return named(program.parent());
     }
     if belongs_to_system(program) {
         return None;
@@ -554,6 +606,48 @@ fn name(program: &Path, stem: &str, root: Option<&Path>, title: Option<&str>) ->
         .unwrap_or_else(|| spaced(stem))
 }
 
+/// Libraries for pictures, sound and controllers that games load on Linux. Two that other
+/// programs use as well count only together. Only the names of loaded files are read.
+#[cfg(target_os = "linux")]
+fn game_libraries(loaded: &str) -> bool {
+    const GAMES: &[&str] = &[
+        "libSDL-1",
+        "libSDL2",
+        "libSDL3",
+        "liballegro",
+        "libfmod",
+        "libglut",
+        "libirrlicht",
+        "libOgreMain",
+        "libraylib",
+        "libsfml",
+        "libsteam_api",
+        "UnityPlayer",
+    ];
+    const SHARED: &[&str] = &["libglfw", "libopenal"];
+    let has = |name: &&str| loaded.contains(&format!("/{name}"));
+    GAMES.iter().any(&has) || SHARED.iter().all(has)
+}
+
+/// Other systems protect games from programs that look inside them, so nothing is read there.
+fn uses_game_libraries(process: u32) -> bool {
+    #[cfg(target_os = "linux")]
+    {
+        use std::io::Read;
+        let mut loaded = Vec::new();
+        process != 0
+            && std::fs::File::open(format!("/proc/{process}/maps"))
+                .and_then(|file| file.take(4 * 1024 * 1024).read_to_end(&mut loaded))
+                .is_ok()
+            && game_libraries(&String::from_utf8_lossy(&loaded))
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = process;
+        false
+    }
+}
+
 /// Programs of the operating system itself are not games, whatever lies beside them.
 fn belongs_to_system(program: &Path) -> bool {
     #[cfg(windows)]
@@ -592,9 +686,8 @@ fn system_entry(program: &Path, stem: &str, _: Option<&str>) -> Option<Option<St
         .then_some(None)
 }
 
-/// Linux programs name their place in the application menu, and games have one of their own.
 #[cfg(target_os = "linux")]
-fn system_entry(program: &Path, stem: &str, title: Option<&str>) -> Option<Option<String>> {
+fn menu_folders() -> Vec<PathBuf> {
     let mut folders = vec![
         PathBuf::from("/usr/local/share/applications"),
         PathBuf::from("/usr/share/applications"),
@@ -605,12 +698,33 @@ fn system_entry(program: &Path, stem: &str, title: Option<&str>) -> Option<Optio
         folders.insert(0, home.join(".local/share/applications"));
         folders.push(home.join(".local/share/flatpak/exports/share/applications"));
     }
-    menu_entry(&folders, stem, title).map(Some).or_else(|| {
-        ["/usr/games", "/usr/local/games"]
-            .iter()
-            .any(|games| program.starts_with(games))
-            .then_some(None)
-    })
+    folders
+}
+
+/// A game in the application menu whose name is exactly the title of the window.
+fn titled_entry(title: &str) -> Option<String> {
+    #[cfg(target_os = "linux")]
+    {
+        menu_entry(&menu_folders(), "", Some(title))
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = title;
+        None
+    }
+}
+
+/// Linux programs name their place in the application menu, and games have one of their own.
+#[cfg(target_os = "linux")]
+fn system_entry(program: &Path, stem: &str, title: Option<&str>) -> Option<Option<String>> {
+    menu_entry(&menu_folders(), stem, title)
+        .map(Some)
+        .or_else(|| {
+            ["/usr/games", "/usr/local/games"]
+                .iter()
+                .any(|games| program.starts_with(games))
+                .then_some(None)
+        })
 }
 
 #[cfg(not(any(windows, target_os = "linux")))]
@@ -670,7 +784,7 @@ fn menu_game(text: &str, stem: &str, title: Option<&str>) -> Option<String> {
                 starts |= value.split_whitespace().any(|word| {
                     let word = word.trim_matches('"');
                     let word = word.strip_prefix("--command=").unwrap_or(word);
-                    word.rsplit('/').next() == Some(stem)
+                    !stem.is_empty() && word.rsplit('/').next() == Some(stem)
                 });
             }
             _ => {}
@@ -710,7 +824,7 @@ mod tests {
         }
 
         fn name(&self, program: &str, title: Option<&str>) -> Option<String> {
-            examine(&self.0.path().join(program), title).map(|game| game.name)
+            examine(&self.0.path().join(program), 0, title).map(|game| game.name)
         }
     }
 
@@ -861,7 +975,7 @@ mod tests {
     fn show_installed_programs() {
         for program in std::env::var("BARDWIDTH_PROGRAMS").unwrap().lines() {
             let start = std::time::Instant::now();
-            let game = examine(Path::new(program), None).map(|game| game.name);
+            let game = examine(Path::new(program), 0, None).map(|game| game.name);
             println!("{program}: {game:?} in {:?}", start.elapsed());
         }
     }
@@ -873,20 +987,45 @@ mod tests {
         let mut finder = Finder::default();
         let start = std::time::Instant::now();
         let name = loop {
-            if let Some(game) = finder.find(&program, Some("New Game, Again".into())) {
+            if let Some(game) = finder.find(&program, 0, Some("New Game, Again".into())) {
                 break game.name.clone();
             }
             assert!(start.elapsed().as_secs() < 20);
             std::thread::sleep(std::time::Duration::from_millis(5));
         };
         assert_eq!(name, "New Game, Again");
-        assert!(finder.asked(&program) && !finder.asked(disk.0.path()));
-        let again = finder.find(&program, None);
+        assert!(!finder.needs_title(&program) && finder.needs_title(disk.0.path()));
+        assert!(finder.needs_title(Path::new("/usr/bin/perl5.38")));
+        let again = finder.find(&program, 0, None);
         assert_eq!(
             again.map(|game| game.name.as_str()),
             Some("New Game, Again")
         );
         assert!(finder.pending.is_none());
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn loaded_libraries_tell_a_game_from_other_linux_programs() {
+        let maps = |names: &[&str]| {
+            names
+                .iter()
+                .map(|name| format!("7f00-7f01 r-xp 00000000 08:01 1  /usr/lib/{name}\n"))
+                .collect::<String>()
+        };
+        assert!(game_libraries(&maps(&[
+            "libc.so.6",
+            "libSDL2-2.0.so.0.3000.0"
+        ])));
+        assert!(game_libraries(&maps(&["libglut.so.3.12.0"])));
+        assert!(game_libraries(&maps(&["libglfw.so.3", "libopenal.so.1"])));
+        assert!(!game_libraries(&maps(&[
+            "libopenal.so.1",
+            "libGL.so.1",
+            "libQt6Core.so.6"
+        ])));
+        assert!(!game_libraries(&maps(&["libnotSDL2.so"])));
+        assert!(!uses_game_libraries(0) && !uses_game_libraries(std::process::id()));
     }
 
     #[cfg(target_os = "linux")]

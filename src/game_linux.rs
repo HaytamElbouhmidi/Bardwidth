@@ -214,9 +214,7 @@ impl Display {
         if attrs.map_state != MapState::VIEWABLE {
             return None;
         }
-        let pid = self
-            .property32(handle, self.atoms._NET_WM_PID, AtomEnum::CARDINAL)
-            .unwrap_or(0);
+        let pid = self.process_of(handle).unwrap_or(0);
         if pid == std::process::id() {
             return None;
         }
@@ -230,6 +228,33 @@ impl Display {
             visual: attrs.visual,
         });
         Some(window)
+    }
+
+    /// The process behind a window. Old games do not name it, and packaged games can give the
+    /// number they have inside their package, so the X server is asked as well.
+    fn process_of(&self, window: u32) -> Option<u32> {
+        use x11rb::protocol::res::{ClientIdMask, ClientIdSpec, ConnectionExt as _};
+        let named = self.property32(window, self.atoms._NET_WM_PID, AtomEnum::CARDINAL);
+        if named.is_some_and(|pid| std::fs::read_link(format!("/proc/{pid}/exe")).is_ok()) {
+            return named;
+        }
+        let connected = || {
+            let reply = self
+                .conn
+                .res_query_client_ids(&[ClientIdSpec {
+                    client: window,
+                    mask: ClientIdMask::LOCAL_CLIENT_PID,
+                }])
+                .ok()?
+                .reply()
+                .ok()?;
+            reply
+                .ids
+                .iter()
+                .find_map(|id| id.value.first().copied())
+                .filter(|pid| *pid != 0 && *pid != std::process::id())
+        };
+        connected().or(named)
     }
 
     fn property_bytes(&self, window: u32, property: Atom, kind: Atom) -> Option<Vec<u8>> {
@@ -314,9 +339,7 @@ impl Display {
     }
 
     fn start_candidate(&mut self, handle: u32, foreground: bool) -> Option<StartCandidate> {
-        let pid = self
-            .property32(handle, self.atoms._NET_WM_PID, AtomEnum::CARDINAL)
-            .unwrap_or(0);
+        let pid = self.process_of(handle).unwrap_or(0);
         if pid == std::process::id() {
             return None;
         }
@@ -515,11 +538,7 @@ impl Display {
             .ok()
             .and_then(|reply| reply.reply().ok())
             .ok_or(CaptureIssue::SourceClosed)?;
-        if self
-            .property32(handle, self.atoms._NET_WM_PID, AtomEnum::CARDINAL)
-            .unwrap_or(0)
-            != window.pid
-        {
+        if self.process_of(handle).unwrap_or(0) != window.pid {
             return Err(CaptureIssue::SourceClosed);
         }
         if attrs.map_state != MapState::VIEWABLE {
@@ -891,10 +910,7 @@ pub(super) fn source_owned(window: Window) -> bool {
             .ok()?
             .reply()
             .ok()?;
-        Some(
-            display.property32(handle, display.atoms._NET_WM_PID, AtomEnum::CARDINAL)
-                == Some(window.pid),
-        )
+        Some(display.process_of(handle) == Some(window.pid))
     })
     .unwrap_or(false)
 }

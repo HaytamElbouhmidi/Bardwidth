@@ -68,6 +68,8 @@ const MAX_START_SEARCHES: u8 = 3;
 const AUTO_QUEUE_LENGTH: usize = 5;
 const RESUME_INTERVAL: Duration = Duration::from_secs(10);
 const HABITS_INTERVAL: Duration = Duration::from_secs(120);
+/// About one second of pictures.
+const BOSS_PICTURES: u8 = 4;
 
 struct Discovery {
     result: Receiver<Result<Vec<Track>, String>>,
@@ -777,6 +779,7 @@ struct Session {
     combat_tracker: auto_cues::CombatTracker,
     action: crate::action::Sense,
     habits_saved: Instant,
+    boss_pictures: u8,
     scene_window: Option<Window>,
     scene_profile: Option<String>,
     scene_content_epoch: u64,
@@ -874,7 +877,12 @@ impl Session {
             system_watcher: {
                 #[cfg(test)]
                 {
-                    SystemWatcher::inert()
+                    // Only the live run beside a real game listens to the computer.
+                    if std::env::var_os("BARDWIDTH_WATCH_SECONDS").is_some() {
+                        SystemWatcher::new()
+                    } else {
+                        SystemWatcher::inert()
+                    }
                 }
                 #[cfg(not(test))]
                 {
@@ -910,6 +918,7 @@ impl Session {
             combat_tracker: auto_cues::CombatTracker::default(),
             action: crate::action::Sense::default(),
             habits_saved: Instant::now(),
+            boss_pictures: 0,
             scene_window: None,
             scene_profile: None,
             scene_content_epoch: 0,
@@ -4721,8 +4730,25 @@ impl Session {
                 });
             }
             let combat = self.combat_tracker.observe(genre, &rgb, now);
-            auto_cues::detect(genre, &rgb)
+            // A red bar in a menu can look like the health of a boss. A fight is also loud or fast.
+            let calm = self
+                .view
+                .scene
+                .is_none_or(|scene| !adaptive_music::is_pressure(scene))
+                && self.view.action.is_some_and(|action| {
+                    action.pace != crate::action::Pace::Action && action.level < 0.5
+                });
+            let shape = auto_cues::detect(genre, &rgb);
+            // A boss keeps its health bar for a while. A passing shape does not.
+            self.boss_pictures = if shape == Some(Situation::Boss) {
+                self.boss_pictures.saturating_add(1)
+            } else {
+                0
+            };
+            shape
+                .filter(|scene| *scene != Situation::Boss || self.boss_pictures >= BOSS_PICTURES)
                 .or_else(|| combat.then_some(Situation::Combat))
+                .filter(|scene| !calm || !adaptive_music::is_pressure(*scene))
                 .map(|situation| Detection {
                     situation,
                     evidence: Evidence::Hud,

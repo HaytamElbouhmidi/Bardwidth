@@ -3,7 +3,6 @@ use super::*;
 use crate::{
     catalog::ENERGY_HELP,
     game::{CaptureIssue, CaptureMode},
-    profile::GameGenre,
 };
 
 /// Music energy has one control everywhere. Following the game is one of its choices.
@@ -397,6 +396,7 @@ impl App {
 
     #[cfg(any(target_os = "linux", test))]
     fn screen_sharing(&self, ui: &mut Ui, v: &View) {
+        use crate::profile::GameGenre;
         widgets::heading(
             ui,
             "Screen sharing on Wayland",
