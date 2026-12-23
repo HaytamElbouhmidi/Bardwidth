@@ -194,8 +194,6 @@ impl MotionApp {
             active: true,
             provisional: false,
         };
-        // A strong song plays, so the production rules decide how far it steps back.
-        self.view.current = Some("sample:drive".into());
         self.view.softness = crate::adaptive_music::softness(2, rule.energy);
         self.view.adaptive_response = if reading.pace == Pace::Action {
             crate::adaptive_music::Status::CurrentFits
@@ -286,6 +284,16 @@ impl eframe::App for MotionApp {
             self.view = sample_view();
             Arc::make_mut(&mut self.view.db).appearance = DARK_GREEN;
             Arc::make_mut(&mut self.view.db).language = LanguagePreferences::default();
+            if demo.name == "game-sync" {
+                // A strong song plays, so the production rules decide how far it steps back.
+                let db = Arc::make_mut(&mut self.view.db);
+                for song in Arc::make_mut(&mut db.songs) {
+                    if song.id == "sample:trail" {
+                        song.energy = 2;
+                    }
+                }
+                self.view.current = Some("sample:trail".into());
+            }
             self.app = fixture_app(ctx, &self.view);
             let (tx, commands) = mpsc::channel();
             self.app.engine.tx = tx;
