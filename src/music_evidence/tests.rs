@@ -1075,6 +1075,20 @@ fn clips_previews_and_shared_names_do_not_count_as_that_music() {
             "New FEN song Consequence -- New DARKANE -- New DAGOBA",
             "rockandmetalnewz",
         ),
+        (
+            "Bofuri OP Parodi Lirik Indonesia | Junjou No Afilia - Kyuukyoku Unbalance!",
+            "Uploader",
+        ),
+        (
+            "TVアニメ『スケートリーディング☆スターズ』キャラクターソングミニアルバム① 試聴動画",
+            "Uploader",
+        ),
+        (
+            "David Oistrakh: The Violinist Who Revolutionized Classical Music",
+            "Uploader",
+        ),
+        ("Undertale | ALL Undertale Naming Eastereggs!", "Uploader"),
+        ("Audiosurf - Darude - Sandstorm", "Uploader"),
     ] {
         assert!(
             versions(title, channel).contains(Version::FanEdits),
@@ -1092,6 +1106,8 @@ fn clips_previews_and_shared_names_do_not_count_as_that_music() {
             "Uploader",
         ),
         ("Imagine Dragons - Enemy (Official Music Video)", "Uploader"),
+        ("Hans Zimmer - Time (Extended Version)", "Uploader"),
+        ("Joe Hisaishi - Summer (Original Version)", "Uploader"),
         ("Blink-182 - What's My Age Again? 1999", "Uploader"),
     ] {
         assert_eq!(versions(title, channel), Versions::default(), "{title}");
@@ -1102,6 +1118,9 @@ fn clips_previews_and_shared_names_do_not_count_as_that_music() {
         "Ed Sheeran - Perfect - Male Version",
         "Coldplay - Yellow (Choir Version)",
         "Ed Sheeran - Perfect (Acoustic Version)",
+        "Hans Zimmer - Interstellar Theme | EPIC EMOTIONAL VERSION",
+        "Interstellar (Main Theme Piano)",
+        "GLADIATOR - Hans Zimmer & Lisa Gerrard, arr. Frank Bernaerts - Concert Band Version",
     ] {
         assert!(
             versions(title, "Uploader").contains(Version::Covers),
@@ -1130,6 +1149,23 @@ fn clips_previews_and_shared_names_do_not_count_as_that_music() {
         ("LOFI (Video Oficial)", "Uploader", NONE, ""),
         // Two performers called Lucero make different kinds of music.
         ("Lucero - Ya No (Video Oficial)", "Uploader", NONE, ""),
+        // On the channel of the performer, the other half of the title is the song.
+        ("Jessie Reyez - Body Count", "Jessie Reyez", NONE, ""),
+        (
+            "BRONZE AVERY - HEATWAVE (Official Video)",
+            "BRONZE AVERY",
+            NONE,
+            "",
+        ),
+        ("Isenmor - Saxon Shore", "Isenmor", NONE, ""),
+        ("Body Count (Official Audio) - Shilow", "Shilow", NONE, ""),
+        ("Body Count - Black Hoodie", "Uploader", ROCK, ""),
+        (
+            "Listen if you like Benson Boone and Ritt Momney - Feel the Change",
+            "Uploader",
+            NONE,
+            "",
+        ),
         // The song belongs to one show, whatever game the video shows.
         (
             "Genshin Impact Anime Opening「 Ikimonogakari - Netsujou no Spectrum 」",

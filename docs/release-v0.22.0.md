@@ -16,7 +16,7 @@ Bardwidth compares the title, channel and video details with offline lists of na
 | Anime titles | 82,845 |
 | Anime openings, endings and insert songs | 40,490 |
 | Films and series from every country | 50,181 |
-| Artists in every category | 60,391 |
+| Artists in every category | 60,394 |
 
 - A known title needs a soundtrack term, a known performer or a known theme song beside it.
 - Phonk edits, type beats, AMVs, reactions and gameplay clips no longer count as game, anime or film music. Neither do songs that fans write about a character.

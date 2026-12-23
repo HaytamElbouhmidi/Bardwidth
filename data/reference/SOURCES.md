@@ -14,7 +14,7 @@ A YouTube upload can show an anime picture, use the word anime and still be a ph
 | `anime.tsv` | 82,845 | Anime titles in English, Japanese and other languages, with their common spellings |
 | `anime-songs.tsv` | 40,490 | Openings, endings and insert songs with their performers |
 | `films.tsv` | 50,181 | Films and series from every country |
-| `artists.tsv` | 60,391 | Artists with the categories they record in |
+| `artists.tsv` | 60,394 | Artists with the categories they record in |
 
 Counts exclude the two comment lines at the top of each file.
 

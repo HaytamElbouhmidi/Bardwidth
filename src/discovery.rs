@@ -3,7 +3,7 @@
 use crate::{
     catalog::{MusicCategory, genres},
     import::Track,
-    music_reference::{self as reference, Source},
+    music_reference::{self as reference, Artist, Source},
     profile::{Mood, Situation, SituationRule},
     song_language::{Language, LanguageMode, LanguagePreferences},
 };
@@ -147,7 +147,7 @@ pub(crate) fn known_music_query(
         }
         MusicCategory::FilmTv => {
             if round.is_multiple_of(3) {
-                let name = known_performer(category, rule, voices, renown, seed)?;
+                let (name, _) = known_performer(category, rule, voices, renown, seed)?;
                 format!("{name} score main theme")
             } else {
                 let name = known_title(Source::Film, rule, renown, seed)?;
@@ -156,17 +156,36 @@ pub(crate) fn known_music_query(
         }
         MusicCategory::Other => return None,
         _ => {
-            let name = known_performer(category, rule, voices, renown, seed)?;
+            let (name, artist) = known_performer(category, rule, voices, renown, seed)?;
+            let hint = meaning(category);
+            let clear = !artist.ordinary && !artist.phrase || name.split(' ').any(|w| w == hint);
+            let hint = if clear { "" } else { hint };
             let form = match category {
                 MusicCategory::Classical | MusicCategory::OtherSoundtracks => {
                     ["", "official audio"]
                 }
                 _ => ["official audio", "official video"],
             }[round % 2];
-            format!("{name} {form}")
+            format!("{name} {hint} {form}")
         }
     };
     Some(bounded_query(&query))
+}
+
+/// Queen and Metallica are also dictionary words, so a search for them says which kind of act.
+fn meaning(category: MusicCategory) -> &'static str {
+    match category {
+        MusicCategory::Pop => "pop",
+        MusicCategory::Rap => "rap",
+        MusicCategory::RockMetal => "band",
+        MusicCategory::Electronic => "electronic",
+        MusicCategory::AmbientLoFi => "ambient",
+        MusicCategory::Classical => "classical",
+        MusicCategory::JazzBlues => "jazz",
+        MusicCategory::SoulRnb => "soul",
+        MusicCategory::CountryFolk => "country",
+        _ => "music",
+    }
 }
 
 fn known_title(source: Source, rule: SituationRule, renown: u8, seed: u64) -> Option<String> {
@@ -244,7 +263,7 @@ fn known_performer(
     voices: &Voices,
     renown: u8,
     seed: u64,
-) -> Option<String> {
+) -> Option<(&'static str, Artist)> {
     let mut nearby = None;
     let mut lesser = None;
     for attempt in 0..DRAWS * 2 {
@@ -253,8 +272,11 @@ fn known_performer(
         };
         // Labels are listed to credit their channels. Their names find studio tours.
         let label = name.ends_with(" records") || name.ends_with(" recordings");
+        // A small act counts for its main style, and a name like an ordinary phrase finds others.
+        let distinct = !artist.ordinary && !artist.phrase;
+        let fits = artist.standing == 3 || (artist.main == Some(category) && distinct);
         if !artist.categories.contains(category)
-            || artist.ordinary
+            || !fits
             || label
             || !voices.suit(artist.language, renown)
         {
@@ -262,14 +284,14 @@ fn known_performer(
         }
         if artist.standing < renown {
             // A language with few listed performers still gets a search.
-            lesser.get_or_insert_with(|| name.to_owned());
+            lesser.get_or_insert((name, artist));
             continue;
         }
         if artist.energy == rule.energy {
-            return Some(name.to_owned());
+            return Some((name, artist));
         }
         if nearby.is_none() {
-            nearby = Some(name.to_owned());
+            nearby = Some((name, artist));
         } else if attempt > DRAWS {
             break;
         }
@@ -523,9 +545,9 @@ mod tests {
             languages: [Language::Hindi, Language::Punjabi].into(),
         };
         for seed in 0..60 {
-            let name = known_performer(MusicCategory::Pop, ANY, &english(&language), 0, seed);
-            let name = name.unwrap();
-            let artist = reference::artist(&name).unwrap();
+            let voices = english(&language);
+            let pick = known_performer(MusicCategory::Pop, ANY, &voices, 0, seed);
+            let artist = pick.unwrap().1;
             assert!(artist.categories.contains(MusicCategory::Pop));
             assert!(!matches!(
                 artist.language,
@@ -537,9 +559,9 @@ mod tests {
         for seed in 0..20 {
             let renown = RENOWN[seed as usize % 4];
             let voices = english(&language);
-            let name = known_performer(MusicCategory::Pop, ANY, &voices, renown, seed).unwrap();
+            let pick = known_performer(MusicCategory::Pop, ANY, &voices, renown, seed);
             assert!(matches!(
-                reference::artist(&name).unwrap().language,
+                pick.unwrap().1.language,
                 Some(Language::Korean) | None
             ));
         }
@@ -558,8 +580,9 @@ mod tests {
         let spoken = |voices: &Voices, renown: u8| -> BTreeSet<Language> {
             (0..120)
                 .filter_map(|seed| {
-                    known_performer(MusicCategory::Pop, ANY, voices, renown, seed)
-                        .and_then(|name| reference::artist(&name)?.language)
+                    known_performer(MusicCategory::Pop, ANY, voices, renown, seed)?
+                        .1
+                        .language
                 })
                 .collect()
         };
@@ -588,6 +611,36 @@ mod tests {
     }
 
     #[test]
+    fn famous_names_that_are_also_words_are_searched_with_their_style() {
+        let choice = LanguagePreferences::default();
+        let voices = english(&choice);
+        let mut words = 0;
+        for seed in 0..400 {
+            let (name, artist) =
+                known_performer(MusicCategory::RockMetal, ANY, &voices, 3, seed).unwrap();
+            if artist.ordinary {
+                words += 1;
+                let query =
+                    known_music_query(MusicCategory::RockMetal, ANY, None, &voices, 0, seed);
+                assert_eq!(query, Some(format!("{name} band official audio")));
+            }
+        }
+        assert!(words > 20, "{words}");
+        // A small act needs a name of its own and the right main style.
+        for seed in 0..120 {
+            let (name, artist) =
+                known_performer(MusicCategory::Classical, ANY, &voices, 0, seed).unwrap();
+            assert!(
+                artist.standing == 3
+                    || !artist.ordinary
+                        && !artist.phrase
+                        && artist.main == Some(MusicCategory::Classical),
+                "{name}"
+            );
+        }
+    }
+
+    #[test]
     fn famous_and_little_known_names_take_turns() {
         let choice = LanguagePreferences::default();
         for round in 0..80 {
@@ -597,7 +650,7 @@ mod tests {
             let game = reference::title(Source::Game, &reference::key(&game)).unwrap();
             let voices = english(&choice);
             let band = known_performer(MusicCategory::RockMetal, ANY, &voices, renown, seed);
-            let band = reference::artist(&band.unwrap()).unwrap();
+            let (_, band) = band.unwrap();
             if renown >= 2 {
                 assert!(game.popularity >= renown);
             }

@@ -302,7 +302,7 @@ GENRES: list[tuple[re.Pattern[str], str, int]] = [
         (r"\banime\b|anison|anisong", "N", 1),
         (r"film scor|film music|\bscores?\b|soundtrack|movie|television music|^film$", "M", 1),
         (r"filmi|playback|bollywood|hindustani|carnatic|indian classical|bhangra|ghazal|qawwali|bhajan|sufi", "W", 1),
-        (r"(persian|ottoman|turkish|arabic|chinese|korean|japanese|iranian|azerbaijani|andalusi|thai|indonesian) (classical|traditional|folk)", "W", 0),
+        (r"(indian|hindustani|carnatic|persian|ottoman|turkish|arabic|chinese|korean|japanese|iranian|azerbaijani|andalusi|thai|indonesian) (classical|traditional|folk)", "W", 0),
         (r"comedy|parody|novelty|spoken|stand up|children|satire|christmas|podcast|audiobook|poetry", "W", 1),
         (r"musical theat|show tunes|broadway|\bmusicals?\b", "O", 1),
         (r"lo ?fi hip hop|chillhop|lofi beats", "A", 0),
@@ -395,9 +395,34 @@ FACTS = re.compile(
 )
 
 
+QUALIFIERS = {
+    "alternative", "indie", "experimental", "progressive", "psychedelic", "christian", "classical", "latin", "electronic",
+    "industrial", "acoustic", "avant garde", "hardcore", "world", "folk", "pop", "jazz", "vocal", "traditional irish",
+}
+
+
+def separate(label: str) -> list[str]:
+    """Many articles list styles without punctuation, such as "post rock ambient shoegaze"."""
+    if label.count(" ") < 3:
+        return [label]
+    found = sorted((match.start(), -match.end(), match[0]) for pattern, _, _ in GENRES for match in pattern.finditer(label))
+    parts: list[str] = []
+    end = 0
+    for start, stop, part in found:
+        if start < end:
+            continue
+        # The last word decides what "alternative hip hop" is.
+        if parts and start == end + 1 and parts[-1] in QUALIFIERS:
+            parts.pop()
+        parts.append(part)
+        end = -stop
+    return parts if len(parts) > 1 else [label]
+
+
 def genre_categories(labels: list[str]) -> tuple[dict[str, float], float]:
     weights: dict[str, float] = collections.defaultdict(float)
     energy, total = 0.0, 0.0
+    labels = [part for label in labels for part in separate(label)]
     for index, label in enumerate(labels[:8]):
         weight = (1.0, 0.8, 0.6)[index] if index < 3 else 0.45
         for pattern, categories, level in GENRES:

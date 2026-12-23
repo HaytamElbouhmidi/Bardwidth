@@ -197,6 +197,8 @@ fn sample(table: &'static str, seed: u64) -> Option<std::str::Split<'static, cha
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Artist {
     pub categories: Categories,
+    /// The style this performer is best known for.
+    pub main: Option<MusicCategory>,
     pub energy: u8,
     pub standing: u8,
     pub language: Option<Language>,
@@ -216,6 +218,7 @@ impl Artist {
         let digit = |index: usize| details.as_bytes().get(index).map(|byte| byte - b'0');
         Some(Self {
             categories: categories.chars().filter_map(category).collect(),
+            main: categories.chars().find_map(category),
             energy: digit(0)?.min(2),
             standing: digit(1)?.min(3),
             language: details.get(2..).and_then(Language::from_code),

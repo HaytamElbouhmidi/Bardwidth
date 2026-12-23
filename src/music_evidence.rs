@@ -471,6 +471,7 @@ const FAN_EDIT: &[&str] = &[
     "type beats", "free beat", "beat instrumental", "typebeat", "montagem", "mtg", "automotivo",
     "beat switch", "earrape", "ear rape", "vine", "ringtone", "whatsapp status", "status video",
     "sigma", "gym motivation", "workout motivation", "villain arc", "aura farming", "parody",
+    "parodi", "parodia", "parodie",
     "ai generated", "suno", "udio", "ai song", "ai music", "unofficial lyrics", "fan made song",
     "fan song", "fansong", "diss track", "nerdcore", "cypher", "rap battle", "epic rap",
     "fan animation", "fanmade", "fan made", "in the style of", "but its", "but it s", "buts its",
@@ -497,7 +498,8 @@ const SPOKEN_JAPANESE: &[&str] = &[
 /// Collections of many songs in one video.
 #[rustfmt::skip]
 const COLLECTED: &[&str] = &[
-    "全op", "全ed", "全曲", "メドレー", "作業用", "睡眠用", "勉強用", "歴代", "まとめ",
+    "全op", "全ed", "全曲", "メドレー", "作業用", "睡眠用", "勉強用", "歴代", "まとめ", "試聴", "クロスフェード",
+    "ダイジェスト",
 ];
 #[rustfmt::skip]
 const PHONK: &[&str] = &[
@@ -535,7 +537,8 @@ const NOT_A_SONG: &[&str] = &[
     "created the music", "composed the music", "behind the score", "behind the music", "drumsticks",
     "rig rundown", "gear tour", "tracking shot", "opening shot", "opening scene", "ending scene",
     "deleted scene", "deleted scenes", "clip of the week", "studio diary", "studio report",
-    "recording drums", "got talent", "blind audition", "blind auditions",
+    "recording drums", "got talent", "blind audition", "blind auditions", "revolutionized",
+    "starter kit", "starter kits", "for beginners", "easter eggs", "eastereggs",
 ];
 /// Someone plays these over a song, so the upload is a performance unless it names a soundtrack.
 #[rustfmt::skip]
@@ -598,14 +601,14 @@ const COVER: &[&str] = &[
     "drumless", "isolated vocals", "vocals only", "vocal only", "without vocals",
     "without the vocals", "no vocals", "vocals removed", "play along", "playalong", "dance cover",
 ];
-/// Performers release their own songs this way too. From anybody else it is a cover.
+/// Before "version", these describe a new arrangement. Performers release their own songs this
+/// way too. From anybody else it is a cover.
 #[rustfmt::skip]
-const RESTYLED: &[&str] = &[
-    "epic version", "orchestral version", "piano version", "guitar version", "violin version",
-    "metal version", "rock version", "jazz version", "lofi version", "acoustic version",
-    "choir version", "male version", "female version", "acoustic ver", "piano ver",
-    "orchestra ver", "orchestral ver", "guitar ver", "violin ver", "metal ver", "rock ver",
-    "jazz ver", "male ver", "female ver",
+const STYLES: &[&str] = &[
+    "epic", "emotional", "orchestral", "orchestra", "symphonic", "piano", "guitar", "violin",
+    "cello", "flute", "sax", "saxophone", "trumpet", "harp", "ukulele", "metal", "metalcore",
+    "rock", "punk", "jazz", "lofi", "acoustic", "choir", "male", "female", "trap", "synthwave",
+    "eurobeat", "medieval", "celtic", "gospel", "marimba",
 ];
 #[rustfmt::skip]
 const REMIX: &[&str] = &[
@@ -632,7 +635,8 @@ const ARRANGED: &[&str] = &[
 #[rustfmt::skip]
 const PLAYED: &[&str] = &[
     "piano solo", "solo piano", "piano arrangement", "on piano", "on guitar", "fingerstyle",
-    "guitar solo", "string quartet", "marching band", "easy to expert", "piano medley",
+    "guitar solo", "string quartet", "marching band", "concert band", "brass band", "wind band",
+    "wind ensemble", "easy to expert", "piano medley",
     "orchestral arrangement", "easy piano", "orchestral transcription",
     "piano transcription", "solo transcription", "transcribed by", "transcribed for", "harmonic analysis",
     "analyzed", "full score",
@@ -1132,6 +1136,9 @@ fn compact(name: &str) -> String {
     name.split(' ').filter(|word| *word != "the").collect()
 }
 
+/// "Listen if you like Ritt Momney" is a song by somebody else.
+const COMPARED: &[&str] = &["if you like", "for fans of", "similar to", "sounds like"];
+
 struct Performer {
     artist: Artist,
     /// The part of the title that names this performer.
@@ -1206,6 +1213,19 @@ fn find_performers(text: &Text, uploader: &str, channel: &Channel) -> Vec<Perfor
         .iter()
         .filter(|segment| !segment.bracketed || segment.quoted)
         .collect();
+    // "Jessie Reyez - Body Count" on her own channel is a song, not the band Body Count.
+    let own_song = match parts.as_slice() {
+        [first, second] => {
+            let own = |segment: &Segment| segment.names.iter().any(|name| channel.is(name));
+            match (own(first), own(second)) {
+                (true, false) => Some(second.span),
+                (false, true) => Some(first.span),
+                _ => None,
+            }
+        }
+        _ => None,
+    };
+    let compared: Vec<_> = text.find(COMPARED).collect();
     for (index, segment) in text.segments.iter().enumerate() {
         let part = text.slice(segment.span);
         // "Show of Hands" by Chris Brook is a song, not the band Show of Hands.
@@ -1214,7 +1234,7 @@ fn find_performers(text: &Text, uploader: &str, channel: &Channel) -> Vec<Perfor
                 .segments
                 .get(index + 1)
                 .is_some_and(|next| text.word(next.span.start) == "by");
-        if credits_another {
+        if credits_another || compared.iter().any(|span| segment.span.contains(*span)) {
             continue;
         }
         let first = parts.len() > 1 && parts[0].span == segment.span;
@@ -1223,7 +1243,9 @@ fn find_performers(text: &Text, uploader: &str, channel: &Channel) -> Vec<Perfor
                 continue;
             };
             let uploader = channel.is(name);
-            if uploader && result.iter().any(|known| known.uploader) {
+            if uploader && result.iter().any(|known| known.uploader)
+                || name == part && own_song == Some(segment.span)
+            {
                 continue;
             }
             if !uploader {
@@ -1662,7 +1684,8 @@ fn not_a_song(track: &Track, reading: &Reading) -> bool {
         .iter()
         .any(|word| track.title.contains(word));
     // The game is hidden with the other names, so it is looked up on its own.
-    let played = !reading.scored && text.mentions(RHYTHM_GAMES, &[]);
+    let played = !reading.scored && text.mentions(RHYTHM_GAMES, &[])
+        || !reading.musical && text.mentions(&["audiosurf"], &[]);
     says(NOT_A_SONG)
         || counted
         || played
@@ -1711,10 +1734,27 @@ fn read_versions(track: &Track, reading: &Reading) -> (Versions, bool, bool) {
     if either(ALTERED) {
         versions.insert(Version::Altered);
     }
-    let instrument = text
-        .segments
-        .iter()
-        .any(|segment| segment.bracketed && INSTRUMENTS.contains(&text.slice(segment.span)));
+    // "(piano)" and "(Main Theme Piano)" say what plays the theme.
+    let instrument = text.segments.iter().any(|segment| {
+        segment.bracketed
+            && !segment.quoted
+            && segment.span.len() <= 4
+            && INSTRUMENTS.contains(&text.word(segment.span.end - 1))
+    });
+    let restyled = !reading.original
+        && text.segments.iter().any(|segment| {
+            (segment.span.start + 1..segment.span.end).any(|index| {
+                matches!(text.word(index), "version" | "ver")
+                    && (segment.span.start.max(index.saturating_sub(3))..index).any(|before| {
+                        let style = Span {
+                            start: before,
+                            end: before + 1,
+                        };
+                        STYLES.contains(&text.slice(style))
+                            && !hidden.iter().any(|part| part.overlaps(style))
+                    })
+            })
+        });
     let arranged = !own
         && (ARRANGED.iter().any(|term| text.key.contains(term))
             || (reading.work
@@ -1723,7 +1763,7 @@ fn read_versions(track: &Track, reading: &Reading) -> (Versions, bool, bool) {
                     || uploader.mentions(INSTRUMENTS, &[]))));
     if arranged
         || text.mentions(COVER, hidden)
-        || (!reading.original && text.mentions(RESTYLED, hidden))
+        || restyled
         || uploader.mentions(&["covers", "cover", "karaoke"], &[])
     {
         versions.insert(Version::Covers);
@@ -2317,7 +2357,8 @@ fn every_term() -> impl Iterator<Item = &'static str> {
         PLAYED,
         INSTRUMENTS,
         GAME_PLACES,
-        RESTYLED,
+        STYLES,
+        COMPARED,
     ]
     .into_iter()
     .flatten()
