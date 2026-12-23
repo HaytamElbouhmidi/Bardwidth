@@ -1,4 +1,4 @@
-//! Bardwidth v0.22.0 | Durable rotation, saved preferences and choices for online music.
+//! Bardwidth v0.23.0 | Durable rotation, saved preferences and choices for online music.
 mod evidence;
 mod recording;
 mod rotation;
@@ -24,7 +24,13 @@ use std::{
 };
 use url::Url;
 
-pub const ENERGY: [&str; 3] = ["Calm", "Steady", "Intense"];
+pub const ENERGY: [&str; 3] = ["Relaxed", "Upbeat", "High energy"];
+/// What each energy sounds like and where it fits, for the explanation boxes.
+pub const ENERGY_HELP: [&str; 3] = [
+    "Soft and slow songs. They fit menus, building and quiet moments.",
+    "Songs with a steady beat. They fit travelling and ordinary play.",
+    "Fast and powerful songs. They fit fights, races and boss battles.",
+];
 const MAX_WAIT: u8 = 3;
 const MAX_DISCOVERED: usize = 48;
 const RECENT_RECORDINGS: usize = 1_024;

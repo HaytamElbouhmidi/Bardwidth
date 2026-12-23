@@ -1,4 +1,96 @@
-//! Bardwidth 0.11.0 | Foreground emulator gameplay and window titles.
+//! Bardwidth v0.23.0 | Foreground emulator gameplay and window titles.
+
+/// More programs that run old games: the program, then the name it gives itself in the title.
+/// Their window is followed as a game even when the title does not say which one it is.
+const MORE: &[(&str, &str)] = &[
+    // DOS, adventure and home computer games
+    ("dosbox", "DOSBox"),
+    ("dosbox-x", "DOSBox-X"),
+    ("dosbox-staging", "DOSBox Staging"),
+    ("scummvm", "ScummVM"),
+    ("86box", "86Box"),
+    ("pcem", "PCem"),
+    ("fs-uae", "FS-UAE"),
+    ("winuae", "WinUAE"),
+    ("hatari", "Hatari"),
+    ("steem", "Steem"),
+    ("x64sc", "VICE"),
+    ("xvic", "VICE"),
+    ("fuse-gtk", "Fuse"),
+    ("openmsx", "openMSX"),
+    ("bluemsx", "blueMSX"),
+    ("applewin", "Apple"),
+    ("altirra", "Altirra"),
+    ("tsugaru_cui", "TSUGARU"),
+    // Arcade
+    ("mame", "MAME"),
+    ("fbneo", "FBNeo"),
+    ("supermodel", "Supermodel"),
+    ("teknoparrotui", "TeknoParrot"),
+    ("openparrotloader", "TeknoParrot"),
+    // Nintendo
+    ("snes9x", "Snes9x"),
+    ("snes9x-gtk", "Snes9x"),
+    ("zsnes", "ZSNES"),
+    ("zsnesw", "ZSNES"),
+    ("bsnes", "bsnes"),
+    ("higan", "higan"),
+    ("ares", "ares"),
+    ("mesen", "Mesen"),
+    ("fceux", "FCEUX"),
+    ("nestopia", "Nestopia"),
+    ("puneskin", "puNES"),
+    ("punes", "puNES"),
+    ("project64", "Project64"),
+    ("mupen64plus", "Mupen64Plus"),
+    ("simple64-gui", "simple64"),
+    ("rmg", "Rosalie's Mupen GUI"),
+    ("gopher64", "gopher64"),
+    ("no$gba", "No$gba"),
+    ("nanoboyadvance", "NanoBoyAdvance"),
+    ("skyemu", "SkyEmu"),
+    ("lime3ds", "Lime3DS"),
+    ("mandarine-qt", "Mandarine"),
+    ("suyu", "suyu"),
+    ("sudachi", "sudachi"),
+    ("torzu", "torzu"),
+    ("citron", "citron"),
+    ("eden", "Eden"),
+    // Sega
+    ("fusion", "Kega Fusion"),
+    ("gens", "Gens"),
+    ("blastem", "BlastEm"),
+    ("flycast", "Flycast"),
+    ("redream", "redream"),
+    ("demul", "DEmul"),
+    ("yabause", "Yabause"),
+    ("kronos", "Kronos"),
+    ("ymir", "Ymir"),
+    ("ymir-sdl3", "Ymir"),
+    // Sony, Microsoft and others
+    ("vita3k", "Vita3K"),
+    ("shadps4", "shadPS4"),
+    ("xemu", "xemu"),
+    ("xenia", "xenia"),
+    ("xenia_canary", "xenia-canary"),
+    ("cxbx", "Cxbx-Reloaded"),
+    ("cxbxr", "Cxbx-Reloaded"),
+    ("emuhawk", "BizHawk"),
+    ("mednafen", "Mednafen"),
+    ("stella", "Stella"),
+    // Games made for web browsers and fan-made engines
+    ("ruffle", "Ruffle"),
+    ("ruffle_desktop", "Ruffle"),
+    ("flashplayer", "Adobe Flash Player"),
+    ("mugen", "M.U.G.E.N"),
+    ("ikemen_go", "Ikemen GO"),
+    ("openbor", "OpenBOR"),
+    ("gzdoom", "GZDoom"),
+    ("uzdoom", "UZDoom"),
+    ("zandronum", "Zandronum"),
+    ("dsda-doom", "dsda-doom"),
+    ("eduke32", "EDuke32"),
+];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct EmulatorView<'a> {
@@ -128,17 +220,92 @@ impl Emulator {
 }
 
 pub(crate) fn is_emulator(executable: &str) -> bool {
-    Emulator::from_executable(executable).is_some()
+    Emulator::from_executable(executable).is_some() || another(executable).is_some()
+}
+
+/// Version and system marks may follow the program name, other letters make it another program.
+fn another(executable: &str) -> Option<&'static str> {
+    let file = executable
+        .trim()
+        .trim_matches('"')
+        .rsplit(['/', '\\'])
+        .next()?
+        .to_ascii_lowercase();
+    let stem = file.strip_suffix(".exe").unwrap_or(&file);
+    let stem = stem.strip_suffix(".appimage").unwrap_or(stem);
+    MORE.iter()
+        .filter(|(program, _)| {
+            stem.strip_prefix(program).is_some_and(|rest| {
+                matches!(rest, "" | "32" | "64" | "w" | "64w")
+                    || rest.starts_with(['-', '_', '.', ' '])
+            })
+        })
+        .max_by_key(|(program, _)| program.len())
+        .map(|(_, name)| *name)
+}
+
+/// The game in a title such as `DOSBox 0.74, Cpu speed: 3000 cycles, Program: DOOM`.
+fn named_game<'a>(own: &str, title: &'a str) -> Option<&'a str> {
+    let mut parts = vec![title];
+    for delimiter in [" - ", " | ", " \u{2013} ", " \u{2014} ", ": ", ", ", "    "] {
+        parts = parts
+            .into_iter()
+            .flat_map(|part| part.split(delimiter))
+            .collect();
+    }
+    let own = own.to_ascii_lowercase();
+    let mut after_program = false;
+    let mut found = None;
+    for part in parts.into_iter().map(str::trim) {
+        let lower = part.to_ascii_lowercase();
+        if std::mem::take(&mut after_program) {
+            let shell = matches!(lower.as_str(), "dosbox" | "command" | "4dos" | "autoexec");
+            return (!shell && !lower.is_empty()).then_some(part);
+        }
+        if lower == "program" {
+            after_program = true;
+            continue;
+        }
+        let part = part.split(['(', '[']).next()?.trim();
+        let part = rom_extension(part).map_or(part, |(name, _)| name);
+        let lower = part.to_ascii_lowercase();
+        let status = lower.starts_with(&own)
+            || version_label(part)
+            || chrome(&lower)
+            || !lower.chars().any(char::is_alphabetic)
+            || [
+                "cycles",
+                "cpu speed",
+                "frameskip",
+                "fps",
+                "press ",
+                "to capture",
+                "vsync",
+            ]
+            .iter()
+            .any(|word| lower.contains(word))
+            || ["opengl", "vulkan", "direct3d", "d3d", "software"]
+                .iter()
+                .any(|renderer| lower.starts_with(renderer));
+        if !status && found.is_none() {
+            found = Some(part);
+        }
+    }
+    found
 }
 
 /// Recognize a game from formats used by that emulator, given a foreground window title.
 /// FPS-only titles can establish that a game is running without supplying its identity.
 pub(crate) fn game_window<'a>(executable: &str, title: &'a str) -> Option<EmulatorView<'a>> {
-    let emulator = Emulator::from_executable(executable)?;
     let title = title.trim();
     if title.is_empty() || title.len() > 512 || title.chars().any(char::is_control) {
         return None;
     }
+    let Some(emulator) = Emulator::from_executable(executable) else {
+        return another(executable).map(|own| EmulatorView {
+            game_title: named_game(own, title),
+        });
+    };
 
     let title = match emulator {
         Emulator::MelonDs => melon_player_window(title),
@@ -624,6 +791,61 @@ fn chrome(lower: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn programs_for_old_games_are_followed_and_name_the_game_when_they_can() {
+        for (program, title, expected) in [
+            (
+                "DOSBox.exe",
+                "DOSBox 0.74-3, Cpu speed:     3000 cycles, Frameskip  0, Program:    DOOM2",
+                Some("DOOM2"),
+            ),
+            (
+                "dosbox",
+                "DOSBox 0.74-3, Cpu speed: max 100% cycles, Frameskip  0, Program:   DOSBOX",
+                None,
+            ),
+            (
+                "dosbox-x.exe",
+                "DOSBox-X 2023.10.06: KEEN4E - 3000 cycles/ms",
+                Some("KEEN4E"),
+            ),
+            (
+                "scummvm.exe",
+                "Beneath a Steel Sky (v0.0372 CD/DOS)",
+                Some("Beneath a Steel Sky"),
+            ),
+            ("scummvm", "ScummVM", None),
+            (
+                "mame64.exe",
+                "MAME: Street Fighter II (World 910411) [sf2ce]",
+                Some("Street Fighter II"),
+            ),
+            (
+                "snes9x-x64.exe",
+                "Super Metroid (JU).sfc - Snes9x 1.62.3",
+                Some("Super Metroid"),
+            ),
+            (
+                "Project64.exe",
+                "SUPER MARIO 64 - Project64 3.0.1",
+                Some("SUPER MARIO 64"),
+            ),
+            ("fceux64.exe", "FCEUX 2.6.4: Contra", Some("Contra")),
+            ("ruffle.exe", "Ruffle - bloons.swf", Some("bloons.swf")),
+            ("gzdoom", "GZDoom 4.12.2", None),
+        ] {
+            let view = game_window(program, title);
+            assert_eq!(
+                view.map(|view| view.game_title),
+                Some(expected),
+                "{program}: {title}"
+            );
+        }
+        for other in ["fusion360.exe", "steemit.exe", "x64dbg.exe", "arescue.exe"] {
+            assert!(!is_emulator(other), "{other}");
+        }
+    }
 
     fn game<'a>(executable: &str, title: &'a str) -> Option<&'a str> {
         game_window(executable, title).and_then(|view| view.game_title)

@@ -1,4 +1,4 @@
-//! Bardwidth v0.22.0 | Shared controls with readable states, keyboard focus and brief motion.
+//! Bardwidth v0.23.0 | Shared controls with readable states, plain explanations and brief motion.
 
 use super::*;
 use std::hash::Hash;
@@ -246,7 +246,7 @@ pub(super) fn segmented<T: Copy + PartialEq>(
     if width > ui.available_width() {
         ui.horizontal_wrapped(|ui| {
             for (value, label, hint) in items {
-                if explained(chip(ui, *value == current, label), hint).clicked() {
+                if explain(chip(ui, *value == current, label), label, hint).clicked() {
                     chosen = Some(*value);
                 }
             }
@@ -320,7 +320,11 @@ pub(super) fn segmented<T: Copy + PartialEq>(
             4,
             if active { p.on_accent } else { p.accent_text },
         );
-        let response = explained(response.on_hover_cursor(CursorIcon::PointingHand), hint);
+        let response = explain(
+            response.on_hover_cursor(CursorIcon::PointingHand),
+            label,
+            hint,
+        );
         if response.clicked() && !active {
             chosen = Some(*value);
         }
@@ -328,12 +332,146 @@ pub(super) fn segmented<T: Copy + PartialEq>(
     chosen
 }
 
-fn explained(response: Response, hint: &str) -> Response {
-    if hint.is_empty() {
+/// A small box that says in plain words what a control does. It opens when the pointer rests on
+/// the control and when the keyboard reaches it.
+pub(crate) fn explain(response: Response, title: &str, text: &str) -> Response {
+    if text.is_empty() {
+        return response;
+    }
+    let show = |ui: &mut Ui| {
+        let p = appearance::palette(ui);
+        ui.set_max_width(320.);
+        Frame::new()
+            .inner_margin(Margin::symmetric(6, 5))
+            .show(ui, |ui| {
+                ui.spacing_mut().item_spacing.y = 4.;
+                if !title.is_empty() {
+                    ui.label(bold(title, 14.).color(p.text));
+                }
+                ui.label(RichText::new(text).size(13.5).color(p.text));
+            });
+    };
+    if response.has_focus() && !response.hovered() {
+        response.show_tooltip_ui(show);
         response
     } else {
-        response.on_hover_text(hint)
+        response.on_hover_ui(show).on_disabled_hover_ui(show)
     }
+}
+
+/// A quiet mark beside a heading. Resting on it explains the setting.
+pub(crate) fn info(ui: &mut Ui, title: &str, text: &str) -> Response {
+    let p = appearance::palette(ui);
+    let (rect, response) = ui.allocate_exact_size(Vec2::splat(22.), Sense::click());
+    response.widget_info(|| {
+        WidgetInfo::labeled(WidgetType::Button, true, format!("About {title}. {text}"))
+    });
+    let hover = appearance::animate_bool(
+        ui.ctx(),
+        response.id.with("hover"),
+        response.hovered() || response.has_focus(),
+    );
+    let ink = mix(p.muted, p.accent_text, hover);
+    let painter = ui.painter();
+    let center = rect.center();
+    painter.circle(
+        center,
+        7.5,
+        mix(p.surface, p.pale, hover),
+        Stroke::new(1.2_f32, ink),
+    );
+    painter.circle_filled(center - vec2(0., 3.4), 1.1, ink);
+    painter.line_segment(
+        [center - vec2(0., 0.6), center + vec2(0., 4.)],
+        Stroke::new(1.6_f32, ink),
+    );
+    focus_ring(ui, &response, rect, 11, p.accent_text);
+    explain(response.on_hover_cursor(CursorIcon::Help), title, text)
+}
+
+/// A setting's name with its explanation beside it.
+pub(crate) fn heading(ui: &mut Ui, title: &str, text: &str) {
+    let p = appearance::palette(ui);
+    ui.horizontal(|ui| {
+        ui.label(bold(title, 17.).color(p.text));
+        if !text.is_empty() {
+            info(ui, title, text);
+        }
+    });
+}
+
+/// Where the game is between quiet and busy right now. The lit part is what the music follows.
+pub(super) fn pace_meter(ui: &mut Ui, reading: Option<Reading>) -> Response {
+    const PARTS: [(Pace, &str); 3] = [
+        (Pace::Quiet, "Quiet"),
+        (Pace::Moving, "On the move"),
+        (Pace::Action, "Action"),
+    ];
+    let p = appearance::palette(ui);
+    let width = ui.available_width().min(520.);
+    let (rect, response) = ui.allocate_exact_size(vec2(width, 40.), Sense::hover());
+    response.widget_info(|| {
+        let text = reading.map_or_else(
+            || "Game activity: nothing to hear or see".to_owned(),
+            |reading| {
+                format!(
+                    "Game activity: {}, {:.0} percent",
+                    reading.pace.label(),
+                    reading.position() * 100.
+                )
+            },
+        );
+        WidgetInfo::labeled(WidgetType::ProgressIndicator, true, text)
+    });
+    if !ui.is_rect_visible(rect) {
+        return response;
+    }
+    let track = Rect::from_min_size(rect.min + vec2(0., 6.), vec2(width, 10.));
+    let painter = ui.painter();
+    let mut left = track.left();
+    for (pace, label) in PARTS {
+        let next = left + width / 3.;
+        let part = Rect::from_min_max(
+            pos2(left, track.top()),
+            pos2((next - 3.).min(track.right()), track.bottom()),
+        );
+        left = next;
+        let active = reading.is_some_and(|reading| reading.pace == pace);
+        let lit = appearance::animate_bool(ui.ctx(), response.id.with(label), active);
+        painter.rect(
+            part,
+            3,
+            mix(p.subtle, p.accent, lit),
+            Stroke::new(1_f32, mix(p.rule, p.accent, lit)),
+            StrokeKind::Inside,
+        );
+        painter.text(
+            pos2(part.center().x, track.bottom() + 7.),
+            Align2::CENTER_TOP,
+            label,
+            if active {
+                bold_font(12.)
+            } else {
+                FontId::proportional(12.)
+            },
+            mix(p.muted, p.accent_text, lit),
+        );
+    }
+    if let Some(reading) = reading {
+        let place = if lively(ui.ctx()) {
+            ui.ctx()
+                .animate_value_with_time(response.id.with("level"), reading.position(), 0.25)
+        } else {
+            reading.position()
+        };
+        let mark = Rect::from_center_size(
+            pos2(track.left() + place * width, track.center().y),
+            vec2(4., 20.),
+        );
+        painter.rect_filled(mark.expand(1.5), 3, p.surface);
+        painter.rect_filled(mark, 2, p.text);
+    }
+    response
 }
 
 #[derive(Clone, Copy, PartialEq)]

@@ -1,4 +1,4 @@
-//! Bardwidth v0.20.0 | Fresh game data and screen evidence with lifecycle precedence.
+//! Bardwidth v0.23.0 | Fresh game data, screen evidence and the pace of any game.
 
 use crate::{game_text::HudText, profile::Situation};
 use std::time::{Duration, Instant};
@@ -17,8 +17,6 @@ const MAX_INACTIVE_RESULT_AGE: Duration = Duration::from_millis(2_500);
 const TEXT_CONFIRMATION_WINDOW: Duration = Duration::from_secs(12);
 const TEXT_CONTRADICTION_HOLD: Duration = Duration::from_millis(1_250);
 const CROSS_CHECK_WINDOW: Duration = Duration::from_millis(1_500);
-const MOTION_RISE: Duration = Duration::from_secs(3);
-const MOTION_FALL: Duration = Duration::from_secs(5);
 const LOW_HEALTH: f32 = 0.30;
 const RECOVERED_HEALTH: f32 = 0.42;
 
@@ -75,28 +73,28 @@ pub enum Evidence {
     Text,
     Fixed,
     Held,
-    Motion,
+    Action,
 }
 
 impl Evidence {
     pub fn label(self) -> &'static str {
         match self {
             Self::Health => "Player health",
-            Self::GameData => "Local game data",
-            Self::GameBaseline => "Local match baseline",
-            Self::Visual => "Custom visual cue",
-            Self::Hud => "On-screen HUD cue",
-            Self::Text => "On-screen text",
-            Self::Fixed => "Fixed intensity for this game",
-            Self::Held => "Holding the last confirmed cue",
-            Self::Motion => "Motion estimate",
+            Self::GameData => "Data from the game itself",
+            Self::GameBaseline => "Data from the game itself",
+            Self::Visual => "Your screenshots",
+            Self::Hud => "The game's display",
+            Self::Text => "Text in the game",
+            Self::Fixed => "Your choice for this game",
+            Self::Held => "The last clear moment",
+            Self::Action => "The game's sound and movement",
         }
     }
 
     pub fn confirmed(self) -> bool {
         !matches!(
             self,
-            Self::Motion | Self::GameBaseline | Self::Fixed | Self::Held
+            Self::Action | Self::GameBaseline | Self::Fixed | Self::Held
         )
     }
 }
@@ -173,8 +171,6 @@ pub struct Tracker {
     last_text_capture: Option<Instant>,
     missed_text: bool,
     inactive_until: Option<Instant>,
-    motion: Option<Situation>,
-    motion_candidate: Option<(Situation, Instant)>,
     motion_observation: Option<(Situation, Instant)>,
     last_decision: Option<Detection>,
     direct_observation: Option<Instant>,
@@ -361,7 +357,7 @@ impl Tracker {
                         situation == decision.situation && fresh(observed, limit)
                     })
             }
-            Evidence::Health | Evidence::Motion => self
+            Evidence::Health | Evidence::Action => self
                 .direct_observation
                 .is_some_and(|observed| fresh(observed, MAX_CAPTURE_GAP)),
             Evidence::GameData => self
@@ -388,7 +384,10 @@ impl Tracker {
                 .filter(|detection| {
                     matches!(
                         detection.evidence,
-                        Evidence::Health | Evidence::GameData | Evidence::GameBaseline
+                        Evidence::Health
+                            | Evidence::GameData
+                            | Evidence::GameBaseline
+                            | Evidence::Action
                     )
                 })
                 .map(|detection| LiveObservation {
@@ -421,7 +420,7 @@ impl Tracker {
             .filter(|(_, observed)| fresh(*observed, MAX_CAPTURE_GAP))
             .map(|(situation, _)| Detection {
                 situation,
-                evidence: Evidence::Motion,
+                evidence: Evidence::Action,
             });
         let phase = visual
             .filter(|detection| {
@@ -457,10 +456,7 @@ impl Tracker {
             .or(self.game_baseline(now))?;
         Some(LiveObservation {
             detection,
-            provisional: matches!(
-                detection.evidence,
-                Evidence::Motion | Evidence::GameBaseline
-            ) || current != Some(detection),
+            provisional: detection.evidence == Evidence::GameBaseline || current != Some(detection),
         })
     }
 
@@ -489,8 +485,6 @@ impl Tracker {
         self.text_observation = None;
         self.text_candidate = None;
         self.missed_text = false;
-        self.motion = None;
-        self.motion_candidate = None;
         self.motion_observation = None;
         self.last_decision = None;
         self.direct_observation = None;
@@ -531,37 +525,6 @@ impl Tracker {
         });
     }
 
-    fn observe_motion(&mut self, now: Instant, sample: Option<Situation>) {
-        let Some(situation) = sample else {
-            self.motion_candidate = None;
-            return;
-        };
-        let initial = if situation == Situation::Combat {
-            Situation::Traversal
-        } else {
-            situation
-        };
-        let current = *self.motion.get_or_insert(initial);
-        if current == situation {
-            self.motion_candidate = None;
-        } else if let Some((candidate, since)) = self
-            .motion_candidate
-            .filter(|(candidate, _)| *candidate == situation)
-        {
-            let hold = if situation == Situation::Combat || current == Situation::Exploration {
-                MOTION_RISE
-            } else {
-                MOTION_FALL
-            };
-            if now.saturating_duration_since(since) >= hold {
-                self.motion = Some(candidate);
-                self.motion_candidate = None;
-            }
-        } else {
-            self.motion_candidate = Some((situation, now));
-        }
-    }
-
     #[cfg(test)]
     pub fn update(
         &mut self,
@@ -579,16 +542,16 @@ impl Tracker {
     }
 
     /// Skipped polling ticks retain timestamps. Failed captures stop live labels.
+    /// `action` is the current pace of the game. It does not need a readable picture.
     pub fn update_after_capture(
         &mut self,
         now: Instant,
         health: Option<f32>,
         visual_sample: Option<Option<Detection>>,
-        fallback: Option<Situation>,
+        action: Option<Situation>,
         capture: CaptureState,
     ) -> Option<Detection> {
-        let previous = self.last_decision;
-        let decision = self.update_music(now, health, visual_sample, fallback, capture);
+        let decision = self.update_music(now, health, visual_sample, action, capture);
         self.last_decision = decision;
         self.direct_observation = match decision {
             Some(Detection {
@@ -597,14 +560,8 @@ impl Tracker {
             }) if health.is_some_and(|value| (0.0..=1.0).contains(&value)) => Some(now),
             Some(Detection {
                 situation,
-                evidence: Evidence::Motion,
-            }) if capture == CaptureState::Fresh && fallback == Some(situation) => Some(now),
-            Some(Detection {
-                evidence: Evidence::Motion,
-                ..
-            }) if capture == CaptureState::Throttled && decision == previous => {
-                self.direct_observation
-            }
+                evidence: Evidence::Action,
+            }) if action == Some(situation) => Some(now),
             _ => None,
         };
         decision
@@ -615,7 +572,7 @@ impl Tracker {
         now: Instant,
         health: Option<f32>,
         visual_sample: Option<Option<Detection>>,
-        fallback: Option<Situation>,
+        action: Option<Situation>,
         capture: CaptureState,
     ) -> Option<Detection> {
         if self.last_capture.is_some() && !self.capture_recent(now) {
@@ -637,7 +594,6 @@ impl Tracker {
                 self.text_candidate = None;
                 self.visual_candidate = None;
                 self.motion_observation = None;
-                self.motion_candidate = None;
                 self.direct_observation = None;
             }
         }
@@ -749,8 +705,6 @@ impl Tracker {
                     self.post_outcome_zero_health = false;
                 }
                 self.low_health = false;
-                self.motion = None;
-                self.motion_candidate = None;
                 self.motion_observation = None;
                 if phase.evidence == Evidence::Visual {
                     self.text = None;
@@ -772,10 +726,8 @@ impl Tracker {
             vision = None;
             text = None;
         }
-        if capture == CaptureState::Fresh {
-            self.motion_observation = fallback.map(|situation| (situation, now));
-            self.observe_motion(now, fallback);
-        }
+        // The action sense already waited until a change was real.
+        self.motion_observation = action.map(|situation| (situation, now));
         if !self.post_outcome
             && let Some(signal) = self.game_signal.filter(|signal| signal.fresh(now))
         {
@@ -807,12 +759,17 @@ impl Tracker {
             let held_phase = vision
                 .filter(|detection| detection.situation.is_lifecycle())
                 .or(text.filter(|detection| detection.situation.is_lifecycle()));
-            if held_phase.is_none()
-                && let Some(baseline) = self.game_baseline(now)
-            {
-                return Some(baseline);
+            let estimate = action
+                .map(|situation| Detection {
+                    situation,
+                    evidence: Evidence::Action,
+                })
+                .filter(|_| !self.post_outcome)
+                .or(self.game_baseline(now));
+            if held_phase.is_none() && estimate.is_some() {
+                return estimate;
             }
-            // A failed capture must not replace the previous cue with a motion guess.
+            // Without a picture, sound or match data there is nothing new to say.
             return self.last_visual_decision.map(|previous| Detection {
                 evidence: Evidence::Held,
                 ..previous
@@ -830,9 +787,9 @@ impl Tracker {
             .or(vision)
             .or(text)
             .or_else(|| {
-                fallback.and(self.motion).map(|situation| Detection {
+                action.map(|situation| Detection {
                     situation,
-                    evidence: Evidence::Motion,
+                    evidence: Evidence::Action,
                 })
             })
             .or(self.game_baseline(now));
@@ -1324,36 +1281,18 @@ mod tests {
     }
 
     #[test]
-    fn live_motion_waits_for_the_current_input_to_support_the_stabilized_scene() {
+    fn a_pace_reading_ends_with_its_signals() {
         let mut tracker = Tracker::default();
-        let started = Instant::now();
+        let now = Instant::now();
         let calm = Detection {
             situation: Situation::Exploration,
-            evidence: Evidence::Motion,
+            evidence: Evidence::Action,
         };
         assert_eq!(
-            tracker.update(started, None, None, Some(calm.situation)),
+            tracker.update(now, None, None, Some(calm.situation)),
             Some(calm)
         );
-        assert_eq!(tracker.current_observation(started), Some(calm));
-        for ms in (250..=3_000).step_by(250) {
-            let now = started + Duration::from_millis(ms);
-            assert_eq!(
-                tracker.update(now, None, None, Some(Situation::Combat)),
-                Some(calm)
-            );
-            assert_eq!(tracker.current_observation(now), None);
-        }
-        let now = started + Duration::from_millis(3_250);
-        let combat = Detection {
-            situation: Situation::Combat,
-            evidence: Evidence::Motion,
-        };
-        assert_eq!(
-            tracker.update(now, None, None, Some(combat.situation)),
-            Some(combat)
-        );
-        assert_eq!(tracker.current_observation(now), Some(combat));
+        assert_eq!(tracker.current_observation(now), Some(calm));
         assert_eq!(tracker.current_observation(now + MAX_CAPTURE_GAP), None);
     }
 
@@ -1453,7 +1392,7 @@ mod tests {
                         .update(first, None, None, fallback)
                         .unwrap()
                         .evidence,
-                    Evidence::Motion
+                    Evidence::Action
                 );
                 assert_eq!(tracker.update(second, None, sample, fallback), Some(BOSS));
             } else {
@@ -1462,7 +1401,7 @@ mod tests {
                         .update(first, None, sample, fallback)
                         .unwrap()
                         .evidence,
-                    Evidence::Motion
+                    Evidence::Action
                 );
                 tracker.observe_text(second, text);
                 assert_eq!(tracker.update(second, None, None, fallback), Some(BOSS));
@@ -1519,12 +1458,13 @@ mod tests {
         assert_eq!(tracker.update(now, None, Some(Some(BOSS)), fallback), None);
         let now = started + Duration::from_millis(2_500);
         assert!(!tracker.inactive(now));
+        // The pace of the game is used again until the old cue is confirmed anew.
         assert_eq!(
-            tracker
-                .update(now, None, Some(Some(BOSS)), fallback)
-                .unwrap()
-                .situation,
-            Situation::Traversal
+            tracker.update(now, None, Some(Some(BOSS)), fallback),
+            Some(Detection {
+                situation: Situation::Combat,
+                evidence: Evidence::Action,
+            })
         );
         assert_eq!(
             tracker.update(
@@ -1573,29 +1513,29 @@ mod tests {
     }
 
     #[test]
-    fn motion_debounces_a_pan_and_waits_longer_to_drop_intensity() {
+    fn the_pace_of_a_game_is_used_at_once_because_it_was_already_confirmed() {
         let mut tracker = Tracker::default();
         let started = Instant::now();
-        let mut motion = |quarter: u64, situation| {
-            let now = started + Duration::from_millis(quarter * 250);
-            tracker
-                .update(now, None, None, Some(situation))
-                .unwrap()
-                .situation
-        };
-        for tick in 0..8 {
-            assert_eq!(motion(tick, Situation::Combat), Situation::Traversal);
+        for (step, situation) in [
+            Situation::Exploration,
+            Situation::Combat,
+            Situation::Traversal,
+            Situation::Exploration,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let now = started + Duration::from_millis(step as u64 * 250);
+            let expected = Detection {
+                situation,
+                evidence: Evidence::Action,
+            };
+            assert_eq!(
+                tracker.update(now, None, None, Some(situation)),
+                Some(expected)
+            );
+            assert_eq!(tracker.current_observation(now), Some(expected));
         }
-        assert_eq!(motion(8, Situation::Traversal), Situation::Traversal);
-        for tick in 9..21 {
-            assert_eq!(motion(tick, Situation::Combat), Situation::Traversal);
-        }
-        assert_eq!(motion(21, Situation::Combat), Situation::Combat);
-
-        for tick in 22..42 {
-            assert_eq!(motion(tick, Situation::Exploration), Situation::Combat);
-        }
-        assert_eq!(motion(42, Situation::Exploration), Situation::Exploration);
     }
 
     #[test]
@@ -1667,45 +1607,47 @@ mod tests {
             Some(LiveObservation {
                 detection: Detection {
                     situation: Situation::Traversal,
-                    evidence: Evidence::Motion
+                    evidence: Evidence::Action
                 },
-                provisional: true,
+                provisional: false,
             })
         );
     }
 
     #[test]
-    fn motion_estimate_is_immediate_while_audio_still_rejects_a_short_camera_pan() {
+    fn the_sound_of_a_game_keeps_its_scene_alive_without_a_picture() {
         let mut tracker = Tracker::default();
-        let now = Instant::now();
-        tracker.update(now, None, None, Some(Situation::Exploration));
-        for ms in [250, 500, 750] {
-            let time = now + Duration::from_millis(ms);
-            let music = tracker.update(time, None, None, Some(Situation::Combat));
-            assert_eq!(music.unwrap().situation, Situation::Exploration);
+        let started = Instant::now();
+        let fight = Detection {
+            situation: Situation::Combat,
+            evidence: Evidence::Action,
+        };
+        for tick in 0..40 {
+            let now = started + Duration::from_millis(tick * 250);
+            let decision = tracker.update_after_capture(
+                now,
+                None,
+                None,
+                Some(Situation::Combat),
+                CaptureState::Missing,
+            );
+            assert_eq!(decision, Some(fight), "{tick}");
+            assert_eq!(tracker.current_observation(now), Some(fight));
             assert_eq!(
-                tracker.live_observation(time),
+                tracker.live_observation(now),
                 Some(LiveObservation {
-                    detection: Detection {
-                        situation: Situation::Combat,
-                        evidence: Evidence::Motion
-                    },
-                    provisional: true,
+                    detection: fight,
+                    provisional: false,
                 })
             );
         }
-        let time = now + Duration::from_secs(1);
+        // Without sound and picture nothing is claimed.
+        let later = started + Duration::from_secs(12);
         assert_eq!(
-            tracker
-                .update(time, None, None, Some(Situation::Exploration))
-                .unwrap()
-                .situation,
-            Situation::Exploration,
+            tracker.update_after_capture(later, None, None, None, CaptureState::Missing),
+            None
         );
-        assert_eq!(
-            tracker.live_observation(time).unwrap().detection.situation,
-            Situation::Exploration
-        );
+        assert_eq!(tracker.live_observation(later), None);
     }
 
     #[test]
@@ -1832,7 +1774,13 @@ mod tests {
             HudText::Scene(Situation::Combat),
         );
         let music = tracker.update(now, None, Some(None), Some(Situation::Combat));
-        assert_eq!(music.unwrap().situation, Situation::Traversal);
+        assert_eq!(
+            music,
+            Some(Detection {
+                situation: Situation::Combat,
+                evidence: Evidence::Action,
+            })
+        );
         assert_eq!(
             tracker.live_observation(now),
             Some(LiveObservation {
@@ -1881,7 +1829,7 @@ mod tests {
         }
         let now = captured + PHASE_HOLD;
         let music = tracker.update(now, None, Some(None), Some(Situation::Combat));
-        assert_eq!(music.unwrap().situation, Situation::Traversal);
+        assert_eq!(music.unwrap().evidence, Evidence::Action);
         assert_ne!(
             tracker.live_observation(now).unwrap().detection.situation,
             Situation::Waiting

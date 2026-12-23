@@ -1,4 +1,4 @@
-//! Bardwidth v0.16.0 | Linux session hints, controller-aware idle and scoped output peaks.
+//! Bardwidth v0.23.0 | Linux session hints, controller-aware idle and scoped output peaks.
 
 mod pulse;
 
@@ -292,6 +292,10 @@ impl Native {
         output: &AudioOutput,
     ) {
         self.audio.configure(process, roots, scope, output);
+    }
+
+    pub(super) fn game_level(&mut self) -> Option<f32> {
+        self.audio.game_level()
     }
 }
 

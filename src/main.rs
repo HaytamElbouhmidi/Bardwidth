@@ -1,5 +1,6 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
-//! Bardwidth 0.22.0 | Haytam Elbouhmidi, Mechanical Engineer
+//! Bardwidth 0.23.0 | Haytam Elbouhmidi, Mechanical Engineer
+mod action;
 mod adaptive_music;
 mod appearance;
 mod audio;
@@ -14,6 +15,7 @@ mod discovery;
 mod engine;
 mod game;
 mod game_emulators;
+mod game_files;
 mod game_media;
 mod game_process;
 mod game_stores;

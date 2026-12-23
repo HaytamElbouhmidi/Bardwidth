@@ -1,4 +1,4 @@
-//! Bardwidth v0.16.0 | Per-session output peaks with game ownership and call separation.
+//! Bardwidth v0.23.0 | Per-session output peaks with game ownership and call separation.
 
 use super::super::{AudioOutput, AudioScope, process::GameFamily};
 use libpulse_binding as pulse;
@@ -17,6 +17,7 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 const MAX_METERS: usize = 16;
+const MAX_GAME_METERS: usize = 8;
 const MAX_ITEMS: usize = 512;
 const REFRESH: Duration = Duration::from_secs(1);
 const PEAK_FRESHNESS: Duration = Duration::from_millis(1500);
@@ -99,6 +100,16 @@ impl Input {
 
     fn call(&self) -> bool {
         call_role(self.role.as_deref(), self.corked)
+    }
+
+    fn plays_game(&self, clients: &HashMap<u32, u32>, game: &GameFamily) -> bool {
+        !self.corked
+            && !self.muted
+            && !self.call()
+            && self.own(clients) == Some(false)
+            && self
+                .process_id(clients)
+                .is_some_and(|process| game.plays(process))
     }
 }
 
@@ -194,9 +205,10 @@ impl Meter {
         })
     }
 
-    fn read(&mut self, now: Instant) -> Option<bool> {
+    /// The highest level that arrived since the last call. Nothing arrived means no value.
+    fn drain(&mut self) -> Result<Option<f32>, ()> {
         if self.stream.get_state() != StreamState::Ready {
-            return None;
+            return Err(());
         }
         let mut latest = None::<f32>;
         for _ in 0..40 {
@@ -211,13 +223,17 @@ impl Meter {
                 }
                 Ok(PeekResult::Hole(_)) => {}
                 Ok(PeekResult::Empty) => break,
-                Err(_) => return None,
+                Err(_) => return Err(()),
             }
             if self.stream.discard().is_err() {
-                return None;
+                return Err(());
             }
         }
-        if let Some(peak) = latest {
+        Ok(latest)
+    }
+
+    fn read(&mut self, now: Instant) -> Option<bool> {
+        if let Some(peak) = self.drain().ok()? {
             self.peak = Some((now, peak));
         }
         self.peak
@@ -234,6 +250,7 @@ impl Drop for Meter {
 
 struct Server {
     meters: HashMap<u32, Meter>,
+    game_meters: HashMap<u32, Meter>,
     context: Context,
     mainloop: Mainloop,
     connecting_since: Instant,
@@ -251,6 +268,7 @@ impl Server {
             .ok()?;
         Some(Self {
             meters: HashMap::new(),
+            game_meters: HashMap::new(),
             context,
             mainloop,
             connecting_since: Instant::now(),
@@ -450,6 +468,26 @@ impl Server {
                 StreamState::Failed | StreamState::Terminated
             )
         });
+        self.game_meters.retain(|index, meter| {
+            batch.inputs.iter().any(|input| {
+                input.index == *index
+                    && input.sink == meter.sink
+                    && input.plays_game(&batch.clients, game)
+            }) && !matches!(
+                meter.stream.get_state(),
+                StreamState::Failed | StreamState::Terminated
+            )
+        });
+        for input in &batch.inputs {
+            if self.game_meters.len() < MAX_GAME_METERS
+                && !self.game_meters.contains_key(&input.index)
+                && input.plays_game(&batch.clients, game)
+                && let Some(sink) = batch.sinks.get(&input.sink)
+                && let Some(meter) = Meter::new(&mut self.context, input, sink)
+            {
+                self.game_meters.insert(input.index, meter);
+            }
+        }
         let mut complete = selected.is_some() && game.available();
         let mut audible = false;
         let mut call = false;
@@ -542,6 +580,7 @@ impl Server {
 impl Drop for Server {
     fn drop(&mut self) {
         self.meters.clear();
+        self.game_meters.clear();
         self.context.disconnect();
     }
 }
@@ -609,6 +648,19 @@ impl Observer {
             None,
             "PulseAudio or PipeWire-Pulse output observation is unavailable.",
         )
+    }
+
+    /// The current level of the followed game's own sound, on any output.
+    pub(super) fn game_level(&mut self) -> Option<f32> {
+        let server = self.server.as_mut()?;
+        if server.game_meters.is_empty() || !server.pump() {
+            return None;
+        }
+        server
+            .game_meters
+            .values_mut()
+            .filter_map(|meter| meter.drain().ok().flatten())
+            .reduce(f32::max)
     }
 
     pub(super) fn configure(

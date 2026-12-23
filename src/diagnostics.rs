@@ -1,4 +1,4 @@
-//! Bardwidth v0.22.0 | Bounded private diagnostics with optional decision traces.
+//! Bardwidth v0.23.0 | Bounded private diagnostics with optional decision traces.
 
 use crate::{catalog::Catalog, engine::View, scenes::Evidence};
 use serde::Serialize;
@@ -111,6 +111,7 @@ struct VerboseEvent {
     capture_mode: String,
     capture_issue: String,
     capture: crate::game::CaptureDiagnostics,
+    game_activity: Value,
     local_match_data_ready: Option<bool>,
     decision: Option<VerboseDecision>,
     playback_starts: Vec<PlaybackStart>,
@@ -344,7 +345,8 @@ impl History {
             .as_ref()
             .map(|detail| self.verbose.decision(&view.db, detail));
         let state = format!(
-            "{:?}/{:?}/{:?}/{:?}/{:?}/{:?}",
+            "{:?}/{:?}/{:?}/{:?}/{:?}/{:?}/{:?}",
+            view.action.map(|action| action.pace),
             view.adaptive_response,
             view.scene,
             view.capture_status,
@@ -393,6 +395,7 @@ impl History {
             capture_issue: format!("{:?}", view.capture_status.issue),
             capture: view.capture_diagnostics,
             local_match_data_ready: view.league_signal_ready,
+            game_activity: activity(view),
             decision,
             playback_starts: self.pending_starts.drain(..).collect(),
             deferred_rejections: self.pending_decisions.drain(..).collect(),
@@ -410,9 +413,10 @@ impl History {
     fn observe_at(&mut self, view: &View, now: Instant) -> Arc<VecDeque<String>> {
         self.observe_verbose(view, now);
         let current = format!(
-            "capture={:?}/{:?}, activity={}, scene={:?}, interruption={:?}/{:?}, adaptive={:?}, music={}/{:?}, starts={}, switches={}, match_data={:?}, playing={}, paused={}, error={}",
+            "capture={:?}/{:?}, pace={:?}, activity={}, scene={:?}, interruption={:?}/{:?}, adaptive={:?}, music={}/{:?}, starts={}, switches={}, match_data={:?}, playing={}, paused={}, error={}",
             view.capture_status.mode,
             view.capture_status.issue,
+            view.action.map(|action| action.pace),
             view.live_reading.activity,
             view.live_reading.scene,
             view.playback_response.reason,
@@ -453,6 +457,18 @@ impl History {
     }
 }
 
+/// How busy the game was and what that was based on. Numbers only, never a name.
+fn activity(view: &View) -> Value {
+    view.action.map_or(Value::Null, |action| {
+        json!({
+            "pace": action.pace.label(),
+            "percent": (action.level * 100.0).round() as u8,
+            "hears": action.hears,
+            "sees": action.sees,
+        })
+    })
+}
+
 fn state(view: &View) -> Value {
     json!({
         "report_version": 3,
@@ -482,7 +498,9 @@ fn state(view: &View) -> Value {
             "mood": view.live_reading.mood,
             "energy": view.live_reading.energy,
             "scene": view.live_reading.scene,
+            "noticed_by": view.live_reading.source,
             "provisional": view.live_reading.provisional,
+            "game_activity": activity(view),
         },
         "playback": {
             "playing": view.current.is_some(),
@@ -810,6 +828,12 @@ mod tests {
         view.loading = Some(private.into());
         view.preparing_local = Some(private.into());
         view.scene_reason = private;
+        view.action = Some(crate::action::Reading {
+            pace: crate::action::Pace::Action,
+            level: 0.784,
+            hears: true,
+            sees: false,
+        });
         view.diagnostic_detail = Some(DecisionDetail {
             current: Some(private.into()),
             candidate: Some(private.into()),
@@ -833,6 +857,8 @@ mod tests {
         assert!(!text.contains("fingerprint"));
         let data: Value = serde_json::from_str(&text).unwrap();
         assert_eq!(data["report_version"], 3);
+        assert_eq!(data["reading"]["game_activity"]["percent"], 78);
+        assert_eq!(data["reading"]["game_activity"]["hears"], true);
         assert_eq!(data["verbose_logging"]["enabled"], true);
         assert_eq!(
             data["verbose_logging"]["events"][0]["decision"]["candidate_recent_repeat"],

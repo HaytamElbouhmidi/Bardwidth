@@ -1,0 +1,609 @@
+{
+  "author": "Haytam Elbouhmidi",
+  "capture": "ViewportCommand::Screenshot and Event::Screenshot",
+  "limits": "These are rendered UI fixtures. They do not demonstrate live game recognition, installed games, audio playback or controller hardware.",
+  "renderer": "eframe / egui Glow",
+  "sample_data": true,
+  "screens": [
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": null,
+        "mode": "dark",
+        "theme": "green"
+      },
+      "description": "The focused player, current game situation and upcoming music in Dark mode.",
+      "dialog": null,
+      "file": "now-playing-dark.png",
+      "viewport_pixels": [
+        1160,
+        740
+      ],
+      "sha256": "8fdb71ac925db072eea6e64f24cd499489180ebc0c555544a9219e851d4315f3",
+      "repository_file": "docs/now-playing-dark-v0.23.0.png"
+    },
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "green"
+      },
+      "description": "The focused player in Light mode with the Green theme.",
+      "dialog": null,
+      "file": "now-playing-light.png",
+      "viewport_pixels": [
+        1160,
+        740
+      ],
+      "sha256": "17f1913eef70c6f7ca743b666afd6c1e0e34382c0e37a619a7a2c3ad24e89188",
+      "repository_file": "docs/now-playing-light-v0.23.0.png"
+    },
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": null,
+        "mode": "dark",
+        "theme": "green"
+      },
+      "description": "The player at the supported minimum window size of 960 by 600 pixels.",
+      "dialog": null,
+      "file": "now-playing-compact.png",
+      "viewport_pixels": [
+        960,
+        600
+      ],
+      "sha256": "4d1100df657dfa57e3a098595d16fd82014c8cded05c2e9683631699ca2eed28",
+      "repository_file": "docs/now-playing-compact-v0.23.0.png"
+    },
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "green"
+      },
+      "description": "The searchable song library with rating and queue controls.",
+      "dialog": null,
+      "file": "library.png",
+      "viewport_pixels": [
+        1160,
+        740
+      ],
+      "sha256": "a9c91eeff7a8a33f5782ba4105505f2fcbd9433a27addb33b8a87dcc61fb961b",
+      "repository_file": "docs/library-v0.23.0.png"
+    },
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "green"
+      },
+      "description": "Music folders grouped under Library with three clearly labeled sample paths.",
+      "dialog": null,
+      "file": "library-folders.png",
+      "viewport_pixels": [
+        1160,
+        740
+      ],
+      "sha256": "208f762d676ac3614827351fb1041228fe31b7dd6a0589db160b6b2a02420817",
+      "repository_file": "docs/library-folders-v0.23.0.png"
+    },
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "green"
+      },
+      "description": "One search for the library and YouTube, with the source, language and version of each sample result.",
+      "dialog": null,
+      "file": "search.png",
+      "viewport_pixels": [
+        1160,
+        740
+      ],
+      "sha256": "21f4143eba2bc844b3b75a7b0c50f4666a7dd003f5a9431ba5df87c412163f28",
+      "repository_file": "docs/search-v0.23.0.png"
+    },
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": null,
+        "mode": "dark",
+        "theme": "green"
+      },
+      "description": "The Not right? menu corrects a mislabeled song, its language, its version or its channel.",
+      "dialog": null,
+      "file": "correct-a-song.png",
+      "viewport_pixels": [
+        1160,
+        740
+      ],
+      "sha256": "61edde7a86c7c5b6ddc176d5384029c8f5425e3055e430bcd49593d186f2c2f4",
+      "repository_file": "docs/correct-a-song-v0.23.0.png"
+    },
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "green"
+      },
+      "description": "Music categories and the song language choice.",
+      "dialog": null,
+      "file": "library-filters.png",
+      "viewport_pixels": [
+        1160,
+        740
+      ],
+      "sha256": "7fcb128c024b338bf26834e3811c04362db27a8321e981670ab2c582cf806ee3",
+      "repository_file": "docs/library-filters-v0.23.0.png"
+    },
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": null,
+        "mode": "dark",
+        "theme": "green"
+      },
+      "description": "Skipped versions, blocked words and blocked channels.",
+      "dialog": null,
+      "file": "filters-versions.png",
+      "viewport_pixels": [
+        1160,
+        740
+      ],
+      "sha256": "5b0c6071c845a1aa3149a998b9bcdcd863b3e1fbe71e7ef4c49e54169176f1fd",
+      "repository_file": "docs/filters-versions-v0.23.0.png"
+    },
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "green"
+      },
+      "description": "Excluded genre tags, a sample disliked song and the actual expandable filter explanation.",
+      "dialog": null,
+      "file": "filters-exclusions.png",
+      "viewport_pixels": [
+        1160,
+        740
+      ],
+      "sha256": "454b733043241cc54147bda56edf621bc3791904e686fcb9699447676a186d6b",
+      "repository_file": "docs/filters-exclusions-v0.23.0.png"
+    },
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "green"
+      },
+      "description": "An imported sample playlist with its individual selection controls.",
+      "dialog": null,
+      "file": "playlists.png",
+      "viewport_pixels": [
+        1160,
+        740
+      ],
+      "sha256": "c69fcc479674d4494260ab2aafd6f0cf84724623fdd623c9429d61580f7827ae",
+      "repository_file": "docs/playlists-v0.23.0.png"
+    },
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "green"
+      },
+      "description": "The production Select all button selects the sample playlist for bulk like, dislike and queue actions.",
+      "dialog": null,
+      "file": "playlist-selection.png",
+      "viewport_pixels": [
+        1160,
+        740
+      ],
+      "sha256": "c2700c86b92058c19f050a40b79c16e4df19b5aa1f11b41288e31d550a4065a2",
+      "repository_file": "docs/playlist-selection-v0.23.0.png"
+    },
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "green"
+      },
+      "description": "The native playlist import dialog with ordered and adaptive playback choices.",
+      "dialog": "Playlist",
+      "file": "playlist-import.png",
+      "viewport_pixels": [
+        1160,
+        740
+      ],
+      "sha256": "49e9c4baee3ec36624233b8576554bb44995d67e6e6fddc905f7b4e692245fa9",
+      "repository_file": "docs/playlist-import-v0.23.0.png"
+    },
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "green"
+      },
+      "description": "The native YouTube link dialog with sample title, artist, genre and tempo fields.",
+      "dialog": "YouTubeLink",
+      "file": "youtube-link.png",
+      "viewport_pixels": [
+        1160,
+        740
+      ],
+      "sha256": "2dd6165d71b390c506c0f517ec6fed428c779e67f33f0cb222cf88416cd01cad",
+      "repository_file": "docs/youtube-link-v0.23.0.png"
+    },
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "green"
+      },
+      "description": "The native file and folder import dialog. No file picker is opened.",
+      "dialog": "LocalMusic",
+      "file": "add-music.png",
+      "viewport_pixels": [
+        1160,
+        740
+      ],
+      "sha256": "04a1e4dc508f09bf2ff214ac6941e9a9ab8af085656bd525a764c66b2b20edc2",
+      "repository_file": "docs/add-music-v0.23.0.png"
+    },
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "green"
+      },
+      "description": "Manual requests and adaptive suggestions share a dedicated queue screen.",
+      "dialog": null,
+      "file": "queue.png",
+      "viewport_pixels": [
+        1160,
+        740
+      ],
+      "sha256": "e7102fb810acd059d946dc46331a26740481e591c74a90a7c6aad66d18e1efd5",
+      "repository_file": "docs/queue-v0.23.0.png"
+    },
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": null,
+        "mode": "dark",
+        "theme": "green"
+      },
+      "description": "The dedicated queue in Dark mode with the Green theme.",
+      "dialog": null,
+      "file": "queue-dark.png",
+      "viewport_pixels": [
+        1160,
+        740
+      ],
+      "sha256": "43590790312dbefcd79d500bcfd4133c2f017995d2047a1d63858c22220c7d67",
+      "repository_file": "docs/queue-dark-v0.23.0.png"
+    },
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "green"
+      },
+      "description": "A dislike confirmation that offers Undo without moving the page.",
+      "dialog": null,
+      "file": "undo-notice.png",
+      "viewport_pixels": [
+        1160,
+        740
+      ],
+      "sha256": "24b5cfec987e4436d14cd032e3d7c82c833852cb624a72d79e4a5c3114a59c15",
+      "repository_file": "docs/undo-notice-v0.23.0.png"
+    },
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "green"
+      },
+      "description": "Recently played songs, which can be played or queued again.",
+      "dialog": null,
+      "file": "queue-history.png",
+      "viewport_pixels": [
+        1160,
+        740
+      ],
+      "sha256": "d39a92d0b176b237a5de19eae4acc41746b1beb0883c484d89e45200b7f54c23",
+      "repository_file": "docs/queue-history-v0.23.0.png"
+    },
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "green"
+      },
+      "description": "The actual song menu opened by a pointer click, including ratings and song details.",
+      "dialog": null,
+      "file": "song-menu.png",
+      "viewport_pixels": [
+        1160,
+        740
+      ],
+      "sha256": "5c6db69aa4bfea456876841135bbb717e13a67e9400cf182e42a773ec7b237f3",
+      "repository_file": "docs/song-menu-v0.23.0.png"
+    },
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": null,
+        "mode": "dark",
+        "theme": "slate"
+      },
+      "description": "The native song editor in Dark mode with the Slate theme.",
+      "dialog": "SongDetails",
+      "file": "song-details.png",
+      "viewport_pixels": [
+        1160,
+        740
+      ],
+      "sha256": "8a3817b673e9c4457afde799a3f202b3414cc5c5bfce782178056b2f714d2c67",
+      "repository_file": "docs/song-details-v0.23.0.png"
+    },
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "green"
+      },
+      "description": "What the game is doing right now, the music it gets and which games are followed.",
+      "dialog": null,
+      "file": "game-sync.png",
+      "viewport_pixels": [
+        1160,
+        740
+      ],
+      "sha256": "d3bb81fb0a3ff74a73a14968934ecd120404450db66821fe52d4f6b4b7d884e5",
+      "repository_file": "docs/game-sync-v0.23.0.png"
+    },
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": null,
+        "mode": "dark",
+        "theme": "green"
+      },
+      "description": "Resting the pointer on a choice opens a box that explains it.",
+      "dialog": null,
+      "file": "game-sync-explained.png",
+      "viewport_pixels": [
+        1160,
+        740
+      ],
+      "sha256": "c74cc30fba5e87fb9d699aff560bcee6e64aa52ef25e7fc35dd044a2bb3bdd43",
+      "repository_file": "docs/game-sync-explained-v0.23.0.png"
+    },
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "green"
+      },
+      "description": "Sample launcher reports and saved games, including one unavailable library.",
+      "dialog": null,
+      "file": "game-scan.png",
+      "viewport_pixels": [
+        1160,
+        740
+      ],
+      "sha256": "95b8c3c3af837ea93044cebc7a703fda67b2a0844d426ceafab5eed8f92e1a1c",
+      "repository_file": "docs/game-scan-v0.23.0.png"
+    },
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": null,
+        "mode": "dark",
+        "theme": "navy"
+      },
+      "description": "Music for each moment of one game, in the Navy theme.",
+      "dialog": null,
+      "file": "game-rules.png",
+      "viewport_pixels": [
+        1160,
+        740
+      ],
+      "sha256": "a5472ff54a691a2d88df8de99ec0859c588d9c6cf56375270caea97b7a97f031",
+      "repository_file": "docs/game-rules-v0.23.0.png"
+    },
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": null,
+        "mode": "dark",
+        "theme": "green"
+      },
+      "description": "Appearance controls in the dedicated settings section with motion preferences.",
+      "dialog": null,
+      "file": "settings-appearance.png",
+      "viewport_pixels": [
+        1160,
+        740
+      ],
+      "sha256": "d7a29a1e46b28a4df62c922dfece2d7d8903b3b79c345f5fae37a070a7e75eb4",
+      "repository_file": "docs/settings-appearance-v0.23.0.png"
+    },
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": [
+          240,
+          160,
+          48
+        ],
+        "mode": "dark",
+        "theme": "green"
+      },
+      "description": "The custom accent picker, hex value and readable preview in Dark mode.",
+      "dialog": null,
+      "file": "settings-custom-accent.png",
+      "viewport_pixels": [
+        1160,
+        740
+      ],
+      "sha256": "c57fe023da6b654d9cf8e911d132b3b18a396dbee9dc90b5d6db105e10581833",
+      "repository_file": "docs/settings-custom-accent-v0.23.0.png"
+    },
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "green"
+      },
+      "description": "Audio output and playback preferences in a dedicated settings section.",
+      "dialog": null,
+      "file": "settings-audio.png",
+      "viewport_pixels": [
+        1160,
+        740
+      ],
+      "sha256": "0173b7d7e7d35ddcdd67d75b17f0648f259763088db713d91fc59943ea257d96",
+      "repository_file": "docs/settings-audio-v0.23.0.png"
+    },
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": null,
+        "mode": "dark",
+        "theme": "green"
+      },
+      "description": "Troubleshooting and diagnostics grouped in Support.",
+      "dialog": null,
+      "file": "settings-support.png",
+      "viewport_pixels": [
+        1160,
+        740
+      ],
+      "sha256": "bd724d742a4cf5651159660bbb1edc8e17c73f7bc99958723a04e7a8d99e6218",
+      "repository_file": "docs/settings-support-v0.23.0.png"
+    },
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": null,
+        "mode": "dark",
+        "theme": "green"
+      },
+      "description": "Verbose logging is enabled through its checkbox before diagnostic copy confirms the report was copied.",
+      "dialog": null,
+      "file": "diagnostics-copied.png",
+      "viewport_pixels": [
+        1160,
+        740
+      ],
+      "sha256": "1c8e3c9ca28fa33a7755890508c65cd7e490bb2948cec256998875cdde9ae3d2",
+      "repository_file": "docs/diagnostics-copied-v0.23.0.png"
+    },
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "green"
+      },
+      "description": "The production Linux update controls with automatic checks disabled.",
+      "dialog": null,
+      "file": "settings-updates.png",
+      "viewport_pixels": [
+        1160,
+        740
+      ],
+      "sha256": "d3bf35f3492269a74ae98ac141b7943f34c250fc10550990ed1809e6dcc42510",
+      "repository_file": "docs/settings-updates-v0.23.0.png"
+    },
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": null,
+        "mode": "dark",
+        "theme": "green"
+      },
+      "description": "The keyboard shortcut list opened with F1.",
+      "dialog": "Shortcuts",
+      "file": "keyboard-shortcuts.png",
+      "viewport_pixels": [
+        1160,
+        740
+      ],
+      "sha256": "ab102413e0bb91a638e2535861d8e8cf5aa2226e45872f56b61dd11bcf6d14bf",
+      "repository_file": "docs/keyboard-shortcuts-v0.23.0.png"
+    },
+    {
+      "appearance": {
+        "animations_enabled": false,
+        "custom_accent": null,
+        "mode": "dark",
+        "theme": "green"
+      },
+      "description": "The actual interface animation checkbox is turned off and the saved preference is acknowledged.",
+      "dialog": null,
+      "file": "animations-off.png",
+      "viewport_pixels": [
+        1160,
+        740
+      ],
+      "sha256": "c861bfaa0a420f0b266874faff290d4d83e97de6665af90d31910601c1d5f917",
+      "repository_file": "docs/animations-off-v0.23.0.png"
+    }
+  ],
+  "source": "src/ui.rs App::paint",
+  "version": "0.23.0",
+  "provenance": {
+    "base_commit": "b6eac440ff9774957c3aa54b05f45c6fd257aabd",
+    "source_commit": "390b38aeb71031adc3dc37602275c6854c9980c4",
+    "state": "Committed v0.23.0 development source",
+    "source_file_sha256": {
+      "Cargo.toml": "cce99e29a3c9b398a074c1630e07f632125da534564c4c617254be3502fb2fcf",
+      "Cargo.lock": "34ff471cdc136a6a1d927e75443b86cfa06448a2db25ab96261be7ab8fe2214c",
+      "src/ui.rs": "cee8ffddf91075c2f4378a1668e1a4652248e0ac5cbc9031ae48a7eb50a085a4",
+      "src/ui/choices.rs": "5446b17f1306414440462de9288348e3b70ad4ac11be824949f11624b0d72eff",
+      "src/ui/find.rs": "591cdbb5b3d1c6a8f8ef7dc2db37ad03b5f126d2dfc3a4715b73a600f5617205",
+      "src/ui/fonts.rs": "4cee6e52aa7900c7f63613dc997470e3197e342fcb019a300aa3dfff18ddf42f",
+      "src/ui/games.rs": "852eeba01c16623d3ec2bd5fb5bb5f2c3b2a8ed38b928bc0c5f797daa039950f",
+      "src/ui/keys.rs": "0d6b93298b1386122d60eeedeed4fe0e59af90727f7e88c054f353bec7e032f8",
+      "src/ui/navigation.rs": "578045d14d7808ae4ce93b560b46b3593d912a8480c569c7f8559ff4c4543c8f",
+      "src/ui/player.rs": "ac74b639cdcbfaf3b3a89ad5e2482a9359d0fe39f8ef09531c96cf0911f32078",
+      "src/ui/settings.rs": "c30f78f7353dd3312365544398a9d6154434d05f1fdc279cf7c6b9424bde33c1",
+      "src/ui/toasts.rs": "313c3a519224b538ef95015b930a75e9cd9ac86aa15a008fea67a1b620d2daec",
+      "src/ui/widgets.rs": "520461462d254beaff5f4d472449229d00fcf81ffb746b223014e1692b141ce2",
+      "src/appearance.rs": "49274806fee4d591d4156509760e3be599855b7872d20183d4361fad5134cfcd",
+      "src/scene_ui.rs": "2de4bc4257ee63b380291a38ebd89c5f2cf2ff5a42bad062fff93687ac6f501a",
+      "src/spectrum.rs": "be01a152148d4349b3d3e38d9f8e456d523e3e317f283c4209d3a7e478829e9a",
+      "src/covers.rs": "3a3452807c277bb8b7a1055204b7449894729dda4f132d2a554deb6dfeb78f5a",
+      "src/action.rs": "e023fb9ca0a26ec3228fd38347439efef0eaa8ff800fd0500afce4a9bedc71c8",
+      "tests/ui_screenshots/mod.rs": "8e62f85fc4461b83cdf6e3d02d9888593c3db186c49404da69bedc3142910225"
+    },
+    "environment": {
+      "platform": "Linux",
+      "display": "Xvfb",
+      "renderer": "Glow with Mesa software rendering",
+      "pixels_per_point": 1
+    }
+  },
+  "generated_at_utc": "2026-12-23T19:44:18.535310+00:00"
+}

@@ -1,4 +1,4 @@
-//! Bardwidth 0.15.0 | Explicit lifecycle phases and compatible soundtrack rules.
+//! Bardwidth v0.23.0 | Game moments in plain words, and the music that fits them.
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -41,7 +41,7 @@ impl GameGenre {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Auto => "Auto",
+            Self::Auto => "Automatic",
             Self::ActionRpg => "Action RPG",
             Self::ActionAdventure => "Action adventure",
             Self::Fighting => "Fighting",
@@ -415,34 +415,72 @@ impl Situation {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Waiting => "Waiting for match",
-            Self::Exploration => "Exploration",
-            Self::Traversal => "Traversal",
-            Self::Stealth => "Stealth",
-            Self::Combat => "Combat / battle",
+            Self::Waiting => "Waiting for a match",
+            Self::Exploration => "Quiet moment",
+            Self::Traversal => "On the move",
+            Self::Stealth => "Sneaking",
+            Self::Combat => "Lots of action",
             Self::Boss => "Boss fight",
-            Self::LowHealth => "Low health",
-            Self::ObjectiveDefense => "Objective under attack",
-            Self::RacePressure => "Race pressure",
-            Self::Victory => "Victory",
-            Self::Recovery => "Recovery",
-            Self::ReadyCheck => "Match ready check",
-            Self::Selection => "Character or loadout selection",
-            Self::Preparation => "Preparing for the match",
+            Self::LowHealth => "Almost defeated",
+            Self::ObjectiveDefense => "Base under attack",
+            Self::RacePressure => "Close race",
+            Self::Victory => "You won",
+            Self::Recovery => "Catching your breath",
+            Self::ReadyCheck => "Match found",
+            Self::Selection => "Choosing a character",
+            Self::Preparation => "Before the match",
             Self::Loading => "Loading",
-            Self::Menu => "Game menu",
-            Self::Dialogue => "Dialogue",
-            Self::Cinematic => "Cinematic",
-            Self::Downed => "Downed and awaiting revival",
-            Self::Death => "Player eliminated",
-            Self::Respawning => "Waiting to respawn",
-            Self::Spectating => "Spectating",
-            Self::Defeat => "Defeat",
-            Self::Results => "Post-match results",
-            Self::Reconnecting => "Connecting or reconnecting",
+            Self::Menu => "Menu",
+            Self::Dialogue => "Conversation",
+            Self::Cinematic => "Story scene",
+            Self::Downed => "Knocked down",
+            Self::Death => "You died",
+            Self::Respawning => "Coming back soon",
+            Self::Spectating => "Watching others",
+            Self::Defeat => "You lost",
+            Self::Results => "Results",
+            Self::Reconnecting => "Reconnecting",
             Self::Planning => "Planning a turn",
-            Self::Crafting => "Crafting or inventory work",
-            Self::Idle => "Idle in game",
+            Self::Crafting => "Crafting and inventory",
+            Self::Idle => "Away from the game",
+        }
+    }
+
+    /// One plain sentence for the explanation box.
+    pub fn help(self) -> &'static str {
+        match self {
+            Self::Waiting => "Searching for a match or waiting for other players.",
+            Self::Exploration => {
+                "Little is happening. Looking around, building, reading or planning."
+            }
+            Self::Traversal => {
+                "Something keeps happening, but it is not a fight. Travelling, platforming or ordinary play."
+            }
+            Self::Stealth => "Staying unseen near enemies.",
+            Self::Combat => "Fights, chases, explosions and everything else that is loud and fast.",
+            Self::Boss => "A strong enemy with its own health bar.",
+            Self::LowHealth => "Your health is nearly gone.",
+            Self::ObjectiveDefense => "Something you have to protect is being attacked.",
+            Self::RacePressure => "The last lap or a tight finish.",
+            Self::Victory => "The game shows that you won.",
+            Self::Recovery => "The moment after danger, while you heal or regroup.",
+            Self::ReadyCheck => "A match is ready and waits for you to accept.",
+            Self::Selection => "Picking a character, team, map or equipment.",
+            Self::Preparation => "The time between joining a match and the start.",
+            Self::Loading => "A loading screen.",
+            Self::Menu => "The main menu, settings or a pause screen.",
+            Self::Dialogue => "Characters are talking and you read or choose answers.",
+            Self::Cinematic => "A film scene that tells the story.",
+            Self::Downed => "You are down and a teammate can still help.",
+            Self::Death => "Your character died or left the round.",
+            Self::Respawning => "The countdown until you play again.",
+            Self::Spectating => "You are out and watch the others play.",
+            Self::Defeat => "The game shows that you lost.",
+            Self::Results => "Scores and rewards after a match.",
+            Self::Reconnecting => "The game is connecting to its server again.",
+            Self::Planning => "Thinking about the next move in a turn-based game.",
+            Self::Crafting => "Making things or sorting what you carry.",
+            Self::Idle => "Nothing has moved for a while.",
         }
     }
 
@@ -587,6 +625,18 @@ impl Mood {
             Self::Energetic => "Energetic",
             Self::Epic => "Epic",
             Self::Somber => "Somber",
+        }
+    }
+
+    /// One plain sentence for the explanation box.
+    pub fn help(self) -> &'static str {
+        match self {
+            Self::Any => "Only the energy decides.",
+            Self::Ambient => "Airy music for the background.",
+            Self::Tense => "Dark and uneasy, as if something is about to happen.",
+            Self::Energetic => "Lively and driving.",
+            Self::Epic => "Big and heroic, often with an orchestra.",
+            Self::Somber => "Sad and slow.",
         }
     }
 

@@ -1,6 +1,6 @@
 [package]
 name = "bardwidth"
-version = "0.22.0"
+version = "0.23.0"
 edition = "2024"
 authors = ["Haytam Elbouhmidi"]
 description = "An adaptive music player for gaming"
@@ -64,7 +64,7 @@ futures-lite = "2"
 pipewire = { version = "0.10.1", features = ["v0_3_44"] }
 eframe = { version = "0.31.1", default-features = false, features = ["x11", "wayland"] }
 rfd = { version = "0.15", default-features = false, features = ["xdg-portal", "async-std"] }
-x11rb = { version = "0.13", features = ["render", "randr", "screensaver"] }
+x11rb = { version = "0.13", features = ["render", "randr", "res", "screensaver"] }
 zbus = { version = "=5.19.0", default-features = false, features = ["async-io", "blocking-api"] }
 libpulse-binding = "=2.30.1"
 libc = "0.2"

@@ -1,4 +1,4 @@
-//! Bardwidth v0.16.0 | Scoped WASAPI meters, communications identities and desktop events.
+//! Bardwidth v0.23.0 | Scoped WASAPI meters, communications identities and desktop events.
 
 use super::{AudioOutput, AudioScope, Snapshot, calls::Sessions, process::GameFamily};
 use ::windows::Win32::Devices::Properties::DEVPKEY_Device_FriendlyName;
@@ -39,6 +39,7 @@ use std::time::{Duration, Instant};
 
 const PEAK_THRESHOLD: f32 = 0.000_03;
 const ENDPOINT_REFRESH: Duration = Duration::from_secs(2);
+const MAX_GAME_METERS: usize = 16;
 
 struct ComApartment(bool);
 
@@ -331,6 +332,7 @@ pub(super) struct Native {
     scope: AudioScope,
     output: AudioOutput,
     default_output: Option<String>,
+    game_meters: Vec<IAudioMeterInformation>,
     power: Option<PowerWindow>,
     _apartment: ComApartment,
 }
@@ -347,6 +349,7 @@ impl Native {
             scope: AudioScope::default(),
             output: AudioOutput::default(),
             default_output: None,
+            game_meters: Vec::new(),
             power: PowerWindow::new(),
             _apartment: apartment,
         }
@@ -509,6 +512,47 @@ impl Native {
         }
     }
 
+    /// Find the level meters of the followed game on every output.
+    fn refresh_game_meters(&mut self) {
+        self.game_meters.clear();
+        for endpoint in &self.endpoints {
+            let Ok(sessions) = (unsafe { endpoint.manager.GetSessionEnumerator() }) else {
+                continue;
+            };
+            let count = unsafe { sessions.GetCount() }.unwrap_or(0);
+            for index in 0..count.min(256) {
+                if self.game_meters.len() >= MAX_GAME_METERS {
+                    return;
+                }
+                let read = || -> WinResult<Option<IAudioMeterInformation>> {
+                    unsafe {
+                        let session: IAudioSessionControl2 = sessions.GetSession(index)?.cast()?;
+                        let process = session.GetProcessId()?;
+                        if process == std::process::id()
+                            || !self.game.plays(process)
+                            || session.GetState()? != AudioSessionStateActive
+                        {
+                            return Ok(None);
+                        }
+                        Ok(Some(session.cast()?))
+                    }
+                };
+                if let Ok(Some(meter)) = read() {
+                    self.game_meters.push(meter);
+                }
+            }
+        }
+    }
+
+    /// The current level of the followed game's own sound. Windows reports a peak, never audio.
+    pub(super) fn game_level(&mut self) -> Option<f32> {
+        self.game_meters
+            .iter()
+            .filter_map(|meter| unsafe { meter.GetPeakValue() }.ok())
+            .filter(|peak| peak.is_finite())
+            .reduce(f32::max)
+    }
+
     fn selected_endpoints(&self) -> Option<Vec<&Endpoint>> {
         if self.scope == AudioScope::AnyOutput {
             return Some(self.endpoints.iter().collect());
@@ -541,6 +585,7 @@ impl Native {
         self.pump();
         let refreshed = self.refresh().is_ok();
         self.game.refresh(Instant::now());
+        self.refresh_game_meters();
         if let Some(duck) = &mut self.duck {
             duck.drain();
         }

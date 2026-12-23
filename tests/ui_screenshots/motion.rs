@@ -1,5 +1,6 @@
-//! Bardwidth v0.22.0 | Record actual native transitions for the public UI tour.
+//! Bardwidth v0.23.0 | Record actual native transitions for the public UI tour.
 use super::*;
+use crate::action::{Pace, Reading, recorded};
 use serde::Serialize;
 use std::collections::HashMap;
 
@@ -10,6 +11,7 @@ struct Demo {
     name: &'static str,
     description: &'static str,
     tab: Tab,
+    /// Clicks on a label. A leading ~ only rests the pointer on it.
     actions: &'static [(f64, &'static str)],
     duration: f64,
     expected_tab: Tab,
@@ -40,6 +42,15 @@ const DEMOS: &[Demo] = &[
         actions: &[],
         duration: 4.2,
         expected_tab: Tab::NowPlaying,
+        expected_motion: true,
+    },
+    Demo {
+        name: "game-sync",
+        description: "The activity mark follows a recorded run of Freedoom, five times faster. Then the pointer rests on a choice and its explanation opens.",
+        tab: Tab::Games,
+        actions: &[(9.2, "~Only games I pick")],
+        duration: 12.4,
+        expected_tab: Tab::Games,
         expected_motion: true,
     },
     Demo {
@@ -105,6 +116,7 @@ struct MotionApp {
     pending: HashMap<usize, f64>,
     recorded: Vec<RecordedFrame>,
     input: Vec<Event>,
+    game: Vec<(f32, Reading)>,
 }
 
 impl MotionApp {
@@ -158,10 +170,47 @@ impl MotionApp {
         Ok(())
     }
 
+    /// Show what the production code made of a recorded game at this moment.
+    fn replay_game(&mut self, seconds: f64) {
+        const SPEED: f64 = 5.0;
+        const FROM: f64 = 100.0;
+        let time = (FROM + seconds * SPEED) as f32;
+        let Some((_, reading)) = self.game.iter().rev().find(|(at, _)| *at <= time) else {
+            return;
+        };
+        let rule = reading
+            .pace
+            .situation()
+            .default_rule(crate::profile::GameGenre::Shooter);
+        self.view.game = Some("Freedoom".into());
+        self.view.action = Some(*reading);
+        self.view.live_reading = LiveReading {
+            mood: Some(rule.mood),
+            energy: Some(rule.energy),
+            scene: Some(reading.pace.situation()),
+            activity: reading.pace.label(),
+            source: "The game's sound and movement",
+            status: "Live game reading",
+            active: true,
+            provisional: false,
+        };
+        self.view.adaptive_response = if reading.pace == Pace::Action {
+            crate::adaptive_music::Status::Switching
+        } else {
+            crate::adaptive_music::Status::CurrentFits
+        };
+    }
+
     fn click(&mut self, ctx: &Context, label: &str) -> Result<(), String> {
+        let (label, rest) = label
+            .strip_prefix('~')
+            .map_or((label, false), |label| (label, true));
         let position = text_position(ctx, label)
             .ok_or_else(|| format!("The actual native UI did not expose {label:?}."))?;
         self.input.push(Event::PointerMoved(position));
+        if rest {
+            return Ok(());
+        }
         for pressed in [true, false] {
             self.input.push(Event::PointerButton {
                 pos: position,
@@ -186,10 +235,10 @@ impl eframe::App for MotionApp {
             ctx.send_viewport_cmd(ViewportCommand::Close);
             return;
         }
-        if self.started.elapsed() > Duration::from_secs(90) {
+        if self.started.elapsed() > Duration::from_secs(150) {
             self.fail(
                 ctx,
-                "The native animation recording exceeded 90 seconds.".into(),
+                "The native animation recording exceeded 150 seconds.".into(),
             );
             return;
         }
@@ -254,6 +303,9 @@ impl eframe::App for MotionApp {
             }
         }
 
+        if demo.name == "game-sync" {
+            self.replay_game(now - self.demo_started.unwrap());
+        }
         self.app.paint(ctx, &self.view);
         for command in self.commands.try_iter() {
             match command {
@@ -379,6 +431,7 @@ pub(super) fn capture() {
                 pending: HashMap::new(),
                 recorded: Vec::new(),
                 input: Vec::new(),
+                game: recorded(include_str!("../action/shooter-doom.txt")),
             }))
         }),
     )

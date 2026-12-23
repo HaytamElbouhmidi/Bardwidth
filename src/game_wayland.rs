@@ -1127,26 +1127,14 @@ mod tests {
             "Shared game window",
             frame_images
         ));
-        assert!(
-            sensor
-                .poll(true, TargetMode::Automatic, &[], false)
-                .is_some()
-        );
+        assert!(sensor.poll(true, TargetMode::Automatic, &[], false));
         sensor.set_session_active(false);
         assert!(sensor.screen_share_status().active);
         assert!(sensor.wayland.frame().is_none());
         assert!(sensor.sampled_window().is_none());
-        assert!(
-            sensor
-                .poll(true, TargetMode::Automatic, &[], false)
-                .is_none()
-        );
+        assert!(!sensor.poll(true, TargetMode::Automatic, &[], false));
         sensor.set_session_active(true);
-        assert!(
-            sensor
-                .poll(true, TargetMode::Automatic, &[], false)
-                .is_none()
-        );
+        assert!(!sensor.poll(true, TargetMode::Automatic, &[], false));
         assert_eq!(sensor.capture_state(), crate::scenes::CaptureState::Missing);
         let fresh = sensor.wayland.shared.frame_ticket(generation).unwrap();
         assert!(sensor.wayland.shared.copy_frame(
@@ -1156,11 +1144,7 @@ mod tests {
             frame_images
         ));
         sensor.last_poll = None;
-        assert!(
-            sensor
-                .poll(true, TargetMode::Automatic, &[], false)
-                .is_some()
-        );
+        assert!(sensor.poll(true, TargetMode::Automatic, &[], false));
         assert_eq!(sensor.capture_state(), crate::scenes::CaptureState::Fresh);
     }
 
@@ -1365,11 +1349,7 @@ mod tests {
         assert!(sensor.start_context(TargetMode::Automatic, &[]).is_some());
         assert_eq!(sensor.capture_diagnostics().visual_attempts, 1);
         assert_eq!(sensor.capture_diagnostics().visual_frames, 1);
-        assert!(
-            sensor
-                .poll(true, TargetMode::Automatic, &[], false)
-                .is_some()
-        );
+        assert!(sensor.poll(true, TargetMode::Automatic, &[], false));
         assert!(sensor.on_target());
         assert_eq!(
             sensor.capture_status().mode,
@@ -1396,11 +1376,7 @@ mod tests {
         assert_eq!(sensor.capture_diagnostics().visual_attempts, 1);
         assert_eq!(sensor.capture_diagnostics().visual_frames, 1);
         sensor.last_poll = None;
-        assert!(
-            sensor
-                .poll(true, TargetMode::Automatic, &[], false)
-                .is_some()
-        );
+        assert!(sensor.poll(true, TargetMode::Automatic, &[], false));
         assert_eq!(
             sensor.capture_state(),
             crate::scenes::CaptureState::Throttled
@@ -1418,20 +1394,12 @@ mod tests {
         assert_eq!(sensor.capture_diagnostics().text_attempts, 1);
         assert_eq!(sensor.capture_diagnostics().text_frames, 1);
         assert!(sensor.capture_diagnostics().last_text_age_ms.unwrap() >= 100);
-        assert!(
-            sensor
-                .poll(false, TargetMode::Automatic, &[], false)
-                .is_none()
-        );
+        assert!(!sensor.poll(false, TargetMode::Automatic, &[], false));
         assert_eq!(sensor.capture_diagnostics().polls, 3);
         assert_eq!(sensor.capture_diagnostics().visual_frames, 1);
         assert_eq!(sensor.capture_diagnostics().text_frames, 1);
         assert!(sensor.screen_share_status().active);
-        assert!(
-            sensor
-                .poll(true, TargetMode::Automatic, &[], false)
-                .is_some()
-        );
+        assert!(sensor.poll(true, TargetMode::Automatic, &[], false));
         assert_eq!(sensor.capture_state(), crate::scenes::CaptureState::Fresh);
         assert_eq!(sensor.capture_diagnostics().polls, 4);
         assert_eq!(sensor.capture_diagnostics().visual_attempts, 1);
@@ -1464,11 +1432,7 @@ mod tests {
                 });
             }
             sensor.last_poll = None;
-            assert!(
-                sensor
-                    .poll(true, TargetMode::Automatic, &[], false)
-                    .is_some()
-            );
+            assert!(sensor.poll(true, TargetMode::Automatic, &[], false));
             assert_eq!(sensor.capture_state(), crate::scenes::CaptureState::Fresh);
             assert_eq!(sensor.capture_status().mode, CaptureMode::ExplicitShared);
             assert_eq!(sensor.capture_status().issue, CaptureIssue::None);
@@ -1480,22 +1444,15 @@ mod tests {
             state.frame.as_mut().unwrap().captured = Instant::now() - FRESH_FRAME;
         }
         sensor.last_poll = None;
-        assert!(
-            sensor
-                .poll(true, TargetMode::Automatic, &[], false)
-                .is_none()
-        );
+        assert!(!sensor.poll(true, TargetMode::Automatic, &[], false));
         assert_eq!(sensor.capture_state(), crate::scenes::CaptureState::Missing);
         assert_eq!(sensor.capture_status().issue, CaptureIssue::NoRecentFrame);
         assert_eq!(sensor.capture_diagnostics().polls, 4);
         assert_eq!(sensor.capture_diagnostics().visual_attempts, 3);
         assert_eq!(sensor.capture_diagnostics().visual_frames, 3);
-        assert!(
-            sensor
-                .capture_status()
-                .detail()
-                .contains("does not establish")
-        );
+        // A game that draws nothing new for a moment is not called frozen.
+        let detail = sensor.capture_status().detail();
+        assert!(detail.contains("sound still counts") && !detail.contains("frozen"));
     }
 
     #[test]

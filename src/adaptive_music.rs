@@ -1,4 +1,4 @@
-//! Bardwidth v0.20.1 | Musical continuity across brief game-state changes.
+//! Bardwidth v0.23.0 | Musical continuity across brief game-state changes.
 
 use crate::{
     profile::{Situation, SituationRule},
@@ -33,19 +33,19 @@ impl Status {
     pub fn label(self) -> &'static str {
         match self {
             Self::Idle => "Ready to follow the game",
-            Self::Disabled => "Automatic music changes are off",
+            Self::Disabled => "The music does not follow games",
             Self::Paused => "Music is paused",
             Self::ManualSong => "Playing your chosen song",
-            Self::ExplicitNext => "Your Play next request takes priority",
-            Self::RelatedMusic => "Following the current song's style",
-            Self::AwaitingCue => "Waiting for a fresh game reading",
-            Self::Confirming => "Checking that the new situation lasts",
-            Self::HoldingPhrase => "Letting the current song develop",
-            Self::WaitingForQuiet => "Keeping the music through a brief lull",
-            Self::CurrentFits => "The current song fits this scene",
-            Self::FindingMatch => "Looking for fresh music that fits better",
-            Self::Preparing => "Preparing music for the current scene",
-            Self::Switching => "Fading into music for the current scene",
+            Self::ExplicitNext => "Your next song comes first",
+            Self::RelatedMusic => "Staying close to this song",
+            Self::AwaitingCue => "Waiting to hear or see the game",
+            Self::Confirming => "Checking that the change lasts",
+            Self::HoldingPhrase => "This song plays a little longer first",
+            Self::WaitingForQuiet => "Waiting to see if the fight is over",
+            Self::CurrentFits => "This song fits",
+            Self::FindingMatch => "Looking for a song that fits better",
+            Self::Preparing => "Getting a fitting song ready",
+            Self::Switching => "Changing to a fitting song",
         }
     }
 }
@@ -252,7 +252,7 @@ impl Continuity {
 
     fn quiet_remaining(&self, reading: Detection, now: Instant) -> Duration {
         let scene = reading.situation;
-        let baseline = matches!(reading.evidence, Evidence::Motion | Evidence::GameBaseline)
+        let baseline = matches!(reading.evidence, Evidence::Action | Evidence::GameBaseline)
             || !scene.is_lifecycle() && !is_pressure(scene) && !scene.is_preparation();
         if self.starts_new_phase(scene) || !baseline {
             return Duration::ZERO;
@@ -309,7 +309,7 @@ fn is_match_scene(scene: Situation) -> bool {
         )
 }
 
-fn is_pressure(scene: Situation) -> bool {
+pub fn is_pressure(scene: Situation) -> bool {
     matches!(
         scene,
         Situation::Combat
@@ -336,10 +336,18 @@ pub fn response(
     };
     let (minimum_play, minimum_hold) = if new_phase {
         (5.0_f32.max(fade + 3.0), 0.5)
-    } else if matches!(evidence, Evidence::Motion | Evidence::GameBaseline) {
+    } else if evidence == Evidence::GameBaseline {
         (60.0, 20.0)
     } else if is_pressure(scene) || scene.is_outcome() {
-        (25.0, if evidence == Evidence::Hud { 2.0 } else { 1.0 })
+        // The pace of a game was already confirmed before it reached this point.
+        let hold = match evidence {
+            Evidence::Hud => 2.0,
+            Evidence::Action => 0.0,
+            _ => 1.0,
+        };
+        (25.0, hold)
+    } else if evidence == Evidence::Action {
+        (45.0, 6.0)
     } else if scene.is_preparation() {
         (45.0, 8.0)
     } else {
@@ -529,12 +537,12 @@ mod tests {
         continuity.observe(
             Situation::Traversal,
             rule(Situation::Traversal),
-            Evidence::Motion,
+            Evidence::Action,
             true,
             start + Duration::from_secs(4),
         );
         assert!(continuity.entering_match(Situation::Traversal));
-        let timing = response(Situation::Traversal, Evidence::Motion, true, 4.0).unwrap();
+        let timing = response(Situation::Traversal, Evidence::Action, true, 4.0).unwrap();
         assert_eq!(timing.minimum_play, 7.0);
         continuity.track_started(Some(Situation::Traversal));
         assert!(!continuity.entering_match(Situation::Traversal));

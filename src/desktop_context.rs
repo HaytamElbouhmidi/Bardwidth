@@ -58,7 +58,7 @@ pub(crate) struct DesktopContext {
 
 impl Default for DesktopContext {
     fn default() -> Self {
-        Self::estimate("Calm baseline", "Screen context estimate")
+        Self::estimate("Getting started", "What is on your screen")
     }
 }
 
@@ -78,21 +78,18 @@ impl DesktopContext {
     }
 
     pub(crate) fn unavailable() -> Self {
-        Self::estimate("Calm baseline", "Screen details unavailable")
+        Self::estimate("Working without a picture", "Screen details unavailable")
     }
 
     pub(crate) fn idle() -> Self {
         Self {
             activity_kind: ActivityKind::Desktop,
-            ..Self::estimate("Desktop idle", "Selected display foreground estimate")
+            ..Self::estimate("Desktop idle", "Nothing in front on this screen")
         }
     }
 
     pub(crate) fn excluded() -> Self {
-        Self::estimate(
-            "Game excluded from sync",
-            "Calm estimate without screen capture",
-        )
+        Self::estimate("You removed this game", "Without a picture of the screen")
     }
 
     #[cfg(any(target_os = "linux", test))]
@@ -103,7 +100,7 @@ impl DesktopContext {
                 "Little detail in the current screen sample",
             )
         } else {
-            Self::estimate("Shared screen", "Shared source context estimate")
+            Self::estimate("Shared screen", "The window or screen you shared")
         };
         context.activity_kind = ActivityKind::Shared;
         context.source_hint = SourceHint::SharedSource;
@@ -198,7 +195,7 @@ pub(crate) fn classify(
             | "mousepad"
             | "textedit"
     ) {
-        ("Text editing", "Text editor identity · focus estimate")
+        ("Text editing", "Text editor identity")
     } else if matches!(
         name,
         "code"
@@ -217,78 +214,66 @@ pub(crate) fn classify(
             | "rider64"
             | "zed"
     ) {
-        ("Text and code editing", "Editor identity · focus estimate")
+        ("Text and code editing", "Editor identity")
     } else if matches!(name, "excel" | "scalc" | "numbers") {
-        (
-            "Spreadsheet work",
-            "Spreadsheet app identity · focus estimate",
-        )
+        ("Spreadsheet work", "Spreadsheet app identity")
     } else if matches!(name, "powerpnt" | "simpress" | "keynote") {
-        (
-            "Presentation work",
-            "Presentation app identity · focus estimate",
-        )
+        ("Presentation work", "Presentation app identity")
     } else if matches!(
         name,
         "winword" | "wordpad" | "swriter" | "abiword" | "pages" | "wps"
     ) {
-        ("Document work", "Document app identity · focus estimate")
+        ("Document work", "Document app identity")
     } else if matches!(
         name,
         "acrord32" | "acrobat" | "sumatrapdf" | "okular" | "evince" | "zathura"
     ) {
-        (
-            "Reading a document",
-            "Document viewer identity · focus estimate",
-        )
+        ("Reading a document", "Document viewer identity")
     } else if browser && web_document(title) {
-        ("Document work", "Document workspace title · focus estimate")
+        ("Document work", "Document workspace title")
     } else if browser && matches!(title, "about:blank" | "blank page") {
-        ("Blank browser page", "Browser page title · calm estimate")
+        ("Blank browser page", "Browser page title")
     } else if recognized_game {
         kind = ContextKind::Game;
         if matches!(
             name,
             "leagueclient" | "leagueclientux" | "leagueclientuxrender"
         ) {
-            ("Game menu", "League client identity · calm estimate")
+            ("Game menu", "League client identity")
         } else {
-            ("Gameplay · reading cues", "Game identity · calm estimate")
+            ("Playing", "Game identity")
         }
     } else if communication {
-        (
-            "Communication app",
-            "App identity only · call activity not established",
-        )
+        ("Communication app", "The program in front")
     } else if browser {
         generic_browser = true;
         if ["youtube", "twitch", "netflix", "vimeo"]
             .iter()
             .any(|service| app_caption(title, service))
         {
-            ("Watching media", "Media page title · calm estimate")
+            ("Watching media", "Media page title")
         } else {
-            ("Browsing", "Browser identity · calm estimate")
+            ("Browsing", "Browser identity")
         }
     } else if let Some(activity) = file_activity(title) {
-        (activity, "Foreground filename · focus estimate")
+        (activity, "Foreground filename")
     } else if matches!(name, "soffice" | "soffice.bin" | "libreoffice") {
-        ("Document work", "Office app identity · focus estimate")
+        ("Document work", "Office app identity")
     } else if matches!(
         name,
         "explorer" | "nautilus" | "dolphin" | "thunar" | "nemo" | "caja"
     ) {
-        ("Browsing files", "File manager identity · calm estimate")
+        ("Browsing files", "File manager identity")
     } else if player {
-        ("Watching media", "Media player identity · calm estimate")
+        ("Watching media", "Media player identity")
     } else if matches!(
         name,
         "progman" | "plasmashell" | "gnome-shell" | "xfdesktop"
     ) {
-        ("Desktop idle", "Desktop shell identity · calm estimate")
+        ("Desktop idle", "Desktop shell identity")
     } else {
         kind = ContextKind::Unknown;
-        ("General activity", "Foreground app · calm estimate")
+        ("General activity", "Foreground app")
     };
     let mut context = DesktopContext {
         kind,
@@ -590,7 +575,7 @@ mod tests {
         );
         assert_eq!(
             classify(Some("dota2.exe"), Some("Dota 2"), true, None).activity,
-            "Gameplay · reading cues"
+            "Playing"
         );
         assert_eq!(
             classify(Some("winword"), Some("League of Legends.docx"), true, None).kind,

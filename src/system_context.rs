@@ -1,4 +1,4 @@
-//! Bardwidth v0.16.0 | Scoped OS activity signals without microphone or content recording.
+//! Bardwidth v0.23.0 | Scoped OS activity signals without microphone or content recording.
 
 #[cfg(any(windows, test))]
 mod calls;
@@ -12,6 +12,7 @@ pub(crate) mod windows;
 use crate::audio::OutputDevice;
 use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
+use std::collections::VecDeque;
 use std::path::PathBuf;
 #[cfg(target_os = "linux")]
 use std::sync::OnceLock;
@@ -22,6 +23,10 @@ use std::time::{Duration, Instant};
 const POLL_INTERVAL: Duration = Duration::from_millis(500);
 const STALE_AFTER: Duration = Duration::from_secs(3);
 const AUDIBLE_HOLD: Duration = Duration::from_millis(1500);
+/// Ten seconds of loudness values. Nothing else about the game's sound is ever kept.
+const MAX_GAME_LEVELS: usize = 200;
+
+type GameLevels = Arc<Mutex<VecDeque<(Instant, f32)>>>;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AudioScope {
@@ -119,6 +124,7 @@ pub struct Watcher {
     observation: Arc<Mutex<Observation>>,
     requested_generation: Arc<AtomicU64>,
     last_read: RefCell<(Snapshot, u64, u64)>,
+    game_levels: GameLevels,
 }
 
 impl Watcher {
@@ -131,6 +137,7 @@ impl Watcher {
             observation: Arc::new(Mutex::new(Observation::default())),
             requested_generation: Arc::new(AtomicU64::new(0)),
             last_read: RefCell::new((Snapshot::default(), 0, 0)),
+            game_levels: GameLevels::default(),
         }
     }
 
@@ -144,9 +151,19 @@ impl Watcher {
         let worker_stop = stop.clone();
         let worker_game = game_process.clone();
         let worker_observation = observation.clone();
+        let game_levels = GameLevels::default();
+        let worker_levels = game_levels.clone();
         if let Err(error) = std::thread::Builder::new()
             .name("bardwidth-system-context".into())
-            .spawn(move || watch(worker_shared, worker_stop, worker_game, worker_observation))
+            .spawn(move || {
+                watch(
+                    worker_shared,
+                    worker_stop,
+                    worker_game,
+                    worker_observation,
+                    worker_levels,
+                )
+            })
             && let Ok(mut snapshot) = shared.lock()
         {
             snapshot.0.status = format!("System activity could not start. {error}");
@@ -158,7 +175,21 @@ impl Watcher {
             observation,
             requested_generation,
             last_read: RefCell::new((Snapshot::default(), 0, 0)),
+            game_levels,
         }
+    }
+
+    /// Loudness of the followed game's own sound since the last call, about 20 values a second.
+    pub fn take_game_levels(&self) -> Vec<(Instant, f32)> {
+        self.game_levels
+            .try_lock()
+            .map(|mut levels| levels.drain(..).collect())
+            .unwrap_or_default()
+    }
+
+    #[cfg(test)]
+    pub fn hear_game(&self, at: Instant, level: f32) {
+        self.game_levels.lock().unwrap().push_back((at, level));
     }
 
     pub fn set_game_process(&self, process: Option<u32>, game_context: bool) {
@@ -245,6 +276,7 @@ fn watch(
     stop: Arc<AtomicBool>,
     game_process: Arc<AtomicU64>,
     observation: Arc<Mutex<Observation>>,
+    game_levels: GameLevels,
 ) {
     #[cfg(windows)]
     let mut native = windows::Native::new();
@@ -263,6 +295,11 @@ fn watch(
             .unwrap_or_else(|_| last_observation.clone());
         if game != last_game || settings.generation != last_observation.generation {
             hold = ActivityHold::default();
+            if game != last_game
+                && let Ok(mut levels) = game_levels.lock()
+            {
+                levels.clear();
+            }
             last_game = game;
         }
         let process = (game as u32 != 0).then_some(game as u32);
@@ -288,10 +325,32 @@ fn watch(
         if let Ok(mut current) = shared.lock() {
             *current = (snapshot, game, last_observation.generation);
         }
+        let mut loudest = None::<f32>;
+        let mut window = Instant::now();
         while !stop.load(Relaxed) && began.elapsed() < POLL_INTERVAL {
             #[cfg(windows)]
             native.pump();
-            std::thread::sleep(Duration::from_millis(25));
+            #[cfg(any(windows, target_os = "linux"))]
+            if let Some(level) = native.game_level() {
+                loudest = Some(loudest.map_or(level, |previous| previous.max(level)));
+            }
+            if window.elapsed() >= crate::action::SOUND_INTERVAL {
+                window = Instant::now();
+                if let Some(level) = loudest.take()
+                    && let Ok(mut levels) = game_levels.lock()
+                {
+                    if levels.len() >= MAX_GAME_LEVELS {
+                        levels.pop_front();
+                    }
+                    levels.push_back((window, level));
+                }
+            }
+            // Short reads catch single shots. Without a game there is nothing to listen for.
+            std::thread::sleep(Duration::from_millis(if process.is_some() {
+                15
+            } else {
+                25
+            }));
         }
     }
 }

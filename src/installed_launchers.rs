@@ -1,4 +1,4 @@
-//! Bardwidth v0.16.0 | Launcher metadata with bounded reads and scan diagnostics.
+//! Bardwidth v0.23.0 | Launcher metadata with bounded reads and scan diagnostics.
 
 use super::{
     MAX_LIBRARIES, MAX_LIST_BYTES, MAX_MANIFEST_BYTES, MAX_STORE_ENTRIES, Scanner, absolute_env,
@@ -1879,6 +1879,24 @@ fn reg_text(
     let value = buffer.get(..bytes as usize / 2)?;
     let end = value.iter().position(|&ch| ch == 0)?;
     String::from_utf16(&value[..end]).ok()
+}
+
+#[cfg(windows)]
+pub(super) fn windows_game_programs() -> Vec<String> {
+    use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, KEY_WOW64_64KEY};
+    const LIST: &str = r"System\GameConfigStore\Children";
+    reg_children(HKEY_CURRENT_USER, LIST, KEY_WOW64_64KEY)
+        .into_iter()
+        .filter_map(|entry| {
+            let entry = format!(r"{LIST}\{entry}");
+            reg_text(
+                HKEY_CURRENT_USER,
+                &entry,
+                "MatchedExeFullPath",
+                KEY_WOW64_64KEY,
+            )
+        })
+        .collect()
 }
 
 #[cfg(windows)]
