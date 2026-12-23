@@ -19,7 +19,7 @@ impl Tab {
             }
             Self::Playlists => (
                 "Playlists",
-                "Import a playlist and make it part of your soundtrack.",
+                "Paste a YouTube playlist, check its songs and choose how they play.",
             ),
             Self::Queue | Self::History => (
                 "Queue",
@@ -147,7 +147,7 @@ impl App {
                                 .add_enabled(!v.importing_playlist, Button::new("YouTube playlist"))
                                 .clicked()
                             {
-                                self.playlist_dialog();
+                                self.add_playlist();
                                 ui.close_menu();
                             }
                         });
@@ -442,7 +442,7 @@ impl App {
         if v.importing_playlist {
             ui.horizontal(|ui| {
                 appearance::busy_indicator(ui);
-                ui.label("Importing playlist…");
+                ui.label("Loading playlist…");
                 if ui.small_button("Cancel").clicked() {
                     self.send(Command::CancelPlaylistImport);
                 }

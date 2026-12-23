@@ -222,11 +222,15 @@ impl Catalog {
     }
 
     /// The songs after `last` in the order of the listener, starting over after the last one.
-    fn following<'a>(
+    fn following<'a, 'b>(
         &'a self,
         last: Option<&str>,
-        unavailable: &'a BTreeSet<String>,
-    ) -> impl Iterator<Item = &'a Track> {
+        unavailable: &'b BTreeSet<String>,
+    ) -> impl Iterator<Item = &'a Track> + use<'a, 'b> {
+        // A song without a check mark can still play. It says nothing about what comes next.
+        let last = last
+            .filter(|id| self.members.contains(*id))
+            .or(self.playlist_song.as_deref());
         let songs: Vec<_> = self
             .only()
             .into_iter()
@@ -247,13 +251,7 @@ impl Catalog {
         last: Option<&str>,
         unavailable: &BTreeSet<String>,
     ) -> Option<&Track> {
-        // A song without a check mark can still play. It says nothing about what comes next.
-        let last = last
-            .filter(|id| self.members.contains(*id))
-            .or(self.playlist_song.as_deref());
-        self.following(last, unavailable)
-            .next()
-            .and_then(|song| self.find(&song.id))
+        self.following(last, unavailable).next()
     }
 
     pub fn upcoming_in_order(
@@ -262,13 +260,15 @@ impl Catalog {
         unavailable: &BTreeSet<String>,
         limit: usize,
     ) -> Vec<String> {
-        let last = last
-            .filter(|id| self.members.contains(*id))
-            .or(self.playlist_song.as_deref());
         self.following(last, unavailable)
             .take(limit)
             .map(|song| song.id.clone())
             .collect()
+    }
+
+    /// Whether a song belongs to the playlist that plays alone.
+    pub fn is_playlist_song(&self, id: &str) -> bool {
+        self.members.contains(id)
     }
 
     /// Remember where the playlist goes on, also after a restart.
@@ -325,6 +325,22 @@ impl Catalog {
             .cloned()
             .collect();
         self.let_through.extend(songs);
+    }
+
+    pub fn is_let_through(&self, id: &str) -> bool {
+        self.let_through.contains(id)
+    }
+
+    /// The checked songs that can play and whose sound is still unknown.
+    pub fn songs_to_hear<'a>(
+        &'a self,
+        playlist: &'a SavedPlaylist,
+    ) -> impl Iterator<Item = &'a Track> {
+        playlist
+            .kept()
+            .filter(|id| self.can_play_alone(id))
+            .filter_map(|id| self.find(id))
+            .filter(|song| !song.energy_is_known())
     }
 
     /// Whether any checked song of a playlist was let through.

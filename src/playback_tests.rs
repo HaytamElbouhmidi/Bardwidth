@@ -2376,7 +2376,6 @@ fn clearing_the_queue_cancels_a_pending_playlist_before_it_can_refill_it() {
     session.handle(Command::PlaylistImported(PlaylistImport {
         id: "PL_fixture".into(),
         token,
-        placement: PlaylistPlacement::Next,
         result: Ok(youtube_playlist::Playlist {
             title: "Example".into(),
             tracks: vec![online("abcdefghijk")],
@@ -3745,7 +3744,7 @@ fn backup_export_cannot_replace_the_live_library_backup_or_writer_lock() {
 }
 
 #[test]
-fn playlist_import_finishes_without_restarting_after_stop_or_pause() {
+fn a_loaded_playlist_waits_for_the_listener() {
     for stopped in [true, false] {
         let (_directory, mut session) = session();
         let token = Arc::new(AtomicBool::new(false));
@@ -3760,7 +3759,6 @@ fn playlist_import_finishes_without_restarting_after_stop_or_pause() {
         session.apply_playlist(PlaylistImport {
             id: "PLsaved-after-stop".into(),
             token,
-            placement: PlaylistPlacement::Next,
             result: Ok(youtube_playlist::Playlist {
                 title: "Saved playlist".into(),
                 tracks: vec![song.clone()],
@@ -3768,7 +3766,9 @@ fn playlist_import_finishes_without_restarting_after_stop_or_pause() {
             }),
         });
         assert!(session.view.db.find(&song.id).is_some());
-        assert_eq!(session.view.db.requests.len(), 1);
+        assert_eq!(session.view.db.playlists[0].track_ids, [song.id]);
+        assert!(session.view.db.requests.is_empty());
+        assert!(session.view.db.only().is_none());
         assert!(session.online.is_none());
         assert!(session.audio.is_none());
         assert!(session.local_preparation.is_none());

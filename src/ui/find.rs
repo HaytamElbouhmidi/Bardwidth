@@ -1,8 +1,8 @@
-//! Bardwidth v0.22.0 | One search for the library and YouTube.
+//! Bardwidth v0.25.0 | One search for the library and YouTube.
 
 use super::widgets::{Icon, Place, Tone};
 use super::*;
-use crate::{catalog::Facts, engine::FoundUse};
+use crate::{catalog::Facts, engine::FoundUse, youtube_playlist::playlist_link};
 
 const LIBRARY_ROWS: usize = 5;
 
@@ -25,6 +25,25 @@ struct Note {
     block: Option<&'static str>,
     exclusion: Option<String>,
     saved: bool,
+}
+
+/// A pasted link that leads to a playlist.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PlaylistLink {
+    Whole,
+    /// It also names one song of the playlist.
+    WithSong,
+}
+
+fn playlist_in(text: &str) -> Option<PlaylistLink> {
+    if !text.contains("list=") || playlist_link(text).is_err() {
+        return None;
+    }
+    Some(if text.contains("/playlist") {
+        PlaylistLink::Whole
+    } else {
+        PlaylistLink::WithSong
+    })
 }
 
 impl App {
@@ -109,7 +128,10 @@ impl App {
 
     fn search_youtube(&mut self) {
         let text = self.state.finder.text.trim().to_owned();
-        if !text.is_empty() {
+        if playlist_in(&text) == Some(PlaylistLink::Whole) {
+            self.state.finder.text.clear();
+            self.load_playlist(&text);
+        } else if !text.is_empty() {
             self.tab = Tab::Find;
             self.send(Command::FindMusic(text));
         }
@@ -141,6 +163,24 @@ impl App {
             if text.is_empty() && v.found.query.is_empty() {
                 self.search_ideas(ui, v);
                 return;
+            }
+            if let Some(link) = playlist_in(&text) {
+                widgets::card(ui, "YouTube playlist", |ui| {
+                    ui.label(match link {
+                        PlaylistLink::Whole => "This link opens a playlist. Load it to choose its songs.",
+                        PlaylistLink::WithSong => {
+                            "This song belongs to a playlist. You can load the whole playlist and choose its songs."
+                        }
+                    });
+                    ui.add_space(4.);
+                    if ui.add(primary(ui, "Load playlist")).clicked() {
+                        self.state.finder.text.clear();
+                        self.load_playlist(&text);
+                    }
+                });
+                if link == PlaylistLink::Whole {
+                    return;
+                }
             }
             if !text.is_empty() {
                 ui.horizontal(|ui| {

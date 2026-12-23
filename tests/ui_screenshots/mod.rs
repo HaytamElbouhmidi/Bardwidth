@@ -1,4 +1,4 @@
-//! Bardwidth v0.24.0 | Native navigation, settings, screenshots and motion captures.
+//! Bardwidth v0.25.0 | Native navigation, settings, screenshots and motion captures.
 
 use super::*;
 use crate::{
@@ -30,7 +30,6 @@ const HEIGHT: usize = 740;
 enum SampleDialog {
     LocalMusic,
     YouTubeLink,
-    Playlist,
     SongDetails,
     Shortcuts,
 }
@@ -166,22 +165,22 @@ const SCREENS: &[Screen] = &[
     Screen::new(
         "playlists.png",
         Tab::Playlists,
-        "An imported sample playlist with its individual selection controls.",
+        "A loaded sample playlist with a check mark for every song and the choice to play nothing else.",
     ),
     Screen {
-        expand: Some("Select all"),
+        appearance: DARK_GREEN,
         ..Screen::new(
-            "playlist-selection.png",
+            "playlist-order.png",
             Tab::Playlists,
-            "The production Select all button selects the sample playlist for bulk like, dislike and queue actions.",
+            "A playlist in the listener's own order, with numbers, handles to move songs and one song left out.",
         )
     },
     Screen {
-        dialog: Some(SampleDialog::Playlist),
+        appearance: DARK_GREEN,
         ..Screen::new(
-            "playlist-import.png",
-            Tab::Playlists,
-            "The native playlist import dialog with ordered and adaptive playback choices.",
+            "playlist-only.png",
+            Tab::NowPlaying,
+            "Now playing while nothing but one playlist plays, with the way back to all music.",
         )
     },
     Screen {
@@ -689,7 +688,7 @@ fn fixture_app(ctx: &Context, view: &View) -> App {
         settings_section: SettingsSection::Appearance,
         dialog: None,
         search: Search::default(),
-        playlist: PlaylistSelection::default(),
+        playlist: playlists::PlaylistPage::default(),
         block: String::new(),
         target: String::new(),
         seek: None,
@@ -891,18 +890,13 @@ impl eframe::App for CaptureApp {
             self.app.appearance_hex_error = false;
             self.app.diagnostic_copied_until = None;
             self.app.settings_section = screen.settings;
-            self.app.playlist = PlaylistSelection::default();
+            self.app.playlist = playlists::PlaylistPage::default();
             self.app.search = Search::default();
             self.app.dialog = screen.dialog.map(|dialog| match dialog {
                 SampleDialog::LocalMusic => Dialog::Add,
                 SampleDialog::YouTubeLink => Dialog::Link {
                     url: "https://music.youtube.com/watch?v=sample00001".into(),
                     track: self.view.db.songs[0].clone(),
-                    invalid: false,
-                },
-                SampleDialog::Playlist => Dialog::Playlist {
-                    url: "https://www.youtube.com/playlist?list=PL_SAMPLE_SOUNDTRACKS".into(),
-                    placement: PlaylistPlacement::Adaptive,
                     invalid: false,
                 },
                 SampleDialog::SongDetails => Dialog::Edit(self.view.db.songs[0].clone()),
@@ -963,6 +957,21 @@ impl eframe::App for CaptureApp {
                 db.genres.insert("heavy metal".into());
                 db.refresh();
                 self.view.filter_counts = Arc::new(db.filter_counts());
+            }
+            if screen.file.starts_with("playlist-") {
+                let db = Arc::make_mut(&mut self.view.db);
+                let id = db.playlists[0].id.clone();
+                db.let_playlist_through(&id);
+                db.set_playlist_order(&id, crate::catalog::PlaylistOrder::Mine);
+                db.check_playlist_songs(&id, &["sample:starlight".into()], false);
+                if screen.file == "playlist-only.png" {
+                    db.play_only(&id);
+                    db.note_playlist_song("sample:harbor");
+                }
+                db.refresh();
+                self.view.auto_queue =
+                    db.upcoming_in_order(Some("sample:harbor"), &BTreeSet::new(), 5);
+                self.view.next = self.view.auto_queue.first().cloned();
             }
             if screen.tab == Tab::Queue {
                 Arc::make_mut(&mut self.view.db).queue("sample:trail".into(), true);
@@ -1064,15 +1073,6 @@ impl eframe::App for CaptureApp {
                 self.fail(
                     ctx,
                     "The animation checkbox did not disable animations.".into(),
-                );
-                return;
-            }
-            if screen.file == "playlist-selection.png"
-                && self.app.playlist.tracks.len() != self.view.db.playlists[0].track_ids.len()
-            {
-                self.fail(
-                    ctx,
-                    "The Select all action did not select the sample playlist.".into(),
                 );
                 return;
             }

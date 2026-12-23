@@ -1,4 +1,4 @@
-//! Bardwidth v0.22.0 | Read public YouTube metadata and select bounded music candidates.
+//! Bardwidth v0.25.0 | Read public YouTube metadata and select bounded music candidates.
 
 use crate::{import::Track, profile::Mood, youtube_runtime};
 use serde::{
@@ -100,6 +100,30 @@ pub fn playlist_id(raw: &str) -> Option<String> {
         .filter_map(|(name, value)| (name == "list").then_some(value));
     let list = lists.next()?;
     (valid_playlist_id(&list) && lists.next().is_none()).then(|| list.into_owned())
+}
+
+/// Read what a listener pasted, or say what to paste instead.
+pub fn playlist_link(raw: &str) -> Result<String, &'static str> {
+    let raw = raw.trim();
+    let link = match raw.split_once("://") {
+        Some((scheme, rest)) if scheme.eq_ignore_ascii_case("http") => format!("https://{rest}"),
+        Some(_) => raw.to_owned(),
+        None => format!("https://{raw}"),
+    };
+    let id = playlist_id(&link).or_else(|| {
+        // The number of a playlist without the rest of its link.
+        (raw.len() >= 13 && raw.starts_with("PL") && valid_playlist_id(raw)).then(|| raw.to_owned())
+    });
+    match id {
+        Some(id) if id.starts_with("RD") => Err(
+            "This is a YouTube mix. It is different for everyone, so it cannot be loaded. Use a playlist that someone saved.",
+        ),
+        Some(id) if matches!(id.as_str(), "WL" | "LL" | "LM") => Err(
+            "Watch later and liked videos are private. Put the songs in a playlist that can be opened with a link.",
+        ),
+        Some(id) => Ok(id),
+        None => Err("Paste the link of a YouTube playlist. It contains the word list."),
+    }
 }
 
 pub fn load(id: &str, cancel: &AtomicBool) -> Result<Playlist, String> {

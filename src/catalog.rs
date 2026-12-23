@@ -16,7 +16,7 @@ use crate::{
 };
 pub use evidence::Exclusion;
 pub(crate) use evidence::{Facts, MAX_BLOCKED_WORDS};
-pub use playlists::{HeldBack, PlaylistAction, PlaylistOrder, SavedPlaylist};
+pub use playlists::{PlaylistAction, PlaylistOrder, SavedPlaylist};
 pub(crate) use recording::playback_key;
 use serde::{Deserialize, Serialize};
 use std::{
@@ -364,6 +364,11 @@ impl Track {
     /// Its energy may come from its sound. A mood tag and a choice by the listener know better.
     fn energy_is_a_guess(&self) -> bool {
         !self.edited && self.tagged_mood == Mood::Any
+    }
+
+    /// Whether the energy comes from the sound, a tag or the listener.
+    pub fn energy_is_known(&self) -> bool {
+        self.measured || !self.energy_is_a_guess()
     }
 
     /// A file that nobody listened to yet. A jingle is too short to be measured.
@@ -1438,6 +1443,29 @@ impl Catalog {
         result
     }
 
+    fn pending_requests<'a, 'b>(
+        &'a self,
+        unavailable: &'b BTreeSet<String>,
+    ) -> impl Iterator<Item = (&'a Request, &'a Track)> + Clone + use<'a, 'b> {
+        self.active_requests()
+            .filter(|request| !unavailable.contains(&request.id))
+            .filter_map(|request| self.playable(&request.id).map(|song| (request, song)))
+    }
+
+    /// A song the listener asked for whose turn it is: it comes next, waited long enough or fits.
+    pub fn request_that_is_due(
+        &self,
+        rule: SituationRule,
+        unavailable: &BTreeSet<String>,
+    ) -> Option<&Track> {
+        let mut pending = self.pending_requests(unavailable);
+        pending
+            .clone()
+            .find(|(request, _)| request.next || request.waited >= MAX_WAIT)
+            .or_else(|| pending.find(|(_, song)| song.fit(rule) == (0, 0)))
+            .map(|(_, song)| song)
+    }
+
     fn pick_with_anchor(
         &self,
         rule: SituationRule,
@@ -1446,15 +1474,7 @@ impl Catalog {
         history: &VecDeque<String>,
         unavailable: &BTreeSet<String>,
     ) -> Option<&Track> {
-        let pending = self
-            .active_requests()
-            .filter(|r| !unavailable.contains(&r.id))
-            .filter_map(|r| self.playable(&r.id).map(|song| (r, song)));
-        if let Some((_, song)) = pending
-            .clone()
-            .find(|(r, _)| r.next || r.waited >= MAX_WAIT)
-            .or_else(|| pending.clone().find(|(_, song)| song.fit(rule) == (0, 0)))
-        {
+        if let Some(song) = self.request_that_is_due(rule, unavailable) {
             return Some(song);
         }
 
@@ -1476,7 +1496,8 @@ impl Catalog {
                 history,
             )
             .map(|candidate| candidate.song);
-        let waiting = pending
+        let waiting = self
+            .pending_requests(unavailable)
             .map(|(_, song)| song)
             .min_by_key(|song| (repeated(song), self.match_score(song, rule, situation)));
         match (best, waiting) {

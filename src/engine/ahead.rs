@@ -1,13 +1,20 @@
-//! Bardwidth v0.24.0 | Songs that are read before a game asks for them.
+//! Bardwidth v0.25.0 | Songs that are read before a game asks for them.
 
 use super::*;
-use crate::audio_analysis::{self, Analysis};
+use crate::{
+    audio_analysis::{self, Analysis},
+    catalog::PlaylistOrder,
+};
 
 /// Between two files in the background, so a large library never keeps a computer busy.
 const PAUSE_BETWEEN_FILES: Duration = Duration::from_millis(400);
 /// The same while a game runs, which needs the computer more.
 const PAUSE_IN_A_GAME: Duration = Duration::from_millis(1_500);
 const LOOK_INTERVAL: Duration = Duration::from_millis(250);
+/// Between two songs of a playlist that are loaded only to hear them.
+const PAUSE_BETWEEN_DOWNLOADS: Duration = Duration::from_secs(20);
+/// The songs that play first are loaded first.
+const LISTEN_AFTER_SECONDS: f32 = 10.0;
 /// Answers are entered into the library together, because every entry sorts the next songs anew.
 const ENTER_TOGETHER: usize = 16;
 const ENTER_AFTER: Duration = Duration::from_secs(10);
@@ -17,6 +24,8 @@ enum Work {
     Song(Receiver<Result<Analysis, String>>),
     /// Only how energetic it sounds.
     Energy(Receiver<Option<u8>>),
+    /// The same for a YouTube song of the playlist that plays alone. Nothing of it is kept.
+    Online(Online),
 }
 
 struct Task {
@@ -34,6 +43,7 @@ pub(super) struct Ahead {
     failed: BTreeMap<String, u8>,
     measured: Vec<(String, u8)>,
     measured_since: Option<Instant>,
+    last_download: Option<Instant>,
     last_file: Option<Instant>,
     last_look: Option<Instant>,
 }
@@ -65,6 +75,21 @@ impl Ahead {
 
     pub(super) fn mark_ready(&mut self, id: &str) {
         self.ready.insert(id.to_owned());
+    }
+
+    /// The download that runs already, when it is the song that is needed now.
+    pub(super) fn take_online(&mut self, id: &str) -> Option<Online> {
+        match self.task.take()? {
+            Task {
+                id: loading,
+                work: Work::Online(online),
+                ..
+            } if loading == id => Some(online),
+            other => {
+                self.task = Some(other);
+                None
+            }
+        }
     }
 
     /// A song that is needed now goes first. If it is the one that is being read, the work goes on.
@@ -99,6 +124,15 @@ impl Session {
             return;
         }
         self.ahead.last_look = Some(now);
+        if plan && let Some(online) = self.playlist_song_to_hear(now) {
+            self.ahead.last_download = Some(now);
+            self.ahead.task = Some(Task {
+                id: online.id.clone(),
+                cancel: online.cancel.clone(),
+                work: Work::Online(online),
+            });
+            return;
+        }
         let song = plan.then(|| self.song_to_prepare()).flatten();
         let whole = song.is_some();
         let pause = if self.view.game.is_some() {
@@ -160,6 +194,34 @@ impl Session {
             })
     }
 
+    /// A playlist can only match a game when Bardwidth knows how its songs sound.
+    fn playlist_song_to_hear(&self, now: Instant) -> Option<Online> {
+        let fetching = |task: &Option<Online>| {
+            task.as_ref()
+                .is_some_and(|task| matches!(task.state, OnlineState::Fetching(_)))
+        };
+        let playlist = self.view.db.only()?;
+        if playlist.order != PlaylistOrder::Game
+            || !self.running()
+            || self.heard_seconds() < LISTEN_AFTER_SECONDS
+            || !self.retries.can_attempt(now)
+            || fetching(&self.online)
+            || fetching(&self.lookahead)
+            || self
+                .ahead
+                .last_download
+                .is_some_and(|last| now.saturating_duration_since(last) < PAUSE_BETWEEN_DOWNLOADS)
+        {
+            return None;
+        }
+        let song = self.view.db.songs_to_hear(playlist).find(|song| {
+            song.video_id().is_some()
+                && !self.unavailable.contains(&song.id)
+                && !self.ahead.gave_up(&song.id)
+        })?;
+        Self::online_task(song, None).ok()
+    }
+
     fn songs_to_measure(&self) -> impl Iterator<Item = &Track> {
         self.view.db.songs.iter().filter(|song| {
             song.wants_measuring()
@@ -204,6 +266,40 @@ impl Session {
                         .get_or_insert(Instant::now() + Duration::from_secs(5));
                 } else {
                     self.ahead.note_failure(id);
+                }
+            }
+            Work::Online(online) => {
+                let OnlineState::Fetching(result) = &online.state else {
+                    self.ahead.task = None;
+                    return;
+                };
+                let result = match result.try_recv() {
+                    Err(TryRecvError::Empty) => return,
+                    Ok(result) => result,
+                    Err(TryRecvError::Disconnected) => Err("The stream helper stopped.".into()),
+                };
+                let Some(Task { id, .. }) = self.ahead.task.take() else {
+                    return;
+                };
+                match result {
+                    Ok(clip) => {
+                        let db = Arc::make_mut(&mut self.view.db);
+                        db.record_analysis(&id, clip.analysis.clone());
+                        db.record_details(&id, &clip.details);
+                        // A song without a clear energy is not loaded again and again.
+                        self.ahead.failed.insert(id, 2);
+                        self.reselect = true;
+                        self.save_after
+                            .get_or_insert(Instant::now() + Duration::from_secs(5));
+                    }
+                    Err(error) => {
+                        self.retries.failed(&id, &error, now);
+                        if !error.recoverable() {
+                            self.unavailable.insert(id.clone());
+                            self.reselect = true;
+                        }
+                        self.ahead.note_failure(id);
+                    }
                 }
             }
             Work::Energy(result) => {

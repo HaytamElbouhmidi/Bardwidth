@@ -1,4 +1,4 @@
-//! Bardwidth v0.24.0 | When the music may change with a game, and how long every song stays.
+//! Bardwidth v0.25.0 | When the music may change with a game, and how long every song stays.
 
 use crate::{
     profile::{Situation, SituationRule},
@@ -78,6 +78,7 @@ pub enum Status {
     ManualSong,
     ExplicitNext,
     RelatedMusic,
+    OwnOrder,
     AwaitingCue,
     Confirming,
     HoldingPhrase,
@@ -100,6 +101,7 @@ impl Status {
             Self::ManualSong => "Playing your chosen song",
             Self::ExplicitNext => "Your next song comes first",
             Self::RelatedMusic => "Staying close to this song",
+            Self::OwnOrder => "Playing your playlist in your order",
             Self::AwaitingCue => "Waiting to hear or see the game",
             Self::Confirming => "Checking that the change lasts",
             Self::HoldingPhrase => "This song plays a little longer first",

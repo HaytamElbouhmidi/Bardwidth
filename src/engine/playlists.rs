@@ -1,0 +1,264 @@
+//! Bardwidth v0.25.0 | Load YouTube playlists, choose their songs and play nothing else.
+
+use super::*;
+use crate::catalog::{PlaylistOrder, SavedPlaylist};
+
+pub struct PlaylistImport {
+    pub(super) id: String,
+    pub(super) token: Arc<AtomicBool>,
+    pub(super) result: Result<youtube_playlist::Playlist, String>,
+}
+
+/// What a listener can do with a saved playlist.
+pub enum PlaylistChange {
+    /// Set or remove the check marks of these songs.
+    Check(Vec<String>, bool),
+    /// The songs in the order the listener wants.
+    Arrange(Vec<String>),
+    /// Go back to the order on YouTube.
+    YouTubeOrder,
+    Order(PlaylistOrder),
+    /// Let songs play although the music filters leave them out, or apply the filters again.
+    LetThrough(bool),
+    Remove,
+    Restore(usize, Box<SavedPlaylist>),
+}
+
+impl Session {
+    pub(super) fn begin_playlist(&mut self, raw: &str, tx: Sender<Command>) {
+        self.view.playlist_error.clear();
+        let id = match youtube_playlist::playlist_link(raw) {
+            Ok(id) => id,
+            Err(error) => {
+                self.view.playlist_error = error.into();
+                return;
+            }
+        };
+        self.cancel_playlist();
+        self.view.importing_playlist = true;
+        self.view.message.clear();
+        let token = Arc::new(AtomicBool::new(false));
+        let worker_token = token.clone();
+        let spawned = thread::Builder::new()
+            .name("bardwidth-youtube-playlist".into())
+            .spawn(move || {
+                let result = youtube_playlist::load(&id, &worker_token);
+                let _ = tx.send(Command::PlaylistImported(PlaylistImport {
+                    id,
+                    token: worker_token,
+                    result,
+                }));
+            });
+        if let Err(error) = spawned {
+            self.view.importing_playlist = false;
+            self.view.playlist_error = format!("Could not start loading the playlist. {error}");
+        } else {
+            self.playlist_import = Some(token);
+        }
+    }
+
+    pub(super) fn cancel_playlist(&mut self) {
+        if let Some(token) = self.playlist_import.take() {
+            token.store(true, Ordering::Relaxed);
+        }
+        self.view.importing_playlist = false;
+    }
+
+    /// Save a loaded playlist. Nothing plays or waits in the queue until the listener says so.
+    pub(super) fn apply_playlist(&mut self, import: PlaylistImport) {
+        if !self
+            .playlist_import
+            .as_ref()
+            .is_some_and(|token| Arc::ptr_eq(token, &import.token))
+        {
+            return;
+        }
+        self.cancel_playlist();
+        let list = match import.result {
+            Ok(list) => list,
+            Err(error) => {
+                self.view.playlist_error = error;
+                return;
+            }
+        };
+        let db = Arc::make_mut(&mut self.view.db);
+        let ids: Vec<_> = list.tracks.iter().map(|song| song.id.clone()).collect();
+        let new_tracks: Vec<_> = list
+            .tracks
+            .into_iter()
+            .filter(|song| db.find(&song.id).is_none())
+            .collect();
+        db.merge(new_tracks);
+        db.save_playlist(import.id, list.title.clone(), ids);
+        let count = |count: usize| format!("{count} {}", if count == 1 { "song" } else { "songs" });
+        let total = db.playlists.iter().find(|saved| saved.title == list.title);
+        let total = total.map_or(0, |saved| saved.track_ids.len());
+        self.view.message = if list.skipped == 0 {
+            format!("{} is ready with {}.", list.title, count(total))
+        } else {
+            format!(
+                "{} is ready with {}. {} cannot be played.",
+                list.title,
+                count(total),
+                count(list.skipped)
+            )
+        };
+        self.apply_filters();
+        self.changed();
+    }
+
+    pub(super) fn apply_playlist_selection(
+        &mut self,
+        id: &str,
+        tracks: &[String],
+        action: PlaylistAction,
+    ) {
+        let count = Arc::make_mut(&mut self.view.db).apply_playlist_selection(id, tracks, action);
+        if count == 0 {
+            self.view.message = "None of the checked songs can be used for that.".into();
+            return;
+        }
+        if matches!(action, PlaylistAction::Like | PlaylistAction::Dislike) {
+            self.apply_filters();
+        }
+        let noun = if count == 1 { "song" } else { "songs" };
+        self.view.message = match action {
+            PlaylistAction::Like => format!("Liked {count} {noun}."),
+            PlaylistAction::Dislike => format!("Disliked {count} {noun}."),
+            PlaylistAction::QueueNext => format!("{count} {noun} play next, in your order."),
+            PlaylistAction::QueueAdaptive => {
+                format!("{count} {noun} added to the queue. Each one plays when it fits.")
+            }
+        };
+        self.changed();
+    }
+
+    pub(super) fn change_playlist(&mut self, id: &str, change: PlaylistChange) {
+        self.view.message.clear();
+        let db = Arc::make_mut(&mut self.view.db);
+        match change {
+            PlaylistChange::Check(songs, keep) => db.check_playlist_songs(id, &songs, keep),
+            PlaylistChange::Arrange(songs) => db.arrange_playlist(id, &songs),
+            PlaylistChange::YouTubeOrder => db.restore_youtube_order(id),
+            PlaylistChange::Order(order) => db.set_playlist_order(id, order),
+            PlaylistChange::LetThrough(true) => db.let_playlist_through(id),
+            PlaylistChange::LetThrough(false) => db.filter_playlist(id),
+            PlaylistChange::Remove => {
+                db.remove_playlist(id);
+            }
+            PlaylistChange::Restore(index, playlist) => db.restore_playlist(index, *playlist),
+        }
+        // Exceptions decide which songs count as playable.
+        self.apply_filters();
+        self.forget_automatic_starts();
+        self.changed();
+    }
+
+    /// Songs that were prepared for another way of choosing must not start by themselves.
+    fn forget_automatic_starts(&mut self) {
+        self.lookahead = None;
+        if self
+            .local_preparation
+            .as_ref()
+            .is_some_and(|task| task.start.automatic)
+        {
+            self.cancel_local_start();
+        }
+        if self
+            .pending_start
+            .as_ref()
+            .is_some_and(|(_, start)| start.automatic)
+        {
+            self.pending_start = None;
+            self.view.pending_playback = false;
+        }
+        if self
+            .online
+            .as_ref()
+            .is_some_and(|task| task.start.is_none_or(|start| start.automatic))
+        {
+            self.cancel_online();
+        }
+        if self.discovery.is_some() && !self.can_discover() {
+            self.cancel_discovery();
+        }
+        self.view.auto_queue.clear();
+        self.reselect = true;
+    }
+
+    /// Start a playlist and play nothing else until the listener ends it.
+    pub(super) fn play_only(&mut self, id: Option<String>) {
+        self.view.message.clear();
+        let db = Arc::make_mut(&mut self.view.db);
+        let Some(id) = id else {
+            db.play_everything();
+            self.forget_automatic_starts();
+            self.changed();
+            return;
+        };
+        if !db.play_only(&id) {
+            self.view.message = "None of the checked songs can play right now.".into();
+            return;
+        }
+        self.unavailable.clear();
+        self.forget_automatic_starts();
+        self.changed();
+        let in_order = self.view.db.plays_in_order();
+        let current = self.view.current.clone();
+        if let Some(current) = current.filter(|_| self.running()) {
+            // A song of this playlist goes on when it is the first one, or when it fits anyway.
+            let first = self
+                .view
+                .db
+                .next_in_order(None, &self.unavailable)
+                .is_some_and(|song| song.id == current);
+            if self.view.db.is_playlist_song(&current) && (first || !in_order) {
+                Arc::make_mut(&mut self.view.db).note_playlist_song(&current);
+                return;
+            }
+            self.playlist_from_start = in_order;
+            self.acknowledge_play();
+            self.advance(self.view.db.fade);
+        } else {
+            self.stop();
+            self.playlist_from_start = in_order;
+            self.acknowledge_play();
+            self.start_from_context();
+        }
+    }
+
+    /// The next song while a playlist plays alone. Songs the listener asked for come first.
+    pub(super) fn pick_from_playlist(&self) -> Option<&Track> {
+        let db = &self.view.db;
+        let current = self
+            .view
+            .current
+            .as_deref()
+            .filter(|_| !self.playlist_from_start);
+        if db.plays_in_order() {
+            return db
+                .request_that_is_due(self.desired_music(), &self.unavailable)
+                .or_else(|| db.next_in_order(current, &self.unavailable));
+        }
+        self.pick_candidate(&self.unavailable, &self.selection_history())
+            .filter(|song| {
+                current
+                    .is_none_or(|current| db.recording_key(current) != db.recording_key(&song.id))
+            })
+            // One song, or a playlist whose other songs cannot be loaded, plays again.
+            .or_else(|| db.next_in_order(current, &self.unavailable))
+    }
+
+    pub(super) fn playlist_suggestions(&self) -> Option<Vec<String>> {
+        self.view.db.plays_in_order().then(|| {
+            let current = self
+                .view
+                .current
+                .as_deref()
+                .filter(|_| !self.playlist_from_start);
+            self.view
+                .db
+                .upcoming_in_order(current, &self.unavailable, AUTO_QUEUE_LENGTH)
+        })
+    }
+}

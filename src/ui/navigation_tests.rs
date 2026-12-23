@@ -40,7 +40,7 @@ impl Harness {
             settings_section: SettingsSection::Appearance,
             dialog: None,
             search: Search::default(),
-            playlist: PlaylistSelection::default(),
+            playlist: playlists::PlaylistPage::default(),
             block: String::new(),
             target: String::new(),
             seek: None,
@@ -217,22 +217,21 @@ fn grouped_destinations_are_reachable_at_minimum_window_size() {
 fn global_add_music_menu_opens_each_import_flow() {
     let mut h = Harness::new();
     h.navigate("Queue", Tab::Queue);
-    for (item, expected) in [
-        ("YouTube song", 0),
-        ("YouTube playlist", 1),
-        ("Local files or folders", 2),
-    ] {
+    for (item, expected) in [("YouTube song", 0), ("Local files or folders", 1)] {
         h.click("+  Add music", 0., WINDOW.x);
         h.click(item, 0., WINDOW.x);
         assert!(matches!(
             (&h.app.dialog, expected),
-            (Some(Dialog::Link { .. }), 0)
-                | (Some(Dialog::Playlist { .. }), 1)
-                | (Some(Dialog::Add), 2)
+            (Some(Dialog::Link { .. }), 0) | (Some(Dialog::Add), 1)
         ));
         h.app.dialog = None;
         let _ = h.frame(Vec::new());
     }
+    // A playlist has its own page, which is ready for a paste.
+    h.click("+  Add music", 0., WINDOW.x);
+    h.click("YouTube playlist", 0., WINDOW.x);
+    assert_eq!(h.app.tab, Tab::Playlists);
+    assert!(h.app.dialog.is_none());
 }
 
 #[test]
@@ -556,14 +555,6 @@ fn every_dialog_keeps_its_main_action_in_view() {
                 invalid: true,
             },
             "Save link",
-        ),
-        (
-            Dialog::Playlist {
-                url: "https://www.youtube.com/playlist?list=PL_SAMPLE_SOUNDTRACKS".into(),
-                placement: PlaylistPlacement::Next,
-                invalid: true,
-            },
-            "Import playlist",
         ),
         (Dialog::Edit(song), "Save changes"),
         (Dialog::Add, "Choose files"),
