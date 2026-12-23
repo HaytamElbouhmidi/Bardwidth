@@ -851,6 +851,14 @@ fn channels_are_matched_by_their_complete_name_first() {
         ),
         ("Heavy rotation", "Hunter Music", NONE, ""),
         ("Hello Goodbye", "YB", NONE, ""),
+        (
+            "Somebody - Crazy Town (Official Audio)",
+            "Uploader",
+            NONE,
+            "",
+        ),
+        ("Butterfly - Crazy Town", "Uploader", &[Rap, RockMetal], ""),
+        ("Spectre • Main Title", "Uploader", FILM, "Spectre"),
     ]);
 }
 
@@ -895,6 +903,44 @@ fn arrangements_collections_and_excerpts_are_recognized_in_any_script() {
         ),
         ("Call of Duty_20250403163245", Version::FanEdits),
         ("How the song \"Undertale\" Hits Home", Version::FanEdits),
+        (
+            "【MAD】呪術廻戦 懐玉・玉折(過去編) [青のすみか/キタニタツヤ]",
+            Version::FanEdits,
+        ),
+        (
+            "【ヲタ芸】Dr.STONE OP/三原色【PELICAN FANCLUB】",
+            Version::FanEdits,
+        ),
+        ("Minecraft Music Animation Believer", Version::FanEdits),
+        (
+            "Stranger Things - Finale Ending Music - Fan OST",
+            Version::FanEdits,
+        ),
+        (
+            "How Hans Zimmer Created the Score for 'Dune: Part Three'",
+            Version::FanEdits,
+        ),
+        (
+            "A Conversation with RALPH HARDIMON, hosted by Somebody",
+            Version::FanEdits,
+        ),
+        (
+            "Jam - Michael Jackson / J-San Choreography",
+            Version::FanEdits,
+        ),
+        ("Spectre- Opening Tracking Shot in 1080p", Version::FanEdits),
+        (
+            "【Acoustic ver.】KAIKAIKITAN (廻廻奇譚) / Eve 【JUJUTSU KAISEN OP】",
+            Version::Covers,
+        ),
+        (
+            "Sangenshoku - Dr. Stone OP 2 | PELICAN FANCLUB (piano)",
+            Version::Covers,
+        ),
+        (
+            "Joe Hisaishi - The Merry-Go-Round of Life (Full Orchestral Transcription)",
+            Version::Covers,
+        ),
     ] {
         let evidence = read(&song(title, "Uploader"));
         assert!(
@@ -916,6 +962,93 @@ fn arrangements_collections_and_excerpts_are_recognized_in_any_script() {
             "{title}: {}",
             describe(&evidence)
         );
+    }
+}
+
+#[test]
+fn channels_say_who_plays_a_theme_and_what_a_video_is() {
+    for (title, channel, version) in [
+        ("Let Her Go - Hyouka", "ExampleAMVs", Version::FanEdits),
+        (
+            "LISTEN: Lee Greenwood, new version of 'God Bless the USA'",
+            "Example News",
+            Version::FanEdits,
+        ),
+        (
+            "Interstellar - Main Theme",
+            "Example Piano",
+            Version::Covers,
+        ),
+        (
+            "Sangenshoku (From \"Dr. Stone\")",
+            "Somebody Else - Topic",
+            Version::Covers,
+        ),
+    ] {
+        let evidence = read(&song(title, channel));
+        assert!(
+            evidence.versions.contains(version),
+            "{title}: {}",
+            describe(&evidence)
+        );
+    }
+    for (title, channel) in [
+        ("Sangenshoku", "PELICAN FANCLUB - Topic"),
+        ("Interstellar - Main Theme", "Hans Zimmer - Topic"),
+        (
+            "Demon Slayer Opening [LiSA-Gurenge] with Hindi transcription",
+            "Uploader",
+        ),
+    ] {
+        let evidence = read(&song(title, channel));
+        assert_eq!(
+            evidence.versions,
+            Versions::default(),
+            "{title}: {}",
+            describe(&evidence)
+        );
+    }
+}
+
+#[test]
+fn a_show_named_after_the_song_is_an_edit_until_something_proves_otherwise() {
+    check(&[
+        ("Another Love || A Silent Voice", "Uploader", NONE, ""),
+        ("Let Her Go - Hyouka", "Uploader", NONE, ""),
+        ("Freeman Guerrilla Warfare #5", "Uploader", NONE, ""),
+        (
+            "My Hero Academia - You Say Run",
+            "Uploader",
+            ANIME,
+            "My Hero Academia",
+        ),
+        (
+            "My Hero Academia: You're Next OST - Battle",
+            "Uploader",
+            ANIME,
+            "My Hero Academia",
+        ),
+        (
+            "Silent Love (Main Theme) - Joe Hisaishi (A Scene at the Sea Soundtrack)",
+            "Uploader",
+            &[MusicCategory::Anime, MusicCategory::FilmTv],
+            "",
+        ),
+        (
+            "Sarah Schachner: Predator - Badlands [Extended Theme Suite]",
+            "Uploader",
+            FILM,
+            "Predator: Badlands",
+        ),
+    ]);
+    // A fight or a menu has music, but the video's own details decide.
+    for title in [
+        "The Legend of Zelda Skyward Sword: Demon King Demise Final Boss",
+        "Legend of Dragoon - Boss Battle 1 (Extended)",
+        "Another Love - Minecraft",
+    ] {
+        let evidence = read(&song(title, "Uploader"));
+        assert!(evidence.tentative, "{title}: {}", describe(&evidence));
     }
 }
 

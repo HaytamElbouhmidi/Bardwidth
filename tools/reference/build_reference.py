@@ -987,7 +987,10 @@ def named(rows: dict[str, tuple[str, str]]) -> list[str]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache", type=Path, required=True, help="folder for the downloaded sources")
-    parser.add_argument("--words", type=Path, default=Path("/usr/share/dict/american-english"))
+    parser.add_argument(
+        "--words", type=Path, nargs="+",
+        default=[Path("/usr/share/dict/american-english"), Path("/usr/share/dict/british-english")],
+    )
     arguments = parser.parse_args()
     cache = arguments.cache.resolve()
     cache.mkdir(parents=True, exist_ok=True)
@@ -996,7 +999,9 @@ def main() -> None:
     for name in REPOSITORIES:
         fetch_repository(name, cache)
 
-    listed = [line for line in arguments.words.read_text(encoding="utf-8").splitlines() if line.strip()]
+    listed = [
+        line for path in arguments.words for line in path.read_text(encoding="utf-8").splitlines() if line.strip()
+    ]
     words = {key(line) for line in listed}
     # The list writes personal names with a capital. June Christy is not an ordinary phrase.
     plain_words = {key(line) for line in listed if line[0].islower()}
@@ -1028,12 +1033,16 @@ def main() -> None:
     games = without_repeats(game_rows(cache, names), curated, False)
     films = film_rows(cache, names)
 
+    def shared(name_key: str) -> bool:
+        """Spectre is a film more often than the rapper with that name."""
+        return any(int(table.get(name_key, ("00",))[0][1]) >= 2 for table in (anime, games, films))
+
     write_table(
         "artists.tsv", "Artists and the categories they record in.",
         "name, categories, energy 0 to 2, standing 0 to 3, language when it is certain, ~ for an ordinary word and - for an ordinary phrase",
         [
             f"{name_key}\t{categories}\t{energy}{rank}{language}"
-            + ("~" if len(name_key) <= 3 or (names.ordinary(name_key) and " " not in name_key)
+            + ("~" if len(name_key) <= 3 or (" " not in name_key and (names.ordinary(name_key) or rank < 3 and shared(name_key)))
                else "-" if " " in name_key and set(name_key.split()) <= plain_words else "")
             for name_key, (categories, energy, rank, language) in artists.items()
         ],

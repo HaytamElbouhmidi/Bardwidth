@@ -382,6 +382,11 @@ const GAME_SCENES: &[&str] = &[
     "intro",
     "outro",
 ];
+/// Places and fights in a game have music, but a video named after one can also show it.
+#[rustfmt::skip]
+const GAME_PLACES: &[&str] = &[
+    "boss", "battle", "menu", "main menu", "title screen", "lobby", "tema",
+];
 /// Phrases that contain a theme term without describing music from a work.
 #[rustfmt::skip]
 const NOT_A_THEME: &[&str] = &[
@@ -471,6 +476,7 @@ const FAN_EDIT: &[&str] = &[
     "fan animation", "fanmade", "fan made", "in the style of", "but its", "but it s", "buts its",
     "brainrot", "skibidi", "glmv", "gcmv", "gacha", "gacha life", "gacha club", "mmd", "sfm", "pmv",
     "ytpmv", "ytp", "otomad", "音mad", "animation meme", "minecraft animation", "roblox animation",
+    "music animation", "fan ost", "fan soundtrack", "unofficial soundtrack", "unofficial ost",
 ];
 /// These channels publish altered or joke versions under the names of real soundtracks.
 const PARODY_CHANNELS: &[&str] = &["siivagunner", "giivasunner"];
@@ -478,13 +484,15 @@ const PARODY_CHANNELS: &[&str] = &["siivagunner", "giivasunner"];
 #[rustfmt::skip]
 const EDITORS: &[&str] = &[
     "edit", "edits", "editz", "editx", "editing", "editor", "editors", "gameplay", "gameplays",
-    "walkthrough", "walkthroughs", "letsplay", "reacts", "reaction", "reactions", "memes",
+    "walkthrough", "walkthroughs", "letsplay", "reacts", "reaction", "reactions", "memes", "news",
+    "podcast", "podcasts", "vanity fair", "wired", "gq", "variety", "genius", "vox", "insider",
+    "drum shop", "guitar center", "sweetwater",
 ];
 /// Japanese words for talk, guides, clips and reactions. They join other words without spaces.
 #[rustfmt::skip]
 const SPOKEN_JAPANESE: &[&str] = &[
     "予想", "解説", "考察", "反応", "実況", "切り抜き", "雑談", "検証", "ゆっくり", "告知", "インタビュー", "レビュー",
-    "感想", "ランキング", "攻略", "プレイ動画",
+    "感想", "ランキング", "攻略", "プレイ動画", "ヲタ芸", "オタ芸", "音mad", "静止画mad", "手描きmad",
 ];
 /// Collections of many songs in one video.
 #[rustfmt::skip]
@@ -521,13 +529,24 @@ const NOT_A_SONG: &[&str] = &[
     "opening cinematic", "intro cinematic", "devlog", "speed drawing", "song making", "making video",
     "first time hearing", "first time listening", "listening to all", "косплей", "дефиле", "cosplay show",
     "top anime", "audiobook", "audio book", "talks with", "lyrics and meaning", "award winner",
-    "awards ceremony", "acceptance speech", "fancam", "fan cam", "直拍", "직캠",
+    "awards ceremony", "acceptance speech", "fancam", "fan cam", "直拍", "직캠", "choreography",
+    "dance practice", "dance tutorial", "conversation with", "in conversation", "masterclass",
+    "master class", "lecture", "discusses", "breaks down", "on the music of", "created the score",
+    "created the music", "composed the music", "behind the score", "behind the music", "drumsticks",
+    "rig rundown", "gear tour", "tracking shot", "opening shot", "opening scene", "ending scene",
+    "deleted scene", "deleted scenes",
 ];
 /// Someone plays these over a song, so the upload is a performance unless it names a soundtrack.
 #[rustfmt::skip]
 const RHYTHM_GAMES: &[&str] = &[
     "rocksmith", "clone hero", "stepmania", "beat saber", "osu", "guitar hero", "yarg",
     "piano tiles", "fortnite festival", "synth riders", "ragnarock vr",
+];
+/// Notes a performer adds to an own release.
+#[rustfmt::skip]
+const RELEASED_AS: &[&str] = &[
+    "official", "official audio", "official video", "official music video", "audio", "visualizer",
+    "lyric video",
 ];
 /// Notes that come with a released song. Music from a show rarely has a lyric video.
 #[rustfmt::skip]
@@ -548,7 +567,7 @@ const PROBABLY_NOT_A_SONG: &[&str] = &[
     "sound design", "my top", "top songs", "speech",
     "best video game music", "best game music", "voice lines", "all skins", "how you", "how the",
     "why the", "what makes", "are connected", "the story behind", "the history of", "brief history",
-    "the genius of", "family tree",
+    "the genius of", "family tree", "old vs new", "soundtrack is", "ost is", "music is so",
 ];
 /// A trailer or a scene is still music when the title says so.
 #[rustfmt::skip]
@@ -577,6 +596,8 @@ const COVER: &[&str] = &[
     "a cappella", "acapella", "instrumental cover", "minus one", "ai cover", "off vocal",
     "sheet music", "midi", "backing track", "backing tracks", "minus track", "minus tracks",
     "drumless", "isolated vocals", "vocals only", "vocal only", "play along", "playalong",
+    "acoustic ver", "piano ver", "orchestra ver", "orchestral ver", "guitar ver", "violin ver",
+    "metal ver", "rock ver", "jazz ver", "dance cover",
 ];
 #[rustfmt::skip]
 const REMIX: &[&str] = &[
@@ -604,7 +625,15 @@ const ARRANGED: &[&str] = &[
 const PLAYED: &[&str] = &[
     "piano solo", "solo piano", "piano arrangement", "on piano", "on guitar", "fingerstyle",
     "guitar solo", "string quartet", "marching band", "easy to expert", "piano medley",
-    "orchestral arrangement", "easy piano",
+    "orchestral arrangement", "easy piano", "orchestral transcription",
+    "piano transcription", "solo transcription", "transcribed by", "transcribed for", "harmonic analysis",
+    "analyzed", "full score",
+];
+/// "Dr. Stone OP 2 (piano)" and a channel such as Gabriel Piano play somebody else's theme.
+#[rustfmt::skip]
+const INSTRUMENTS: &[&str] = &[
+    "piano", "pianist", "guitar", "guitarist", "violin", "violinist", "cello", "cellist", "flute",
+    "trumpet", "saxophone", "sax", "ukulele", "marimba", "harp", "drums", "drummer",
 ];
 /// An edit made by a record label is still the original performer.
 #[rustfmt::skip]
@@ -802,6 +831,15 @@ fn find_titles(text: &Text) -> Vec<Match> {
     found
 }
 
+/// Whether a name directly follows one of the others, such as the title of an anime film.
+fn continues(text: &Text, leaders: &[Span], span: Span) -> bool {
+    leaders.iter().any(|leader| {
+        leader.end <= span.start
+            && span.start - leader.end <= 3
+            && (leader.end..span.start).all(|index| FILLERS.contains(&text.word(index)))
+    })
+}
+
 /// The game Zimmer is not what "Hans Zimmer" means.
 fn inside_a_name(text: &Text, span: Span) -> bool {
     [(1, 0), (0, 1), (2, 0), (0, 2), (1, 1)]
@@ -878,8 +916,11 @@ fn proves(text: &Text, cues: &Cues, item: &Match, performer: bool) -> Option<boo
     };
     let soundtrack = near(&cues.soundtrack);
     let episode = item.source == Source::Anime && near(&cues.episode);
-    let scenes =
-        |cue: &Span| item.source == Source::Game && GAME_SCENES.contains(&text.slice(*cue));
+    let place = |cue: &Span| item.source == Source::Game && GAME_PLACES.contains(&text.slice(*cue));
+    let scenes = |cue: &Span| {
+        item.source == Source::Game
+            && (GAME_SCENES.contains(&text.slice(*cue)) || GAME_PLACES.contains(&text.slice(*cue)))
+    };
     // "Trailer Music - Afterimage" is a track. "Minecraft - Relaxing Music" is music from a game.
     let production = |cue: &Span| {
         cue.start < span.start
@@ -894,6 +935,7 @@ fn proves(text: &Text, cues: &Cues, item: &Match, performer: bool) -> Option<boo
         .copied()
         .filter(|cue| !scenes(cue) && !production(cue))
         .collect();
+    let places: Vec<_> = cues.theme.iter().copied().filter(place).collect();
     let theme = !performer && near(&themes);
     let firm = !performer && near(&cues.firm);
     let kind = match item.source {
@@ -959,15 +1001,19 @@ fn proves(text: &Text, cues: &Cues, item: &Match, performer: bool) -> Option<boo
         && !cues.theme.iter().any(production)
         // Fans release songs about a series too, and usually put its name in brackets.
         && !text.mentions(FAN_RELEASE, &[])
-        && (item.source == Source::Game
-            || text
-                .segment(span)
-                .is_none_or(|segment| !segment.bracketed || segment.quoted))
-        && text
-            .segments
-            .iter()
-            .any(|segment| !segment.bracketed && segment.span != span);
-    named.then_some(false)
+        // Edits name the song first and the show after it.
+        && (item.source == Source::Game || span.start == 0)
+        && text.segments.iter().any(|segment| {
+            !segment.bracketed
+                && segment.span != span
+                && !text
+                    .slice(segment.span)
+                    .bytes()
+                    .all(|byte| byte.is_ascii_digit() || byte == b' ')
+        });
+    let fought =
+        item.strength == 2 && !performer && (item.popularity >= 2 || kind) && near(&places);
+    (named || fought).then_some(false)
 }
 
 /// Who published the upload, reduced to the names that performer goes by.
@@ -1175,8 +1221,13 @@ fn find_performers(text: &Text, uploader: &str, channel: &Channel) -> Vec<Perfor
                 if !first && !distinct && artist.standing < 2 {
                     continue;
                 }
-                // "Beauty & The Beat" does not feature The Beat.
-                if !first && artist.phrase && name != part && artist.standing < 3 {
+                // "Beauty & The Beat" does not feature The Beat, and official uploads put the
+                // performer first. "Somebody - Crazy Town (Official Audio)" is a song.
+                if !first
+                    && artist.phrase
+                    && !part.contains(&format!("by {name}"))
+                    && (name != part && artist.standing < 3 || text.mentions(RELEASED_AS, &[]))
+                {
                     continue;
                 }
                 if parts.len() == 1 && !segment.bracketed && name == part {
@@ -1220,6 +1271,8 @@ struct Theme {
     origin: Origin,
     /// A Japanese performer sings the original.
     japanese: bool,
+    /// The upload names that performer.
+    credited: bool,
 }
 
 /// A song title and its performer identify a theme even when the upload never names the anime.
@@ -1316,6 +1369,7 @@ fn find_anime_song(
                             reference::artist(performer)
                                 .is_some_and(|artist| artist.language == Some(Language::Japanese))
                         }),
+                        credited: performer,
                     };
                     best = Some((theme, rank));
                 }
@@ -1538,16 +1592,17 @@ fn not_a_song(track: &Track, reading: &Reading) -> bool {
         || COLLECTED.iter().any(|term| text.key.contains(term));
     // A preview ends before the song does. "Trailer music" and "scene music" are the song itself.
     let excerpt = !reading.scored
-        && text.segments.iter().any(|segment| {
-            let last = Span {
-                start: segment.span.end - 1,
-                end: segment.span.end,
-            };
-            let word = text.slice(last);
-            !hidden.iter().any(|part| part.overlaps(last))
-                && (matches!(word, "trailer" | "teaser" | "preview" | "snippet")
-                    || (word == "scene" && segment.span.len() >= 3 && !reading.musical))
-        });
+        && (says(&["movie clip", "movie clips"])
+            || text.segments.iter().any(|segment| {
+                let last = Span {
+                    start: segment.span.end - 1,
+                    end: segment.span.end,
+                };
+                let word = text.slice(last);
+                !hidden.iter().any(|part| part.overlaps(last))
+                    && (matches!(word, "trailer" | "teaser" | "preview" | "snippet")
+                        || (word == "scene" && segment.span.len() >= 3 && !reading.musical))
+            }));
     // Screen recordings are named after the moment they were made.
     let recorded = (0..text.words.len()).any(|index| text.word(index).len() >= 8 && number(index));
     let edits = text.find(&["edit", "edits"]).any(|span| {
@@ -1583,7 +1638,19 @@ fn read_versions(track: &Track, reading: &Reading) -> (Versions, bool, bool) {
         .any(|performer| performer.uploader);
     let inspired =
         text.mentions(&["inspired by"], hidden) && !text.mentions(&["from and inspired by"], &[]);
+    // EmeraldAMVs joins the word, and Japanese edits are marked MAD.
+    let joined = uploader.words.iter().enumerate().any(|(index, _)| {
+        let word = uploader.word(index);
+        word.len() > 4 && (word.ends_with("amv") || word.ends_with("amvs"))
+    });
+    let mad = text.key.chars().any(is_cjk)
+        && text
+            .segments
+            .iter()
+            .any(|segment| segment.bracketed && text.slice(segment.span) == "mad");
     let edited = either(FAN_EDIT)
+        || joined
+        || mad
         || inspired
         || (!own && uploader.mentions(EDITORS, &[]))
         || PARODY_CHANNELS.contains(&channel.name());
@@ -1594,9 +1661,16 @@ fn read_versions(track: &Track, reading: &Reading) -> (Versions, bool, bool) {
     if either(ALTERED) {
         versions.insert(Version::Altered);
     }
+    let instrument = text
+        .segments
+        .iter()
+        .any(|segment| segment.bracketed && INSTRUMENTS.contains(&text.slice(segment.span)));
     let arranged = !own
         && (ARRANGED.iter().any(|term| text.key.contains(term))
-            || (reading.work && text.mentions(PLAYED, hidden)));
+            || (reading.work
+                && (instrument
+                    || text.mentions(PLAYED, hidden)
+                    || uploader.mentions(INSTRUMENTS, &[]))));
     if arranged
         || text.mentions(COVER, hidden)
         || uploader.mentions(&["covers", "cover", "karaoke"], &[])
@@ -1700,6 +1774,10 @@ pub(crate) fn read(track: &Track) -> Evidence {
         .collect();
     let theme = find_anime_song(&text, &channel, &shows, !cues.episode.is_empty());
     let sung_in_japanese = theme.as_ref().is_some_and(|theme| theme.japanese);
+    // Released music on the channel of somebody the song does not list is a cover.
+    let covered = channel.topic
+        && performers.is_empty()
+        && theme.as_ref().is_some_and(|theme| !theme.credited);
     let song = theme.map(|theme| theme.origin);
     let known_performer = performers.iter().any(|performer| {
         !performer.artist.categories.intersects(&[
@@ -1708,6 +1786,22 @@ pub(crate) fn read(track: &Track) -> Evidence {
             MusicCategory::FilmTv,
         ])
     });
+    // A film composer credited beside an ordinary phrase did not write for the game of that name.
+    let composed = performers
+        .iter()
+        .any(|performer| performer.artist.categories.works_only() == performer.artist.categories);
+    let unrelated = |item: &Match| {
+        let related: &[MusicCategory] = match item.source {
+            Source::Game => &[MusicCategory::GameSoundtracks],
+            _ => &[MusicCategory::Anime, MusicCategory::FilmTv],
+        };
+        item.strength < 2
+            && item.popularity < 2
+            && composed
+            && !performers
+                .iter()
+                .any(|performer| performer.artist.categories.intersects(related))
+    };
     let mut accepted: Vec<(&Match, bool)> = titles
         .iter()
         .filter_map(|item| {
@@ -1716,7 +1810,7 @@ pub(crate) fn read(track: &Track) -> Evidence {
                 performer.span.is_some_and(|span| span == item.span)
                     || (performer.uploader && channel.is(text.slice(item.span)))
             });
-            if person && !beside(&text, &cues.soundtrack, item.span) {
+            if person && !beside(&text, &cues.soundtrack, item.span) || unrelated(item) {
                 return None;
             }
             proves(&text, &cues, item, known_performer).map(|certain| (item, certain))
@@ -1727,6 +1821,14 @@ pub(crate) fn read(track: &Track) -> Evidence {
         .iter()
         .filter(|(item, _)| item.source == Source::Anime && !item.marked)
         .map(|(item, _)| (item.span, item.popularity))
+        .collect();
+    // "My Hero Academia: You're Next OST" is not the film You're Next.
+    let shown: Vec<Span> = accepted
+        .iter()
+        .filter(|(item, _)| {
+            item.source == Source::Anime && item.strength == 2 && item.popularity >= 2
+        })
+        .map(|(item, _)| item.span)
         .collect();
     accepted.sort_by_key(|(item, certain)| {
         // The word "game" inside "Game of Thrones" says nothing about where the song comes from.
@@ -1747,6 +1849,7 @@ pub(crate) fn read(track: &Track) -> Evidence {
             !certain,
             // "One Piece Film Gold OST" is One Piece, not the film Gold.
             item.strength == 0 && item.span.start > 0,
+            item.source == Source::Film && continues(&text, &shown, item.span),
             !together,
             !(beside(&text, &cues.soundtrack, item.span) || beside(&text, &cues.theme, item.span)),
             std::cmp::Reverse(item.span.len()),
@@ -1794,10 +1897,13 @@ pub(crate) fn read(track: &Track) -> Evidence {
             || !cues.firm.is_empty()
             || text.mentions(&["song", "songs"], &hidden),
         scored: !cues.soundtrack.is_empty(),
-        work: themed || !accepted.is_empty(),
+        work: themed || !accepted.is_empty() || composed,
     };
     let (versions, phonk, rap) = read_versions(track, &reading);
     evidence.versions = versions;
+    if covered {
+        evidence.versions.insert(Version::Covers);
+    }
     // Fans write their own songs about a character and name the series beside it.
     if online
         && !known
@@ -1843,6 +1949,17 @@ pub(crate) fn read(track: &Track) -> Evidence {
             .into_iter()
             .filter(|category| evidence.categories.contains(*category))
             .collect();
+    }
+    // Someone who composes for games and films wrote this theme for one of them.
+    if let Some(origin) = evidence.origin.as_ref().filter(|_| !evidence.tentative) {
+        let other: &[MusicCategory] = if origin.category == MusicCategory::GameSoundtracks {
+            &[MusicCategory::Anime, MusicCategory::FilmTv]
+        } else {
+            &[MusicCategory::GameSoundtracks]
+        };
+        for category in other {
+            evidence.categories.remove(*category);
+        }
     }
     let formal = |phrases: &[&str]| text.mentions(phrases, &[]);
     if evidence.origin.is_none() {
@@ -1994,6 +2111,15 @@ fn read_supporting_text(
             })
             .max_by_key(|item| (item.span.len(), item.strength, item.popularity));
         if let Some(item) = best {
+            let item = titles
+                .iter()
+                .find(|leader| {
+                    item.source == Source::Film
+                        && leader.source == Source::Anime
+                        && leader.strength == 2
+                        && continues(&text, &[leader.span], item.span)
+                })
+                .unwrap_or(item);
             let category = category_of(item.source);
             evidence.categories.insert(category);
             evidence.mood = item.mood;
@@ -2133,7 +2259,10 @@ fn every_term() -> impl Iterator<Item = &'static str> {
         GAME_SCENES,
         RHYTHM_GAMES,
         FAN_RELEASE,
+        RELEASED_AS,
         PLAYED,
+        INSTRUMENTS,
+        GAME_PLACES,
     ]
     .into_iter()
     .flatten()

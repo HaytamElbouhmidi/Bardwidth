@@ -6,7 +6,7 @@ This script turns the pinned open sources into the five tables in `data/referenc
 
 ## Build the tables
 
-You need Python 3.11 or newer, Git, about 2 GB of free space and an English word list. On Ubuntu the word list is the `wamerican` package.
+You need Python 3.11 or newer, Git, about 2 GB of free space and two English word lists. On Ubuntu they are the `wamerican` and `wbritish` packages.
 
 ```bash
 python3 tools/reference/build_reference.py --cache /tmp/bardwidth-reference

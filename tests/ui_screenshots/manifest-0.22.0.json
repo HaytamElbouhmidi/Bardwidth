@@ -19,7 +19,7 @@
         1160,
         740
       ],
-      "sha256": "dc1c37458f9bc3743ee66aec24b60b48285c2f60a150cd79aa4f2e9932fa49b3",
+      "sha256": "893b8b95f471eecedde1738131fe4602b206bf9f25100c1a6ed2fed204bf0a3d",
       "repository_file": "docs/now-playing-dark-v0.22.0.png"
     },
     {
@@ -36,7 +36,7 @@
         1160,
         740
       ],
-      "sha256": "80ed3c010b4cf7a1b77a7aada9b0208a1da208a044a412772e544b53aa9404ee",
+      "sha256": "cd56da1b2280225950641e7cd6c6fd577478895b64b6798ca8e874a03b5d4790",
       "repository_file": "docs/now-playing-light-v0.22.0.png"
     },
     {
@@ -53,7 +53,7 @@
         960,
         600
       ],
-      "sha256": "abf704468d103d72605d046e68c68be3fe861fbd7fb7e81441001634057a967d",
+      "sha256": "106b80498d24a614ac9846f6d868c6602e5ff08d777236607133592b20bfb90d",
       "repository_file": "docs/now-playing-compact-v0.22.0.png"
     },
     {
@@ -121,7 +121,7 @@
         1160,
         740
       ],
-      "sha256": "cb4a5fb1801d7841b5d6625f0a19a5162aec01ce151c0527ccf8b722b74d7fa6",
+      "sha256": "32630ca18e76f37d982b06ca721c59c0333f97b8b9201e51ec733edb6e08d443",
       "repository_file": "docs/correct-a-song-v0.22.0.png"
     },
     {
@@ -155,7 +155,7 @@
         1160,
         740
       ],
-      "sha256": "f9cdc4f2b89c6c68c8bd51daf6afd7f635c2b02efcefe02839c31386721a03c6",
+      "sha256": "bc90f7415dc8748da64183ec1d8df40bcb42fab74f6cf1a9bed29dc7161ec7f0",
       "repository_file": "docs/filters-versions-v0.22.0.png"
     },
     {
@@ -533,7 +533,7 @@
         1160,
         740
       ],
-      "sha256": "1b5ca013ef275300f93cbd6248edaf639133a9ceb8130fa7feb188d25fd8a502",
+      "sha256": "195d2117e75a1e5b9aab3889e503e93722da744918d97c84191aa8f431833131",
       "repository_file": "docs/keyboard-shortcuts-v0.22.0.png"
     },
     {
@@ -558,7 +558,7 @@
   "version": "0.22.0",
   "provenance": {
     "base_commit": "f0413e6d63675edb7af75540661989087fdd0f5c",
-    "source_commit": "69a466a92ef6a3559fc17c2f2d799d5df33f4ca3",
+    "source_commit": "2b82d724feb910800f132497ff62cdf4b360bafe",
     "state": "Committed v0.22.0 development source",
     "source_file_sha256": {
       "Cargo.toml": "20d4fecd13ac767e650be7448230f49bfdaefb25c7bbfc8ede868d3d24050641",
@@ -577,7 +577,8 @@
       "src/scene_ui.rs": "0ad66e0aab972e07957034a935ecce22ab21300f980dbfd64a35cf2cec62dfed",
       "src/spectrum.rs": "be01a152148d4349b3d3e38d9f8e456d523e3e317f283c4209d3a7e478829e9a",
       "src/covers.rs": "3a3452807c277bb8b7a1055204b7449894729dda4f132d2a554deb6dfeb78f5a",
-      "tests/ui_screenshots/mod.rs": "a985cfac5eee0ee174b2a8f43958e5692f6b02c55bf92989fa875185790ebf39"
+      "tests/ui_screenshots/mod.rs": "a985cfac5eee0ee174b2a8f43958e5692f6b02c55bf92989fa875185790ebf39",
+      "src/music_evidence.rs": "4908de960fbc51223a1033f9e5e29c218b57dac9d8a4fde48f082e954b9e471d"
     },
     "environment": {
       "platform": "Linux",
@@ -586,5 +587,5 @@
       "pixels_per_point": 1
     }
   },
-  "generated_at_utc": "2026-12-22T22:32:11.302283+00:00"
+  "generated_at_utc": "2026-12-23T00:19:50.875089+00:00"
 }

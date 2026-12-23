@@ -181,13 +181,26 @@ pub(crate) fn labelled(title: &str, segments: &[&str]) -> Option<Language> {
         .enumerate()
         .flat_map(|(index, segment)| std::iter::repeat_n(index, segment.split(' ').count()))
         .collect();
+    // Where each word starts, so a term is compared in place.
+    let starts: Vec<usize> = words
+        .iter()
+        .scan(0, |next, word| {
+            let start = *next;
+            *next += word.len() + 1;
+            Some(start)
+        })
+        .collect();
     for language in Language::ALL.iter().copied() {
         for term in language.terms() {
             let size = term.split(' ').count();
             // "OP) [Eng/Rom Lyrics]" is a translation. ENG only describes words beside it.
             let short = term.is_ascii() && term.len() <= 4;
-            for start in 0..words.len().saturating_sub(size - 1) {
-                if words[start..start + size].join(" ") != term {
+            for (start, offset) in starts.iter().enumerate() {
+                let rest = &title[*offset..];
+                let complete = rest
+                    .strip_prefix(term)
+                    .is_some_and(|after| after.is_empty() || after.starts_with(' '));
+                if !complete {
                     continue;
                 }
                 let word = |index: Option<usize>| {
@@ -195,8 +208,15 @@ pub(crate) fn labelled(title: &str, segments: &[&str]) -> Option<Language> {
                         .filter(|index| !short || parts.get(*index) == parts.get(start))
                         .and_then(|index| words.get(index).copied())
                 };
-                let before = word(start.checked_sub(1));
-                let earlier = word(start.checked_sub(2));
+                // "OP 2 English" leaves a number between the term and the language.
+                let mut previous = start.checked_sub(1);
+                while let Some(index) = previous
+                    && words[index].bytes().all(|byte| byte.is_ascii_digit())
+                {
+                    previous = index.checked_sub(1);
+                }
+                let before = word(previous);
+                let earlier = word(previous.and_then(|index| index.checked_sub(1)));
                 let after = word(Some(start + size));
                 let later = word(Some(start + size + 1));
                 let near = |terms: &[&str]| {
