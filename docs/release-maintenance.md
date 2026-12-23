@@ -6,7 +6,7 @@ Version 0.22.0
 
 The current rootless installation path is `linux/install-portable.py`. It installs the verified official Linux archive into `~/.local/opt/Bardwidth` and creates a separate desktop launcher for the current account. It refuses an existing application folder or launcher. Saved settings and the music library remain in the existing user state directory.
 
-Portable releases from v0.18.0 provide **Settings > App updates**. **Check for updates** is manual. Startup checks are off by default and require the saved opt-in. **Update and restart** downloads the selected stable release only after that action. Linux releases through v0.17.1 need the current portable installation once before they can use this update path.
+Portable releases from v0.18.0 provide **Settings > Updates**, which versions before v0.21.0 call **App updates**. **Check for updates** is manual. Startup checks are off by default and require the saved opt-in. **Update and restart** downloads the selected stable release only after that action. Linux releases through v0.17.1 need the current portable installation once before they can use this update path.
 
 ### Explicit migration from the original system package
 

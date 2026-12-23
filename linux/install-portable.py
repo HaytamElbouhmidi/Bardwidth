@@ -363,7 +363,7 @@ def check_fresh_paths(destination, desktop):
 def existing_installation_help(destination, desktop):
     return (
         f"{destination} already exists. No files were replaced. "
-        "For a supported portable release from v0.18.0, use Settings > App updates. "
+        "For a supported portable release from v0.18.0, use Settings > Updates, or App updates before v0.21.0. "
         "For an older release or an incomplete installation, close Bardwidth, move this application "
         f"folder and its launcher at {desktop} to separate backup names, then run this installer again. "
         "Keep your saved library and preferences in their current location."
@@ -476,7 +476,7 @@ def prepare_package_migration(destination, portable_desktop, home, system_root=P
     if os.path.lexists(desktop):
         raise InstallError(
             f"A user launcher already takes precedence over the package: {desktop}. It was kept. "
-            "If it already starts the supported portable copy, use Settings > App updates. "
+            "If it already starts the supported portable copy, use Settings > Updates, or App updates before v0.21.0. "
             "Use --restore-package-launcher to reverse an earlier migration."
         )
     sources = [path for path in (portable_desktop, backup) if os.path.lexists(path)]
@@ -599,7 +599,7 @@ def main():
         if source is not None:
             move_generated_launcher(source, desktop, destination, home)
             print(f"The Bardwidth menu entry now opens the existing portable copy at {destination}.")
-            print("Use Settings > App updates for future updates. The system package, repository trust and saved library were kept.")
+            print("Use Settings > Updates for future updates. The system package, repository trust and saved library were kept.")
             print("Run this installer with --restore-package-launcher to restore the package's menu entry.")
             return
         print("Switching this account's Bardwidth menu entry to a verified portable install. The system package and repository trust will stay in place.")
@@ -616,7 +616,7 @@ def main():
         download_release(release, archive)
         install_archive(archive, release[0], destination, desktop, home)
     print(f"Installed Bardwidth {release[0]} in {destination}.")
-    print("Open Bardwidth from your application menu. Future updates are under Settings > App updates.")
+    print("Open Bardwidth from your application menu. Future updates are under Settings > Updates.")
     if arguments.migrate_package:
         print("The system package, repository trust and saved library were kept. Run this installer with --restore-package-launcher to restore the package's menu entry.")
 
