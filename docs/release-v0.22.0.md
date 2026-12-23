@@ -69,7 +69,52 @@ Motion stops while Bardwidth is behind another window, minimized or paused, and 
 
 ## Validation
 
-VALIDATION
+Native validation at source `8bb486227b024961e0d18b39d776c0c00ed57265` passed in [Desktop builds run 51227386949](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/51227386949):
+
+| Check | Windows | Linux |
+| --- | --- | --- |
+| General unit suite | 809 passed, 0 failed | 867 passed, 0 failed |
+| Required asynchronous Reader cases | 24 passed, 0 failed | 24 passed, 0 failed |
+| Supplied-frame Reader observations | 48 | 48 |
+| Maximum observed Reader age | 1,379.108 ms | 750.679 ms |
+| Formatting and Clippy | Passed | Passed |
+
+Reader ages stayed within the unchanged 2.5-second limit. The builds also checked the packages, the updater, the Windows media overlay and media keys, and a live YouTube search.
+
+### Mislabeled uploads
+
+The live review searches YouTube in every category and records each decision. The final run judged 2,142 uploads from 90 searches. It accepted 1,189 and rejected 953.
+
+Both versions then judged the same 670 uploads from 29 anime and game music searches:
+
+| | v0.21.0 | v0.22.0 |
+| --- | ---: | ---: |
+| Uploads accepted | 128 | 259 |
+| Top lists, quizzes, fan videos, raps, phonk and covers among those 128 | 73 | 0 |
+
+Version 0.22.0 also leaves out two good uploads that v0.21.0 accepted. Its rules were improved with this sample, so a fresh one shows better what to expect. [Run 51223998343](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/51223998343) accepted 779 uploads that no earlier sample contained, across every category:
+
+| Result | Uploads | Share |
+| --- | ---: | ---: |
+| Right music in a fitting category | 713 | 92% |
+| Wrong recording, such as an interview, a cover or another song with the same name | 31 | 4% |
+| Right performer in a style that does not fit, because the source lists it | 35 | 4% |
+
+The final rules correct 17 of those 66. Uploads were checked by title, channel and description, not by listening to each one. Mistakes are therefore rarer than before, not gone. **Not right?** removes the ones that remain.
+
+### Speed
+
+The [controlled resource workload](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/resources/results-0.22.0.json) picks from 5,000 songs. Choosing one song had an 11.409 ms median and a 12.349 ms 95th percentile. A five-song preview had an 18.473 ms median and a 22.612 ms 95th percentile. These times exclude screen capture, network delivery and audio output, and do not describe gameplay frame rates.
+
+### Interface
+
+The 32 [screenshots](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/ui_screenshots/manifest-0.22.0.json) and four [recordings](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/ui_screenshots/motion-manifest-0.22.0.json) come from the native window with sample data. Tests cover the 960 by 600 minimum window, keyboard focus, both themes, custom accents, and animations on and off. The release build also opened a v0.21.0 library of 5,000 songs with its theme and volume kept.
+
+### Not verified
+
+- YouTube asked the build server to sign in when it opened a single video link, so that check did not pass there. The live search did.
+- Playback beside a running game on a physical PC still needs a check.
+- Game and scene recognition is unchanged. The [v0.20.0 recognition report](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/gameplay/REPORT-0.20.0.md) keeps its results and limits.
 
 ## Known limits
 

@@ -1,13 +1,13 @@
-# Bardwidth v0.20.1 resource workload
+# Bardwidth v0.22.0 resource workload
 
 Author: Haytam Elbouhmidi
 
 This isolated release test measures the production catalog selector, recording exclusions, queue operations, persistent playback history and audio analyzer using controlled local fixtures. It never opens an audio device, captures a display or starts a network request.
 
-The historical v0.16.0 run is recorded in the [results interpretation](REPORT-0.16.0.md) and [raw JSON](results-0.16.0.json). The current workload uses the same 5,000-song fixture with the production flexible-preview selector and persistent 1,024-recording history. The [v0.20.1 raw report](results-0.20.1.json) comes from source `cab4aa24a3d6dead374f8d9abcd3772d8415900e` in [native workflow run 49216443572](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/49216443572), artifact **Bardwidth-Resources-0.20.1**. Its archive SHA-256 is `c04b4e368bc4df7fc27eb0cae959a7f3ca9636d6702670808256f8060ee0308d`. The [v0.20.0 report](results-0.20.0.json) remains available as historical evidence.
+The historical v0.16.0 run is recorded in the [results interpretation](REPORT-0.16.0.md) and [raw JSON](results-0.16.0.json). The current workload uses the same 5,000-song fixture with the production flexible-preview selector and persistent 1,024-recording history. The [v0.22.0 raw report](results-0.22.0.json) comes from source `8bb486227b024961e0d18b39d776c0c00ed57265` in [native workflow run 51227386949](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/51227386949), artifact **Bardwidth-Resources-0.22.0**. Its archive SHA-256 is `18f4973bce2126a71fd5908b1b442cf37e51fb2d1199607cc84fc785435094b2`. The [v0.20.1](results-0.20.1.json) and [v0.20.0](results-0.20.0.json) reports remain available as historical evidence. Each run used the shared GitHub machine of that day, so small differences between versions prove nothing.
 
 ```sh
-BARDWIDTH_RESOURCE_REPORT=tests/resources/results-0.20.1.json \
+BARDWIDTH_RESOURCE_REPORT=tests/resources/results-0.22.0.json \
   cargo test --release controlled_queue_history_and_audio_resources \
   -- --ignored --nocapture --test-threads=1
 ```
