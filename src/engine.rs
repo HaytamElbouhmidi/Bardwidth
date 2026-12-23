@@ -1667,6 +1667,8 @@ impl Session {
     /// Let a strong song step back while the moment asks for less, and open up again with it.
     fn follow_inside_song(&mut self) {
         let follows = self.view.db.softer_when_quiet
+            // A fixed music energy is no quiet moment.
+            && self.view.db.adaptive
             && self.view.db.auto_queue
             && self.view.db.auto_queue_mode == AutoQueueMode::Context
             && !self.requested;
