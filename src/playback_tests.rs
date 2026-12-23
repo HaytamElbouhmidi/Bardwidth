@@ -1033,6 +1033,11 @@ fn a_strong_song_steps_back_in_quiet_moments_and_never_when_it_was_chosen() {
     assert_eq!(softness(&mut session, Situation::Exploration, 0), 0.0);
     session.handle(Command::SofterWhenQuiet(true));
     assert_eq!(softness(&mut session, Situation::Exploration, 0), 1.0);
+    // One kind of music for everything has no quiet moments.
+    session.handle(Command::Adaptive(false));
+    assert_eq!(softness(&mut session, Situation::Exploration, 0), 0.0);
+    session.handle(Command::Adaptive(true));
+    assert_eq!(softness(&mut session, Situation::Exploration, 0), 1.0);
     // A song that was asked for keeps its full sound.
     let start = TrackStart {
         requested: true,
