@@ -1,0 +1,8 @@
+# Bardwidth v0.22.0 | Artists the app does not look up on its own.
+# They are left out of the artist table. A song you add or choose yourself still plays.
+
+[artists]
+Skrewdriver | Ian Stuart Donaldson | Landser | Prussian Blue | RaHoWa | George Burdi | Johnny Rebel | Varg Vikernes | Burzum
+Hate Forest | Nokturnal Mortum | Satanic Warmaster | Peste Noire | Graveland | Infernum | Zyklon B | Moonblood | Von Thronstahl
+Genocide Organ | Blood Axis | Boyd Rice | Death in June | Der Blutharsch | Ultima Thule | Anal Cunt | Seth Putnam | Gary Glitter
+Nigger Kojak

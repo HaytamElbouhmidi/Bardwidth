@@ -341,6 +341,39 @@ fn table(source: Source) -> &'static str {
     }
 }
 
+/// The rows that begin with one word. Looking for longer names among them is quick.
+#[derive(Clone, Copy)]
+pub(crate) struct Names(&'static str);
+
+impl Names {
+    fn starting_with(table: &'static str, word: &str) -> Self {
+        let table = &table[lower_bound(table, word.as_bytes())..];
+        // Names hold letters, digits and spaces, so this sorts after every name with that word.
+        let end = lower_bound(table, format!("{word}!").as_bytes());
+        Self(&table[..end])
+    }
+
+    pub(crate) fn title(self, name: &str) -> Option<Title> {
+        rows(self.0, name).next().and_then(Title::parse)
+    }
+
+    pub(crate) fn songs(self, name: &str) -> impl Iterator<Item = Song> + '_ {
+        rows(self.0, name).filter_map(Song::parse)
+    }
+
+    pub(crate) fn is_empty(self) -> bool {
+        self.0.is_empty()
+    }
+}
+
+pub(crate) fn titles_starting_with(source: Source, word: &str) -> Names {
+    Names::starting_with(table(source), word)
+}
+
+pub(crate) fn anime_songs_starting_with(word: &str) -> Names {
+    Names::starting_with(ANIME_SONGS, word)
+}
+
 pub(crate) fn title(source: Source, name: &str) -> Option<Title> {
     rows(table(source), name).next().and_then(Title::parse)
 }
@@ -375,8 +408,21 @@ impl Song {
 }
 
 /// Different shows and performers can share one song title.
+#[cfg(test)]
 pub(crate) fn anime_songs(name: &str) -> impl Iterator<Item = Song> + '_ {
     rows(ANIME_SONGS, name).filter_map(Song::parse)
+}
+
+/// Words in names the app recognizes but never looks for unasked.
+#[rustfmt::skip]
+const UNSOLICITED: &[&str] = &[
+    "anal", "bitch", "bitches", "cock", "cocks", "cunt", "cunts", "fuck", "fucked", "fuckin", "fucking",
+    "genocide", "hitler", "holocaust", "nazi", "nazis", "nude", "porn", "porno", "pornography", "pussy",
+    "rape", "rapeman", "sex", "sexy", "slut", "sluts", "suicide", "tits", "whore", "whores",
+];
+
+fn welcome(name: &str) -> bool {
+    !name.split(' ').any(|word| UNSOLICITED.contains(&word))
 }
 
 pub(crate) struct Pick {
@@ -389,7 +435,7 @@ pub(crate) struct Pick {
 
 pub(crate) fn sample_title(source: Source, seed: u64) -> Option<Pick> {
     let mut fields = sample(table(source), seed)?;
-    let key = fields.next()?;
+    let key = fields.next().filter(|name| welcome(name))?;
     let title = Title::parse(fields)?;
     Some(Pick {
         key,
@@ -402,13 +448,15 @@ pub(crate) fn sample_title(source: Source, seed: u64) -> Option<Pick> {
 
 pub(crate) fn sample_anime_song(seed: u64) -> Option<(String, Song)> {
     let mut fields = sample(ANIME_SONGS, seed)?;
-    let title = title_case(fields.next()?);
-    Song::parse(fields).map(|song| (title, song))
+    let title = title_case(fields.next().filter(|name| welcome(name))?);
+    Song::parse(fields)
+        .filter(|song| welcome(&key(song.show)))
+        .map(|song| (title, song))
 }
 
 pub(crate) fn sample_artist(seed: u64) -> Option<(&'static str, Artist)> {
     let mut fields = sample(ARTISTS, seed)?;
-    let name = fields.next()?;
+    let name = fields.next().filter(|name| welcome(name))?;
     Artist::parse(fields).map(|artist| (name, artist))
 }
 
@@ -519,6 +567,12 @@ mod tests {
             artist("ikimono gakari").map(|artist| artist.categories)
         );
         assert!(artist("not a real performer name").is_none());
+        for name in ["skrewdriver", "landser", "prussian blue"] {
+            assert!(artist(name).is_none(), "{name}");
+        }
+        for name in ["visualizer", "in", "remix"] {
+            assert!(title(Source::Game, name).is_none_or(|title| title.strength == 0));
+        }
     }
 
     #[test]

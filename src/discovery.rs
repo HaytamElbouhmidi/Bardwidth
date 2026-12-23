@@ -179,10 +179,23 @@ fn known_theme(rule: SituationRule, wide: bool, seed: u64) -> Option<String> {
         let Some((title, song)) = reference::sample_anime_song(draw(seed, attempt)) else {
             continue;
         };
-        if song.insert || (!wide && song.fame < 4) {
+        // Other versions of a song hardly ever have an upload of their own.
+        let version = title.split(' ').any(|word| {
+            matches!(
+                word,
+                "Ver" | "Version" | "Mix" | "Remix" | "Edit" | "Medley"
+            )
+        });
+        if song.insert || version || (!wide && song.fame < 4) {
             continue;
         }
-        let performer = song.performers().next().unwrap_or_default();
+        let credit = song.performers().next().unwrap_or_default();
+        // One name finds a duet. The complete credit and the show ask for too much.
+        let performer = song
+            .performers()
+            .skip(1)
+            .find(|name| credit.starts_with(name) && credit.len() > name.len())
+            .unwrap_or(credit);
         let query = format!("{performer} {title} {}", song.show);
         let mood = reference::title(Source::Anime, &reference::key(song.show))
             .map_or(Mood::Any, |show| show.mood);
@@ -209,8 +222,11 @@ fn known_performer(
         let Some((name, artist)) = reference::sample_artist(draw(seed, attempt)) else {
             continue;
         };
+        // Labels are listed to credit their channels. Their names find studio tours.
+        let label = name.ends_with(" records") || name.ends_with(" recordings");
         if !artist.categories.contains(category)
             || artist.ordinary
+            || label
             || (artist.standing == 0 && !wide)
             || !language.allows(artist.language)
         {
@@ -419,6 +435,43 @@ mod tests {
             })
             .count();
         assert!(little_known > 10, "{little_known}");
+    }
+
+    #[test]
+    fn searches_leave_out_labels_other_versions_and_unsuitable_names() {
+        let language = LanguagePreferences::default();
+        for category in MusicCategory::ALL {
+            for round in 0..240 {
+                let Some(query) =
+                    known_music_query(category, ANY, None, &language, round, round as u64 * 613)
+                else {
+                    continue;
+                };
+                let words = reference::key(&query);
+                assert!(
+                    !words.split(' ').any(|word| matches!(
+                        word,
+                        "hentai"
+                            | "porn"
+                            | "sex"
+                            | "nazi"
+                            | "hitler"
+                            | "fuck"
+                            | "whore"
+                            | "suicide"
+                    )),
+                    "{query}"
+                );
+                assert!(!words.contains(" records official"), "{query}");
+            }
+        }
+        for seed in 0..200 {
+            let query = known_theme(ANY, seed % 2 == 0, seed).unwrap();
+            assert!(
+                !query.contains(" Ver ") && !query.contains(" Remix "),
+                "{query}"
+            );
+        }
     }
 
     #[test]

@@ -157,6 +157,27 @@ def title_case(name_key: str) -> str:
     return " ".join(word[:1].upper() + word[1:] for word in name_key.split(" "))
 
 
+# Explicit titles are left out of every table, because the app may look up any name in them.
+EXPLICIT = re.compile(
+    r"\b(hentai|futa|futanari|milfs?|porn\w*|nsfw|erotic\w*|ecchi|boobs?|boobies|tits|titty|titties|puss(?:y|ies)|cums?|cumming|"
+    r"cumshot|cumverse|cocks?|big dick|dicks|orgasms?|bdsm|fetish|femdom|sluts?|whores?|fuck\w*|blow ?jobs?|hand ?jobs?|masturbat\w*|"
+    r"penis\w*|vagina\w*|gangbang|rape|rapist|incest|nudes?|horny|sex|sexy|sexual|lewd|waifus?|succubus|succubi|strippers?|"
+    r"strip poker|onlyfans|hitler\w*|nazi girl|swastika|kkk|femboys?|ahegao|oppai|threesome|deepthroat|dildo\w*|brothel|bondage|"
+    r"hookers?|naked girls?|adults only|suicide note)\b"
+)
+# A title made only of these words describes an upload more often than it names a work.
+UPLOAD_WORDS = set(
+    """visualizer visualiser audio video videos music song songs lyrics lyric official remix remixes cover covers mix live extended loop
+    loops hd hq 4k 8k trailer teaser clip clips intro outro original version karaoke instrumental piano guitar orchestra orchestral
+    choir epic sad happy chill relaxing ambient nightcore slowed reverb lofi best top album single ep full complete deluxe edition
+    soundtrack score theme themes main title track tracks playlist session sessions studio acoustic unplugged concert tour
+    performance animation animated episode season part chapter volume vol disc cd dvd radio edit club dance party bass beats beat dj
+    feat prod featuring free download new old classic remastered remaster anniversary birthday special bonus demo cut uncut explicit
+    clean mv pv amv sound sounds effects background study sleep focus gaming game games anime movie film tv series show opening
+    ending op ed ost bgm credits menu lobby battle boss final fight scene scenes compilation reaction gameplay in the of and a to for
+    on by with from at is it my your our you me we us up out all one two three first last next more no not so what when where who
+    why how vs""".split()
+)
 ROMAN = {"i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi", "xii", "xiii", "xiv", "xv", "xvi"}
 
 
@@ -173,6 +194,8 @@ class Names:
         if name_key in self.distinct:
             return 2
         if name_key in self.weak:
+            return 0
+        if popularity < 3 and all(word in UPLOAD_WORDS or word.isdigit() for word in name_key.split()):
             return 0
         if any(is_cjk(c) or 0xAC00 <= ord(c) <= 0xD7A3 for c in name_key):
             compact = name_key.replace(" ", "")
@@ -379,6 +402,12 @@ def strongest(weights: dict[str, float]) -> str:
     return "".join(name for name, weight in player if weight >= best * 0.42)[:3]
 
 
+def explicit(name_key: str, popularity: int) -> bool:
+    """Sex Education is a well known series. Most other explicit names are not worth a search."""
+    found = EXPLICIT.search(name_key)
+    return bool(found) and not (popularity >= 2 and found[1] in ("sex", "sexy", "sexual", "nude", "cock", "cocks"))
+
+
 def artist_rows(cache: Path) -> dict[str, tuple[str, int, int, str]]:
     archive = io.BytesIO(
         b"".join(part.read_bytes() for part in sorted((cache / "wikibio").glob("*.z[0-9][0-9]")))
@@ -493,6 +522,8 @@ def artist_rows(cache: Path) -> dict[str, tuple[str, int, int, str]]:
             categories, level, language = header.split()
             for name in names:
                 rows[key(name)] = (categories, int(level), 3, "" if language == "xx" else language)
+    for name in dict(curated_blocks("not-suggested.txt"))["artists"]:
+        rows.pop(key(name), None)
     return rows
 
 
@@ -536,6 +567,8 @@ def anime_rows(cache: Path, names: Names) -> tuple[dict[str, tuple[str, str]], d
     def add(name: str, title: str, popularity: int, mood: str, game: bool, main: bool) -> None:
         name_key = key(name)
         if not is_supported(name_key) or name_key in rows or len(name_key) > 90 or len(name_key.replace(" ", "")) < 2:
+            return
+        if explicit(name_key, popularity):
             return
         strength = names.strength(name_key, popularity if main else max(0, popularity - 1))
         if not main and (len(name_key) > 64 or re.fullmatch(r"[a-z0-9 ]{1,4}", name_key)):
@@ -646,6 +679,8 @@ def anime_song_rows(cache: Path, anime: dict[str, tuple[str, str]], familiar: di
         shows = [name for name in (english, japanese) if name]
         show = next((anime[key(name)][1] for name in shows if key(name) in anime), shows[0] if shows else "")
         show = familiar_title(show, familiar)
+        if EXPLICIT.search(key(show)):
+            continue
         fame = min(9, int((difficulty or 0) // 10))
         titles = {song_key}
         for (romaji, performer), original in original_titles.items():
@@ -758,6 +793,8 @@ def game_rows(cache: Path, names: Names) -> dict[str, tuple[str, str]]:
         name_key = key(name)
         if not is_supported(name_key) or NOT_A_GAME.search(name) or len(name_key) > 90 or len(name_key.replace(" ", "")) < 2:
             return
+        if EXPLICIT.search(name_key):
+            return
         for version in (name, clean_game(EDITION.sub("", name))):
             version_key = key(version)
             if not version_key or version_key.isdigit():
@@ -777,6 +814,9 @@ def game_rows(cache: Path, names: Names) -> dict[str, tuple[str, str]]:
         reviews = game.get("steam_reviews_count") or 0
         tags = {tag.lower() for tag in (game.get("tags") or []) + (game.get("genres") or [])}
         popularity = 3 if reviews >= 8000 else 2 if reviews >= 800 else 1 if reviews >= 60 else 0
+        # Players add these tags to ordinary games as a joke, so a known game keeps its place.
+        if popularity < 2 and tags & {"hentai", "nsfw"}:
+            continue
         add(game["name"], popularity, mood_of(tags, GAME_MOODS), "great soundtrack" in tags or popularity >= 2)
     print("steam and gog", len(steam))
 
@@ -874,7 +914,7 @@ def film_rows(cache: Path, names: Names) -> dict[str, tuple[str, str]]:
 
     def add(name: str, popularity: int, kind: str) -> None:
         name_key = key(name)
-        if not is_supported(name_key) or len(name_key.replace(" ", "")) < 2:
+        if not is_supported(name_key) or len(name_key.replace(" ", "")) < 2 or explicit(name_key, popularity):
             return
         strength = names.strength(name_key, popularity)
         if len(name_key.split()) < 3:

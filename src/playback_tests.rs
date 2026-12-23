@@ -2787,7 +2787,8 @@ const LOOSE_SEARCHES: &[(MusicCategory, &str)] = &[
     (MusicCategory::GameSoundtracks, "zelda music"),
 ];
 
-/// One line of the review: the decision, what the upload proves, then its title and channel.
+/// One line of the review: the decision, what the upload proves, its title, channel and the start
+/// of its description.
 fn judge_upload(db: &Catalog, category: MusicCategory, track: &Track) -> (bool, String) {
     let exclusion = db.automatic_exclusion(track);
     let plays = db.reading(track).music.includes(category) && exclusion.is_none();
@@ -2809,6 +2810,13 @@ fn judge_upload(db: &Catalog, category: MusicCategory, track: &Track) -> (bool, 
         exclusion.map(|reason| reason.note()).unwrap_or_default(),
         track.title.replace(['\t', '\n'], " "),
         track.artist.replace(['\t', '\n'], " "),
+        track
+            .music_provenance
+            .youtube_description
+            .chars()
+            .take(400)
+            .collect::<String>()
+            .replace(['\t', '\n', '\r'], " "),
     ]
     .join("\t");
     (plays, line + "\n")
@@ -2833,13 +2841,16 @@ fn saved_uploads_can_be_judged_again() {
             report += &format!("{line}\n");
             continue;
         }
-        let track = Track {
+        let mut track = Track {
             id: "yt:sample00001".into(),
             title: fields[6].into(),
             artist: fields[7].into(),
             duration_secs: 200.0,
             ..Track::default()
         };
+        if let Some(description) = fields.get(8) {
+            track.music_provenance.youtube_description = (*description).into();
+        }
         report += &judge_upload(&db, category, &track).1;
     }
     std::fs::write(

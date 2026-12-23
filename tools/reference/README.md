@@ -22,6 +22,7 @@ The first run downloads the sources into the cache folder. Later runs reuse it a
 | `curated/composers.txt` | Add game, anime and film composers |
 | `curated/titles.txt` | Add titles and short names, or mark a name as ordinary or distinctive |
 | `curated/japanese.txt` | Add the Japanese name of a performer or an anime song |
+| `curated/not-suggested.txt` | List artists the app should not look up on its own |
 
 Curated entries win over every downloaded source.
 

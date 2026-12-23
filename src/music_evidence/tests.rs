@@ -758,6 +758,168 @@ fn a_name_shared_by_several_works_goes_to_the_right_one() {
 }
 
 #[test]
+fn a_title_used_for_something_else_names_no_work() {
+    use MusicCategory::*;
+    let other = &[OtherSoundtracks];
+    check(&[
+        (
+            "Gta 6: Steal the mamba GT mission OST | (Extended in-game version)",
+            "Uploader",
+            other,
+            "",
+        ),
+        (
+            "Lauv - Steal The Show [lyrics] | 엘리멘탈 OST",
+            "Uploader",
+            &[OtherSoundtracks, Pop],
+            "",
+        ),
+        (
+            "Quasar from \"I Am Everything\" (Original Soundtrack/Visualizer)",
+            "Uploader",
+            other,
+            "",
+        ),
+        (
+            "Epic Dramatic Trailer Music - Afterimage",
+            "Uploader",
+            NONE,
+            "",
+        ),
+        (
+            "Afterimage OST - Forgotten Lands",
+            "Uploader",
+            GAME,
+            "Afterimage",
+        ),
+        (
+            "Final Fantasy Type-0 Soundtrack - Tempus Bellum",
+            "Uploader",
+            GAME,
+            "Final Fantasy",
+        ),
+        (
+            "Lost in the Shadows (2016) - Motion Picture Soundtrack",
+            "Uploader",
+            FILM,
+            "Lost In The Shadows",
+        ),
+        (
+            "Nier Automata LoFi OST - Thoughts of a Dying Android (Black Box)",
+            "Uploader",
+            GAME,
+            "NieR: Automata",
+        ),
+        (
+            "Gohan - I am The Rage | Dragon Ball ( Lyric Video )",
+            "Uploader",
+            NONE,
+            "",
+        ),
+        (
+            "Example - Heavy Metal (Official Music Video)",
+            "Uploader",
+            &[Pop, Rap],
+            "",
+        ),
+        (
+            "Somebody - Heavy Metal (Official Music Video)",
+            "Uploader",
+            NONE,
+            "",
+        ),
+        (
+            "RESIDENT EVIL || Partners Till The End | Beauté & The Beat (Official Music Video)",
+            "Uploader",
+            NONE,
+            "",
+        ),
+    ]);
+}
+
+#[test]
+fn channels_are_matched_by_their_complete_name_first() {
+    use MusicCategory::*;
+    let trailer = &[OtherSoundtracks, Classical];
+    check(&[
+        ("Believe", "Immediate Music - Topic", trailer, ""),
+        (
+            "The Residents' Voodoo Doll",
+            "theresidents",
+            &[RockMetal, Electronic],
+            "",
+        ),
+        ("Heavy rotation", "Hunter Music", NONE, ""),
+        ("Hello Goodbye", "YB", NONE, ""),
+    ]);
+}
+
+#[test]
+fn arrangements_collections_and_excerpts_are_recognized_in_any_script() {
+    for (title, version) in [
+        (
+            "【ピアノソロ】 ずっと真夜中でいいのに。- ultra魂",
+            Version::Covers,
+        ),
+        (
+            "人生のメリーゴーランド ピアノ（ぷりんと楽譜・上級） スタジオジブリ 「ハウルの動く城」",
+            Version::Covers,
+        ),
+        (
+            "Hans Zimmer - Interstellar: Main Theme [EPIC Piano Solo]",
+            Version::Covers,
+        ),
+        (
+            "Sick Kid - Let's Beyblade (vocals backing track)",
+            Version::Covers,
+        ),
+        (
+            "呪術廻戦 《全OP主題歌》｜廻廻奇譚｜VIVID VICE｜青のすみか",
+            Version::FanEdits,
+        ),
+        ("Demon Slayer Openings 1-4", Version::FanEdits),
+        ("Top Anime Ending Spring 2023", Version::FanEdits),
+        (
+            "ずっと真夜中でいいのに。『ぐされ』Trailer（ZUTOMAYO – GUSARE）",
+            Version::FanEdits,
+        ),
+        ("Lester Chambers - My Girl [Preview]", Version::FanEdits),
+        ("Scarface - Sosa phone call scene", Version::FanEdits),
+        (
+            "The Call of Cthulhu Audiobook by H. P. Lovecraft",
+            Version::FanEdits,
+        ),
+        (
+            "kaash paige - Love Songs [GLMV] Ft. fans",
+            Version::FanEdits,
+        ),
+        ("Call of Duty_20250403163245", Version::FanEdits),
+        ("How the song \"Undertale\" Hits Home", Version::FanEdits),
+    ] {
+        let evidence = read(&song(title, "Uploader"));
+        assert!(
+            evidence.versions.contains(version),
+            "{title}: {}",
+            describe(&evidence)
+        );
+    }
+    for title in [
+        "Chopin - Nocturne op.9 No.2 (Piano Solo)",
+        "E.S. Posthumus - Unstoppable (Sherlock Holmes Trailer soundtrack)",
+        "Elden Ring Nightreign Trailer Music",
+        "Billie Eilish - Ocean Eyes",
+    ] {
+        let evidence = read(&song(title, "Uploader"));
+        assert_eq!(
+            evidence.versions,
+            Versions::default(),
+            "{title}: {}",
+            describe(&evidence)
+        );
+    }
+}
+
+#[test]
 fn a_translation_by_somebody_else_is_marked() {
     for (title, channel, translated) in [
         (
@@ -774,6 +936,11 @@ fn a_translation_by_somebody_else_is_marked() {
         ("Ed Sheeran - Perfect (Hindi Version)", "Ed Sheeran", false),
         ("YOASOBI - Idol (English Ver.)", "YOASOBI", false),
         ("One Piece Opening 1 (English Version)", "Uploader", false),
+        (
+            "Demon Slayer - \"Gurenge\" (FULL Opening) | ENGLISH Ver",
+            "Uploader",
+            true,
+        ),
         ("Arijit Singh - Tum Hi Ho (Hindi Song)", "Uploader", false),
         ("Demon Slayer OP - Gurenge (Hindi Sub)", "Uploader", false),
     ] {

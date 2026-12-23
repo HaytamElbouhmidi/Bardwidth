@@ -10,11 +10,11 @@ A YouTube upload can show an anime picture, use the word anime and still be a ph
 
 | Table | Names | Used for |
 | --- | ---: | --- |
-| `games.tsv` | 253,797 | Video game titles on PC, consoles and handhelds, popular or not |
-| `anime.tsv` | 79,874 | Anime titles in English, Japanese and other languages |
-| `anime-songs.tsv` | 36,249 | Openings, endings and insert songs with their performers |
-| `films.tsv` | 50,321 | Films and series from every country |
-| `artists.tsv` | 60,675 | Artists with the categories they record in |
+| `games.tsv` | 252,004 | Video game titles on PC, consoles and handhelds, popular or not |
+| `anime.tsv` | 79,841 | Anime titles in English, Japanese and other languages |
+| `anime-songs.tsv` | 36,230 | Openings, endings and insert songs with their performers |
+| `films.tsv` | 50,190 | Films and series from every country |
+| `artists.tsv` | 60,649 | Artists with the categories they record in |
 
 Counts exclude the two comment lines at the top of each file.
 
@@ -25,6 +25,10 @@ Counts exclude the two comment lines at the top of each file.
 3. A title needs a soundtrack term beside it, a known performer, or a known theme song. The word anime alone proves nothing.
 4. Phonk, type beat, edit, AMV, rap, reaction and gameplay terms cancel a game, anime or film match. So does a song that fans wrote about a character.
 5. A probable match without a soundtrack term is confirmed from the video's own category and tags before it plays.
+
+## What is left out
+
+Explicit titles are not part of any table, because automatic searches can use every name in them. A short list of artists is not suggested either. A song you add or choose yourself still plays, whatever its name.
 
 ## Sources
 

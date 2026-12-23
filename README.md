@@ -327,7 +327,7 @@ Document and text apps keep their activity labels in fullscreen. Their calm esti
 
 ### Music that belongs in its category
 
-Each category needs proof. Bardwidth reads the title, the channel and the video's own details, and compares the names with [offline lists](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/data/reference/SOURCES.md) of 253,797 games, 79,874 anime titles, 36,249 anime songs, 50,321 films and series, and 60,675 artists. The lists include small and older titles, and they work offline.
+Each category needs proof. Bardwidth reads the title, the channel and the video's own details, and compares the names with [offline lists](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/data/reference/SOURCES.md) of 252,004 games, 79,841 anime titles, 36,230 anime songs, 50,190 films and series, and 60,649 artists. The lists include small and older titles, and they work offline.
 
 | Upload | How it is read |
 | --- | --- |
