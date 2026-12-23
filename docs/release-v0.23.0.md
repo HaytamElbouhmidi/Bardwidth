@@ -43,13 +43,13 @@ The reasons for songs, the status texts and the problem report use the same plai
 
 ## Validation
 
-Native validation at source `SOURCE_COMMIT` passed in [Desktop builds run RUN_ID](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/RUN_ID):
+Native validation at source `390b38aeb71031adc3dc37602275c6854c9980c4` passed in [Desktop builds run 51421474370](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/51421474370):
 
 | Check | Windows | Linux |
 | --- | --- | --- |
-| General unit suite | WINDOWS_TESTS passed, 0 failed | LINUX_TESTS passed, 0 failed |
+| General unit suite | 830 passed, 0 failed | 889 passed, 0 failed |
 | Required asynchronous Reader cases | 24 passed, 0 failed | 24 passed, 0 failed |
-| Maximum observed Reader age | WINDOWS_AGE ms | LINUX_AGE ms |
+| Maximum observed Reader age | 1,505.055 ms | 1,501.728 ms |
 | Formatting and Clippy | Passed | Passed |
 
 Reader ages stayed within the unchanged 2.5-second limit. The builds also checked the packages and the updater.
