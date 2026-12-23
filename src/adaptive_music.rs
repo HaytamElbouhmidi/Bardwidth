@@ -9,7 +9,12 @@ use std::time::{Duration, Instant};
 /// A song that ends within this time is not replaced. Its end is the better moment.
 pub const ALMOST_OVER: f32 = 25.0;
 const MAX_OBSERVATION_GAP: Duration = Duration::from_secs(3);
-const QUIET_RELEASE: Duration = Duration::from_secs(30);
+/// Fights often come back. The strong song is softer already, so it waits this long for the next
+/// one, and longer in a game whose fights come back after a longer walk.
+const QUIET_RELEASE: Duration = Duration::from_secs(45);
+const LONGEST_QUIET_RELEASE: Duration = Duration::from_secs(120);
+/// A shorter pause belongs to the same fight.
+const SHORTEST_WALK: Duration = Duration::from_secs(8);
 const ENTRY_WINDOW: Duration = Duration::from_secs(20);
 
 /// How long every song plays before Bardwidth may change it by itself.
@@ -185,6 +190,8 @@ pub struct Continuity {
     candidate: Option<(Target, Instant)>,
     last_observed: Option<Instant>,
     last_pressure: Option<Instant>,
+    /// The last quiet times between two fights.
+    walks: [Duration; 3],
 }
 
 impl Continuity {
@@ -219,7 +226,14 @@ impl Continuity {
             self.entry_pending = None;
             self.entry_started = None;
         }
-        if is_pressure(scene) && evidence.confirmed() {
+        if is_pressure(scene) && (evidence.confirmed() || evidence == Evidence::Action) {
+            let walk = self
+                .last_pressure
+                .map_or(Duration::ZERO, |last| now.saturating_duration_since(last));
+            if walk > SHORTEST_WALK {
+                self.walks.rotate_right(1);
+                self.walks[0] = walk;
+            }
             self.last_pressure = Some(now);
         }
 
@@ -313,15 +327,30 @@ impl Continuity {
         None
     }
 
+    /// How long a strong song waits for the next fight. A walk of a minute between two fights is
+    /// too short for a relaxed song of its own.
+    fn quiet_release(&self) -> Duration {
+        self.walks
+            .into_iter()
+            .filter(|walk| *walk < LONGEST_QUIET_RELEASE)
+            .max()
+            .map_or(QUIET_RELEASE, |walk| {
+                walk.mul_f32(1.3)
+                    .clamp(QUIET_RELEASE, LONGEST_QUIET_RELEASE)
+            })
+    }
+
     fn quiet_remaining(&self, reading: Detection, now: Instant) -> Duration {
         let scene = reading.situation;
         let baseline = matches!(reading.evidence, Evidence::Action | Evidence::GameBaseline)
-            || !scene.is_lifecycle() && !is_pressure(scene) && !scene.is_preparation();
-        if self.starts_new_phase(scene) || !baseline {
+            || !scene.is_lifecycle() && !scene.is_preparation();
+        // A fight never waits for its own end.
+        if self.starts_new_phase(scene) || is_pressure(scene) || !baseline {
             return Duration::ZERO;
         }
         self.last_pressure.map_or(Duration::ZERO, |last| {
-            QUIET_RELEASE.saturating_sub(now.saturating_duration_since(last))
+            self.quiet_release()
+                .saturating_sub(now.saturating_duration_since(last))
         })
     }
 
@@ -416,9 +445,10 @@ pub fn response(
         4.0
     };
     let at_least = at_least.seconds();
-    // A relaxed song in a fight is wrong. An upbeat one is close enough to stay twice as long.
+    // One step off is close. In a calmer moment such a song stays twice as long, but a fight
+    // needs strong music as soon as the song had its time.
     let close = misfit.0 < 2;
-    let minimum_play = if close && !new_phase {
+    let minimum_play = if close && !new_phase && !is_pressure(scene) {
         at_least * 2.0
     } else {
         at_least
@@ -433,7 +463,7 @@ pub fn response(
             Evidence::Hud | Evidence::Action => 3.0,
             _ => 1.0,
         };
-        (minimum_play, if close { 10.0 } else { hold })
+        (minimum_play, if close { 5.0 } else { hold })
     } else if evidence == Evidence::Action {
         (minimum_play, if close { 20.0 } else { 6.0 })
     } else if scene.is_preparation() {
@@ -542,20 +572,48 @@ mod tests {
     }
 
     #[test]
-    fn a_song_that_is_close_enough_stays_longer_and_the_fade_is_the_listeners() {
+    fn a_close_song_stays_longer_except_in_a_fight_and_the_fade_is_the_listeners() {
         for fade in [0.5, 4.0, 8.0, 12.0] {
-            for scene in [Situation::Combat, Situation::Exploration] {
+            for (scene, close) in [(Situation::Combat, 60.0), (Situation::Exploration, 120.0)] {
                 let evidence = Evidence::Action;
                 let of = |misfit| {
                     response(scene, evidence, false, misfit, PlayAtLeast::Minute, fade).unwrap()
                 };
                 assert_eq!(of(WRONG).minimum_play, 60.0);
-                assert_eq!(of(CLOSE).minimum_play, 120.0);
+                assert_eq!(of(CLOSE).minimum_play, close);
                 assert!(of(CLOSE).minimum_hold > of(WRONG).minimum_hold);
                 assert_eq!(of(WRONG).fade, fade);
             }
         }
         assert!(PlayAtLeast::WholeSong.seconds().is_infinite());
+    }
+
+    #[test]
+    fn a_strong_song_waits_longer_where_fights_come_back() {
+        let start = Instant::now();
+        let mut continuity = Continuity::default();
+        let mut fight = |second| {
+            continuity.observe(
+                Situation::Combat,
+                rule(Situation::Combat),
+                Evidence::Action,
+                false,
+                start + Duration::from_secs(second),
+            );
+            continuity.quiet_release().as_secs()
+        };
+        assert_eq!(fight(0), 45);
+        // Breath between two blows, then a short walk.
+        assert_eq!(fight(6), 45);
+        assert_eq!(fight(36), 45);
+        // Fights that come back after a minute.
+        assert!((77..=78).contains(&fight(96)));
+        assert!((77..=78).contains(&fight(106)));
+        assert_eq!(fight(206), 120);
+        // A long journey says nothing about the next short walk.
+        assert_eq!(fight(1_206), 120);
+        assert_eq!(fight(1_236), 120);
+        assert_eq!(fight(1_266), 45);
     }
 
     #[test]
@@ -614,7 +672,7 @@ mod tests {
         );
         let scene = Situation::Traversal;
         let timing = timing(scene, Evidence::GameBaseline, WRONG);
-        for second in 1..30 {
+        for second in 1..45 {
             let now = start + Duration::from_secs(second);
             continuity.observe(scene, rule(scene), Evidence::GameBaseline, false, now);
             assert!(
@@ -629,7 +687,7 @@ mod tests {
                     .is_some()
             );
         }
-        let now = start + Duration::from_secs(30);
+        let now = start + Duration::from_secs(45);
         continuity.observe(scene, rule(scene), Evidence::GameBaseline, false, now);
         assert!(
             continuity
