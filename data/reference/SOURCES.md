@@ -10,11 +10,11 @@ A YouTube upload can show an anime picture, use the word anime and still be a ph
 
 | Table | Names | Used for |
 | --- | ---: | --- |
-| `games.tsv` | 252,019 | Video game titles on PC, consoles and handhelds, popular or not |
-| `anime.tsv` | 79,837 | Anime titles in English, Japanese and other languages |
-| `anime-songs.tsv` | 36,230 | Openings, endings and insert songs with their performers |
-| `films.tsv` | 50,190 | Films and series from every country |
-| `artists.tsv` | 60,649 | Artists with the categories they record in |
+| `games.tsv` | 251,186 | Video game titles on PC, consoles and handhelds, popular or not |
+| `anime.tsv` | 82,845 | Anime titles in English, Japanese and other languages, with their common spellings |
+| `anime-songs.tsv` | 40,490 | Openings, endings and insert songs with their performers |
+| `films.tsv` | 50,181 | Films and series from every country |
+| `artists.tsv` | 60,391 | Artists with the categories they record in |
 
 Counts exclude the two comment lines at the top of each file.
 
@@ -29,6 +29,8 @@ Counts exclude the two comment lines at the top of each file.
 ## What is left out
 
 Explicit titles are not part of any table, because automatic searches can use every name in them. A short list of artists is not suggested either. A song you add or choose yourself still plays, whatever its name.
+
+A name shared by performers of different styles is left out too. Lucero is a country rock band and a pop singer, so the name alone proves neither.
 
 ## Sources
 

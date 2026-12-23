@@ -10,7 +10,7 @@ use crate::{
     youtube::Details,
 };
 use std::{
-    collections::HashMap,
+    collections::{BTreeSet, HashMap},
     hash::{DefaultHasher, Hash, Hasher},
     sync::Arc,
 };
@@ -225,6 +225,16 @@ impl Catalog {
         let mut hasher = DefaultHasher::new();
         (self.rotation_seed, self.play_sequence, round).hash(&mut hasher);
         hasher.finish()
+    }
+
+    /// English and the languages of the songs the listener likes. Most searches stay with them.
+    pub(crate) fn familiar_languages(&self) -> BTreeSet<Language> {
+        self.liked
+            .keys()
+            .filter_map(|id| self.find(id))
+            .filter_map(|song| self.language_of(song, &self.reading(song).evidence))
+            .chain([Language::English])
+            .collect()
     }
 
     /// Name the game, anime or film a song comes from, or describe its style.
@@ -511,6 +521,21 @@ mod tests {
             ..Track::default()
         };
         assert_eq!(catalog.automatic_exclusion(&local), None);
+    }
+
+    #[test]
+    fn searches_learn_languages_from_liked_songs() {
+        let korean = online(1, "사건의 지평선", "윤하");
+        let spanish = online(2, "Una canción (Versión en Español)", "Uploader");
+        let mut catalog = catalog(vec![korean.clone(), spanish]);
+        assert_eq!(catalog.familiar_languages(), [Language::English].into());
+        catalog.set_liked(&korean.id, true);
+        assert_eq!(
+            catalog.familiar_languages(),
+            [Language::English, Language::Korean].into()
+        );
+        catalog.set_liked(&korean.id, false);
+        assert_eq!(catalog.familiar_languages(), [Language::English].into());
     }
 
     #[test]

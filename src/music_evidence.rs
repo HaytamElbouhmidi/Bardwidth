@@ -484,7 +484,7 @@ const PARODY_CHANNELS: &[&str] = &["siivagunner", "giivasunner"];
 #[rustfmt::skip]
 const EDITORS: &[&str] = &[
     "edit", "edits", "editz", "editx", "editing", "editor", "editors", "gameplay", "gameplays",
-    "walkthrough", "walkthroughs", "letsplay", "reacts", "reaction", "reactions", "memes", "news",
+    "walkthrough", "walkthroughs", "letsplay", "reacts", "reaction", "reactions", "memes", "news", "newz",
     "podcast", "podcasts", "vanity fair", "wired", "gq", "variety", "genius", "vox", "insider",
     "drum shop", "guitar center", "sweetwater",
 ];
@@ -492,7 +492,7 @@ const EDITORS: &[&str] = &[
 #[rustfmt::skip]
 const SPOKEN_JAPANESE: &[&str] = &[
     "予想", "解説", "考察", "反応", "実況", "切り抜き", "雑談", "検証", "ゆっくり", "告知", "インタビュー", "レビュー",
-    "感想", "ランキング", "攻略", "プレイ動画", "ヲタ芸", "オタ芸", "音mad", "静止画mad", "手描きmad",
+    "感想", "ランキング", "攻略", "プレイ動画", "ヲタ芸", "オタ芸", "音mad", "静止画mad", "手描きmad", "コメント動画",
 ];
 /// Collections of many songs in one video.
 #[rustfmt::skip]
@@ -534,7 +534,8 @@ const NOT_A_SONG: &[&str] = &[
     "master class", "lecture", "discusses", "breaks down", "on the music of", "created the score",
     "created the music", "composed the music", "behind the score", "behind the music", "drumsticks",
     "rig rundown", "gear tour", "tracking shot", "opening shot", "opening scene", "ending scene",
-    "deleted scene", "deleted scenes",
+    "deleted scene", "deleted scenes", "clip of the week", "studio diary", "studio report",
+    "recording drums", "got talent", "blind audition", "blind auditions",
 ];
 /// Someone plays these over a song, so the upload is a performance unless it names a soundtrack.
 #[rustfmt::skip]
@@ -552,7 +553,8 @@ const RELEASED_AS: &[&str] = &[
 #[rustfmt::skip]
 const FAN_RELEASE: &[&str] = &[
     "lyric video", "lyrics", "official video", "official music video", "official mv", "official audio",
-    "mv", "prod", "feat", "ft", "original song",
+    "mv", "prod", "feat", "ft", "original song", "video oficial", "videoclip oficial", "audio oficial",
+    "clipe oficial", "clip officiel",
 ];
 /// Ordinary words that are also song titles. They only count when nobody known performs it.
 #[rustfmt::skip]
@@ -591,13 +593,19 @@ const COVER: &[&str] = &[
     "piano tutorial", "synthesia", "guitar tab", "guitar tabs", "tabs", "guitar lesson", "lesson",
     "fandub", "歌ってみた", "弾いてみた", "叩いてみた", "演奏してみた", "踊ってみた", "カバー", "翻唱", "커버", "кавер",
     "music box", "kalimba", "otamatone", "ocarina", "recorder cover", "8 bit", "8bit", "16 bit",
-    "chiptune", "epic version", "orchestral version", "piano version", "guitar version",
-    "violin version", "metal version", "jazz version", "lofi version", "acoustic version",
-    "a cappella", "acapella", "instrumental cover", "minus one", "ai cover", "off vocal",
+    "chiptune", "a cappella", "acapella", "instrumental cover", "minus one", "ai cover", "off vocal",
     "sheet music", "midi", "backing track", "backing tracks", "minus track", "minus tracks",
-    "drumless", "isolated vocals", "vocals only", "vocal only", "play along", "playalong",
-    "acoustic ver", "piano ver", "orchestra ver", "orchestral ver", "guitar ver", "violin ver",
-    "metal ver", "rock ver", "jazz ver", "dance cover",
+    "drumless", "isolated vocals", "vocals only", "vocal only", "without vocals",
+    "without the vocals", "no vocals", "vocals removed", "play along", "playalong", "dance cover",
+];
+/// Performers release their own songs this way too. From anybody else it is a cover.
+#[rustfmt::skip]
+const RESTYLED: &[&str] = &[
+    "epic version", "orchestral version", "piano version", "guitar version", "violin version",
+    "metal version", "rock version", "jazz version", "lofi version", "acoustic version",
+    "choir version", "male version", "female version", "acoustic ver", "piano ver",
+    "orchestra ver", "orchestral ver", "guitar ver", "violin ver", "metal ver", "rock ver",
+    "jazz ver", "male ver", "female ver",
 ];
 #[rustfmt::skip]
 const REMIX: &[&str] = &[
@@ -1198,8 +1206,17 @@ fn find_performers(text: &Text, uploader: &str, channel: &Channel) -> Vec<Perfor
         .iter()
         .filter(|segment| !segment.bracketed || segment.quoted)
         .collect();
-    for segment in &text.segments {
+    for (index, segment) in text.segments.iter().enumerate() {
         let part = text.slice(segment.span);
+        // "Show of Hands" by Chris Brook is a song, not the band Show of Hands.
+        let credits_another = segment.quoted
+            && text
+                .segments
+                .get(index + 1)
+                .is_some_and(|next| text.word(next.span.start) == "by");
+        if credits_another {
+            continue;
+        }
         let first = parts.len() > 1 && parts[0].span == segment.span;
         for name in &segment.names {
             let Some(artist) = reference::artist(name) else {
@@ -1328,16 +1345,26 @@ fn find_anime_song(
                     continue;
                 }
                 let performer = song.performers().any(|performer| {
-                    performer.len() >= 2
-                        && (channel.is(performer)
-                            || text.find(&[performer]).any(|other| {
-                                !other.overlaps(span)
-                                    && (performer.contains(' ')
-                                        || performer.len() >= 6
-                                        || text.segments.iter().any(|segment| {
-                                            segment.names.iter().any(|part| part == performer)
-                                        }))
-                            }))
+                    // Ikimono Gakari is also written Ikimonogakari.
+                    let joined = performer.len() >= 8
+                        && performer.contains(' ')
+                        && text.segments.iter().any(|segment| {
+                            segment.span != span
+                                && segment.names.iter().any(|part| {
+                                    !part.contains(' ') && *part == performer.replace(' ', "")
+                                })
+                        });
+                    joined
+                        || performer.len() >= 2
+                            && (channel.is(performer)
+                                || text.find(&[performer]).any(|other| {
+                                    !other.overlaps(span)
+                                        && (performer.contains(' ')
+                                            || performer.len() >= 6
+                                            || text.segments.iter().any(|segment| {
+                                                segment.names.iter().any(|part| part == performer)
+                                            }))
+                                }))
                 });
                 // The game NieR: Automata has a track with the same name as an opening of the show.
                 let show = shows.iter().any(|item| {
@@ -1399,6 +1426,12 @@ fn described_genres(text: &Text, channel: &str) -> Categories {
     let mut result = Categories::default();
     // "Singer - Heavy Metal (Official Video)" is a song with that name.
     let released = text.mentions(FAN_RELEASE, &[]);
+    let alone = text
+        .segments
+        .iter()
+        .filter(|segment| !segment.bracketed)
+        .count()
+        == 1;
     for (index, segment) in text.segments.iter().enumerate() {
         let words = text.slice(segment.span);
         let genres = genre_categories(words);
@@ -1419,7 +1452,7 @@ fn described_genres(text: &Text, channel: &str) -> Categories {
                     | "vibes"
             )
         });
-        if released && bare && index > 0 && !segment.bracketed {
+        if released && bare && (index > 0 || alone) && !segment.bracketed {
             continue;
         }
         let descriptive = words.split(' ').all(|word| {
@@ -1558,6 +1591,8 @@ struct Reading<'a> {
     scored: bool,
     /// The song comes from a game, a show or a film.
     work: bool,
+    /// The performer of the song published it.
+    original: bool,
 }
 
 /// Whether the upload is a clip, a talk, a list or a joke instead of one song.
@@ -1593,15 +1628,29 @@ fn not_a_song(track: &Track, reading: &Reading) -> bool {
     // A preview ends before the song does. "Trailer music" and "scene music" are the song itself.
     let excerpt = !reading.scored
         && (says(&["movie clip", "movie clips"])
-            || text.segments.iter().any(|segment| {
+            || text.segments.iter().enumerate().any(|(index, segment)| {
+                // Previews are also called "Concept Teaser 1" and "Teaser Video".
+                let end = (segment.span.start + 1..=segment.span.end)
+                    .rev()
+                    .find(|end| !number(end - 1) && text.word(end - 1) != "video")
+                    .unwrap_or(segment.span.end);
                 let last = Span {
-                    start: segment.span.end - 1,
-                    end: segment.span.end,
+                    start: end - 1,
+                    end,
                 };
                 let word = text.slice(last);
-                !hidden.iter().any(|part| part.overlaps(last))
+                // The quotes in ("Fury - Trailer 2" Music) split the note about a complete track.
+                let scored = text.segments.get(index + 1).is_some_and(|next| {
+                    matches!(text.word(next.span.start), "music" | "song" | "theme")
+                });
+                !scored
+                    && !hidden.iter().any(|part| part.overlaps(last))
                     && (matches!(word, "trailer" | "teaser" | "preview" | "snippet")
-                        || (word == "scene" && segment.span.len() >= 3 && !reading.musical))
+                        || (word == "promo" && segment.span.len() == 1 && !segment.bracketed)
+                        || (word == "scene"
+                            && end == segment.span.end
+                            && segment.span.len() >= 3
+                            && !reading.musical))
             }));
     // Screen recordings are named after the moment they were made.
     let recorded = (0..text.words.len()).any(|index| text.word(index).len() >= 8 && number(index));
@@ -1642,6 +1691,7 @@ fn read_versions(track: &Track, reading: &Reading) -> (Versions, bool, bool) {
     let joined = uploader.words.iter().enumerate().any(|(index, _)| {
         let word = uploader.word(index);
         word.len() > 4 && (word.ends_with("amv") || word.ends_with("amvs"))
+            || !own && word.len() > 6 && (word.ends_with("news") || word.ends_with("newz"))
     });
     let mad = text.key.chars().any(is_cjk)
         && text
@@ -1673,6 +1723,7 @@ fn read_versions(track: &Track, reading: &Reading) -> (Versions, bool, bool) {
                     || uploader.mentions(INSTRUMENTS, &[]))));
     if arranged
         || text.mentions(COVER, hidden)
+        || (!reading.original && text.mentions(RESTYLED, hidden))
         || uploader.mentions(&["covers", "cover", "karaoke"], &[])
     {
         versions.insert(Version::Covers);
@@ -1778,6 +1829,7 @@ pub(crate) fn read(track: &Track) -> Evidence {
     let covered = channel.topic
         && performers.is_empty()
         && theme.as_ref().is_some_and(|theme| !theme.credited);
+    let credited = theme.as_ref().is_some_and(|theme| theme.credited);
     let song = theme.map(|theme| theme.origin);
     let known_performer = performers.iter().any(|performer| {
         !performer.artist.categories.intersects(&[
@@ -1898,6 +1950,8 @@ pub(crate) fn read(track: &Track) -> Evidence {
             || text.mentions(&["song", "songs"], &hidden),
         scored: !cues.soundtrack.is_empty(),
         work: themed || !accepted.is_empty() || composed,
+        original: performers.iter().any(|performer| performer.uploader)
+            && (credited || (!themed && accepted.is_empty())),
     };
     let (versions, phonk, rap) = read_versions(track, &reading);
     evidence.versions = versions;
@@ -2263,6 +2317,7 @@ fn every_term() -> impl Iterator<Item = &'static str> {
         PLAYED,
         INSTRUMENTS,
         GAME_PLACES,
+        RESTYLED,
     ]
     .into_iter()
     .flatten()

@@ -11,8 +11,8 @@ use crate::{
     cue::{CueExample, CueModel, CueRegion, MAX_EXAMPLES},
     desktop_context::{ContextKind, DesktopContext},
     discovery::{
-        bounded_query, category_search, discovery_query, fitting_category, known_music_query,
-        related_query,
+        Voices, bounded_query, category_search, discovery_query, fitting_category,
+        known_music_query, related_query,
     },
     game::{
         CaptureMode, CaptureStatus, GameSensor, Intensity, Monitor, ScreenShareStatus,
@@ -2032,14 +2032,12 @@ impl Session {
                 *categories.iter().nth(round % categories.len()).unwrap()
             };
             let turn = round / categories.len().max(1);
-            if let Some(query) = known_music_query(
-                category,
-                rule,
-                situation,
-                &db.language,
-                turn,
-                db.discovery_seed(round),
-            ) {
+            let voices = Voices {
+                choice: &db.language,
+                familiar: db.familiar_languages(),
+            };
+            let seed = db.discovery_seed(round);
+            if let Some(query) = known_music_query(category, rule, situation, &voices, turn, seed) {
                 return query;
             }
         }

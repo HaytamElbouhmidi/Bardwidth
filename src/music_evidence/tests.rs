@@ -1053,6 +1053,119 @@ fn a_show_named_after_the_song_is_an_edit_until_something_proves_otherwise() {
 }
 
 #[test]
+fn clips_previews_and_shared_names_do_not_count_as_that_music() {
+    let versions = |title: &str, channel: &str| read(&song(title, channel)).versions;
+    for (title, channel) in [
+        (
+            "Darkane - Clip of the Week #14 - Guest performances",
+            "Darkane",
+        ),
+        ("LiSA \"Black Box\" -Concept Teaser 1-", "Uploader"),
+        (
+            "IGNITION w/ ANGGER DIMAS | TEASER VIDEO | 11/29/12",
+            "Uploader",
+        ),
+        ("ELENOWEN - Promo", "elenowen"),
+        ("LiSAコメント動画", "Uploader"),
+        (
+            "Charlie Green - Semi Final Britains Got Talent 28/5/08",
+            "Uploader",
+        ),
+        (
+            "New FEN song Consequence -- New DARKANE -- New DAGOBA",
+            "rockandmetalnewz",
+        ),
+    ] {
+        assert!(
+            versions(title, channel).contains(Version::FanEdits),
+            "{title}"
+        );
+    }
+    // Music written for a trailer is a complete track.
+    for (title, channel) in [
+        (
+            "Hi-Finesse - Spectra (\"Fury - International Trailer 2\" Music)",
+            "Uploader",
+        ),
+        (
+            "The Amazing Spider-Man 2 - Final Trailer Music | Hi-Finesse - Millenia",
+            "Uploader",
+        ),
+        ("Imagine Dragons - Enemy (Official Music Video)", "Uploader"),
+        ("Blink-182 - What's My Age Again? 1999", "Uploader"),
+    ] {
+        assert_eq!(versions(title, channel), Versions::default(), "{title}");
+    }
+    for title in [
+        "LiSA「ブラックボックス」 but without the vocals",
+        "Imagine Dragons - Believer | Hard Rock Version",
+        "Ed Sheeran - Perfect - Male Version",
+        "Coldplay - Yellow (Choir Version)",
+        "Ed Sheeran - Perfect (Acoustic Version)",
+    ] {
+        assert!(
+            versions(title, "Uploader").contains(Version::Covers),
+            "{title}"
+        );
+    }
+    // The performer can publish an own song in another arrangement.
+    for title in [
+        "Ed Sheeran - Perfect (Acoustic Version)",
+        "Perfect (Piano Version)",
+    ] {
+        assert_eq!(
+            versions(title, "Ed Sheeran"),
+            Versions::default(),
+            "{title}"
+        );
+    }
+    check(&[
+        // A song can have the name of a band or of a style.
+        (
+            "\"Show Of Hands\" by Chris Brook prod. by Mark Merren [Official Music Video]",
+            "Uploader",
+            NONE,
+            "",
+        ),
+        ("LOFI (Video Oficial)", "Uploader", NONE, ""),
+        // Two performers called Lucero make different kinds of music.
+        ("Lucero - Ya No (Video Oficial)", "Uploader", NONE, ""),
+        // The song belongs to one show, whatever game the video shows.
+        (
+            "Genshin Impact Anime Opening「 Ikimonogakari - Netsujou no Spectrum 」",
+            "Uploader",
+            ANIME,
+            "The Seven Deadly Sins",
+        ),
+        (
+            "Road to Empress OST - Main Theme HD 1080p",
+            "Uploader",
+            GAME,
+            "Road to Empress",
+        ),
+        // Official spellings drop the long vowels that fans write out.
+        (
+            "Netsujō no Spectrum - Ikimono Gakari",
+            "Uploader",
+            ANIME,
+            "The Seven Deadly Sins",
+        ),
+        (
+            "Netsujo no Spectrum - Ikimono Gakari",
+            "Uploader",
+            ANIME,
+            "The Seven Deadly Sins",
+        ),
+        (
+            "Hōseki no Kuni OST - Main Theme",
+            "Uploader",
+            ANIME,
+            "Land of the Lustrous",
+        ),
+    ]);
+}
+
+#[test]
 fn a_translation_by_somebody_else_is_marked() {
     for (title, channel, translated) in [
         (

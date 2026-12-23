@@ -416,9 +416,11 @@ pub(crate) fn anime_songs(name: &str) -> impl Iterator<Item = Song> + '_ {
 /// Words in names the app recognizes but never looks for unasked.
 #[rustfmt::skip]
 const UNSOLICITED: &[&str] = &[
-    "anal", "bitch", "bitches", "cock", "cocks", "cunt", "cunts", "fuck", "fucked", "fuckin", "fucking",
-    "genocide", "hitler", "holocaust", "nazi", "nazis", "nude", "porn", "porno", "pornography", "pussy",
-    "rape", "rapeman", "sex", "sexy", "slut", "sluts", "suicide", "tits", "whore", "whores",
+    "anal", "anorexia", "auschwitz", "bitch", "bitches", "cock", "cocks", "cunt", "cunts", "fuck",
+    "fucked", "fuckin", "fucking", "genocide", "hitler", "holocaust", "molesters", "nazi", "nazis",
+    "nigger", "nipple", "nipples", "nude", "orgies", "orgy", "porn", "porno", "pornography",
+    "prostitute", "prostitutes", "pussy", "rape", "rapeman", "sex", "sexy", "slut", "sluts",
+    "suicide", "tits", "whore", "whores",
 ];
 
 fn welcome(name: &str) -> bool {

@@ -327,7 +327,7 @@ Document and text apps keep their activity labels in fullscreen. Their calm esti
 
 ### Music that belongs in its category
 
-Each category needs proof. Bardwidth reads the title, the channel and the video's own details, and compares the names with [offline lists](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/data/reference/SOURCES.md) of 252,019 games, 79,837 anime titles, 36,230 anime songs, 50,190 films and series, and 60,649 artists. The lists include small and older titles, and they work offline.
+Each category needs proof. Bardwidth reads the title, the channel and the video's own details, and compares the names with [offline lists](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/data/reference/SOURCES.md) of 251,186 game, 82,845 anime, 40,490 anime song, 50,181 film and series, and 60,391 artist names. The lists include small and older titles, and they work offline.
 
 | Upload | How it is read |
 | --- | --- |
@@ -345,7 +345,7 @@ Select **Song language** below **Music source** on any page, or open **Library â
 
 | Choice | What automatic picks use |
 | --- | --- |
-| **Any language** | Songs in every language. This is the default. |
+| **Any language** | Songs in every language. Searches favor English and the languages of songs you like. This is the default. |
 | **Only these** | Songs in the languages you select |
 | **All except these** | Every language apart from the ones you select |
 

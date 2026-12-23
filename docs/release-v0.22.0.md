@@ -8,28 +8,28 @@ This update makes Bardwidth pickier about YouTube uploads, adds a song language 
 
 Earlier versions trusted words such as anime in a title, tag or description. An upload with an anime picture could play as anime music even when it was phonk or rap. Every upload now needs proof.
 
-Bardwidth compares the title, channel and video details with offline lists of names. They hold small and older titles as well as the famous ones.
+Bardwidth compares the title, channel and video details with offline lists of names. They hold small and older titles as well as the famous ones, and many appear under several spellings.
 
 | List | Names |
 | --- | ---: |
-| Video games | 252,019 |
-| Anime titles | 79,837 |
-| Anime openings, endings and insert songs | 36,230 |
-| Films and series from every country | 50,190 |
-| Artists in every category | 60,649 |
+| Video games | 251,186 |
+| Anime titles | 82,845 |
+| Anime openings, endings and insert songs | 40,490 |
+| Films and series from every country | 50,181 |
+| Artists in every category | 60,391 |
 
 - A known title needs a soundtrack term, a known performer or a known theme song beside it.
 - Phonk edits, type beats, AMVs, reactions and gameplay clips no longer count as game, anime or film music. Neither do songs that fans write about a character.
 - Official uploads are found under the names performers use, including Japanese titles such as 廻廻奇譚 or アイドル.
 - The same check covers every category, including rock, rap, pop, electronic, jazz and classical.
-- Automatic searches now use real names from the lists, including small and older titles, instead of a general phrase such as anime music.
+- Automatic searches now use real names from the lists instead of a general phrase such as anime music. Famous names, lesser known ones and small or older ones take turns.
 - An unknown name is not treated as a mislabeled upload. It stays out of a category you selected until another detail proves it.
 
 The [reference record](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/data/reference/SOURCES.md) lists every source, its license, its date and its limits.
 
 ## Choose your song languages
 
-Select **Song language** below **Music source** on any page, or open **Library > Music filters > Song language**. Choose **Any language**, **Only these** or **All except these**, then select from 35 languages or language groups.
+Select **Song language** below **Music source** on any page, or open **Library > Music filters > Song language**. Choose **Any language**, **Only these** or **All except these**, then select from 35 languages or language groups. With **Any language**, searches favor English and the languages of songs you like. One in four looks further.
 
 Bardwidth reads the language from the title first. When the title says nothing, it checks the language YouTube reports for the audio while the song loads, so an unwanted version is replaced before you hear it. Instrumentals and songs without a reported language can still play. Your files, liked songs and songs you choose yourself are never held back.
 

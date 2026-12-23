@@ -2864,7 +2864,11 @@ fn saved_uploads_can_be_judged_again() {
 #[test]
 #[ignore = "Requires public YouTube metadata access and verified playback helpers"]
 fn public_uploads_must_prove_their_category() {
-    let language = crate::song_language::LanguagePreferences::default();
+    let choice = crate::song_language::LanguagePreferences::default();
+    let voices = crate::discovery::Voices {
+        choice: &choice,
+        familiar: Catalog::default().familiar_languages(),
+    };
     // Another number looks up other names from the reference tables.
     let first = std::env::var("BARDWIDTH_MUSIC_SEED")
         .ok()
@@ -2879,8 +2883,7 @@ fn public_uploads_must_prove_their_category() {
                 mood: Mood::Any,
             };
             let seed = first.wrapping_mul(31).wrapping_add(round as u64);
-            let Some(query) = known_music_query(category, rule, None, &language, round, seed)
-            else {
+            let Some(query) = known_music_query(category, rule, None, &voices, round, seed) else {
                 continue;
             };
             let length = if round == 2 {

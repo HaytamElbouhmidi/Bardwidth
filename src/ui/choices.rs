@@ -153,7 +153,7 @@ impl App {
         if current.mode == LanguageMode::Any {
             widgets::note(
                 ui,
-                "Choose All except these to stop covers in a language you do not want.",
+                "Searches favor English and the languages of songs you like. Choose All except these to stop a language completely.",
             );
             return;
         }

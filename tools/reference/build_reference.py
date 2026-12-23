@@ -159,16 +159,25 @@ def title_case(name_key: str) -> str:
 
 # Explicit titles are left out of every table, because the app may look up any name in them.
 EXPLICIT = re.compile(
-    r"\b(hentai|futa|futanari|milfs?|porn\w*|nsfw|erotic\w*|ecchi|boobs?|boobies|tits|titty|titties|puss(?:y|ies)|cums?|cumming|"
+    r"\b(hentai|futa|futanari|milf(?!ord)\w*|porn\w*|nsfw|erotic\w*|ecchi|boobs?|boobies|tits|titty|titties|puss(?:y|ies)|cums?|cumming|"
     r"cumshot|cumverse|cocks?|big dick|dicks|orgasms?|bdsm|fetish|femdom|sluts?|whores?|fuck\w*|blow ?jobs?|hand ?jobs?|masturbat\w*|"
     r"penis\w*|vagina\w*|gangbang|rape|rapist|incest|nudes?|horny|sex|sexy|sexual|lewd|waifus?|succubus|succubi|strippers?|"
     r"strip poker|onlyfans|hitler\w*|nazi girl|swastika|kkk|femboys?|ahegao|oppai|threesome|deepthroat|dildo\w*|brothel|bondage|"
-    r"hookers?|naked girls?|adults only|suicide note)\b"
+    r"hookers?|naked girls?|adults only|suicide note|feminazis?|niggers?|faggots?|cunts?|molest\w*|orgy|orgies|wank(?:ing|ers?)|"
+    r"jerk(?:ing)? off|kill yourself|prostitutes?|semen)\b"
+)
+# Films use these words in ordinary titles. Games with them are nearly always made for adults.
+ADULT_GAMES = re.compile(
+    r"\b(lusts?|lustful|busty|kinky|harems?|lolis?|lolitas?|naughty(?! bear)|seductions?|seduce[ds]?|seducing|strip|panty|panties|"
+    r"perverts?|uncensored|playboy|mistress(?:es)?|slaves?(?! zero)|virgins?|undress\w*|temptations?|breasts?|cuckold\w*|"
+    r"step ?moms?|step ?sisters?|lingerie|topless|nymphomaniacs?|pheromones?|aphrodisiacs?|bikinis?(?! bottom)|bitch\w*|anal|"
+    r"nipples?|sperm\w*|spank(?:ing|ed|ers?)?|peeping|underwear|escort girls?|sugar daddy)\b"
 )
 # A title made only of these words describes an upload more often than it names a work.
 UPLOAD_WORDS = set(
     """visualizer visualiser audio video videos music song songs lyrics lyric official remix remixes cover covers mix live extended loop
-    loops hd hq 4k 8k trailer teaser clip clips intro outro original version karaoke instrumental piano guitar orchestra orchestral
+    loops hd hq 4k 8k 720p 1080p 1440p 2160p 60fps uhd hdr trailer teaser clip clips intro outro original version karaoke
+    instrumental piano guitar orchestra orchestral
     choir epic sad happy chill relaxing ambient nightcore slowed reverb lofi best top album single ep full complete deluxe edition
     soundtrack score theme themes main title track tracks playlist session sessions studio acoustic unplugged concert tour
     performance animation animated episode season part chapter volume vol disc cd dvd radio edit club dance party bass beats beat dj
@@ -178,7 +187,16 @@ UPLOAD_WORDS = set(
     on by with from at is it my your our you me we us up out all one two three first last next more no not so what when where who
     why how vs""".split()
 )
+ROMAJI = re.compile(r"(?:(?:[kgsztdnhbpmyrwjfv]|[kgnhbpmrj]y|sh|ch|ssh|tch|cch|ts)?[aiueo]|n|([kstpgdbzj])(?=\1))+")
 ROMAN = {"i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi", "xii", "xiii", "xiv", "xv", "xvi"}
+
+
+def short_vowels(name_key: str, words: set[str]) -> str:
+    """Official spellings leave out the long vowels that fans write. Netsujou becomes Netsujo."""
+    return " ".join(
+        re.sub(r"ou|oo", "o", word).replace("uu", "u") if word not in words and ROMAJI.fullmatch(word) else word
+        for word in name_key.split()
+    )
 
 
 class Names:
@@ -368,8 +386,10 @@ NATIONS: list[tuple[str, str]] = [
     (r"\bczech\b|\bslovak\b", "cs"),
     (r"\b(american|english|british|scottish|welsh|irish|canadian|australian|new zealand|jamaican|u\.s\.|united states|england)\b", "en"),
 ]
-# Bands from these countries often sing in English, so their nationality proves nothing.
+# Bands and dance acts from these countries often sing in English, so their nationality proves nothing.
 UNCERTAIN = {"de", "it", "fr", "sr", "ro", "hu", "cs", "he", "el", "pl", "pt", "es", "ja", "ko", "ru", "uk", "tr", "id", "tl", "zh"}
+ASIAN = {"ja", "ko", "zh", "id", "tl"}
+REGIONAL = ("pa", "ta", "te", "ml", "kn", "bn", "mr")
 FACTS = re.compile(
     r"\b(?:is|are|was|were|be) (?:an?|the|one)?\s*(.{3,220}?)(?: who | which | from | formed | based | born | whose | that | best | known | \. |$)"
 )
@@ -395,7 +415,8 @@ def strongest(weights: dict[str, float]) -> str:
     if not weights:
         return ""
     ranked = sorted(weights.items(), key=lambda item: (-item[1], item[0]))
-    player = [item for item in ranked if item[0] != "W"]
+    # A pop singer who also appeared in a musical still mostly records pop.
+    player = [item for item in ranked if item[0] != "W" and (item[0] != "O" or item == ranked[0])]
     if ranked[0][0] == "W" and (not player or player[0][1] < ranked[0][1] * 0.75):
         return "W"
     best = player[0][1]
@@ -437,7 +458,7 @@ def artist_rows(cache: Path) -> dict[str, tuple[str, int, int, str]]:
                     fields[match[1]].append(value)
             people.append(({field: " ".join(value) for field, value in fields.items()}, text[:700]))
 
-    rows: dict[str, tuple[str, int, int, str]] = {}
+    found: dict[str, list[tuple[str, int, str, bool]]] = collections.defaultdict(list)
     acts = []
     skipped = collections.Counter()
     for box, text in people:
@@ -485,20 +506,31 @@ def artist_rows(cache: Path) -> dict[str, tuple[str, int, int, str]]:
         if not categories:
             skipped["no usable genre"] += 1
             continue
-        language = ""
-        for pattern, code in NATIONS:
-            if re.search(pattern, opening.lower()) or (code in ("hi", "pa", "ta", "te", "ml") and re.search(pattern, genre)):
-                language = code
-                break
-        if language in UNCERTAIN and "K" in categories:
+        # "An American singer of Mexican descent" is American, so the first nation named counts.
+        regional = [code for pattern, code in NATIONS if code in ("hi", "pa", "ta", "te", "ml") and re.search(pattern, genre)]
+        nations = [(match.start(), code) for pattern, code in NATIONS if (match := re.search(pattern, opening.lower()))]
+        language = regional[0] if regional else min(nations)[1] if nations else ""
+        # India has many languages, and singers from Malaysia also record in Mandarin.
+        closer = REGIONAL if language == "hi" else ("zh",) if language == "id" else ()
+        language = next((code for _, code in sorted(nations) if code in closer), language)
+        if language in UNCERTAIN and ("K" in categories or "E" in categories and language not in ASIAN):
             language = ""
         if background == "non_vocal_instrumentalist" or set(categories) <= set("CJGMNAO"):
             language = language if language in ("hi", "pa", "ta", "te", "ml") else ""
         level = 0 if energy < 0.55 else 2 if energy >= 1.5 else 1
-        previous = rows.get(name_key)
-        if previous is None or (background and not previous[3]):
-            rows[name_key] = (categories, level, 0, language)
+        found[name_key].append((categories, level, language, bool(background)))
         acts.append(box.get("associated_acts", ""))
+
+    rows: dict[str, tuple[str, int, int, str]] = {}
+    for name_key, acts_named in found.items():
+        # Lucero is a country band and a pop singer. A shared name proves only what they have in common.
+        named = [act for act in acts_named if act[3]] or acts_named
+        categories = "".join(c for c in named[0][0] if all(c in act[0] for act in named))
+        if not categories:
+            skipped["shared name"] += 1
+            continue
+        languages = {act[2] for act in named}
+        rows[name_key] = (categories, named[0][1], 0, languages.pop() if len(languages) == 1 else "")
 
     mentions: collections.Counter[str] = collections.Counter()
     for text in acts:
@@ -621,6 +653,8 @@ def anime_rows(cache: Path, names: Names) -> tuple[dict[str, tuple[str, str]], d
                 familiar[name_key] = title
     for name_key, (flags, title) in list(rows.items()):
         rows[name_key] = (flags, familiar_title(title, familiar))
+        if flags[0] == "2":
+            rows.setdefault(short_vowels(name_key, names.words), rows[name_key])
     print("anime names", len(rows))
     return rows, familiar
 
@@ -650,7 +684,9 @@ def japanese_names() -> tuple[dict[str, list[str]], dict[tuple[str, str], str]]:
     return performers, songs
 
 
-def anime_song_rows(cache: Path, anime: dict[str, tuple[str, str]], familiar: dict[str, str]) -> list[str]:
+def anime_song_rows(
+    cache: Path, anime: dict[str, tuple[str, str]], familiar: dict[str, str], words: set[str]
+) -> list[str]:
     database = sqlite3.connect(cache / "amq/backEnd/app/data/Enhanced-AMQ-Database.sample.db")
     artist_names: dict[int, list[str]] = collections.defaultdict(list)
     for identifier, name in database.execute(
@@ -682,7 +718,7 @@ def anime_song_rows(cache: Path, anime: dict[str, tuple[str, str]], familiar: di
         if EXPLICIT.search(key(show)):
             continue
         fame = min(9, int((difficulty or 0) // 10))
-        titles = {song_key}
+        titles = {song_key, short_vowels(song_key, words)}
         for (romaji, performer), original in original_titles.items():
             # "Zen Zen Zense (movie ver.)" is the same song under a longer title.
             same = song_key == romaji or song_key.startswith(f"{romaji} movie")
@@ -793,7 +829,7 @@ def game_rows(cache: Path, names: Names) -> dict[str, tuple[str, str]]:
         name_key = key(name)
         if not is_supported(name_key) or NOT_A_GAME.search(name) or len(name_key) > 90 or len(name_key.replace(" ", "")) < 2:
             return
-        if EXPLICIT.search(name_key):
+        if EXPLICIT.search(name_key) or ADULT_GAMES.search(name_key):
             return
         for version in (name, clean_game(EDITION.sub("", name))):
             version_key = key(version)
@@ -1021,7 +1057,7 @@ def main() -> None:
         for part in title.split(" = ")
     }
     anime, familiar = anime_rows(cache, names)
-    songs = anime_song_rows(cache, anime, familiar)
+    songs = anime_song_rows(cache, anime, familiar, names.words)
     anime = without_repeats(anime, curated, True)
     print("anime specialists", anime_specialists(cache, artists))
     for name, originals in japanese_names()[0].items():
