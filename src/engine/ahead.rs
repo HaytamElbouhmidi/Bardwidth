@@ -4,8 +4,13 @@ use super::*;
 use crate::audio_analysis::{self, Analysis};
 
 /// Between two files in the background, so a large library never keeps a computer busy.
-const PAUSE_BETWEEN_FILES: Duration = Duration::from_millis(1_500);
-const LOOK_INTERVAL: Duration = Duration::from_millis(500);
+const PAUSE_BETWEEN_FILES: Duration = Duration::from_millis(400);
+/// The same while a game runs, which needs the computer more.
+const PAUSE_IN_A_GAME: Duration = Duration::from_millis(1_500);
+const LOOK_INTERVAL: Duration = Duration::from_millis(250);
+/// Answers are entered into the library together, because every entry sorts the next songs anew.
+const ENTER_TOGETHER: usize = 16;
+const ENTER_AFTER: Duration = Duration::from_secs(10);
 
 enum Work {
     /// Everything that is needed to start this song without a delay.
@@ -25,8 +30,10 @@ pub(super) struct Ahead {
     task: Option<Task>,
     /// Local songs that can start at once because they were read since the app started.
     ready: BTreeSet<String>,
-    /// Files that gave no answer are not read again and again.
-    silent: BTreeSet<String>,
+    /// How often a file gave no answer. It is not read again and again.
+    failed: BTreeMap<String, u8>,
+    measured: Vec<(String, u8)>,
+    measured_since: Option<Instant>,
     last_file: Option<Instant>,
     last_look: Option<Instant>,
 }
@@ -34,6 +41,26 @@ pub(super) struct Ahead {
 impl Ahead {
     pub(super) fn is_ready(&self, id: &str) -> bool {
         self.ready.contains(id)
+    }
+
+    /// The first failure can come from a busy computer. The second one is the file.
+    fn gave_up(&self, id: &str) -> bool {
+        self.failed.get(id).is_some_and(|times| *times >= 2)
+    }
+
+    fn note_failure(&mut self, id: String) {
+        let times = self.failed.entry(id).or_default();
+        *times = times.saturating_add(1);
+    }
+
+    #[cfg(test)]
+    pub(super) fn is_busy(&self) -> bool {
+        self.task.is_some()
+    }
+
+    #[cfg(test)]
+    pub(super) fn reading(&self) -> Option<&str> {
+        self.task.as_ref().map(|task| task.id.as_str())
     }
 
     pub(super) fn mark_ready(&mut self, id: &str) {
@@ -60,7 +87,7 @@ impl Ahead {
 
 impl Session {
     pub(super) fn read_ahead(&mut self, now: Instant) {
-        self.collect_ahead();
+        self.collect_ahead(now);
         if self.ahead.task.is_some()
             || self.local_preparation.is_some()
             || self
@@ -73,17 +100,27 @@ impl Session {
         self.ahead.last_look = Some(now);
         let song = self.song_to_prepare();
         let whole = song.is_some();
+        let pause = if self.view.game.is_some() {
+            PAUSE_IN_A_GAME
+        } else {
+            PAUSE_BETWEEN_FILES
+        };
         let song = song.or_else(|| {
             self.ahead
                 .last_file
-                .is_none_or(|last| now.saturating_duration_since(last) >= PAUSE_BETWEEN_FILES)
-                .then(|| self.song_to_measure())
+                .is_none_or(|last| now.saturating_duration_since(last) >= pause)
+                .then(|| self.songs_to_measure().next())
                 .flatten()
         });
         let Some((id, path)) = song.map(|song| (song.id.clone(), song.path.clone())) else {
+            // Nothing is left to wait for.
+            self.enter_measured();
             return;
         };
         self.ahead.last_file = Some(now);
+        if !whole && self.view.unmeasured == 0 {
+            self.view.unmeasured = self.songs_to_measure().count();
+        }
         let cancel = Arc::new(AtomicBool::new(false));
         let worker_cancel = cancel.clone();
         let builder = thread::Builder::new().name("bardwidth-read-ahead".into());
@@ -118,62 +155,77 @@ impl Session {
             .find(|song| {
                 song.video_id().is_none()
                     && !self.ahead.is_ready(&song.id)
-                    && !self.ahead.silent.contains(&song.id)
+                    && !self.ahead.gave_up(&song.id)
             })
     }
 
-    fn song_to_measure(&self) -> Option<&Track> {
-        let db = &self.view.db;
-        db.songs
-            .iter()
-            .find(|song| song.wants_measuring() && !self.ahead.silent.contains(&song.id))
+    fn songs_to_measure(&self) -> impl Iterator<Item = &Track> {
+        self.view.db.songs.iter().filter(|song| {
+            song.wants_measuring()
+                && !self.ahead.gave_up(&song.id)
+                && !self.ahead.measured.iter().any(|(id, _)| *id == song.id)
+        })
     }
 
-    fn collect_ahead(&mut self) {
+    /// Put the measured energies into the library.
+    fn enter_measured(&mut self) {
+        self.ahead.measured_since = None;
+        let measured = std::mem::take(&mut self.ahead.measured);
+        if !measured.is_empty() {
+            Arc::make_mut(&mut self.view.db).record_energies(&measured);
+            // Another song can fit better now.
+            self.reselect = true;
+            self.save_after
+                .get_or_insert(Instant::now() + Duration::from_secs(5));
+        }
+        self.view.unmeasured = self.songs_to_measure().count();
+    }
+
+    fn collect_ahead(&mut self, now: Instant) {
         let Some(task) = &self.ahead.task else {
             return;
         };
-        let (known, whole) = match &task.work {
-            Work::Song(result) => match result.try_recv() {
-                Err(TryRecvError::Empty) => return,
-                Ok(Ok(analysis)) => {
-                    let known = analysis.level.frames > 0;
-                    if known {
-                        Arc::make_mut(&mut self.view.db).record_analysis(&task.id, analysis);
-                    }
-                    (known, true)
+        match &task.work {
+            Work::Song(result) => {
+                let analysis = match result.try_recv() {
+                    Err(TryRecvError::Empty) => return,
+                    Ok(Ok(analysis)) => Some(analysis).filter(|read| read.level.frames > 0),
+                    Ok(Err(_)) | Err(TryRecvError::Disconnected) => None,
+                };
+                let Some(Task { id, .. }) = self.ahead.task.take() else {
+                    return;
+                };
+                if let Some(analysis) = analysis {
+                    Arc::make_mut(&mut self.view.db).record_analysis(&id, analysis);
+                    self.ahead.mark_ready(&id);
+                    self.reselect = true;
+                    self.save_after
+                        .get_or_insert(Instant::now() + Duration::from_secs(5));
+                } else {
+                    self.ahead.note_failure(id);
                 }
-                Ok(Err(_)) | Err(TryRecvError::Disconnected) => (false, true),
-            },
-            Work::Energy(result) => match result.try_recv() {
-                Err(TryRecvError::Empty) => return,
-                Ok(Some(energy)) => {
-                    Arc::make_mut(&mut self.view.db).record_energy(&task.id, energy);
-                    (true, false)
+            }
+            Work::Energy(result) => {
+                let energy = match result.try_recv() {
+                    Err(TryRecvError::Empty) => return,
+                    Ok(energy) => energy,
+                    Err(TryRecvError::Disconnected) => None,
+                };
+                let Some(Task { id, .. }) = self.ahead.task.take() else {
+                    return;
+                };
+                if let Some(energy) = energy {
+                    self.ahead.measured.push((id, energy));
+                } else {
+                    self.ahead.note_failure(id);
                 }
-                Ok(None) | Err(TryRecvError::Disconnected) => (false, false),
-            },
-        };
-        let Some(Task { id, .. }) = self.ahead.task.take() else {
-            return;
-        };
-        if !known {
-            self.ahead.silent.insert(id);
-        } else if whole {
-            self.ahead.mark_ready(&id);
-        }
-        // A measured energy can change which song fits next.
-        self.reselect = true;
-        self.view.unmeasured = self
-            .view
-            .db
-            .songs
-            .iter()
-            .filter(|song| song.wants_measuring() && !self.ahead.silent.contains(&song.id))
-            .count();
-        if whole || self.view.unmeasured.is_multiple_of(20) {
-            self.save_after
-                .get_or_insert(Instant::now() + Duration::from_secs(5));
+                let since = *self.ahead.measured_since.get_or_insert(now);
+                if self.ahead.measured.len() >= ENTER_TOGETHER
+                    || now.saturating_duration_since(since) >= ENTER_AFTER
+                {
+                    self.enter_measured();
+                }
+            }
         }
     }
 }

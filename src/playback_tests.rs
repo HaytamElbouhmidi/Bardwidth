@@ -872,7 +872,7 @@ fn whatever_happens_in_a_game_every_song_gets_its_minimum() {
     for (round, at_least) in PlayAtLeast::ALL.into_iter().enumerate() {
         let (_directory, mut session) = session();
         session.handle(Command::PlayAtLeast(at_least));
-        game_with_songs(&mut session, 1);
+        let mut playing = game_with_songs(&mut session, 1).energy;
         let origin = Instant::now();
         let mut random = 77 + round as u32;
         let mut next = || {
@@ -908,7 +908,9 @@ fn whatever_happens_in_a_game_every_song_gets_its_minimum() {
                     "{at_least:?}: replaced after {} seconds",
                     second - last_start
                 );
-                assert_eq!(song.energy, scene.1);
+                // A small library has to bring a close song when the right ones were just heard.
+                assert!(song.energy.abs_diff(scene.1) < playing.abs_diff(scene.1));
+                playing = song.energy;
                 session.track_started(&song, start);
                 session.view.length = 3_600.0;
                 last_start = second;
@@ -1004,8 +1006,9 @@ fn only_a_song_that_starts_by_itself_in_a_fight_skips_its_introduction() {
 
 /// A real file with a chord, or with a chord and full percussion.
 fn write_song(path: &Path, seconds: usize, strong: bool) {
-    let samples: Vec<i16> = crate::song_map::tests::samples(seconds, 130.0, |_| strong)
-        .map(|sample| (sample.clamp(-1.0, 1.0) * 32_000.0) as i16)
+    let gain = if strong { 3.0 } else { 1.0 };
+    let samples: Vec<i16> = crate::song_map::tests::samples(seconds, 320.0, |_| strong)
+        .map(|sample| ((sample * gain).clamp(-1.0, 1.0) * 32_000.0) as i16)
         .collect();
     let data = samples.len() as u32 * 2;
     let mut file = Vec::with_capacity(data as usize + 44);
@@ -1025,6 +1028,107 @@ fn write_song(path: &Path, seconds: usize, strong: bool) {
         .iter()
         .for_each(|sample| file.extend_from_slice(&sample.to_le_bytes()));
     fs::write(path, file).unwrap();
+}
+
+/// A song in a followed game, with a calm and a strong file to go to.
+fn game_with_files(directory: &Path) -> (Session, Track, Track) {
+    let mut session = Session::load(&directory.join("library.json"));
+    let file = |name: &str, energy, strong| {
+        let path = directory.join(format!("{name}.wav"));
+        write_song(&path, 40, strong);
+        Track {
+            path,
+            // The listener set the energy, so only the reading ahead opens these files.
+            edited: true,
+            duration_secs: 40.0,
+            ..local(name, name, "Soundtrack", energy, Mood::Any)
+        }
+    };
+    let (playing, calm, strong) = (
+        file("playing", 1, false),
+        file("calm", 0, false),
+        file("strong", 2, true),
+    );
+    let db = Arc::make_mut(&mut session.view.db);
+    db.set_mode(SourceMode::Personal);
+    db.merge(vec![playing.clone(), calm.clone(), strong.clone()]);
+    session.update_scene_focus(
+        Some(Window {
+            handle: 71,
+            pid: 71,
+        }),
+        None,
+    );
+    session.track_started(&playing, TrackStart::default());
+    session.view.length = 60.0;
+    // No physical output is part of these tests.
+    session.output_missing = true;
+    session.last_output_retry = Some(Instant::now() + Duration::from_secs(60));
+    (session, calm, strong)
+}
+
+#[test]
+fn the_song_for_a_fight_is_read_before_the_fight_begins() {
+    let directory = tempfile::tempdir().unwrap();
+    let (mut session, calm, strong) = game_with_files(directory.path());
+    moment(&mut session, Situation::Exploration, 0);
+    let mut now = Instant::now();
+    // Not in the first seconds of a song, when everything can still change.
+    session.view.elapsed = 1.0;
+    session.read_ahead(now);
+    assert!(!session.ahead.is_busy());
+    session.view.elapsed = PREFETCH_AFTER_SECONDS + 1.0;
+    let deadline = now + Duration::from_secs(30);
+    while !(session.ahead.is_ready(&strong.id) && session.ahead.is_ready(&calm.id)) {
+        assert!(Instant::now() < deadline, "the songs were not read in time");
+        now += Duration::from_secs(1);
+        session.read_ahead(now);
+        thread::sleep(Duration::from_millis(2));
+    }
+    let map = session.view.db.song_map(&strong.id).unwrap();
+    assert!(!map.is_empty());
+    // It needs no more work when the fight begins. Only the sound device is missing here.
+    let start = TrackStart {
+        automatic: true,
+        fade: 4.0,
+        ..TrackStart::default()
+    };
+    session.start_track(&strong, false, start).unwrap();
+    assert!(session.local_preparation.is_none());
+    assert_eq!(session.pending_start.as_ref().unwrap().0.id, strong.id);
+}
+
+#[test]
+fn a_song_that_is_needed_now_never_waits_for_reading_ahead() {
+    let directory = tempfile::tempdir().unwrap();
+    let start = TrackStart {
+        requested: true,
+        ..TrackStart::default()
+    };
+    for same in [true, false] {
+        let (mut session, calm, strong) = game_with_files(directory.path());
+        moment(&mut session, Situation::Exploration, 0);
+        session.view.elapsed = PREFETCH_AFTER_SECONDS + 1.0;
+        session.read_ahead(Instant::now());
+        let reading = session.ahead.reading().unwrap().to_owned();
+        let other = if reading == strong.id { &calm } else { &strong };
+        let wanted = if reading == strong.id { &strong } else { &calm };
+        let song = if same { wanted } else { other };
+        session.start_track(song, true, start).unwrap();
+        assert!(!session.ahead.is_busy());
+        let preparation = session.local_preparation.as_ref().unwrap();
+        assert_eq!(preparation.id, song.id);
+        assert!(!preparation.cancel.load(Ordering::Relaxed));
+        finish_local_preparation(&mut session);
+        assert_eq!(session.pending_start.as_ref().unwrap().0.id, song.id);
+        // A busy computer can run out of time for the reading. The song starts anyway.
+        let read = session
+            .view
+            .db
+            .track_level(&song.id)
+            .is_some_and(|level| level.frames > 0);
+        assert_eq!(session.ahead.is_ready(&song.id), read);
+    }
 }
 
 #[test]

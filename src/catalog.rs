@@ -607,7 +607,7 @@ impl Catalog {
             .map(|measured| measured.energy());
         cached.insert(id.to_owned(), analysis);
         if let Some(energy) = measured {
-            self.record_energy(id, energy);
+            self.record_energies(&[(id.to_owned(), energy)]);
         }
         if self.audio_aliases.get(id) != previous_alias.as_ref() {
             self.refresh();
@@ -643,14 +643,23 @@ impl Catalog {
     }
 
     /// What a song sounds like replaces a guess from its tempo or genre.
-    pub fn record_energy(&mut self, id: &str, energy: u8) {
-        let energy = energy.min(2);
-        if let Some(index) = self.songs.iter().position(|song| {
-            song.id == id && song.energy_is_a_guess() && (!song.measured || song.energy != energy)
-        }) {
-            let song = &mut Arc::make_mut(&mut self.songs)[index];
-            song.energy = energy;
-            song.measured = true;
+    pub fn record_energies(&mut self, measured: &[(String, u8)]) {
+        let measured: HashMap<&str, u8> = measured
+            .iter()
+            .map(|(id, energy)| (id.as_str(), (*energy).min(2)))
+            .collect();
+        let news = |song: &Track| {
+            measured.get(song.id.as_str()).copied().filter(|energy| {
+                song.energy_is_a_guess() && (!song.measured || song.energy != *energy)
+            })
+        };
+        if self.songs.iter().any(|song| news(song).is_some()) {
+            for song in Arc::make_mut(&mut self.songs) {
+                if let Some(energy) = news(song) {
+                    song.energy = energy;
+                    song.measured = true;
+                }
+            }
         }
     }
 

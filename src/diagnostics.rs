@@ -530,6 +530,11 @@ fn state(view: &View) -> Value {
             "current_song_age_s": view.elapsed.max(0.0).round(),
             "current_song_length_s": view.length.max(0.0).round(),
             "configured_crossfade_s": view.db.fade,
+            "songs_play_at_least": view.db.play_at_least,
+            "softer_in_quiet_moments": view.db.softer_when_quiet,
+            "softness_now": view.softness,
+            "current_song_energy": view.track().map(|song| song.energy),
+            "songs_not_measured_yet": view.unmeasured,
         },
         "rotation": {
             "eligible_recordings": view.db.eligible_recording_count(),

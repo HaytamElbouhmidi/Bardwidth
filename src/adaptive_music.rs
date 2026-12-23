@@ -448,6 +448,12 @@ pub fn response(
     })
 }
 
+/// A song that was almost over starts again after a break, so it never plays for just a few
+/// seconds. A length of zero is unknown.
+pub fn worth_resuming(position: f32, length: f32) -> bool {
+    position.is_finite() && position > 0.0 && (length <= 0.0 || position < length - ALMOST_OVER)
+}
+
 /// How much a strong song steps back while the moment asks for less. The song itself goes on.
 pub fn softness(song_energy: u8, wanted_energy: u8) -> f32 {
     match song_energy.saturating_sub(wanted_energy) {
@@ -471,6 +477,17 @@ mod tests {
             situation,
             evidence,
         }
+    }
+
+    #[test]
+    fn a_saved_song_goes_on_unless_only_its_last_seconds_are_left() {
+        assert!(worth_resuming(90.0, 200.0));
+        assert!(worth_resuming(174.0, 200.0));
+        assert!(worth_resuming(4_000.0, 0.0));
+        for (position, length) in [(176.0, 200.0), (200.0, 200.0), (20.0, 40.0), (0.0, 200.0)] {
+            assert!(!worth_resuming(position, length), "{position} of {length}");
+        }
+        assert!(!worth_resuming(f32::NAN, 200.0));
     }
 
     const WRONG: Misfit = Misfit(2);

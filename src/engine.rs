@@ -3557,9 +3557,7 @@ impl Session {
         if let Some((id, position)) = self.resume_seek.take()
             && id == song.id
             && self.view.seekable
-            && position.is_finite()
-            && position > 0.
-            && (self.view.length <= 0. || position < self.view.length - 0.5)
+            && adaptive_music::worth_resuming(position, self.view.length)
             && let Some(player) = &mut self.audio
             && player.seek(Duration::from_secs_f32(position)).is_ok()
         {

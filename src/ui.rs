@@ -466,7 +466,11 @@ impl App {
             if v.unmeasured > 0 {
                 widgets::explain(
                     ui.label(
-                        RichText::new(format!("Listening to {} new", grouped(v.unmeasured)))
+                        RichText::new(format!(
+                            "Listening to {} new {}",
+                            grouped(v.unmeasured),
+                            if v.unmeasured == 1 { "song" } else { "songs" }
+                        ))
                             .size(12.)
                             .color(p.muted),
                     ),
