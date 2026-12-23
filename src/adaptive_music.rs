@@ -1,4 +1,4 @@
-//! Bardwidth v0.23.0 | Musical continuity across brief game-state changes.
+//! Bardwidth v0.24.0 | When the music may change with a game, and how long every song stays.
 
 use crate::{
     profile::{Situation, SituationRule},
@@ -6,9 +6,63 @@ use crate::{
 };
 use std::time::{Duration, Instant};
 
+/// A song that ends within this time is not replaced. Its end is the better moment.
+pub const ALMOST_OVER: f32 = 25.0;
 const MAX_OBSERVATION_GAP: Duration = Duration::from_secs(3);
 const QUIET_RELEASE: Duration = Duration::from_secs(30);
 const ENTRY_WINDOW: Duration = Duration::from_secs(20);
+
+/// How long every song plays before Bardwidth may change it by itself.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum PlayAtLeast {
+    HalfMinute,
+    #[default]
+    Minute,
+    TwoMinutes,
+    WholeSong,
+}
+
+impl PlayAtLeast {
+    pub const ALL: [Self; 4] = [
+        Self::HalfMinute,
+        Self::Minute,
+        Self::TwoMinutes,
+        Self::WholeSong,
+    ];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::HalfMinute => "30 seconds",
+            Self::Minute => "1 minute",
+            Self::TwoMinutes => "2 minutes",
+            Self::WholeSong => "The whole song",
+        }
+    }
+
+    pub fn help(self) -> &'static str {
+        match self {
+            Self::HalfMinute => {
+                "The music follows your game closely. Songs can change after 30 seconds."
+            }
+            Self::Minute => {
+                "A balance between staying with a song and following your game. Songs can change after one minute."
+            }
+            Self::TwoMinutes => "Songs change less often. A short fight rarely changes the song.",
+            Self::WholeSong => {
+                "Every song plays to its end. Only the next song is chosen to fit your game."
+            }
+        }
+    }
+
+    pub fn seconds(self) -> f32 {
+        match self {
+            Self::HalfMinute => 30.0,
+            Self::Minute => 60.0,
+            Self::TwoMinutes => 120.0,
+            Self::WholeSong => f32::INFINITY,
+        }
+    }
+}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Status {
@@ -22,6 +76,9 @@ pub enum Status {
     AwaitingCue,
     Confirming,
     HoldingPhrase,
+    WholeSong,
+    AlmostOver,
+    Softer,
     WaitingForQuiet,
     CurrentFits,
     FindingMatch,
@@ -41,6 +98,9 @@ impl Status {
             Self::AwaitingCue => "Waiting to hear or see the game",
             Self::Confirming => "Checking that the change lasts",
             Self::HoldingPhrase => "This song plays a little longer first",
+            Self::WholeSong => "This song plays to its end",
+            Self::AlmostOver => "The next song fits this moment",
+            Self::Softer => "Playing softer while it is quiet",
             Self::WaitingForQuiet => "Waiting to see if the fight is over",
             Self::CurrentFits => "This song fits",
             Self::FindingMatch => "Looking for a song that fits better",
@@ -136,7 +196,7 @@ impl Continuity {
         recent_staging: bool,
         now: Instant,
     ) {
-        if response(scene, evidence, false, 4.0).is_none() {
+        if !can_change_music(scene, evidence) {
             self.clear_candidate();
             return;
         }
@@ -238,6 +298,9 @@ impl Continuity {
         now: Instant,
     ) -> Option<Status> {
         let scene = reading.situation;
+        if response.minimum_play.is_infinite() {
+            return Some(Status::WholeSong);
+        }
         if !played_seconds.is_finite() || played_seconds < response.minimum_play {
             return Some(Status::HoldingPhrase);
         }
@@ -270,7 +333,12 @@ impl Continuity {
         now: Instant,
     ) -> Timing {
         Timing {
-            minimum_listening_ms: (response.minimum_play * 1000.0) as u64,
+            // The whole song has no number of seconds. Zero stands for it in reports.
+            minimum_listening_ms: if response.minimum_play.is_finite() {
+                (response.minimum_play * 1000.0) as u64
+            } else {
+                0
+            },
             minimum_confirmation_ms: (response.minimum_hold * 1000.0) as u64,
             confirmed_for_ms: self.candidate_age(reading.situation, rule, now).as_millis() as u64,
             quiet_release_remaining_ms: self.quiet_remaining(reading, now).as_millis() as u64,
@@ -320,13 +388,26 @@ pub fn is_pressure(scene: Situation) -> bool {
     )
 }
 
+fn can_change_music(scene: Situation, evidence: Evidence) -> bool {
+    !matches!(evidence, Evidence::Held | Evidence::Fixed) && !scene.is_narrative()
+}
+
+/// How far the energy of the playing song is from what the moment asks for. Its mood alone is no
+/// reason to interrupt it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Misfit(pub u8);
+
+/// The rules for one possible change. `at_least` is the time the listener chose for every song,
+/// and nothing in here makes it shorter.
 pub fn response(
     scene: Situation,
     evidence: Evidence,
     new_phase: bool,
+    misfit: Misfit,
+    at_least: PlayAtLeast,
     preferred_fade: f32,
 ) -> Option<Response> {
-    if matches!(evidence, Evidence::Held | Evidence::Fixed) || scene.is_narrative() {
+    if !can_change_music(scene, evidence) {
         return None;
     }
     let fade = if preferred_fade.is_finite() {
@@ -334,30 +415,46 @@ pub fn response(
     } else {
         4.0
     };
+    let at_least = at_least.seconds();
+    // A relaxed song in a fight is wrong. An upbeat one is close enough to stay twice as long.
+    let close = misfit.0 < 2;
+    let minimum_play = if close && !new_phase {
+        at_least * 2.0
+    } else {
+        at_least
+    };
     let (minimum_play, minimum_hold) = if new_phase {
-        (5.0_f32.max(fade + 3.0), 0.5)
+        (minimum_play, 0.5)
     } else if evidence == Evidence::GameBaseline {
-        (60.0, 20.0)
+        (minimum_play.max(60.0), 20.0)
     } else if is_pressure(scene) || scene.is_outcome() {
-        // The pace of a game was already confirmed before it reached this point.
+        // A change has to be worth it, so the fight has to last a moment.
         let hold = match evidence {
-            Evidence::Hud => 2.0,
-            Evidence::Action => 0.0,
+            Evidence::Hud | Evidence::Action => 3.0,
             _ => 1.0,
         };
-        (25.0, hold)
+        (minimum_play, if close { 10.0 } else { hold })
     } else if evidence == Evidence::Action {
-        (45.0, 6.0)
+        (minimum_play, if close { 20.0 } else { 6.0 })
     } else if scene.is_preparation() {
-        (45.0, 8.0)
+        (minimum_play, 8.0)
     } else {
-        (45.0, 10.0)
+        (minimum_play, 10.0)
     };
     Some(Response {
         minimum_play,
         minimum_hold,
         fade,
     })
+}
+
+/// How much a strong song steps back while the moment asks for less. The song itself goes on.
+pub fn softness(song_energy: u8, wanted_energy: u8) -> f32 {
+    match song_energy.saturating_sub(wanted_energy) {
+        0 => 0.0,
+        1 => 0.5,
+        _ => 1.0,
+    }
 }
 
 #[cfg(test)]
@@ -376,22 +473,114 @@ mod tests {
         }
     }
 
+    const WRONG: Misfit = Misfit(2);
+    const CLOSE: Misfit = Misfit(1);
+
+    fn timing(scene: Situation, evidence: Evidence, misfit: Misfit) -> Response {
+        response(scene, evidence, false, misfit, PlayAtLeast::Minute, 4.0).unwrap()
+    }
+
     #[test]
-    fn automatic_changes_keep_phrases_and_honor_the_selected_fade() {
-        for fade in [0.5, 4.0, 8.0, 12.0] {
-            for (scene, minimum) in [
-                (Situation::Combat, 25.0),
-                (Situation::LowHealth, 25.0),
-                (Situation::Death, 45.0),
-                (Situation::Respawning, 45.0),
-                (Situation::Recovery, 45.0),
-                (Situation::Planning, 45.0),
-            ] {
-                let timing = response(scene, Evidence::GameData, false, fade).unwrap();
-                assert_eq!(timing.minimum_play, minimum, "{scene:?}");
-                assert_eq!(timing.fade, fade, "{scene:?}");
+    fn nothing_makes_a_song_play_shorter_than_the_listener_chose() {
+        let scenes = [
+            Situation::Combat,
+            Situation::Boss,
+            Situation::LowHealth,
+            Situation::Death,
+            Situation::Respawning,
+            Situation::Recovery,
+            Situation::Planning,
+            Situation::Victory,
+            Situation::Waiting,
+            Situation::Loading,
+            Situation::Menu,
+            Situation::Exploration,
+            Situation::Traversal,
+        ];
+        let evidence = [
+            Evidence::Action,
+            Evidence::Hud,
+            Evidence::Text,
+            Evidence::GameData,
+            Evidence::GameBaseline,
+        ];
+        for at_least in PlayAtLeast::ALL {
+            for scene in scenes {
+                for evidence in evidence {
+                    for new_phase in [false, true] {
+                        for misfit in [CLOSE, WRONG] {
+                            let timing =
+                                response(scene, evidence, new_phase, misfit, at_least, 0.5)
+                                    .unwrap();
+                            assert!(
+                                timing.minimum_play >= at_least.seconds(),
+                                "{scene:?} {evidence:?} {new_phase} {misfit:?} {at_least:?}"
+                            );
+                            assert!(timing.minimum_play >= 30.0);
+                        }
+                    }
+                }
             }
         }
+    }
+
+    #[test]
+    fn a_song_that_is_close_enough_stays_longer_and_the_fade_is_the_listeners() {
+        for fade in [0.5, 4.0, 8.0, 12.0] {
+            for scene in [Situation::Combat, Situation::Exploration] {
+                let evidence = Evidence::Action;
+                let of = |misfit| {
+                    response(scene, evidence, false, misfit, PlayAtLeast::Minute, fade).unwrap()
+                };
+                assert_eq!(of(WRONG).minimum_play, 60.0);
+                assert_eq!(of(CLOSE).minimum_play, 120.0);
+                assert!(of(CLOSE).minimum_hold > of(WRONG).minimum_hold);
+                assert_eq!(of(WRONG).fade, fade);
+            }
+        }
+        assert!(PlayAtLeast::WholeSong.seconds().is_infinite());
+    }
+
+    #[test]
+    fn a_strong_song_steps_back_in_a_quiet_moment_and_a_fitting_one_never_does() {
+        assert_eq!(softness(2, 0), 1.0);
+        assert_eq!(softness(2, 1), 0.5);
+        assert_eq!(softness(1, 0), 0.5);
+        for (song, wanted) in [(0, 0), (0, 2), (1, 2), (2, 2), (1, 1)] {
+            assert_eq!(softness(song, wanted), 0.0);
+        }
+    }
+
+    #[test]
+    fn a_whole_song_never_changes_with_the_game() {
+        let start = Instant::now();
+        let mut continuity = Continuity::default();
+        let scene = Situation::Combat;
+        for second in 0..30 {
+            let now = start + Duration::from_secs(second);
+            continuity.observe(scene, rule(scene), Evidence::Action, false, now);
+        }
+        let timing = response(
+            scene,
+            Evidence::Action,
+            false,
+            WRONG,
+            PlayAtLeast::WholeSong,
+            4.0,
+        )
+        .unwrap();
+        let now = start + Duration::from_secs(30);
+        let reading = reading(scene, Evidence::Action);
+        assert_eq!(
+            continuity.waiting(reading, rule(scene), timing, 3_000.0, now),
+            Some(Status::WholeSong)
+        );
+        assert_eq!(
+            continuity
+                .diagnostic_timing(reading, rule(scene), timing, now)
+                .minimum_listening_ms,
+            0
+        );
     }
 
     #[test]
@@ -407,7 +596,7 @@ mod tests {
             start,
         );
         let scene = Situation::Traversal;
-        let timing = response(scene, Evidence::GameBaseline, false, 4.0).unwrap();
+        let timing = timing(scene, Evidence::GameBaseline, WRONG);
         for second in 1..30 {
             let now = start + Duration::from_secs(second);
             continuity.observe(scene, rule(scene), Evidence::GameBaseline, false, now);
@@ -470,7 +659,7 @@ mod tests {
             };
             continuity.observe(scene, rule(scene), evidence, false, now);
             if scene == Situation::Traversal {
-                let timing = response(scene, evidence, false, 4.0).unwrap();
+                let timing = timing(scene, evidence, WRONG);
                 assert!(
                     continuity
                         .waiting(reading(scene, evidence), rule(scene), timing, 180.0, now)
@@ -542,8 +731,17 @@ mod tests {
             start + Duration::from_secs(4),
         );
         assert!(continuity.entering_match(Situation::Traversal));
-        let timing = response(Situation::Traversal, Evidence::Action, true, 4.0).unwrap();
-        assert_eq!(timing.minimum_play, 7.0);
+        let timing = response(
+            Situation::Traversal,
+            Evidence::Action,
+            true,
+            CLOSE,
+            PlayAtLeast::Minute,
+            4.0,
+        )
+        .unwrap();
+        // A new match is noticed at once, but the song of the loading screen still gets its time.
+        assert_eq!((timing.minimum_play, timing.minimum_hold), (60.0, 0.5));
         continuity.track_started(Some(Situation::Traversal));
         assert!(!continuity.entering_match(Situation::Traversal));
         continuity.new_match();
@@ -577,14 +775,14 @@ mod tests {
             false,
             now,
         );
-        let timing = response(Situation::LowHealth, Evidence::GameData, false, 4.0).unwrap();
+        let timing = timing(Situation::LowHealth, Evidence::GameData, WRONG);
         assert!(
             continuity
                 .waiting(
                     reading(Situation::LowHealth, Evidence::GameData),
                     rule(Situation::LowHealth),
                     timing,
-                    26.0,
+                    61.0,
                     now
                 )
                 .is_none()
@@ -605,7 +803,7 @@ mod tests {
                 reading(Situation::LowHealth, Evidence::GameData),
                 different,
                 timing,
-                26.0,
+                61.0,
                 now
             ),
             Some(Status::Confirming)
@@ -643,10 +841,19 @@ mod tests {
     #[test]
     fn stale_or_narrative_evidence_does_not_start_a_music_change() {
         for evidence in [Evidence::Held, Evidence::Fixed] {
-            assert!(response(Situation::Combat, evidence, false, 4.0).is_none());
+            assert!(!can_change_music(Situation::Combat, evidence));
         }
         for scene in [Situation::Dialogue, Situation::Cinematic] {
-            assert!(response(scene, Evidence::Text, false, 4.0).is_none());
+            assert!(!can_change_music(scene, Evidence::Text));
+            let none = response(
+                scene,
+                Evidence::Text,
+                false,
+                WRONG,
+                PlayAtLeast::Minute,
+                4.0,
+            );
+            assert_eq!(none, None);
         }
     }
 }

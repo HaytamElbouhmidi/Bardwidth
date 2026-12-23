@@ -1,6 +1,9 @@
-//! Bardwidth v0.22.0 | Local, bounded fingerprints, static track levels and waveforms.
+//! Bardwidth v0.24.0 | Local, bounded fingerprints, track levels, waveforms and song maps.
 
-use crate::audio::AudioLevel;
+use crate::{
+    audio::AudioLevel,
+    song_map::{Listener, SongMap},
+};
 use rodio::{Decoder, Source};
 use rusty_chromaprint::{Configuration, Fingerprinter};
 use serde::{Deserialize, Serialize};
@@ -30,6 +33,9 @@ pub struct Analysis {
     /// Loudness across the song for the timeline. Measured again instead of stored.
     #[serde(skip)]
     pub waveform: Arc<[u8]>,
+    /// How intense the song is from part to part. Measured again as well.
+    #[serde(skip)]
+    pub map: Arc<SongMap>,
 }
 
 /// Reduce block levels to a fixed number of bars, relative to the loudest part of the song.
@@ -183,6 +189,8 @@ fn analyze_source(
     let mut complete = false;
     let mut chunk = Vec::with_capacity(8192);
     let mut blocks = Vec::new();
+    let mut listener = Listener::new(rate);
+    let (mut mixed, mut gathered) = (0.0_f32, 0_u32);
     while count < limit && started.elapsed() < budget && !cancel.load(Ordering::Relaxed) {
         chunk.clear();
         let chunk_end = (count + 8192).min(limit);
@@ -199,6 +207,14 @@ fn analyze_source(
             sum += f64::from(sample) * f64::from(sample);
             if count < fingerprint_limit {
                 chunk.push((sample.clamp(-1., 1.) * 32767.).round() as i16);
+            }
+            mixed += sample;
+            gathered += 1;
+            if gathered == channels {
+                if let Some(listener) = &mut listener {
+                    listener.push(mixed / channels as f32);
+                }
+                (mixed, gathered) = (0.0, 0);
             }
             count += 1;
         }
@@ -222,6 +238,7 @@ fn analyze_source(
         Some(duration) if duration > 0.0 => measured / duration,
         _ => 0.0,
     };
+    let map = listener.map(Listener::finish).unwrap_or_default();
     let signature = RecordingSignature {
         version: 1,
         words: printer
@@ -241,6 +258,7 @@ fn analyze_source(
         },
         recording: (peak > 0.001 && signature.valid()).then_some(signature),
         waveform: waveform(&blocks, coverage),
+        map: Arc::new(map),
     }
 }
 

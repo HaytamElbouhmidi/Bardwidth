@@ -36,6 +36,7 @@ mod profile;
 mod scene_ui;
 mod scenes;
 mod song_language;
+mod song_map;
 mod spectrum;
 mod steam_appinfo;
 mod steam_catalog;

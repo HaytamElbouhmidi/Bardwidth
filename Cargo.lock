@@ -379,6 +379,7 @@ dependencies = [
  "lofty",
  "ocrs",
  "pipewire",
+ "realfft",
  "rfd",
  "rodio",
  "rten",

@@ -174,7 +174,7 @@ fn verbose_logging_can_follow_a_playing_song_without_resetting_music_or_capture(
     assert!(detail.evidence_fresh);
     assert!(detail.current_fit.is_some());
     assert!(detail.candidate.is_none());
-    assert_eq!(detail.timing.unwrap().minimum_listening_ms, 25_000);
+    assert_eq!(detail.timing.unwrap().minimum_listening_ms, 60_000);
     assert!(detail.timing.unwrap().confirmed_for_ms >= 1000);
     session.view.diagnostic_events = session.diagnostics.observe(&session.view);
     session.view.verbose_diagnostics = session.diagnostics.verbose_snapshot();
@@ -284,6 +284,12 @@ fn confirmed_waiting_fades_mid_song_and_repeated_stage_labels_do_not_restart_it(
     let (pending, _sender) = pending_song(&calm);
     session.online = Some(pending);
     session.try_scene_transition(Some(Evidence::Text), Instant::now());
+    assert!(
+        session.online.as_ref().unwrap().start.is_none(),
+        "a song never ends after a few seconds"
+    );
+    session.view.elapsed = 61.0;
+    session.try_scene_transition(Some(Evidence::Text), Instant::now());
     let start = session.online.as_ref().unwrap().start.unwrap();
     assert_eq!(start.scene, Some(context));
     assert_eq!(start.fade, session.view.db.fade);
@@ -336,6 +342,9 @@ fn the_first_gameplay_after_loading_can_fade_from_a_motion_baseline() {
     let (pending, _sender) = pending_song(&gameplay);
     session.online = Some(pending);
     session.try_scene_transition(Some(Evidence::Action), Instant::now());
+    assert!(session.online.as_ref().unwrap().start.is_none());
+    session.view.elapsed = 61.0;
+    session.try_scene_transition(Some(Evidence::Action), Instant::now());
     let start = session.online.as_ref().unwrap().start.unwrap();
     assert_eq!(start.fade, session.view.db.fade);
     assert_eq!(start.scene.unwrap().situation, Some(Situation::Traversal));
@@ -360,7 +369,7 @@ fn a_missing_better_match_does_not_permanently_disable_scene_reselection() {
         Some(Situation::Combat),
         Situation::Combat.default_rule(GameGenre::Moba),
     );
-    session.view.elapsed = 30.0;
+    session.view.elapsed = 61.0;
     confirm_text_scene(&mut session, Situation::Combat);
     sustain_music_reading(&mut session, Situation::Combat, Evidence::Text, 1);
     session.try_scene_transition(Some(Evidence::Text), Instant::now());
@@ -558,7 +567,7 @@ fn a_scene_change_cancels_old_automatic_local_analysis_without_waiting_for_it() 
 }
 
 #[test]
-fn local_match_entry_is_quick_but_combat_and_respawn_sequences_keep_musical_phrases() {
+fn a_new_match_and_its_fights_wait_until_the_song_had_its_time() {
     let (_directory, mut session) = session();
     let current = local("desktop", "One", "Ambient", 0, Mood::Ambient);
     let mut gameplay = online("gameplay002");
@@ -594,18 +603,21 @@ fn local_match_entry_is_quick_but_combat_and_respawn_sequences_keep_musical_phra
     let (pending, _gameplay_sender) = pending_song(&gameplay);
     session.online = Some(pending);
     session.try_scene_transition(Some(evidence), Instant::now());
+    assert!(session.online.as_ref().unwrap().start.is_none());
+    session.view.elapsed = 61.0;
+    session.try_scene_transition(Some(evidence), Instant::now());
     let entry = session
         .online
         .as_ref()
         .unwrap()
         .start
-        .expect("The first match enters promptly");
+        .expect("The match gets its music as soon as the song had its time");
     assert_eq!(entry.fade, session.view.db.fade);
     session.clear_online_start();
     session.track_started(&gameplay, entry);
 
     let evidence = fresh_local_scene(&mut session, Situation::Combat, false);
-    sustain_music_reading(&mut session, Situation::Combat, evidence, 1);
+    sustain_music_reading(&mut session, Situation::Combat, evidence, 10);
     let (pending, _combat_sender) = pending_song(&combat);
     session.online = Some(pending);
     session.view.elapsed = 2.0;
@@ -617,7 +629,11 @@ fn local_match_entry_is_quick_but_combat_and_respawn_sequences_keep_musical_phra
     assert!(session.online.as_ref().unwrap().start.is_none());
     assert_eq!(session.view.current, Some(gameplay.id.clone()));
 
-    session.view.elapsed = 25.0;
+    // An upbeat song is close enough to a fight to stay for twice the minimum.
+    session.view.elapsed = 61.0;
+    session.try_scene_transition(Some(evidence), Instant::now());
+    assert!(session.online.as_ref().unwrap().start.is_none());
+    session.view.elapsed = 121.0;
     session.try_scene_transition(Some(evidence), Instant::now());
     let pressure = session
         .online
@@ -643,11 +659,12 @@ fn local_match_entry_is_quick_but_combat_and_respawn_sequences_keep_musical_phra
         let (pending, _sender) = pending_song(song);
         session.online = Some(pending);
         session.try_scene_transition(Some(evidence), Instant::now());
-        assert_eq!(
-            session.view.adaptive_response,
-            AdaptiveStatus::HoldingPhrase,
-            "{scene:?}"
-        );
+        let expected = if scene == Situation::Combat {
+            AdaptiveStatus::CurrentFits
+        } else {
+            AdaptiveStatus::HoldingPhrase
+        };
+        assert_eq!(session.view.adaptive_response, expected, "{scene:?}");
         assert!(session.online.as_ref().unwrap().start.is_none());
         assert!(!session.starts_new_match_phase(session.scene_transition().unwrap()));
         assert_eq!(session.view.current, Some(combat.id.clone()));
@@ -656,7 +673,7 @@ fn local_match_entry_is_quick_but_combat_and_respawn_sequences_keep_musical_phra
 }
 
 #[test]
-fn the_reported_mayhem_sequence_preserves_phrases_and_changes_for_sustained_events() {
+fn the_reported_mayhem_sequence_changes_once_for_the_fight_that_lasts() {
     let (_directory, mut session) = session();
     let playing = local(
         "initial-traversal",
@@ -780,10 +797,7 @@ fn the_reported_mayhem_sequence_preserves_phrases_and_changes_for_sustained_even
         session.view.elapsed = (second - last_start) as f32;
         if let Some((song, start)) = session.scene_transition_request(Some(detection.evidence), now)
         {
-            assert!(second - last_start >= 25);
-            if scene == Situation::Respawning {
-                assert!(second - last_start >= 45);
-            }
+            assert!(second - last_start >= 60);
             assert_eq!(start.fade, session.view.db.fade);
             assert!(recordings.insert(session.view.db.recording_key(&song.id).unwrap().to_owned()));
             // This is the same completion handoff used by local and online audio playback.
@@ -792,16 +806,11 @@ fn the_reported_mayhem_sequence_preserves_phrases_and_changes_for_sustained_even
             starts.push((second, scene));
         }
     }
-    assert_eq!(
-        starts,
-        vec![
-            (528, Situation::Combat),
-            (636, Situation::Respawning),
-            (689, Situation::Combat)
-        ]
-    );
-    assert_eq!(session.view.tracks_started, 4);
-    assert_eq!(session.view.automatic_transitions, 3);
+    // v0.23.0 changed at 528, 636 and 689. The battle song now stays for the deaths and the
+    // later fights, and steps back in between.
+    assert_eq!(starts, vec![(613, Situation::LowHealth)]);
+    assert_eq!(session.view.tracks_started, 2);
+    assert_eq!(session.view.automatic_transitions, 1);
 }
 
 #[test]

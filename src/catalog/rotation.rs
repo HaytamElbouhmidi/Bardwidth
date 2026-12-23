@@ -1,4 +1,4 @@
-//! Bardwidth v0.20.1 | Broad musical rotation and persistent protection across scenes.
+//! Bardwidth v0.24.0 | Broad musical rotation and persistent protection across scenes.
 
 use super::{Catalog, RECENT_WINDOW};
 use crate::{
@@ -11,6 +11,8 @@ use std::{
 };
 
 const SCENE_REPEAT_WINDOW: usize = 12;
+/// A jingle ends before it becomes music. It plays by itself only when nothing longer fits.
+const SHORTEST_SONG_SECS: f32 = 45.0;
 
 pub(super) fn seed() -> u64 {
     RandomState::new().hash_one("Bardwidth playback rotation v1")
@@ -131,6 +133,12 @@ impl Catalog {
                 })
             })
             .collect();
+
+        let short =
+            |song: &Track| song.duration_secs > 0.0 && song.duration_secs < SHORTEST_SONG_SECS;
+        if candidates.iter().any(|candidate| !short(candidate.song)) {
+            candidates.retain(|candidate| !short(candidate.song));
+        }
 
         // Exact mood is a preference. Restricting the pool to one matching tag
         // made a scene change reset protection around the same one or two songs.

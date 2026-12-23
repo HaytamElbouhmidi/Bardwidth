@@ -1,15 +1,17 @@
-//! Bardwidth v0.23.0 | Durable rotation, saved preferences and choices for online music.
+//! Bardwidth v0.24.0 | Durable rotation, saved preferences and choices for online music.
 mod evidence;
 mod recording;
 mod rotation;
 pub use crate::music_match::MusicCategory;
 use crate::{
+    adaptive_music::PlayAtLeast,
     engine::SceneSettings,
     import::{LibraryScan, Track, path_key, tagged_id, under, unique_paths},
     music_evidence::Version,
     music_match::MusicMatch,
     profile::{Mood, Situation, SituationRule},
     song_language::{Language, LanguagePreferences},
+    song_map::SongMap,
 };
 pub use evidence::Exclusion;
 pub(crate) use evidence::{Facts, MAX_BLOCKED_WORDS};
@@ -234,6 +236,10 @@ pub struct Catalog {
     pub volume: f32,
     pub output_device: Option<String>,
     pub fade: f32,
+    /// No automatic change ends a song sooner.
+    pub play_at_least: PlayAtLeast,
+    /// Strong songs step back while a game is quiet.
+    pub softer_when_quiet: bool,
     pub adaptive: bool,
     pub game: String,
     #[serde(default)]
@@ -304,6 +310,8 @@ impl Default for Catalog {
             volume: 0.65,
             output_device: None,
             fade: 4.0,
+            play_at_least: PlayAtLeast::default(),
+            softer_when_quiet: true,
             adaptive: true,
             game: String::new(),
             target_mode: Some(crate::game::TargetMode::Automatic),
@@ -577,7 +585,20 @@ impl Catalog {
             cached.remove(&oldest);
             aliases.remove(&oldest);
         }
+        let measured = (!analysis.map.is_empty())
+            .then_some(analysis.map.measured)
+            .filter(|measured| measured.valid())
+            .map(|measured| measured.energy());
         cached.insert(id.to_owned(), analysis);
+        // What the song sounds like replaces a guess from its tags, never a choice by the listener.
+        if let Some(energy) = measured
+            && let Some(index) = self
+                .songs
+                .iter()
+                .position(|song| song.id == id && !song.edited && song.energy != energy)
+        {
+            Arc::make_mut(&mut self.songs)[index].energy = energy;
+        }
         if self.audio_aliases.get(id) != previous_alias.as_ref() {
             self.refresh();
         }
@@ -609,6 +630,14 @@ impl Catalog {
             .get(id)
             .map(|analysis| Arc::clone(&analysis.waveform))
             .filter(|waveform| !waveform.is_empty())
+    }
+
+    /// The strong and calm parts of a song that was read since the app started.
+    pub fn song_map(&self, id: &str) -> Option<Arc<SongMap>> {
+        self.analysis
+            .get(id)
+            .map(|analysis| Arc::clone(&analysis.map))
+            .filter(|map| !map.is_empty())
     }
 
     pub fn track_level(&self, id: &str) -> Option<crate::audio::AudioLevel> {
@@ -1339,6 +1368,40 @@ impl Catalog {
         unavailable: &BTreeSet<String>,
     ) -> Option<&Track> {
         self.pick_with_anchor(rule, situation, None, history, unavailable)
+    }
+
+    /// The song for a change in the middle of another one. Its energy has to fit better than that
+    /// of the playing song, and it must not be one that was heard a moment ago.
+    pub fn pick_for_change(
+        &self,
+        rule: SituationRule,
+        situation: Option<Situation>,
+        current: &Track,
+        history: &VecDeque<String>,
+        unavailable: &BTreeSet<String>,
+    ) -> Option<&Track> {
+        let now = current.fit(rule).0;
+        let candidates = self
+            .automatic_pool(rule, situation, history, unavailable)
+            .into_iter()
+            .filter(|candidate| {
+                !candidate.blocked
+                    && candidate.song.fit(rule).0 < now
+                    && !self.recent_scene_repeat(candidate.song)
+            })
+            .collect::<Vec<_>>();
+        let best = candidates
+            .iter()
+            .map(|candidate| candidate.song.fit(rule).0)
+            .min()?;
+        self.best_automatic(
+            candidates
+                .into_iter()
+                .filter(|candidate| candidate.song.fit(rule).0 == best),
+            None,
+            history,
+        )
+        .map(|candidate| candidate.song)
     }
 
     pub fn pick_related(

@@ -1,4 +1,4 @@
-//! Bardwidth v0.22.0 | Clear, smooth song fades with stable playback volume.
+//! Bardwidth v0.24.0 | Clear song fades, softer moments and stable playback volume.
 
 use crate::youtube::Clip;
 use rodio::cpal::traits::HostTrait;
@@ -277,12 +277,42 @@ impl Master {
     }
 }
 
+/// How a song enters.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Entry {
+    pub fade: f32,
+    /// Position in the new song in seconds.
+    pub start: f32,
+}
+
+impl From<f32> for Entry {
+    fn from(fade: f32) -> Self {
+        Self { fade, start: 0.0 }
+    }
+}
+
 #[derive(Default)]
 struct Controls {
     frames: AtomicU64,
     release_frames: AtomicU32,
     stopped: AtomicBool,
     finished: AtomicBool,
+    /// How soft this song plays while a game is quiet, and how fast it gets there. A song that
+    /// fades out keeps its own value.
+    soften_request: AtomicU64,
+}
+
+impl Controls {
+    fn request_soften(&self, amount: f32, seconds: f32) {
+        let amount = if amount.is_finite() {
+            amount.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        let millis = (seconds.clamp(0.0, 30.0) * 1000.0).round() as u64;
+        self.soften_request
+            .store((millis << 32) | u64::from(amount.to_bits()), Relaxed);
+    }
 }
 
 struct Deck {
@@ -293,12 +323,22 @@ struct Deck {
     rate: u32,
     controls: Arc<Controls>,
     level: Option<AudioLevel>,
+    /// Time this song was already heard before the listener moved inside it.
+    heard: Duration,
 }
 
 impl Deck {
+    fn played(&self) -> Duration {
+        let frames = self.controls.frames.load(Relaxed) as f64;
+        Duration::from_secs_f64(frames / f64::from(self.rate))
+    }
+
     fn position(&self) -> Duration {
-        let elapsed = self.controls.frames.load(Relaxed) as f64 / f64::from(self.rate);
-        self.offset + Duration::from_secs_f64(elapsed)
+        self.offset + self.played()
+    }
+
+    fn listened(&self) -> Duration {
+        self.heard + self.played()
     }
 
     fn finished(&self) -> bool {
@@ -326,9 +366,19 @@ struct Voice<S> {
     channels_left: u16,
     pause_level: f64,
     duck_level: f32,
+    soften_level: f32,
+    /// One gentle low-pass per channel. It only shapes the sound while the song is softened.
+    lows: [f32; SOFT_CHANNELS],
+    tone: f32,
     track_gain: f32,
     normalization_level: f32,
 }
+
+const SOFT_CHANNELS: usize = 8;
+/// A strong song in a quiet moment loses about 3.5 dB and some of its brightness.
+const SOFT_GAIN: f32 = 0.33;
+const SOFT_TONE: f32 = 0.55;
+const SOFT_CUTOFF: f32 = 2_200.0;
 
 fn transition_envelope(progress: f32) -> f32 {
     let progress = progress.clamp(0.0, 1.0);
@@ -339,6 +389,8 @@ impl<S: Source> Voice<S> {
     fn new(input: S, master: Arc<Master>, controls: Arc<Controls>, attack_frames: u32) -> Self {
         let pause_level = if master.wants_pause() { 0.0 } else { 1.0 };
         let duck_level = f32::from_bits(master.duck_request.load(Relaxed) as u32);
+        let soften_level = f32::from_bits(controls.soften_request.load(Relaxed) as u32);
+        let tone = 1.0 - (-std::f32::consts::TAU * SOFT_CUTOFF / input.sample_rate() as f32).exp();
         Self {
             input,
             master,
@@ -351,6 +403,9 @@ impl<S: Source> Voice<S> {
             channels_left: 0,
             pause_level,
             duck_level,
+            soften_level,
+            lows: [0.0; SOFT_CHANNELS],
+            tone,
             track_gain: 1.0,
             normalization_level: 1.0,
         }
@@ -393,6 +448,10 @@ impl<S: Source> Voice<S> {
         let frames = ((request >> 32) as f32 * self.input.sample_rate() as f32 / 1000.0).max(1.0);
         let distance = target - self.duck_level;
         self.duck_level += distance.clamp(-1.0 / frames, 1.0 / frames);
+        let request = self.controls.soften_request.load(Relaxed);
+        let target = f32::from_bits(request as u32);
+        let frames = ((request >> 32) as f32 * self.input.sample_rate() as f32 / 1000.0).max(1.0);
+        self.soften_level += (target - self.soften_level).clamp(-1.0 / frames, 1.0 / frames);
         let normalization = if self.master.consistent_volume.load(Relaxed) {
             self.track_gain
         } else {
@@ -429,6 +488,7 @@ impl<S: Source> Voice<S> {
             * volume
             * attenuation
             * self.duck_level
+            * (1.0 - SOFT_GAIN * transition_envelope(self.soften_level))
             * self.normalization_level
             * FRAC_1_SQRT_2;
         Some(())
@@ -447,6 +507,14 @@ impl<S: Source> Iterator for Voice<S> {
             return Some(0.0);
         }
         let sample = self.input.next()?;
+        let low = &mut self.lows[usize::from(self.channels_left) % SOFT_CHANNELS];
+        let sample = if self.soften_level > 0.0 {
+            *low += self.tone * (sample - *low);
+            sample + (*low - sample) * SOFT_TONE * self.soften_level
+        } else {
+            *low = sample;
+            sample
+        };
         if self.channels_left == 0 {
             self.frames += 1;
             self.controls.frames.store(self.frames, Relaxed);
@@ -696,27 +764,55 @@ impl Player {
         Ok(decoder)
     }
 
-    pub fn play(&mut self, path: &Path, fade_secs: f32) -> Result<(), String> {
+    pub fn play(&mut self, path: &Path, entry: impl Into<Entry>) -> Result<(), String> {
         // Validate the file before changing either deck so a bad queue entry is recoverable.
-        let decoder = Self::open(path)?;
-        self.play_source(path, decoder, fade_secs, None)
+        let mut entry = entry.into();
+        let mut decoder = Self::open(path)?;
+        if !Self::skip_to(&mut decoder, entry.start) {
+            entry.start = 0.0;
+            decoder = Self::open(path)?;
+        }
+        self.play_source(path, decoder, entry, None)
     }
 
-    pub fn play_clip(&mut self, key: &Path, clip: Clip, fade_secs: f32) -> Result<(), String> {
-        let decoder = clip.decoder()?;
-        self.play_source(key, decoder, fade_secs, Some(clip))
+    pub fn play_clip(
+        &mut self,
+        key: &Path,
+        clip: Clip,
+        entry: impl Into<Entry>,
+    ) -> Result<(), String> {
+        let mut entry = entry.into();
+        let mut decoder = clip.decoder()?;
+        if !Self::skip_to(&mut decoder, entry.start) {
+            entry.start = 0.0;
+            decoder = clip.decoder()?;
+        }
+        self.play_source(key, decoder, entry, Some(clip))
+    }
+
+    /// A song that cannot be entered in the middle plays from its beginning.
+    fn skip_to(decoder: &mut impl Source, start: f32) -> bool {
+        !start.is_finite()
+            || start <= 0.0
+            || decoder.try_seek(Duration::from_secs_f32(start)).is_ok()
     }
 
     fn play_source(
         &mut self,
         key: &Path,
         source: impl Source + Send + 'static,
-        fade_secs: f32,
+        entry: Entry,
         clip: Option<Clip>,
     ) -> Result<(), String> {
         if source.channels() == 0 || source.sample_rate() == 0 {
             return Err("The track has an invalid audio format.".into());
         }
+        let fade_secs = entry.fade;
+        let start = if entry.start.is_finite() {
+            entry.start.max(0.0)
+        } else {
+            0.0
+        };
         let mut fade = fade_secs.clamp(0.0, 30.0);
         if let Some(total) = source.total_duration() {
             fade = fade.min(total.as_secs_f32() * 0.5);
@@ -744,7 +840,8 @@ impl Player {
             fade
         };
         let level = self.next_level.take();
-        self.start(key.to_owned(), source, Duration::ZERO, attack, clip, level);
+        let offset = Duration::from_secs_f32(start);
+        self.start(key.to_owned(), source, offset, attack, clip, level);
         Ok(())
     }
 
@@ -767,6 +864,7 @@ impl Player {
             controls: controls.clone(),
             offset,
             level,
+            heard: Duration::ZERO,
         });
         let attack_frames = (fade * rate as f32).round() as u32;
         self.mixer.add(
@@ -778,6 +876,8 @@ impl Player {
         let deck = self.current.as_ref().ok_or("Choose a track first.")?;
         let path = deck.path.clone();
         let level = deck.level;
+        let heard = deck.listened();
+        let softness = deck.controls.soften_request.load(Relaxed);
         let to = deck.duration.map_or(to, |total| total.min(to));
         // Seek off the audio callback. A failed seek leaves the original decoder playing.
         if let Some(clip) = deck.clip.clone() {
@@ -794,6 +894,11 @@ impl Player {
                 .map_err(|error| format!("Could not seek in this track. {error}"))?;
             self.outgoing = None;
             self.start(path, decoder, to, 0.0, None, level);
+        }
+        if let Some(deck) = &mut self.current {
+            // Moving forward does not count as having listened to the part in between.
+            deck.heard = heard;
+            deck.controls.soften_request.store(softness, Relaxed);
         }
         Ok(())
     }
@@ -816,6 +921,13 @@ impl Player {
 
     pub fn set_duck_gain(&self, gain: f32, seconds: f32) {
         self.master.request_duck(gain, seconds);
+    }
+
+    /// Let the playing song step back, from 0 for its full sound to 1 for a quiet moment.
+    pub fn soften(&self, amount: f32, seconds: f32) {
+        if let Some(deck) = &self.current {
+            deck.controls.request_soften(amount, seconds);
+        }
     }
 
     pub fn set_track_level(&mut self, level: Option<AudioLevel>) {
@@ -861,6 +973,11 @@ impl Player {
 
     pub fn position(&self) -> Duration {
         self.current.as_ref().map_or(Duration::ZERO, Deck::position)
+    }
+
+    /// How long the current song was really heard. Seeking does not add to it.
+    pub fn listened(&self) -> Duration {
+        self.current.as_ref().map_or(Duration::ZERO, Deck::listened)
     }
 
     pub fn duration(&self) -> Option<Duration> {
