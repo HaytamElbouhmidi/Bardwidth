@@ -1600,11 +1600,7 @@ mod tests {
             .unwrap();
         let mut sensor = crate::game::GameSensor::default();
         sensor.set_visual_sampling(true);
-        assert!(
-            sensor
-                .poll(true, crate::game::TargetMode::Automatic, &[], false)
-                .is_some()
-        );
+        assert!(sensor.poll(true, crate::game::TargetMode::Automatic, &[], false));
         assert_eq!(sensor.sampled_window(), Some(front));
         assert_eq!(sensor.executable(), None);
         assert_eq!(sensor.display_name(), Some("Bardwidth X11 capture fixture"));
@@ -1845,11 +1841,7 @@ mod tests {
         sensor
             .pin_source(&choice)
             .expect("pin the selected live process");
-        assert!(
-            sensor
-                .poll(true, crate::game::TargetMode::Selected, &[], false)
-                .is_none()
-        );
+        assert!(!sensor.poll(true, crate::game::TargetMode::Selected, &[], false));
         assert_eq!(
             sensor.capture_status().mode,
             crate::game::CaptureMode::Pinned
@@ -1872,11 +1864,7 @@ mod tests {
         .check()
         .unwrap();
         sensor.last_poll = Some(Instant::now() - Duration::from_secs(3));
-        assert!(
-            sensor
-                .poll(true, crate::game::TargetMode::Selected, &[], false)
-                .is_some()
-        );
+        assert!(sensor.poll(true, crate::game::TargetMode::Selected, &[], false));
         assert_eq!(
             sensor.sampled_window().map(|window| window.pid),
             Some(owner.0.id())
@@ -1888,56 +1876,32 @@ mod tests {
         assert!(sensor.take_visual_sample().is_some());
         sensor.set_session_active(false);
         assert!(sensor.has_pinned_source());
-        assert!(
-            sensor
-                .poll(true, crate::game::TargetMode::Any, &[], true)
-                .is_none()
-        );
+        assert!(!sensor.poll(true, crate::game::TargetMode::Any, &[], true));
         assert_eq!(sensor.capture_status().issue, CaptureIssue::SessionInactive);
         sensor.set_session_active(true);
-        assert!(
-            sensor
-                .poll(true, crate::game::TargetMode::Any, &[], true)
-                .is_some()
-        );
+        assert!(sensor.poll(true, crate::game::TargetMode::Any, &[], true));
         conn.unmap_window(handle).unwrap().check().unwrap();
         sensor.last_poll = None;
-        assert!(
-            sensor
-                .poll(true, crate::game::TargetMode::Any, &[], true)
-                .is_none()
-        );
+        assert!(!sensor.poll(true, crate::game::TargetMode::Any, &[], true));
         assert_eq!(sensor.capture_status().issue, CaptureIssue::SourceHidden);
         assert!(sensor.pinned_source_name().is_some());
         conn.map_window(handle).unwrap().check().unwrap();
         sensor.set_excluded_targets(vec![choice.executable.clone()]);
         sensor.last_poll = None;
-        assert!(
-            sensor
-                .poll(true, crate::game::TargetMode::Any, &[], true)
-                .is_none()
-        );
+        assert!(!sensor.poll(true, crate::game::TargetMode::Any, &[], true));
         assert_eq!(sensor.capture_status().issue, CaptureIssue::Excluded);
         assert!(sensor.take_visual_sample().is_none());
         sensor.set_excluded_targets(Vec::new());
         owner.0.kill().unwrap();
         owner.0.wait().unwrap();
         sensor.last_poll = None;
-        assert!(
-            sensor
-                .poll(true, crate::game::TargetMode::Any, &[], true)
-                .is_none()
-        );
+        assert!(!sensor.poll(true, crate::game::TargetMode::Any, &[], true));
         assert_eq!(sensor.capture_status().issue, CaptureIssue::Unavailable);
         assert!(sensor.has_pinned_source());
         assert!(sensor.pinned_source_name().is_none());
         set_owner(front.pid);
         sensor.last_poll = None;
-        assert!(
-            sensor
-                .poll(true, crate::game::TargetMode::Any, &[], true)
-                .is_none()
-        );
+        assert!(!sensor.poll(true, crate::game::TargetMode::Any, &[], true));
         assert_eq!(sensor.capture_status().issue, CaptureIssue::Unavailable);
         sensor.clear_pinned_source();
         assert!(!sensor.has_pinned_source());

@@ -1,4 +1,4 @@
-//! Bardwidth v0.22.0 | Durable rotation, saved preferences and choices for online music.
+//! Bardwidth v0.23.0 | Durable rotation, saved preferences and choices for online music.
 mod evidence;
 mod recording;
 mod rotation;
@@ -26,6 +26,7 @@ use url::Url;
 
 pub const ENERGY: [&str; 3] = ["Calm", "Steady", "Intense"];
 const MAX_WAIT: u8 = 3;
+const MAX_GAME_HABITS: usize = 512;
 const MAX_DISCOVERED: usize = 48;
 const RECENT_RECORDINGS: usize = 1_024;
 const RECENT_WINDOW: usize = 64;
@@ -203,6 +204,9 @@ pub struct Catalog {
     rotation_seed: u64,
     analysis: Arc<BTreeMap<String, crate::audio_analysis::Analysis>>,
     audio_aliases: Arc<BTreeMap<String, String>>,
+    /// What is quiet and what is busy in each game, learned while it was played.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub game_habits: Arc<BTreeMap<String, crate::action::Habits>>,
     pub detected_games: Vec<crate::installed_games::DetectedGame>,
     pub excluded_games: BTreeSet<String>,
     pub screen_share_token: Option<String>,
@@ -276,6 +280,7 @@ impl Default for Catalog {
             rotation_seed: rotation::seed(),
             analysis: Arc::default(),
             audio_aliases: Arc::default(),
+            game_habits: Arc::default(),
             detected_games: Vec::new(),
             excluded_games: BTreeSet::new(),
             screen_share_token: None,
@@ -1068,8 +1073,33 @@ impl Catalog {
         self.songs.len() - before
     }
 
+    /// Keep what was learned about a game. The least useful entry leaves a full list.
+    pub fn remember_habits(&mut self, game: &str, habits: crate::action::Habits) -> bool {
+        if !habits.valid()
+            || game.is_empty()
+            || game.len() > 512
+            || self.game_habits.get(game) == Some(&habits)
+        {
+            return false;
+        }
+        let known = Arc::make_mut(&mut self.game_habits);
+        if known.len() >= MAX_GAME_HABITS
+            && !known.contains_key(game)
+            && let Some(first) = known.keys().next().cloned()
+        {
+            known.remove(&first);
+        }
+        known.insert(game.to_owned(), habits);
+        true
+    }
+
     /// Older libraries stored individual songs without their original folder selections.
     pub fn migrate_paths(&mut self) {
+        let mut games = 0;
+        Arc::make_mut(&mut self.game_habits).retain(|game, habits| {
+            games += 1;
+            games <= MAX_GAME_HABITS && game.len() <= 512 && habits.valid()
+        });
         let mut accepted = 0;
         Arc::make_mut(&mut self.analysis).retain(|id, analysis| {
             accepted += 1;

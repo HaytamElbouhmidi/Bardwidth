@@ -1,4 +1,4 @@
-//! Bardwidth v0.22.0 | Stable musical phrases and fresh choices for game events.
+//! Bardwidth v0.23.0 | Stable musical phrases and fresh choices for game events.
 #[cfg(test)]
 use crate::installed_games::DetectedGame;
 use crate::{
@@ -15,8 +15,8 @@ use crate::{
         known_music_query, related_query,
     },
     game::{
-        CaptureMode, CaptureStatus, GameSensor, Intensity, Monitor, ScreenShareStatus,
-        SourceChoice, StartContext, TargetMode, TextCapture, TextRegion, Window, normalize_targets,
+        CaptureMode, CaptureStatus, GameSensor, Monitor, ScreenShareStatus, SourceChoice,
+        StartContext, TargetMode, TextCapture, TextRegion, Window, normalize_targets,
     },
     game_text::{HudText, Reader as TextReader},
     import::{self, LibraryScan, ScanResult, Track},
@@ -67,6 +67,7 @@ const MAX_START_RETRIES: u8 = 2;
 const MAX_START_SEARCHES: u8 = 3;
 const AUTO_QUEUE_LENGTH: usize = 5;
 const RESUME_INTERVAL: Duration = Duration::from_secs(10);
+const HABITS_INTERVAL: Duration = Duration::from_secs(120);
 
 struct Discovery {
     result: Receiver<Result<Vec<Track>, String>>,
@@ -472,7 +473,7 @@ pub struct View {
     pub elapsed: f32,
     pub length: f32,
     pub energy: u8,
-    pub motion: Option<f32>,
+    pub action: Option<crate::action::Reading>,
     pub scene: Option<Situation>,
     pub scene_reason: &'static str,
     pub mood: Mood,
@@ -774,6 +775,8 @@ struct Session {
     league_match_epoch: Option<u64>,
     scene_tracker: Tracker,
     combat_tracker: auto_cues::CombatTracker,
+    action: crate::action::Sense,
+    habits_saved: Instant,
     scene_window: Option<Window>,
     scene_profile: Option<String>,
     scene_content_epoch: u64,
@@ -905,6 +908,8 @@ impl Session {
             league_match_epoch: None,
             scene_tracker: Tracker::default(),
             combat_tracker: auto_cues::CombatTracker::default(),
+            action: crate::action::Sense::default(),
+            habits_saved: Instant::now(),
             scene_window: None,
             scene_profile: None,
             scene_content_epoch: 0,
@@ -4534,6 +4539,9 @@ impl Session {
             self.context_discovery_attempts = 0;
             self.level_since = Instant::now();
             self.reselect = true;
+            if self.scene_profile.is_none() {
+                self.action = crate::action::Sense::default();
+            }
         }
     }
 
@@ -4552,9 +4560,8 @@ impl Session {
         } else {
             self.view.targets.as_slice()
         };
-        let intensity = self.sensor.poll(active, mode, targets, follow);
+        self.sensor.poll(active, mode, targets, follow);
         self.view.game = self.sensor.display_name().map(str::to_owned);
-        self.view.motion = intensity.map(|_| self.sensor.activity());
         let window = self.sensor.sampled_window();
         if self.scene_content_epoch != self.sensor.content_epoch() {
             self.title_profile = None;
@@ -4569,15 +4576,50 @@ impl Session {
             self.view.game = None;
         }
         self.focus_changed(self.sensor.on_target() && !desktop);
-        self.resolve_scene(intensity, self.sensor.capture_state())
+        self.resolve_scene(self.sensor.capture_state())
     }
 
-    fn resolve_scene(
-        &mut self,
-        intensity: Option<Intensity>,
-        capture: CaptureState,
-    ) -> Option<Evidence> {
+    /// Listen to and watch the followed game. Nothing here depends on which game it is.
+    fn sense_action(&mut self, now: Instant) -> Option<crate::action::Reading> {
+        // A window without a readable name is followed too. Nothing is remembered about it.
+        let game = self.scene_profile.clone().unwrap_or_default();
+        if self.action.game() != Some(&game) {
+            self.remember_habits();
+            let known = self.view.db.game_habits.get(&game).copied();
+            self.action.follow(Some(&game), known);
+        } else if self.habits_saved.elapsed() >= HABITS_INTERVAL {
+            self.remember_habits();
+        }
+        for (heard, level) in self.system_watcher.take_game_levels() {
+            self.action.hear(heard, level);
+        }
+        if let Some(movement) = self.sensor.take_movement() {
+            self.action.see(now, movement);
+        }
+        // A video of a game in a browser moves and sounds like its page, not like a game.
+        self.action
+            .update(now)
+            .filter(|_| !self.sensor.requires_gameplay_cue())
+    }
+
+    fn remember_habits(&mut self) {
+        self.habits_saved = Instant::now();
+        let Some((game, habits)) = self
+            .action
+            .game()
+            .map(str::to_owned)
+            .zip(self.action.habits())
+        else {
+            return;
+        };
+        if Arc::make_mut(&mut self.view.db).remember_habits(&game, habits) {
+            self.save_after = Some(Instant::now() + Duration::from_millis(350));
+        }
+    }
+
+    fn resolve_scene(&mut self, capture: CaptureState) -> Option<Evidence> {
         self.view.league_signal_ready = None;
+        self.view.action = None;
         if capture == CaptureState::Missing {
             self.combat_tracker.reset();
         }
@@ -4587,6 +4629,7 @@ impl Session {
             return None;
         }
         self.scene_window?;
+        self.view.action = self.sense_action(Instant::now());
         let current = self.scene_profile.as_deref();
         let settings = current.and_then(|key| self.view.db.profiles.get(key));
         if let Some(energy) = settings.and_then(|settings| settings.fixed_intensity) {
@@ -4708,18 +4751,10 @@ impl Session {
                 TextCapture::Deferred => {}
             }
         }
-        let fallback = intensity
-            .filter(|_| !self.sensor.requires_gameplay_cue())
-            .map(|motion| {
-                genre.fallback(match motion {
-                    Intensity::Low => 0,
-                    Intensity::Balanced => 1,
-                    Intensity::High => 2,
-                })
-            });
+        let pace = self.view.action.map(|action| action.pace.situation());
         let decision = self
             .scene_tracker
-            .update_after_capture(now, None, cue, fallback, capture);
+            .update_after_capture(now, None, cue, pace, capture);
         if let Some(detection) = decision {
             if detection.evidence.confirmed()
                 && adaptive_music::is_match_staging(detection.situation)
@@ -4728,14 +4763,7 @@ impl Session {
             }
             self.view.scene = Some(detection.situation);
             self.view.scene_reason = match detection.evidence {
-                Evidence::Motion => game_tags.map_or(
-                    if genre == GameGenre::Auto {
-                        "Steady baseline"
-                    } else {
-                        Evidence::Motion.label()
-                    },
-                    |(_, label)| label,
-                ),
+                Evidence::Action => game_tags.map_or(Evidence::Action.label(), |(_, label)| label),
                 evidence => evidence.label(),
             };
             let rule = self.scene_music_rule(detection);
@@ -4745,7 +4773,7 @@ impl Session {
             self.view.scene_reason = if self.scene_tracker.inactive(now) {
                 "Menu or loading screen · holding the music"
             } else {
-                "Steady music until a game cue is recognized"
+                "Waiting to hear or see the game"
             };
         }
         decision.map(|decision| decision.evidence)
@@ -4799,7 +4827,7 @@ impl Session {
         if let Some(rule) = profile.and_then(|profile| profile.rules.get(&detection.situation)) {
             return *rule;
         }
-        if detection.evidence == Evidence::Motion
+        if detection.evidence == Evidence::Action
             && profile.is_none_or(|profile| profile.genre == GameGenre::Auto)
             && let Some((tags, _)) = self.sensor.tag_profile()
         {
@@ -4824,22 +4852,22 @@ impl Session {
                 mood: (rule.mood != Mood::Any).then_some(rule.mood),
                 energy: Some(rule.energy),
                 scene: Some(observed.situation),
-                activity: if observed.evidence == Evidence::GameBaseline {
-                    "Gameplay · reading cues"
-                } else {
-                    observed.situation.label()
+                activity: match (
+                    observed.evidence,
+                    crate::action::Pace::of(observed.situation),
+                ) {
+                    (Evidence::GameBaseline, _) => "In a match",
+                    (Evidence::Action, Some(pace)) => pace.label(),
+                    _ => observed.situation.label(),
                 },
                 source: observed.evidence.label(),
-                status: if observation.provisional
-                    || matches!(observed.evidence, Evidence::Motion | Evidence::GameBaseline)
-                {
+                status: if observation.provisional || observed.evidence == Evidence::GameBaseline {
                     "Estimate · checking fresh cues"
                 } else {
                     "Live game reading"
                 },
                 active: true,
-                provisional: observation.provisional
-                    || matches!(observed.evidence, Evidence::Motion | Evidence::GameBaseline),
+                provisional: observation.provisional || observed.evidence == Evidence::GameBaseline,
             }
         } else if !self.view.db.adaptive || detection == Some(Evidence::Fixed) {
             LiveReading::manual(self.view.energy, detection == Some(Evidence::Fixed))
@@ -5585,14 +5613,18 @@ mod tests {
 
     #[test]
     fn unnamed_windows_participate_and_same_process_switches_drop_stale_cues() {
+        /// Read the scene while the picture of the followed window moves.
+        fn seen(session: &mut Session) -> Option<Evidence> {
+            session.resolve_scene(CaptureState::Fresh);
+            session.action.see(Instant::now(), 0.1);
+            session.resolve_scene(CaptureState::Fresh)
+        }
         let mut session = Session::load(Path::new("no-saved-bardwidth-state.json"));
         let first = Window { handle: 1, pid: 5 };
         let second = Window { handle: 2, ..first };
         session.update_scene_focus(Some(first), None);
-        assert_eq!(
-            session.resolve_scene(Some(Intensity::High), CaptureState::Fresh),
-            Some(Evidence::Motion)
-        );
+        assert_eq!(session.resolve_scene(CaptureState::Fresh), None);
+        assert_eq!(seen(&mut session), Some(Evidence::Action));
         assert_eq!(session.view.scene, Some(Situation::Traversal));
         let now = Instant::now();
         for age in [Duration::from_secs(2), Duration::ZERO] {
@@ -5601,16 +5633,11 @@ mod tests {
                 .observe_text(now - age, crate::game_text::HudText::Scene(Situation::Boss));
         }
         session.update_scene_focus(Some(first), None);
-        assert_eq!(
-            session.resolve_scene(Some(Intensity::Low), CaptureState::Fresh),
-            Some(Evidence::Text)
-        );
+        assert_eq!(seen(&mut session), Some(Evidence::Text));
         assert_eq!(session.view.scene, Some(Situation::Boss));
         session.update_scene_focus(Some(second), None);
-        assert_eq!(
-            session.resolve_scene(Some(Intensity::Low), CaptureState::Fresh),
-            Some(Evidence::Motion)
-        );
+        assert_eq!(session.resolve_scene(CaptureState::Fresh), None);
+        assert_eq!(seen(&mut session), Some(Evidence::Action));
         assert_eq!(session.view.scene, Some(Situation::Traversal));
     }
 
@@ -5635,7 +5662,7 @@ mod tests {
                 .scene_tracker
                 .update(now, None, Some(None), Some(Situation::Traversal));
         assert_eq!(decision.unwrap().situation, Situation::Traversal);
-        session.update_live_reading(Some(Evidence::Motion));
+        session.update_live_reading(Some(Evidence::Action));
         assert_eq!(session.view.live_reading.scene, Some(Situation::Boss));
         assert_eq!(session.view.live_reading.mood, Some(Mood::Epic));
         assert!(session.view.live_reading.provisional);

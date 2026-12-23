@@ -736,26 +736,17 @@ fn has_visible_pixels(pixel_count: usize, brightness: impl Iterator<Item = u8>) 
         == required
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub enum Intensity {
-    Low,
-    #[default]
-    Balanced,
-    High,
-}
-
+/// How much the picture changes from one frame to the next.
 #[derive(Default)]
 struct Motion {
     previous: Option<Frame>,
     last_frame: Option<Instant>,
-    activity: f32,
-    level: Intensity,
-    pending: Intensity,
-    consecutive: u8,
+    change: Option<f32>,
 }
 
 impl Motion {
-    fn sample(&mut self, now: Instant, frame: Option<Frame>) -> Option<Intensity> {
+    /// Returns whether this poll brought a picture.
+    fn sample(&mut self, now: Instant, frame: Option<Frame>) -> bool {
         if self
             .last_frame
             .is_some_and(|last| now.duration_since(last) >= BRIEF_CAPTURE_GAP)
@@ -764,18 +755,18 @@ impl Motion {
         }
         if let Some(frame) = frame {
             self.last_frame = Some(now);
-            return Some(self.observe(frame));
+            self.observe(frame);
+            return true;
         }
-        // Keep the prior level through a short interruption. Never compare
-        // pixels on opposite sides of a blackout or count it as quiet gameplay.
+        // Never compare pixels on opposite sides of a blackout or count it as quiet gameplay.
         self.previous = None;
-        self.consecutive = 0;
-        None
+        self.change = None;
+        false
     }
 
-    fn observe(&mut self, frame: Frame) -> Intensity {
+    fn observe(&mut self, frame: Frame) {
         let Some(previous) = self.previous.replace(frame) else {
-            return self.level;
+            return;
         };
 
         // If most of the window brightens or darkens together, ignore the
@@ -805,32 +796,7 @@ impl Motion {
                     .min(32)
             })
             .sum();
-        let raw = change as f32 / (frame.len() * 32) as f32;
-        self.activity += 0.4 * (raw - self.activity);
-
-        // Entering a new level needs more evidence than staying there. Require
-        // current motion too, so a single flash cannot start an energetic track.
-        let candidate = match self.level {
-            Intensity::High if self.activity >= 0.18 => Intensity::High,
-            _ if self.activity >= 0.30 && raw >= 0.20 => Intensity::High,
-            Intensity::Low if self.activity <= 0.10 || raw < 0.06 => Intensity::Low,
-            _ if self.activity < 0.05 => Intensity::Low,
-            _ => Intensity::Balanced,
-        };
-        if candidate == self.level || self.pending != candidate {
-            self.consecutive = 0;
-            self.pending = candidate;
-        }
-        if candidate != self.level {
-            self.consecutive += 1;
-            let rising = candidate == Intensity::High || self.level == Intensity::Low;
-            let required = if rising { 3 } else { 10 };
-            if self.consecutive >= required {
-                self.level = candidate;
-                self.consecutive = 0;
-            }
-        }
-        self.level
+        self.change = Some(change as f32 / (frame.len() * 32) as f32);
     }
 }
 
@@ -1727,13 +1693,15 @@ impl GameSensor {
 
     pub(crate) fn tag_profile(&self) -> Option<(TagProfile, &'static str)> {
         if let Some(tags) = self.steam_tags {
-            return Some((tags, "Steam tags and motion"));
+            return Some((tags, "The game's type and action"));
         }
         let context = self
             .installed_game
             .as_ref()
             .or(self.active_title.as_ref())?;
-        context.tags.map(|tags| (tags, "Game tags and motion"))
+        context
+            .tags
+            .map(|tags| (tags, "The game's type and action"))
     }
 
     pub(crate) fn requires_gameplay_cue(&self) -> bool {
@@ -1746,8 +1714,9 @@ impl GameSensor {
         self.content_epoch
     }
 
-    pub fn activity(&self) -> f32 {
-        self.motion.activity
+    /// How much the picture changed since the previous one. Each value is returned once.
+    pub fn take_movement(&mut self) -> Option<f32> {
+        self.motion.change.take()
     }
 
     /// Enable full client-area RGB samples for a trained visual profile.
@@ -2331,6 +2300,7 @@ impl GameSensor {
         self.continuity.retain(now, eligible, visible, false)
     }
 
+    /// Look at the followed game. Returns whether there is a current picture of it.
     /// The playback worker enables follow after a target has been seen.
     pub fn poll(
         &mut self,
@@ -2338,13 +2308,13 @@ impl GameSensor {
         mode: TargetMode,
         targets: &[String],
         follow: bool,
-    ) -> Option<Intensity> {
+    ) -> bool {
         self.capture_counters.polls = self.capture_counters.polls.saturating_add(1);
         self.visual_sample = None;
         self.capture_state = CaptureState::Missing;
         if self.session_paused {
             self.capture_status.issue = CaptureIssue::SessionInactive;
-            return None;
+            return false;
         }
         if !enabled {
             if self.last_poll.is_some() {
@@ -2374,7 +2344,7 @@ impl GameSensor {
                 issue: CaptureIssue::Disabled,
                 ..CaptureStatus::default()
             };
-            return None;
+            return false;
         }
         let now = Instant::now();
         if let Some(last) = self.last_poll {
@@ -2388,10 +2358,10 @@ impl GameSensor {
                     self.sampling_allowed = false;
                     self.capture_status.mode = CaptureMode::Unavailable;
                     self.capture_status.issue = CaptureIssue::NotSelected;
-                    return None;
+                    return false;
                 }
                 self.capture_state = CaptureState::Throttled;
-                return self.motion.previous.as_ref().map(|_| self.motion.level);
+                return self.motion.previous.is_some();
             }
             if gap > Duration::from_secs(2) {
                 *self = Self {
@@ -2433,7 +2403,7 @@ impl GameSensor {
         if let Some(issue) = self.pin_lost {
             self.capture_status.mode = CaptureMode::Pinned;
             self.capture_status.issue = issue;
-            return None;
+            return false;
         }
         let pinned = self.pinned_source.is_some();
         if pinned && !self.capture_status.foreground_known {
@@ -2442,16 +2412,16 @@ impl GameSensor {
             self.on_target = false;
             self.sampling_allowed = false;
             self.motion = Motion::default();
-            return None;
+            return false;
         }
         if let Some(source) = self.pinned_source.as_ref() {
             if let Err(issue) = source.choice.validate() {
                 self.lose_pinned_source(issue);
-                return None;
+                return false;
             }
             if !monitor_available(&self.monitors, self.monitor.as_deref()) {
                 self.lose_pinned_source(CaptureIssue::OutsideSelectedMonitor);
-                return None;
+                return false;
             }
             if !self.window_on_monitor(source.choice.window) {
                 self.capture_status.mode = CaptureMode::Pinned;
@@ -2459,7 +2429,7 @@ impl GameSensor {
                 self.sampling_allowed = false;
                 self.on_target = false;
                 self.motion = Motion::default();
-                return None;
+                return false;
             }
         }
         let raw_foreground = platform::foreground();
@@ -2520,12 +2490,14 @@ impl GameSensor {
             } else if self.window.is_some() {
                 self.capture_status.issue = CaptureIssue::NotSelected;
             }
-            return None;
+            return false;
         }
         if (self.on_target || self.name.is_none()) && self.executable_genre == GameGenre::Auto {
             self.refresh_title_genre(now);
         }
-        let window = self.window?;
+        let Some(window) = self.window else {
+            return false;
+        };
         let Some(monitor) = self
             .monitor_for_window(window)
             .map(|monitor| monitor.bounds)
@@ -2534,7 +2506,7 @@ impl GameSensor {
             self.on_target = false;
             self.sampling_allowed = false;
             self.motion = Motion::default();
-            return None;
+            return false;
         };
         self.capture.set_access(CaptureAccess {
             background: retaining || pinned,
@@ -2551,7 +2523,7 @@ impl GameSensor {
         {
             self.capture_counters.visual(None);
             self.lose_pinned_source(issue);
-            return None;
+            return false;
         }
         self.capture_counters
             .visual((frame.is_some() || visual.is_some()).then_some(now));
@@ -2562,13 +2534,13 @@ impl GameSensor {
         self.visual_sample = visual;
         if self.capture_status.issue == CaptureIssue::Occluded {
             self.motion = Motion::default();
-            return None;
+            return false;
         }
         self.motion.sample(now, frame)
     }
 
     #[cfg(target_os = "linux")]
-    fn poll_shared(&mut self, now: Instant) -> Option<Intensity> {
+    fn poll_shared(&mut self, now: Instant) -> bool {
         let share = self.wayland.status();
         self.capture_status = CaptureStatus {
             mode: CaptureMode::ExplicitShared,
@@ -2592,7 +2564,7 @@ impl GameSensor {
         let sequence = (frame.generation, frame.sequence);
         if self.shared_sequence == Some(sequence) {
             self.capture_state = CaptureState::Throttled;
-            return self.motion.previous.as_ref().map(|_| self.motion.level);
+            return self.motion.previous.is_some();
         }
         self.capture_state = CaptureState::Fresh;
         self.capture_status.issue = CaptureIssue::None;
@@ -3693,14 +3665,14 @@ mod tests {
         sensor.capture_counters.recovery((4, 2));
         sensor.set_monitor(Some("explicit-display".into()));
         sensor.set_session_active(false);
-        assert!(sensor.poll(true, TargetMode::Any, &[], true).is_none());
+        assert!(!sensor.poll(true, TargetMode::Any, &[], true));
         assert!(matches!(
             sensor.capture_text_region(TextRegion::Full),
             TextCapture::Unavailable
         ));
         sensor.set_session_active(true);
         sensor.last_poll = Some(now);
-        assert!(sensor.poll(false, TargetMode::Any, &[], true).is_none());
+        assert!(!sensor.poll(false, TargetMode::Any, &[], true));
         let diagnostics = sensor
             .capture_counters
             .snapshot(now + Duration::from_secs(1));
@@ -3761,7 +3733,7 @@ mod tests {
         sensor.set_session_active(false);
         assert!(sensor.has_pinned_source());
         assert_eq!(sensor.pinned_source_name(), Some("Explicit game source"));
-        assert!(sensor.poll(true, TargetMode::Any, &[], true).is_none());
+        assert!(!sensor.poll(true, TargetMode::Any, &[], true));
         assert!(sensor.sampled_window().is_none());
         assert_eq!(sensor.capture_status().issue, CaptureIssue::SessionInactive);
         sensor.set_session_active(true);
@@ -3781,7 +3753,7 @@ mod tests {
         assert!(sensor.pinned_source_name().is_none());
         for _ in 0..3 {
             sensor.last_poll = None;
-            assert!(sensor.poll(true, TargetMode::Any, &[], true).is_none());
+            assert!(!sensor.poll(true, TargetMode::Any, &[], true));
             assert!(sensor.sampled_window().is_none());
             assert_eq!(sensor.capture_status().issue, CaptureIssue::SourceClosed);
         }
@@ -3805,7 +3777,7 @@ mod tests {
             visual_sample: Some(RgbImage::new(64, 36)),
             ..Default::default()
         };
-        assert!(sensor.poll(false, TargetMode::Any, &[], true).is_none());
+        assert!(!sensor.poll(false, TargetMode::Any, &[], true));
         assert!(sensor.has_pinned_source());
         assert!(sensor.take_visual_sample().is_none());
         assert!(sensor.sampled_window().is_none());
@@ -4080,11 +4052,7 @@ mod tests {
         assert!(sensor.motion.previous.is_none());
         assert!(sensor.take_visual_sample().is_none());
         assert!(sensor.sampled_window().is_none());
-        assert!(
-            sensor
-                .poll(true, TargetMode::Automatic, &[], false)
-                .is_none()
-        );
+        assert!(!sensor.poll(true, TargetMode::Automatic, &[], false));
         assert!(sensor.start_context(TargetMode::Automatic, &[]).is_none());
         assert!(matches!(
             sensor.capture_text_region(TextRegion::Full),
@@ -4597,49 +4565,35 @@ mod tests {
     }
 
     #[test]
-    fn ignores_a_flash_but_reacts_to_sustained_movement() {
+    fn a_flash_of_light_is_not_movement() {
         let mut motion = Motion::default();
-        for _ in 0..12 {
-            motion.observe(solid(20));
+        let mut changes = Vec::new();
+        for level in [20, 20, 255, 20, 40] {
+            motion.observe(solid(level));
+            changes.extend(motion.change.take());
         }
-        assert_eq!(motion.level, Intensity::Low);
-        for level in [255, 20, 20, 20] {
-            assert_eq!(motion.observe(solid(level)), Intensity::Low);
-        }
-        for moved in [true, false, true, false] {
-            motion.observe(patterned(moved));
-        }
-        assert_eq!(motion.level, Intensity::High);
-        for _ in 0..8 {
-            assert_eq!(motion.observe(solid(40)), Intensity::High);
-        }
-        for _ in 0..16 {
-            motion.observe(solid(40));
-        }
-        assert_eq!(motion.level, Intensity::Low);
-    }
-
-    #[test]
-    fn moderate_movement_stays_balanced() {
-        let mut motion = Motion::default();
-        for i in 0..20 {
-            let frame = patterned(i % 2 == 0).map(|pixel| if pixel == 40 { 60 } else { 74 });
-            assert_eq!(motion.observe(frame), Intensity::Balanced);
-        }
-    }
-
-    #[test]
-    fn global_lighting_does_not_look_like_camera_motion() {
-        let mut motion = Motion::default();
+        assert_eq!(changes, [0.0; 4]);
         let base = patterned(true);
         for i in 0..20 {
             let brightness = if i % 2 == 0 { 36 } else { 0 };
-            assert_ne!(
-                motion.observe(base.map(|pixel| pixel + brightness)),
-                Intensity::High
-            );
+            motion.observe(base.map(|pixel| pixel + brightness));
         }
-        assert_eq!(motion.activity, 0.);
+        assert_eq!(motion.change, Some(0.0));
+    }
+
+    #[test]
+    fn stronger_movement_gives_a_higher_value() {
+        let moved = |by: u8| {
+            let mut motion = Motion::default();
+            for i in 0..2 {
+                motion
+                    .observe(patterned(i % 2 == 0).map(|pixel| if pixel == 40 { 60 } else { by }));
+            }
+            motion.change.unwrap()
+        };
+        let (still, slow, fast) = (moved(60), moved(74), moved(120));
+        assert_eq!(still, 0.0);
+        assert!(slow > 0.05 && fast > slow * 2.0, "{slow} {fast}");
     }
 
     #[test]
@@ -4647,20 +4601,16 @@ mod tests {
         let now = Instant::now();
         let mut motion = Motion::default();
         for i in 0..5 {
-            motion.sample(now + INTERVAL * i, Some(patterned(i % 2 == 0)));
+            assert!(motion.sample(now + INTERVAL * i, Some(patterned(i % 2 == 0))));
         }
-        assert_eq!(motion.level, Intensity::High);
-        let activity = motion.activity;
-        assert_eq!(motion.sample(now + INTERVAL * 5, None), None);
-        assert_eq!(motion.level, Intensity::High);
-        assert!(motion.previous.is_none());
-        assert_eq!(
-            motion.sample(now + INTERVAL * 6, Some(solid(100))),
-            Some(Intensity::High)
-        );
-        assert_eq!(motion.activity, activity);
-        assert_eq!(motion.sample(now + INTERVAL * 13, None), None);
-        assert_eq!(motion.level, Intensity::Balanced);
+        assert!(motion.change.unwrap() > 0.2);
+        assert!(!motion.sample(now + INTERVAL * 5, None));
+        assert!(motion.previous.is_none() && motion.change.is_none());
+        // The first picture after a gap has nothing to be compared with.
+        assert!(motion.sample(now + INTERVAL * 6, Some(solid(100))));
+        assert_eq!(motion.change, None);
+        assert!(motion.sample(now + INTERVAL * 7, Some(solid(100))));
+        assert_eq!(motion.change, Some(0.0));
     }
 
     #[test]
@@ -4890,7 +4840,7 @@ mod tests {
         assert!(sensor.select(TargetMode::Any, &[], false, false));
         sensor.motion.observe(solid(40));
         sensor.last_poll = Some(Instant::now());
-        assert_eq!(sensor.poll(false, TargetMode::Any, &[], true), None);
+        assert!(!sensor.poll(false, TargetMode::Any, &[], true));
         assert!(sensor.motion.previous.is_none());
         assert!(!sensor.on_target());
     }

@@ -1,4 +1,4 @@
-//! Bardwidth v0.22.0 | Musical continuity, fresh recordings and delayed playback regressions.
+//! Bardwidth v0.23.0 | Musical continuity, fresh recordings and delayed playback regressions.
 
 use super::*;
 
@@ -332,10 +332,10 @@ fn the_first_gameplay_after_loading_can_fade_from_a_motion_baseline() {
         Some(Situation::Traversal),
         CaptureState::Fresh,
     );
-    sustain_music_reading(&mut session, Situation::Traversal, Evidence::Motion, 1);
+    sustain_music_reading(&mut session, Situation::Traversal, Evidence::Action, 1);
     let (pending, _sender) = pending_song(&gameplay);
     session.online = Some(pending);
-    session.try_scene_transition(Some(Evidence::Motion), Instant::now());
+    session.try_scene_transition(Some(Evidence::Action), Instant::now());
     let start = session.online.as_ref().unwrap().start.unwrap();
     assert_eq!(start.fade, session.view.db.fade);
     assert_eq!(start.scene.unwrap().situation, Some(Situation::Traversal));
@@ -1151,8 +1151,64 @@ fn league_starts_buffering_without_a_health_feed_or_hud_cue() {
     assert!(session.view.league_signal_ready.is_none());
     assert_eq!(session.view.game.as_deref(), Some("League of Legends"));
     let startup_music = session.desired_music();
-    assert_eq!(session.resolve_scene(None, CaptureState::Missing), None);
+    assert_eq!(session.resolve_scene(CaptureState::Missing), None);
     assert_eq!(session.desired_music(), startup_music);
+}
+
+/// Let a game make sound for a while: distant steps now and then, or a fight.
+fn game_sound(session: &mut Session, now: &mut Instant, seconds: u32, fight: bool) {
+    let every = if fight { 4 } else { 120 };
+    for step in 0..seconds * 20 {
+        *now += crate::action::SOUND_INTERVAL;
+        let bang = if step % every < 2 { 0.4 } else { 0.0 };
+        session
+            .system_watcher
+            .hear_game(*now, if fight { 0.08 } else { 0.01 } + bang);
+        if step % 5 == 0 {
+            session.sense_action(*now);
+        }
+    }
+}
+
+#[test]
+fn a_game_nobody_has_heard_of_is_followed_by_its_sound_alone() {
+    let (_directory, mut session) = session();
+    let game = Some("homemade-1998.exe".to_owned());
+    session.update_scene_focus(Some(Window { handle: 1, pid: 9 }), game.clone());
+    let mut now = Instant::now();
+    game_sound(&mut session, &mut now, 60, false);
+    assert_eq!(
+        session.resolve_scene(CaptureState::Missing),
+        Some(Evidence::Action)
+    );
+    assert_eq!(session.view.scene, Some(Situation::Exploration));
+    assert_eq!(session.desired_music().energy, 0);
+    game_sound(&mut session, &mut now, 5, true);
+    session.resolve_scene(CaptureState::Missing);
+    assert_eq!(session.view.scene, Some(Situation::Combat));
+    assert_eq!(session.desired_music().energy, 2);
+    let action = session.view.action.unwrap();
+    assert!(action.hears && !action.sees && action.level > 0.6);
+    session.update_live_reading(Some(Evidence::Action));
+    assert_eq!(session.view.live_reading.activity, "Lots of action");
+    assert!(!session.view.live_reading.provisional);
+
+    // What was learned is kept for the next time. Another game starts with nothing.
+    assert!(session.view.db.game_habits.is_empty());
+    session.update_scene_focus(
+        Some(Window { handle: 2, pid: 10 }),
+        Some("other.exe".to_owned()),
+    );
+    assert_eq!(session.resolve_scene(CaptureState::Missing), None);
+    assert!(session.view.action.is_none());
+    let known: Vec<_> = session.view.db.game_habits.keys().cloned().collect();
+    assert_eq!(known, ["homemade-1998.exe"]);
+    assert!(session.save_after.is_some());
+    session.update_scene_focus(Some(Window { handle: 3, pid: 11 }), game);
+    now = Instant::now();
+    game_sound(&mut session, &mut now, 3, true);
+    session.resolve_scene(CaptureState::Missing);
+    assert_eq!(session.view.scene, Some(Situation::Combat));
 }
 
 #[test]
