@@ -1250,6 +1250,29 @@ mod tests {
         assert!(!song.title.is_empty() && song.duration_secs > 0.0);
     }
 
+    /// The uploads of NoCopyrightSounds, which every channel has as a playlist.
+    #[test]
+    #[ignore = "Contacts YouTube"]
+    fn a_public_playlist_loads_with_its_songs() {
+        let link = "youtube.com/playlist?list=UU_aEa8K-EOJ3D6gOs7HcyNg";
+        let list = load(&playlist_link(link).unwrap(), &AtomicBool::new(false)).unwrap();
+        println!(
+            "{} · {} songs · {} cannot be played",
+            list.title,
+            list.tracks.len(),
+            list.skipped
+        );
+        for song in list.tracks.iter().take(5) {
+            println!(
+                "{} · {} · {} s",
+                song.title, song.artist, song.duration_secs
+            );
+        }
+        assert!(list.tracks.len() >= 100 && !list.title.is_empty());
+        let timed = list.tracks.iter().filter(|song| song.duration_secs > 0.0);
+        assert!(timed.count() * 10 >= list.tracks.len() * 9);
+    }
+
     #[test]
     #[ignore = "Contacts YouTube"]
     fn a_public_search_works_on_request() {

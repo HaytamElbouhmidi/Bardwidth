@@ -216,6 +216,9 @@ jobs:
       - name: Verify a live YouTube link
         continue-on-error: true
         run: cargo test --locked a_public_link_is_read_on_request -- --ignored --nocapture
+      - name: Verify a live YouTube playlist
+        continue-on-error: true
+        run: cargo test --locked a_public_playlist_loads_with_its_songs -- --ignored --nocapture
       - name: Review live uploads in every category
         continue-on-error: true
         env:
