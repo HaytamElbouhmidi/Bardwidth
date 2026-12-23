@@ -77,6 +77,15 @@ impl Ahead {
         self.ready.insert(id.to_owned());
     }
 
+    pub(super) fn listen_to(&mut self, online: Online, now: Instant) {
+        self.last_download = Some(now);
+        self.task = Some(Task {
+            id: online.id.clone(),
+            cancel: online.cancel.clone(),
+            work: Work::Online(online),
+        });
+    }
+
     /// The download that runs already, when it is the song that is needed now.
     pub(super) fn take_online(&mut self, id: &str) -> Option<Online> {
         match self.task.take()? {
@@ -124,13 +133,10 @@ impl Session {
             return;
         }
         self.ahead.last_look = Some(now);
-        if plan && let Some(online) = self.playlist_song_to_hear(now) {
-            self.ahead.last_download = Some(now);
-            self.ahead.task = Some(Task {
-                id: online.id.clone(),
-                cancel: online.cancel.clone(),
-                work: Work::Online(online),
-            });
+        if plan && let Some(song) = self.playlist_song_to_hear(now) {
+            if let Ok(online) = Self::online_task(song, None) {
+                self.ahead.listen_to(online, now);
+            }
             return;
         }
         let song = plan.then(|| self.song_to_prepare()).flatten();
@@ -195,7 +201,7 @@ impl Session {
     }
 
     /// A playlist can only match a game when Bardwidth knows how its songs sound.
-    fn playlist_song_to_hear(&self, now: Instant) -> Option<Online> {
+    pub(super) fn playlist_song_to_hear(&self, now: Instant) -> Option<&Track> {
         let fetching = |task: &Option<Online>| {
             task.as_ref()
                 .is_some_and(|task| matches!(task.state, OnlineState::Fetching(_)))
@@ -214,12 +220,11 @@ impl Session {
         {
             return None;
         }
-        let song = self.view.db.songs_to_hear(playlist).find(|song| {
+        self.view.db.songs_to_hear(playlist).find(|song| {
             song.video_id().is_some()
                 && !self.unavailable.contains(&song.id)
                 && !self.ahead.gave_up(&song.id)
-        })?;
-        Self::online_task(song, None).ok()
+        })
     }
 
     fn songs_to_measure(&self) -> impl Iterator<Item = &Track> {

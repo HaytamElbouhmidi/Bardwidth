@@ -1,4 +1,4 @@
-//! Bardwidth v0.24.0 | Musical continuity, fresh recordings and delayed playback regressions.
+//! Bardwidth v0.25.0 | Musical continuity, fresh recordings and delayed playback regressions.
 
 use super::*;
 
@@ -922,6 +922,296 @@ fn whatever_happens_in_a_game_every_song_gets_its_minimum() {
             _ => assert!((3..=70).contains(&changes), "{at_least:?}: {changes}"),
         }
     }
+}
+
+/// A playlist with six songs of known energy, and other songs beside it.
+fn session_with_playlist() -> (tempfile::TempDir, Session, Vec<String>) {
+    let (directory, mut session) = session();
+    let songs: Vec<_> = (0..12_u8)
+        .map(|index| {
+            let song = online(&format!("playlist{index:03}"));
+            Track {
+                energy: index % 3,
+                edited: true,
+                duration_secs: 200.0,
+                ..song
+            }
+        })
+        .collect();
+    let members: Vec<_> = songs.iter().take(6).map(|song| song.id.clone()).collect();
+    let db = Arc::make_mut(&mut session.view.db);
+    db.merge(songs);
+    db.save_playlist("PLmix".into(), "Mix".into(), members.clone());
+    session.output_missing = true;
+    session.last_output_retry = Some(Instant::now() + Duration::from_secs(60));
+    (directory, session, members)
+}
+
+/// What the engine loads next, as if the song had started.
+fn next_song(session: &mut Session) -> String {
+    let song = session.pick().unwrap().clone();
+    session.track_started(&song, TrackStart::default());
+    session.view.length = 200.0;
+    song.id
+}
+
+#[test]
+fn nothing_but_the_playlist_plays_in_the_listeners_order_until_it_ends() {
+    use crate::catalog::PlaylistOrder;
+    let (_directory, mut session, members) = session_with_playlist();
+    let change = |session: &mut Session, change| {
+        session.handle(Command::Playlist("PLmix".into(), change));
+    };
+    change(&mut session, PlaylistChange::Order(PlaylistOrder::Mine));
+    change(
+        &mut session,
+        PlaylistChange::Check(vec![members[2].clone()], false),
+    );
+    let order: Vec<_> = [4, 0, 1, 3, 5].map(|index| members[index].clone()).to_vec();
+    change(&mut session, PlaylistChange::Arrange(order.clone()));
+    // Another song plays when the listener starts the playlist.
+    let other = session.view.db.find("yt:playlist009").unwrap().clone();
+    session.track_started(&other, TrackStart::default());
+    session.handle(Command::PlayOnly(Some("PLmix".into())));
+    assert_eq!(session.online.as_ref().unwrap().id, order[0]);
+    assert!(session.online.as_ref().unwrap().start.is_some());
+    session.cancel_online();
+    let heard: Vec<_> = (0..7).map(|_| next_song(&mut session)).collect();
+    let expected: Vec<_> = order.iter().cycle().take(7).cloned().collect();
+    assert_eq!(heard, expected, "it starts over after the last song");
+    session.refill_auto_queue();
+    let upcoming: Vec<_> = order.iter().cycle().skip(2).take(5).cloned().collect();
+    assert_eq!(session.view.auto_queue, upcoming);
+    // A song the listener asks for plays in between. Then the playlist goes on where it was.
+    session.handle(Command::Queue("yt:playlist010".into(), true));
+    assert_eq!(next_song(&mut session), "yt:playlist010");
+    assert_eq!(next_song(&mut session), order[2]);
+    // Nothing in a game changes the song, and nothing is searched on YouTube.
+    session.update_scene_focus(
+        Some(Window {
+            handle: 71,
+            pid: 71,
+        }),
+        None,
+    );
+    let evidence = fresh_local_scene(&mut session, Situation::Combat, false);
+    sustain_music_reading(&mut session, Situation::Combat, evidence, 10);
+    session.view.elapsed = 100.0;
+    session.view.playback_response = PlaybackDecision::default();
+    assert!(
+        session
+            .scene_transition_request(Some(evidence), Instant::now())
+            .is_none()
+    );
+    assert_eq!(session.view.adaptive_response, AdaptiveStatus::OwnOrder);
+    assert!(!session.can_discover());
+    // Clearing the queue is not the end of the playlist.
+    session.handle(Command::ClearQueue);
+    assert!(session.view.db.auto_queue && session.view.db.only().is_some());
+    assert_eq!(session.pick().unwrap().id, order[3]);
+    // The listener ends it. The current song stays.
+    let current = session.view.current.clone();
+    session.handle(Command::PlayOnly(None));
+    assert_eq!(session.view.current, current);
+    assert!(session.view.db.only().is_none());
+    let everything: BTreeSet<_> = (0..11).map(|_| next_song(&mut session)).collect();
+    assert!(everything.iter().any(|id| !members.contains(id)));
+}
+
+#[test]
+fn a_playlist_that_matches_the_game_brings_only_its_own_fitting_songs() {
+    let (_directory, mut session, members) = session_with_playlist();
+    session.update_scene_focus(
+        Some(Window {
+            handle: 71,
+            pid: 71,
+        }),
+        None,
+    );
+    session.handle(Command::PlayOnly(Some("PLmix".into())));
+    session.cancel_online();
+    moment(&mut session, Situation::Exploration, 0);
+    let first = next_song(&mut session);
+    assert!(members.contains(&first));
+    // A fight that lasts gets one of the two strong songs in the playlist.
+    let evidence = fresh_local_scene(&mut session, Situation::Combat, false);
+    sustain_music_reading(&mut session, Situation::Combat, evidence, 10);
+    if session.view.track().unwrap().energy != 2 {
+        session.view.elapsed = 30.0;
+        assert!(
+            session
+                .scene_transition_request(Some(evidence), Instant::now())
+                .is_none(),
+            "a playlist song gets its minimum as well"
+        );
+        session.view.elapsed = 100.0;
+        let (song, _) = session
+            .scene_transition_request(Some(evidence), Instant::now())
+            .unwrap();
+        assert_eq!(song.energy, 2);
+        assert!(members.contains(&song.id));
+    }
+    // The strong and upbeat songs take turns. The relaxed ones wait for a quiet moment.
+    let heard: Vec<_> = (0..12).map(|_| next_song(&mut session)).collect();
+    assert!(heard.iter().all(|id| members.contains(id)));
+    assert_eq!(heard[..4].iter().collect::<BTreeSet<_>>().len(), 4);
+    let energies: BTreeSet<_> = heard
+        .iter()
+        .map(|id| session.view.db.find(id).unwrap().energy)
+        .collect();
+    assert_eq!(energies, BTreeSet::from([1, 2]));
+    moment(&mut session, Situation::Exploration, 0);
+    let heard: Vec<_> = (0..4).map(|_| next_song(&mut session)).collect();
+    assert!(
+        heard
+            .iter()
+            .any(|id| session.view.db.find(id).unwrap().energy == 0)
+    );
+}
+
+#[test]
+fn a_playlist_starts_right_and_ends_with_its_last_playable_song() {
+    use crate::catalog::PlaylistOrder;
+    let (_directory, mut session, members) = session_with_playlist();
+    // Nothing plays yet: Play only this playlist starts it.
+    session.handle(Command::Playlist(
+        "PLmix".into(),
+        PlaylistChange::Order(PlaylistOrder::Mine),
+    ));
+    session.handle(Command::PlayOnly(Some("PLmix".into())));
+    assert_eq!(session.online.as_ref().unwrap().id, members[0]);
+    session.cancel_online();
+    // Its first song is already playing: nothing interrupts it.
+    let first = session.view.db.find(&members[0]).unwrap().clone();
+    session.track_started(&first, TrackStart::default());
+    session.handle(Command::PlayOnly(None));
+    session.handle(Command::PlayOnly(Some("PLmix".into())));
+    assert!(session.online.is_none());
+    assert_eq!(session.view.current, Some(first.id.clone()));
+    assert_eq!(session.pick().unwrap().id, members[1]);
+    // One checked song repeats. Without any, the playlist cannot start.
+    let rest = members[1..].to_vec();
+    session.handle(Command::Playlist(
+        "PLmix".into(),
+        PlaylistChange::Check(rest, false),
+    ));
+    assert_eq!(session.pick().unwrap().id, members[0]);
+    session.handle(Command::PlayOnly(None));
+    session.handle(Command::Playlist(
+        "PLmix".into(),
+        PlaylistChange::Check(vec![members[0].clone()], false),
+    ));
+    session.handle(Command::PlayOnly(Some("PLmix".into())));
+    assert!(session.view.db.only().is_none());
+    assert!(!session.view.message.is_empty());
+    // Removing the playlist that plays alone ends it, and Undo brings the list back.
+    session.handle(Command::Playlist(
+        "PLmix".into(),
+        PlaylistChange::Check(members.clone(), true),
+    ));
+    session.handle(Command::PlayOnly(Some("PLmix".into())));
+    let saved = session.view.db.playlist("PLmix").unwrap().clone();
+    session.handle(Command::Playlist("PLmix".into(), PlaylistChange::Remove));
+    assert!(session.view.db.only().is_none() && session.view.db.playlists.is_empty());
+    session.handle(Command::Playlist(
+        "PLmix".into(),
+        PlaylistChange::Restore(0, Box::new(saved)),
+    ));
+    assert_eq!(
+        session.view.db.playlist("PLmix").unwrap().track_ids,
+        members
+    );
+}
+
+#[test]
+fn songs_of_a_playlist_that_matches_the_game_are_heard_one_by_one() {
+    use crate::catalog::PlaylistOrder;
+    let (_directory, mut session, members) = session_with_playlist();
+    for song in Arc::make_mut(&mut Arc::make_mut(&mut session.view.db).songs) {
+        song.edited = false;
+    }
+    let mut now = Instant::now();
+    session.handle(Command::PlayOnly(Some("PLmix".into())));
+    session.cancel_online();
+    let first = session.view.db.find(&members[0]).unwrap().clone();
+    session.track_started(&first, TrackStart::default());
+    session.view.playback_response = PlaybackDecision::default();
+    let wanted = |session: &Session, now| {
+        session
+            .playlist_song_to_hear(now)
+            .map(|song| song.id.clone())
+    };
+    // The songs that play first are loaded first.
+    session.view.elapsed = 5.0;
+    assert_eq!(wanted(&session, now), None);
+    session.view.elapsed = 20.0;
+    assert_eq!(wanted(&session, now), Some(members[0].clone()));
+    session.handle(Command::Playlist(
+        "PLmix".into(),
+        PlaylistChange::Order(PlaylistOrder::Mine),
+    ));
+    assert_eq!(
+        wanted(&session, now),
+        None,
+        "an own order needs no listening"
+    );
+    session.handle(Command::Playlist(
+        "PLmix".into(),
+        PlaylistChange::Order(PlaylistOrder::Game),
+    ));
+    // One song arrives. Its energy is known from now on, and the next one has to wait a while.
+    let mut deliver = |session: &mut Session, id: &str, now, result| {
+        let (sender, state) = mpsc::channel();
+        sender.send(result).unwrap();
+        let online = Online {
+            id: id.to_owned(),
+            state: OnlineState::Fetching(state),
+            start: None,
+            cancel: Arc::new(AtomicBool::new(false)),
+        };
+        session.ahead.listen_to(online, now);
+        assert!(session.ahead.is_busy());
+        session.read_ahead(now, false);
+        assert!(!session.ahead.is_busy());
+    };
+    let clip = youtube::Clip::from_bytes(
+        crate::ytm_mp4::prepare(include_bytes!("../tests/audio/aac-lc-flat.m4a").to_vec()).unwrap(),
+    )
+    .unwrap();
+    deliver(&mut session, &members[0], now, Ok(clip));
+    assert!(session.reselect);
+    assert!(session.view.db.track_level(&members[0]).is_some());
+    assert_eq!(wanted(&session, now + Duration::from_secs(19)), None);
+    now += Duration::from_secs(21);
+    assert_eq!(wanted(&session, now), Some(members[1].clone()));
+    // A song that YouTube refuses for good is not tried again, and it does not play.
+    let gone = Failure::new(FailureKind::Permanent, "This video is private.");
+    deliver(&mut session, &members[1], now, Err(gone));
+    assert!(session.unavailable.contains(&members[1]));
+    now += Duration::from_secs(21);
+    assert_eq!(wanted(&session, now), Some(members[2].clone()));
+    // When YouTube asks to slow down, Bardwidth stops asking.
+    let slow = Failure::new(FailureKind::RateLimited, "Too many requests");
+    deliver(&mut session, &members[2], now, Err(slow));
+    assert_eq!(wanted(&session, now + Duration::from_secs(60)), None);
+    // A song that is needed now takes over its own download.
+    let (_sender, state) = mpsc::channel();
+    session.ahead.listen_to(
+        Online {
+            id: members[3].clone(),
+            state: OnlineState::Fetching(state),
+            start: None,
+            cancel: Arc::new(AtomicBool::new(false)),
+        },
+        now,
+    );
+    assert!(session.ahead.take_online(&members[4]).is_none());
+    assert!(session.ahead.is_busy());
+    assert_eq!(
+        session.ahead.take_online(&members[3]).unwrap().id,
+        members[3]
+    );
+    assert!(!session.ahead.is_busy());
 }
 
 /// An hour with each of three games that I recorded, through the same steps as in the app.

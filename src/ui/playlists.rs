@@ -79,30 +79,25 @@ impl App {
     }
 
     pub(super) fn playlists(&mut self, ui: &mut Ui, v: &View) {
-        if self.playlist.id.is_none() {
-            // The playlist that plays alone matters most. Otherwise the newest one.
-            let first = v.db.only().or_else(|| v.db.playlists.last());
-            self.playlist.id = first.map(|playlist| playlist.id.clone());
-        }
-        let known = |id: &str| v.db.playlist(id).is_some();
-        if !v.importing_playlist && self.playlist.id.as_deref().is_some_and(|id| !known(id)) {
-            self.playlist.id = v.db.playlists.last().map(|playlist| playlist.id.clone());
-        }
+        // A playlist that is still loading appears as soon as it arrives. Until then the page
+        // shows the one that plays alone or the newest one.
+        let shown = self
+            .playlist
+            .id
+            .as_deref()
+            .and_then(|id| v.db.playlist(id))
+            .or_else(|| v.db.only())
+            .or_else(|| v.db.playlists.last())
+            .cloned();
         widgets::page(ui, "playlists", |ui| {
             self.playlist_loader(ui, v);
-            self.playlist_chooser(ui, v);
-            let chosen = self
-                .playlist
-                .id
-                .as_deref()
-                .and_then(|id| v.db.playlist(id))
-                .cloned();
-            let Some(playlist) = chosen else {
+            let Some(playlist) = shown else {
                 if !v.importing_playlist {
                     self.no_playlists(ui);
                 }
                 return;
             };
+            self.playlist_chooser(ui, v, &playlist);
             self.playlist_card(ui, v, &playlist);
             self.playlist_songs(ui, v, &playlist);
             ui.add_space(12.);
@@ -145,7 +140,7 @@ impl App {
         ui.add_space(8.);
     }
 
-    fn playlist_chooser(&mut self, ui: &mut Ui, v: &View) {
+    fn playlist_chooser(&mut self, ui: &mut Ui, v: &View, shown: &SavedPlaylist) {
         let playlists = &v.db.playlists;
         if playlists.len() < 2 {
             return;
@@ -160,26 +155,20 @@ impl App {
         if playlists.len() <= MOST_CHIPS {
             ui.horizontal_wrapped(|ui| {
                 for playlist in playlists.iter() {
-                    let chosen = self.playlist.id.as_deref() == Some(playlist.id.as_str());
+                    let chosen = playlist.id == shown.id;
                     if widgets::chip(ui, chosen, &short(&playlist.title)).clicked() {
                         self.playlist.choose(&playlist.id);
                     }
                 }
             });
         } else {
-            let title = self
-                .playlist
-                .id
-                .as_deref()
-                .and_then(|id| v.db.playlist(id))
-                .map_or("Choose a playlist", |playlist| playlist.title.as_str());
             ComboBox::from_id_salt("saved-playlist")
                 .width(ui.available_width().min(420.))
                 .truncate()
-                .selected_text(title)
+                .selected_text(&shown.title)
                 .show_ui(ui, |ui| {
                     for playlist in playlists.iter() {
-                        let chosen = self.playlist.id.as_deref() == Some(playlist.id.as_str());
+                        let chosen = playlist.id == shown.id;
                         if ui.selectable_label(chosen, &playlist.title).clicked() {
                             self.playlist.choose(&playlist.id);
                         }
@@ -316,7 +305,7 @@ impl App {
             (
                 PlaylistOrder::Game,
                 "Match the game",
-                "Bardwidth arranges the songs itself. It plays the one that fits what is happening, and none comes back before the others had their turn.",
+                "Bardwidth arranges the songs itself. It plays the one that fits what is happening, and does not repeat a song too soon.",
             ),
             (
                 PlaylistOrder::Mine,

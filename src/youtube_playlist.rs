@@ -122,7 +122,9 @@ pub fn playlist_link(raw: &str) -> Result<String, &'static str> {
             "Watch later and liked videos are private. Put the songs in a playlist that can be opened with a link.",
         ),
         Some(id) => Ok(id),
-        None => Err("Paste the link of a YouTube playlist. It contains the word list."),
+        None => Err(
+            "Paste the link of a YouTube playlist, for example youtube.com/playlist?list=PL1234.",
+        ),
     }
 }
 
@@ -821,6 +823,36 @@ mod tests {
             "https://youtu.be/abcdefghijk?list=PL_Test-123",
         ] {
             assert_eq!(playlist_id(link).as_deref(), Some("PL_Test-123"));
+        }
+    }
+
+    #[test]
+    fn pasted_playlist_links_are_read_or_explained() {
+        for link in [
+            "https://www.youtube.com/playlist?list=PL_Test-123",
+            "  http://youtube.com/playlist?list=PL_Test-123 ",
+            "youtube.com/playlist?list=PL_Test-123&si=abc",
+            "music.youtube.com/playlist?list=PL_Test-123",
+            "https://youtu.be/abcdefghijk?list=PL_Test-123",
+        ] {
+            assert_eq!(playlist_link(link).as_deref(), Ok("PL_Test-123"), "{link}");
+        }
+        assert_eq!(
+            playlist_link("PLabcdefghijk").as_deref(),
+            Ok("PLabcdefghijk")
+        );
+        let refused = |link: &str| playlist_link(link).unwrap_err();
+        assert!(refused("youtube.com/watch?v=abcdefghijk&list=RDabcdefghijk").contains("mix"));
+        assert!(refused("https://www.youtube.com/playlist?list=WL").contains("private"));
+        for link in [
+            "",
+            "lofi music",
+            "PLease play this",
+            "https://youtu.be/abcdefghijk",
+            "https://example.com/playlist?list=PL_Test-123",
+            "ftp://youtube.com/playlist?list=PL_Test-123",
+        ] {
+            assert!(refused(link).starts_with("Paste the link"), "{link}");
         }
     }
 
