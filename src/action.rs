@@ -454,6 +454,12 @@ impl Sense {
     }
 }
 
+/// A recorded game as the production code reads it, for the interface tour.
+#[cfg(all(test, target_os = "linux"))]
+pub(crate) fn recorded(rows: &str) -> Vec<(f32, Reading)> {
+    tests::readings(rows)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -670,6 +676,57 @@ mod tests {
             }
         }
         sense
+    }
+
+    /// How much of a stretch of a recorded game was read as each pace.
+    fn shares(rows: &str, from: f32, to: f32) -> [f32; 3] {
+        let mut counts = [0.0; 3];
+        replay(rows, None, |time, reading| {
+            if (from..to).contains(&time) {
+                counts[reading.pace as usize] += 1.0;
+            }
+        });
+        let total: f32 = counts.iter().sum();
+        counts.map(|count| count / total)
+    }
+
+    /// Numbers from free games that I played and watched. tests/action describes each one.
+    #[test]
+    fn recorded_games_are_read_the_way_they_were_played() {
+        const QUIET: usize = 0;
+        const ACTION: usize = 2;
+        let doom = include_str!("../tests/action/shooter-doom.txt");
+        let arena = include_str!("../tests/action/shooter-arena.txt");
+        let puzzle = include_str!("../tests/action/puzzle.txt");
+        let adventure = include_str!("../tests/action/adventure.txt");
+        let race = include_str!("../tests/action/ski-race.txt");
+        let space = include_str!("../tests/action/space-shooter.txt");
+        let platformer = include_str!("../tests/action/platformer.txt");
+        // Fights, a walk through empty corridors, then the next fight.
+        assert!(shares(doom, 15.0, 60.0)[ACTION] > 0.9);
+        assert!(shares(doom, 112.0, 117.0)[ACTION] == 0.0);
+        assert!(shares(doom, 134.0, 147.0)[ACTION] > 0.9);
+        // Five players fight without a break.
+        assert!(shares(arena, 20.0, 165.0)[ACTION] > 0.95);
+        // Nothing in a slow puzzle is a fight.
+        assert!(shares(puzzle, 0.0, 138.0)[ACTION] == 0.0);
+        // A conversation, then an escape with an explosion.
+        assert!(shares(adventure, 18.0, 70.0)[ACTION] == 0.0);
+        assert!(shares(adventure, 85.0, 105.0)[ACTION] > 0.7);
+        // A downhill race, then the results with the penguin standing still.
+        assert!(shares(race, 20.0, 80.0)[ACTION] > 0.95);
+        assert!(shares(race, 95.0, 120.0)[QUIET] > 0.95);
+        // The game is over after half a minute and only the text blinks.
+        assert!(shares(space, 60.0, 110.0)[QUIET] > 0.95);
+        // Running and jumping is never a quiet moment.
+        assert!(shares(platformer, 5.0, 148.0)[QUIET] == 0.0);
+    }
+
+    #[cfg(target_os = "linux")]
+    pub(crate) fn readings(rows: &str) -> Vec<(f32, Reading)> {
+        let mut result = Vec::new();
+        replay(rows, None, |time, reading| result.push((time, reading)));
+        result
     }
 
     /// Show how recorded games are read. One character is one second.

@@ -1923,6 +1923,14 @@ impl GameSensor {
         self.motion = Motion::default();
     }
 
+    /// The game that runs inside an emulator or another host program.
+    pub(crate) fn hosted_game(&self) -> Option<&str> {
+        self.active_title
+            .as_ref()
+            .map(|context| context.name.as_str())
+            .filter(|name| !name.is_empty() && self.is_title_host())
+    }
+
     fn is_title_host(&self) -> bool {
         self.name_key.as_deref().is_some_and(|name| {
             game_emulators::is_emulator(name)

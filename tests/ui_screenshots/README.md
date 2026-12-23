@@ -1,4 +1,4 @@
-# Bardwidth v0.22.0 native UI captures
+# Bardwidth v0.23.0 native UI captures
 
 Author: Haytam Elbouhmidi
 
@@ -28,7 +28,7 @@ On Linux, install Xvfb, Xauth and an OpenGL implementation such as Mesa, then ru
 ```bash
 xvfb-run -a -s "-screen 0 1280x800x24" env \
   LIBGL_ALWAYS_SOFTWARE=1 \
-  BARDWIDTH_SCREENSHOT_DIR="$PWD/artifacts/ui-0.22.0" \
+  BARDWIDTH_SCREENSHOT_DIR="$PWD/artifacts/ui-0.23.0" \
   cargo test --locked ui::screenshots::native_ui_screenshots \
   -- --ignored --exact --test-threads=1
 ```
@@ -42,20 +42,20 @@ The motion test records native frames in four tours. The first clicks through na
 ```bash
 xvfb-run -a -s "-screen 0 1280x800x24" env \
   LIBGL_ALWAYS_SOFTWARE=1 \
-  BARDWIDTH_MOTION_DIR="$PWD/artifacts/ui-motion-0.22.0" \
+  BARDWIDTH_MOTION_DIR="$PWD/artifacts/ui-motion-0.23.0" \
   cargo test --locked ui::screenshots::native_motion_recordings \
   -- --ignored --exact --test-threads=1
 
 python3 -m pip install Pillow==13.0.0
 python3 tools/ui/make_gifs.py \
-  artifacts/ui-motion-0.22.0 \
-  artifacts/ui-0.22.0
+  artifacts/ui-motion-0.23.0 \
+  artifacts/ui-0.23.0
 ```
 
 The encoder preserves the observed frame timing, uses one GIF palette to avoid color flicker and adds an 800 ms hold before each loop. `motion-manifest.json` records the frame counts and final file hashes. GIFs demonstrate interface behavior, not application resource use or gameplay performance.
 
 ## Published images
 
-The current README uses the reviewed [v0.22.0 screenshots](../../docs/now-playing-dark-v0.22.0.png) and native GIF recordings in `docs`. Old UI PNGs are removed from the current tree. Historical JSON manifests retain the provenance of screenshots in earlier commits.
+The current README uses the reviewed [v0.23.0 screenshots](../../docs/now-playing-dark-v0.23.0.png) and native GIF recordings in `docs`. Old UI PNGs are removed from the current tree. Historical JSON manifests retain the provenance of screenshots in earlier commits.
 
 The captures show the native Linux interface. Shared navigation, music controls, themes and motion settings use the same production UI on Windows. Platform-specific device and update text follows the system running the capture. These fixtures do not verify operating system title bars, live recognition, physical audio devices or controllers.

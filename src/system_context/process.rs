@@ -1,4 +1,4 @@
-//! Bardwidth v0.16.0 | Bounded process identity checks for game audio and pinned windows.
+//! Bardwidth v0.23.0 | Bounded process identity checks for game audio and pinned windows.
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -133,6 +133,12 @@ impl GameFamily {
         } else {
             retain_verified_members(&mut self.members, previous, &roots, ProcessIdentity::read);
         }
+    }
+
+    /// The followed process itself, or one that verifiably belongs to it. The window already
+    /// proves the first, even when a protected game hides its other details.
+    pub(super) fn plays(&self, pid: u32) -> bool {
+        self.requested == Some(pid) || self.ownership(pid) == Some(true)
     }
 
     pub(super) fn ownership(&self, pid: u32) -> Option<bool> {

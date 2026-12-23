@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bardwidth v0.22.0 | Encode native UI frame recordings as compact GitHub GIFs."""
+"""Bardwidth v0.23.0 | Encode native UI frame recordings as compact GitHub GIFs."""
 
 from __future__ import annotations
 

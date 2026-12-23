@@ -1,4 +1,4 @@
-//! Bardwidth v0.16.0 | Launcher metadata with bounded reads and scan diagnostics.
+//! Bardwidth v0.23.0 | Launcher metadata with bounded reads and scan diagnostics.
 
 use super::{
     MAX_LIBRARIES, MAX_LIST_BYTES, MAX_MANIFEST_BYTES, MAX_STORE_ENTRIES, Scanner, absolute_env,

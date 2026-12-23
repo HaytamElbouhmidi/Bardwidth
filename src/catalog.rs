@@ -32,6 +32,7 @@ pub const ENERGY_HELP: [&str; 3] = [
     "Fast and powerful songs. They fit fights, races and boss battles.",
 ];
 const MAX_WAIT: u8 = 3;
+/// Six numbers and a name for each game.
 const MAX_GAME_HABITS: usize = 512;
 const MAX_DISCOVERED: usize = 48;
 const RECENT_RECORDINGS: usize = 1_024;
@@ -1079,7 +1080,7 @@ impl Catalog {
         self.songs.len() - before
     }
 
-    /// Keep what was learned about a game. The least useful entry leaves a full list.
+    /// Keep what was learned about a game. A full list makes room by dropping one entry.
     pub fn remember_habits(&mut self, game: &str, habits: crate::action::Habits) -> bool {
         if !habits.valid()
             || game.is_empty()
@@ -1590,6 +1591,39 @@ impl Catalog {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn what_was_learned_about_games_is_saved_checked_and_bounded() {
+        use crate::action::{Habits, Span};
+        let habits = |low, high| Habits {
+            loudness: Some(Span { low, high }),
+            ..Habits::default()
+        };
+        let mut db = Catalog::default();
+        assert!(db.remember_habits("game.exe", habits(-40.0, -12.0)));
+        assert!(!db.remember_habits("game.exe", habits(-40.0, -12.0)));
+        assert!(!db.remember_habits("", habits(-40.0, -12.0)));
+        assert!(!db.remember_habits("broken.exe", habits(-12.0, -40.0)));
+        assert!(!db.remember_habits("broken.exe", habits(f32::NAN, 0.0)));
+        let text = serde_json::to_string(&db).unwrap();
+        let restored: Catalog = serde_json::from_str(&text).unwrap();
+        assert_eq!(restored.game_habits, db.game_habits);
+        // A library from before this feature, or one edited by hand, still opens.
+        let mut old: Catalog = serde_json::from_str("{}").unwrap();
+        assert!(old.game_habits.is_empty());
+        Arc::make_mut(&mut old.game_habits).insert("x.exe".into(), habits(5.0, 1.0));
+        old.migrate_paths();
+        assert!(old.game_habits.is_empty());
+        for game in 0..MAX_GAME_HABITS + 40 {
+            db.remember_habits(&format!("game-{game}.exe"), habits(-40.0, -12.0));
+        }
+        assert_eq!(db.game_habits.len(), MAX_GAME_HABITS);
+        assert!(
+            !serde_json::to_string(&Catalog::default())
+                .unwrap()
+                .contains("game_habits")
+        );
+    }
 
     #[test]
     fn variety_prefers_another_artist_only_after_the_music_fits() {

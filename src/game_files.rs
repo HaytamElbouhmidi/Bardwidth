@@ -1004,6 +1004,18 @@ mod tests {
         assert!(finder.pending.is_none());
     }
 
+    #[cfg(windows)]
+    #[test]
+    fn windows_list_and_its_own_games_are_read_without_errors() {
+        // The list can be empty on a computer that never ran a game.
+        let _ = crate::installed_games::windows_game_programs();
+        let system = PathBuf::from(std::env::var_os("SystemRoot").unwrap()).join("System32");
+        let mine = examine(&system.join("winmine.exe"), 0, Some("Minesweeper"));
+        assert!(mine.is_some_and(|game| game.name.to_lowercase().contains("mine")));
+        assert_eq!(examine(&system.join("notepad.exe"), 0, None), None);
+        assert_eq!(examine(&system.join("mspaint.exe"), 0, None), None);
+    }
+
     #[cfg(target_os = "linux")]
     #[test]
     fn loaded_libraries_tell_a_game_from_other_linux_programs() {

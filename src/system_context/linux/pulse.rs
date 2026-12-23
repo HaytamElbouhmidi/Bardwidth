@@ -109,8 +109,7 @@ impl Input {
             && self.own(clients) == Some(false)
             && self
                 .process_id(clients)
-                .and_then(|process| game.ownership(process))
-                == Some(true)
+                .is_some_and(|process| game.plays(process))
     }
 }
 

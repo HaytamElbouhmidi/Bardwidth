@@ -515,9 +515,6 @@ impl Native {
     /// Find the level meters of the followed game on every output.
     fn refresh_game_meters(&mut self) {
         self.game_meters.clear();
-        if !self.game.available() {
-            return;
-        }
         for endpoint in &self.endpoints {
             let Ok(sessions) = (unsafe { endpoint.manager.GetSessionEnumerator() }) else {
                 continue;
@@ -532,7 +529,7 @@ impl Native {
                         let session: IAudioSessionControl2 = sessions.GetSession(index)?.cast()?;
                         let process = session.GetProcessId()?;
                         if process == std::process::id()
-                            || self.game.ownership(process) != Some(true)
+                            || !self.game.plays(process)
                             || session.GetState()? != AudioSessionStateActive
                         {
                             return Ok(None);

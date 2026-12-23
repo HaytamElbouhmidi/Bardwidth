@@ -649,6 +649,7 @@ impl Engine {
             }
             session.cancel_playlist();
             session.remember_playback();
+            session.remember_habits();
             if session.save_after.is_some() {
                 session.save(&path);
             }
@@ -4591,7 +4592,12 @@ impl Session {
     /// Listen to and watch the followed game. Nothing here depends on which game it is.
     fn sense_action(&mut self, now: Instant) -> Option<crate::action::Reading> {
         // A window without a readable name is followed too. Nothing is remembered about it.
-        let game = self.scene_profile.clone().unwrap_or_default();
+        let mut game = self.scene_profile.clone().unwrap_or_default();
+        // One emulator runs many games, and each has a quiet and a busy end of its own.
+        if let Some(title) = self.sensor.hosted_game() {
+            game.push('|');
+            game.extend(title.to_lowercase().chars().take(160));
+        }
         if self.action.game() != Some(&game) {
             self.remember_habits();
             let known = self.view.db.game_habits.get(&game).copied();
