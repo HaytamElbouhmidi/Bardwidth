@@ -463,6 +463,17 @@ impl App {
             if v.db.liked_only {
                 ui.label(RichText::new("Liked only").size(12.).color(p.accent_text));
             }
+            if v.unmeasured > 0 {
+                widgets::explain(
+                    ui.label(
+                        RichText::new(format!("Listening to {} new", grouped(v.unmeasured)))
+                            .size(12.)
+                            .color(p.muted),
+                    ),
+                    "Listening to your songs",
+                    "Bardwidth listens to a minute of each new file once, to find out how energetic it is. This happens in the background and nothing leaves your computer.",
+                );
+            }
         });
         ui.add_space(8.);
         self.search.update(&v.db, false);

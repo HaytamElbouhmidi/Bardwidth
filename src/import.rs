@@ -38,6 +38,9 @@ pub struct Track {
     pub bpm_override: bool,
     #[serde(default)]
     pub edited: bool,
+    /// The energy comes from listening to the song and not from its tags.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub measured: bool,
     #[serde(default)]
     pub music_provenance: crate::music_policy::MusicProvenance,
 }
@@ -268,6 +271,7 @@ fn read_track(path: &Path) -> Result<Option<Track>, LoftyError> {
         mood_override: None,
         lyric_themes,
         edited: false,
+        measured: false,
         music_provenance: crate::music_policy::MusicProvenance::default(),
         genre,
         duration_secs: audio.properties().duration().as_secs_f32(),

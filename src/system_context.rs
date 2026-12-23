@@ -1,4 +1,4 @@
-//! Bardwidth v0.23.0 | Scoped OS activity signals without microphone or content recording.
+//! Bardwidth v0.24.0 | Scoped OS activity signals without microphone or content recording.
 
 #[cfg(any(windows, test))]
 mod calls;
@@ -27,6 +27,23 @@ const AUDIBLE_HOLD: Duration = Duration::from_millis(1500);
 const MAX_GAME_LEVELS: usize = 200;
 
 type GameLevels = Arc<Mutex<VecDeque<(Instant, f32)>>>;
+
+/// Let a game and everything else go first. Only the thread that calls this steps back.
+pub fn work_in_the_background() {
+    #[cfg(target_os = "linux")]
+    // SAFETY: Zero names the calling thread. A failure leaves its priority as it was.
+    unsafe {
+        libc::setpriority(libc::PRIO_PROCESS, 0, 15);
+    }
+    #[cfg(windows)]
+    // SAFETY: The handle names the calling thread and needs no closing.
+    unsafe {
+        use ::windows::Win32::System::Threading::{
+            GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_LOWEST,
+        };
+        let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_LOWEST);
+    }
+}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum AudioScope {

@@ -813,6 +813,291 @@ fn the_reported_mayhem_sequence_changes_once_for_the_fight_that_lasts() {
     assert_eq!(session.view.automatic_transitions, 1);
 }
 
+/// A library with songs of every energy, playing one of them in a followed game.
+fn game_with_songs(session: &mut Session, playing: u8) -> Track {
+    let mut songs = Vec::new();
+    for energy in 0..3_u8 {
+        for index in 0..10 {
+            songs.push(local(
+                &format!("energy-{energy}-{index}"),
+                &format!("Composer {energy} {index}"),
+                "Soundtrack",
+                energy,
+                Mood::Any,
+            ));
+        }
+    }
+    let song = songs[usize::from(playing) * 10].clone();
+    let db = Arc::make_mut(&mut session.view.db);
+    db.set_mode(SourceMode::Personal);
+    db.merge(songs);
+    session.update_scene_focus(
+        Some(Window {
+            handle: 71,
+            pid: 71,
+        }),
+        None,
+    );
+    session.track_started(&song, TrackStart::default());
+    session.view.length = 3_600.0;
+    song
+}
+
+fn moment(session: &mut Session, scene: Situation, energy: u8) {
+    session.view.scene = Some(scene);
+    session.set_scene_music(
+        Some(scene),
+        SituationRule {
+            energy,
+            mood: Mood::Any,
+        },
+    );
+}
+
+#[test]
+fn whatever_happens_in_a_game_every_song_gets_its_minimum() {
+    use adaptive_music::PlayAtLeast;
+    let scenes = [
+        (Situation::Exploration, 0),
+        (Situation::Traversal, 1),
+        (Situation::Combat, 2),
+        (Situation::Boss, 2),
+        (Situation::Menu, 0),
+        (Situation::Waiting, 0),
+        (Situation::Loading, 0),
+        (Situation::Victory, 1),
+        (Situation::Death, 0),
+        (Situation::LowHealth, 2),
+    ];
+    for (round, at_least) in PlayAtLeast::ALL.into_iter().enumerate() {
+        let (_directory, mut session) = session();
+        session.handle(Command::PlayAtLeast(at_least));
+        game_with_songs(&mut session, 1);
+        let origin = Instant::now();
+        let mut random = 77 + round as u32;
+        let mut next = || {
+            random = random.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            random >> 16
+        };
+        let (mut last_start, mut changes, mut until) = (0, 0, 0);
+        let mut scene = scenes[0];
+        for second in 0..3_600_u64 {
+            if second >= until {
+                scene = scenes[next() as usize % scenes.len()];
+                // Some moments last a breath and some last minutes.
+                until = second + [1, 3, 8, 20, 60, 240][next() as usize % 6];
+            }
+            let now = origin + Duration::from_secs(second);
+            let signal = GameSignal {
+                situation: scene.0,
+                observed_at: now,
+                expires_at: now + Duration::from_secs(2),
+            };
+            session.scene_tracker.observe_game_signal(now, Some(signal));
+            let reading = session
+                .scene_tracker
+                .update_after_capture(now, None, None, None, CaptureState::Missing)
+                .unwrap();
+            moment(&mut session, reading.situation, scene.1);
+            session.view.elapsed = (second - last_start) as f32;
+            if let Some((song, start)) =
+                session.scene_transition_request(Some(reading.evidence), now)
+            {
+                assert!(
+                    (second - last_start) as f32 >= at_least.seconds(),
+                    "{at_least:?}: replaced after {} seconds",
+                    second - last_start
+                );
+                assert_eq!(song.energy, scene.1);
+                session.track_started(&song, start);
+                session.view.length = 3_600.0;
+                last_start = second;
+                changes += 1;
+            }
+        }
+        match at_least {
+            PlayAtLeast::WholeSong => assert_eq!(changes, 0),
+            _ => assert!((3..=70).contains(&changes), "{at_least:?}: {changes}"),
+        }
+    }
+}
+
+#[test]
+fn a_song_that_is_almost_over_is_left_to_end() {
+    let (_directory, mut session) = session();
+    game_with_songs(&mut session, 0);
+    let evidence = fresh_local_scene(&mut session, Situation::Combat, false);
+    sustain_music_reading(&mut session, Situation::Combat, evidence, 5);
+    session.view.length = 200.0;
+    session.view.elapsed = 180.0;
+    let mut request =
+        |session: &mut Session| session.scene_transition_request(Some(evidence), Instant::now());
+    assert!(request(&mut session).is_none());
+    assert_eq!(session.view.adaptive_response, AdaptiveStatus::AlmostOver);
+    session.view.elapsed = 150.0;
+    let (song, _) = request(&mut session).unwrap();
+    assert_eq!(song.energy, 2);
+}
+
+#[test]
+fn a_strong_song_steps_back_in_quiet_moments_and_never_when_it_was_chosen() {
+    let (_directory, mut session) = session();
+    let battle = game_with_songs(&mut session, 2);
+    let mut softness = |session: &mut Session, scene, energy| {
+        moment(session, scene, energy);
+        session.follow_inside_song();
+        session.view.softness
+    };
+    assert_eq!(softness(&mut session, Situation::Combat, 2), 0.0);
+    assert_eq!(softness(&mut session, Situation::Traversal, 1), 0.5);
+    assert_eq!(softness(&mut session, Situation::Exploration, 0), 1.0);
+    assert_eq!(softness(&mut session, Situation::Combat, 2), 0.0);
+    // The switch is the listener's.
+    session.handle(Command::SofterWhenQuiet(false));
+    assert_eq!(softness(&mut session, Situation::Exploration, 0), 0.0);
+    session.handle(Command::SofterWhenQuiet(true));
+    assert_eq!(softness(&mut session, Situation::Exploration, 0), 1.0);
+    // A song that was asked for keeps its full sound.
+    let start = TrackStart {
+        requested: true,
+        ..TrackStart::default()
+    };
+    session.track_started(&battle, start);
+    assert_eq!(session.view.softness, 0.0);
+    assert_eq!(softness(&mut session, Situation::Exploration, 0), 0.0);
+    // A calm song has nothing to step back from.
+    game_with_songs(&mut session, 0);
+    assert_eq!(softness(&mut session, Situation::Exploration, 0), 0.0);
+    assert_eq!(softness(&mut session, Situation::Combat, 2), 0.0);
+}
+
+#[test]
+fn only_a_song_that_starts_by_itself_in_a_fight_skips_its_introduction() {
+    use adaptive_music::PlayAtLeast;
+    let (_directory, mut session) = session();
+    let battle = game_with_songs(&mut session, 2);
+    let mut analysis = crate::audio_analysis::Analysis::default();
+    analysis.map = Arc::new(crate::song_map::tests::song(200, 120.0, |time| {
+        time >= 40.0
+    }));
+    Arc::make_mut(&mut session.view.db).record_analysis(&battle.id, analysis);
+    let automatic = TrackStart {
+        automatic: true,
+        fade: 4.0,
+        ..TrackStart::default()
+    };
+    moment(&mut session, Situation::Combat, 2);
+    let start = session.opening(&battle, automatic);
+    assert!((36.0..=44.0).contains(&start), "{start}");
+    let requested = TrackStart {
+        requested: true,
+        ..automatic
+    };
+    assert_eq!(session.opening(&battle, requested), 0.0);
+    assert_eq!(session.opening(&battle, TrackStart::default()), 0.0);
+    moment(&mut session, Situation::Exploration, 0);
+    assert_eq!(session.opening(&battle, automatic), 0.0);
+    moment(&mut session, Situation::Combat, 2);
+    session.handle(Command::PlayAtLeast(PlayAtLeast::WholeSong));
+    assert_eq!(session.opening(&battle, automatic), 0.0);
+}
+
+/// A real file with a chord, or with a chord and full percussion.
+fn write_song(path: &Path, seconds: usize, strong: bool) {
+    let samples: Vec<i16> = crate::song_map::tests::samples(seconds, 130.0, |_| strong)
+        .map(|sample| (sample.clamp(-1.0, 1.0) * 32_000.0) as i16)
+        .collect();
+    let data = samples.len() as u32 * 2;
+    let mut file = Vec::with_capacity(data as usize + 44);
+    file.extend_from_slice(b"RIFF");
+    file.extend_from_slice(&(36 + data).to_le_bytes());
+    file.extend_from_slice(b"WAVEfmt ");
+    file.extend_from_slice(&16_u32.to_le_bytes());
+    file.extend_from_slice(&1_u16.to_le_bytes());
+    file.extend_from_slice(&1_u16.to_le_bytes());
+    file.extend_from_slice(&22_050_u32.to_le_bytes());
+    file.extend_from_slice(&44_100_u32.to_le_bytes());
+    file.extend_from_slice(&2_u16.to_le_bytes());
+    file.extend_from_slice(&16_u16.to_le_bytes());
+    file.extend_from_slice(b"data");
+    file.extend_from_slice(&data.to_le_bytes());
+    samples
+        .iter()
+        .for_each(|sample| file.extend_from_slice(&sample.to_le_bytes()));
+    fs::write(path, file).unwrap();
+}
+
+#[test]
+fn files_without_tags_are_listened_to_once_and_choices_stay() {
+    let (directory, mut session) = session();
+    let song = |name: &str, strong, seconds| {
+        let path = directory.path().join(format!("{name}.wav"));
+        write_song(&path, seconds, strong);
+        Track {
+            id: name.into(),
+            path,
+            title: name.into(),
+            duration_secs: seconds as f32,
+            energy: 1,
+            ..Track::default()
+        }
+    };
+    let quiet = song("quiet", false, 40);
+    let strong = song("strong", true, 40);
+    let edited = Track {
+        edited: true,
+        ..song("edited", true, 40)
+    };
+    let tagged = Track {
+        tagged_mood: Mood::Ambient,
+        ..song("tagged", true, 40)
+    };
+    let jingle = song("jingle", true, 8);
+    let missing = Track {
+        id: "missing".into(),
+        path: directory.path().join("gone.wav"),
+        title: "missing".into(),
+        energy: 1,
+        ..Track::default()
+    };
+    let db = Arc::make_mut(&mut session.view.db);
+    db.set_mode(SourceMode::Personal);
+    db.merge(vec![quiet, strong, edited, tagged, jingle, missing]);
+    let mut now = Instant::now();
+    let deadline = now + Duration::from_secs(30);
+    let read = |session: &Session, id: &str| {
+        let song = session.view.db.find(id).unwrap();
+        (song.energy, song.measured)
+    };
+    while !(read(&session, "quiet").1 && read(&session, "strong").1) {
+        assert!(Instant::now() < deadline, "the files were not read in time");
+        now += Duration::from_secs(2);
+        session.read_ahead(now);
+        thread::sleep(Duration::from_millis(5));
+    }
+    // One more round, so the file that is gone was tried as well.
+    for _ in 0..40 {
+        now += Duration::from_secs(2);
+        session.read_ahead(now);
+        thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(read(&session, "quiet"), (0, true));
+    assert_eq!(read(&session, "strong"), (2, true));
+    for id in ["edited", "tagged", "jingle", "missing"] {
+        assert_eq!(read(&session, id), (1, false), "{id}");
+    }
+    assert_eq!(session.view.unmeasured, 0);
+    let saved = serde_json::to_string(session.view.db.as_ref()).unwrap();
+    let mut restored: Catalog = serde_json::from_str(&saved).unwrap();
+    restored.refresh();
+    assert!(
+        restored
+            .songs
+            .iter()
+            .all(|song| { !song.wants_measuring() || song.id == "missing" })
+    );
+}
+
 #[test]
 fn delayed_scene_buffers_cannot_interrupt_a_newly_started_track() {
     let (_directory, mut session) = session();

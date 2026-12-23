@@ -2,7 +2,7 @@
 #[cfg(test)]
 use crate::installed_games::DetectedGame;
 use crate::{
-    adaptive_music::{self, Status as AdaptiveStatus},
+    adaptive_music::{self, PlayAtLeast, Status as AdaptiveStatus},
     audio::{Entry, OutputDevice, OutputHealth, Player, output_devices},
     auto_cues,
     catalog::{
@@ -50,6 +50,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+mod ahead;
 mod listening;
 pub use listening::{Found, FoundUse};
 
@@ -354,6 +355,8 @@ pub enum Command {
     Adaptive(bool),
     Target(TargetMode, Vec<String>),
     Away(AwayMode),
+    PlayAtLeast(PlayAtLeast),
+    SofterWhenQuiet(bool),
     GameGenre(String, GameGenre),
     FixedIntensity(String, Option<u8>),
     SceneRule(String, Situation, Option<SituationRule>),
@@ -445,6 +448,8 @@ pub struct View {
     pub automatic_transitions: u64,
     /// 0 while a song plays in full, up to 1 while it steps back in a quiet moment.
     pub softness: f32,
+    /// Local songs whose energy is still a guess from their tags.
+    pub unmeasured: usize,
     pub tracks_started: u64,
     pub system_status: String,
     pub capture_status: CaptureStatus,
@@ -759,6 +764,7 @@ struct Session {
     lookahead: Option<Online>,
     local_preparation: Option<LocalPreparation>,
     local_prepared: Option<String>,
+    ahead: ahead::Ahead,
     pending_selection_reason: Option<(String, String)>,
     selection_origin: Option<&'static str>,
     discovery: Option<Discovery>,
@@ -897,6 +903,7 @@ impl Session {
             lookahead: None,
             local_preparation: None,
             local_prepared: None,
+            ahead: ahead::Ahead::default(),
             pending_selection_reason: None,
             selection_origin: None,
             discovery: None,
@@ -2626,7 +2633,7 @@ impl Session {
         {
             self.clear_online_start();
         }
-        if self.local_prepared.as_deref() != Some(&song.id) {
+        if self.local_prepared.as_deref() != Some(&song.id) && !self.ahead.is_ready(&song.id) {
             return self.prepare_local(song, start);
         }
         let level = self.view.db.track_level(&song.id);
@@ -2669,6 +2676,12 @@ impl Session {
         }
         self.local_preparation = None;
         self.local_prepared = None;
+        if let Some(reading) = self.ahead.hand_over(&song.id, start) {
+            self.local_preparation = Some(reading);
+            self.view.preparing_local = Some(song.title.clone());
+            self.view.pending_playback = true;
+            return Ok(());
+        }
         let path = song.path.clone();
         let cancel = Arc::new(AtomicBool::new(false));
         let worker_cancel = cancel.clone();
@@ -2724,6 +2737,9 @@ impl Session {
                 return;
             }
         };
+        if analysis.level.frames > 0 {
+            self.ahead.mark_ready(&song.id);
+        }
         Arc::make_mut(&mut self.view.db).record_analysis(&song.id, analysis);
         if task
             .start
@@ -4396,6 +4412,8 @@ impl Session {
                 }
             }
             Fade(secs) => Arc::make_mut(db).fade = secs.clamp(0.5, 12.),
+            PlayAtLeast(choice) => Arc::make_mut(db).play_at_least = choice,
+            SofterWhenQuiet(enabled) => Arc::make_mut(db).softer_when_quiet = enabled,
             ResumePrevious => {
                 self.retry_intent = None;
                 self.view.retry_message.clear();
@@ -5068,6 +5086,7 @@ impl Session {
         self.collect_local();
         self.collect_lookahead();
         self.collect_online();
+        self.read_ahead(Instant::now());
         if self.reselect {
             self.refill_auto_queue();
         }

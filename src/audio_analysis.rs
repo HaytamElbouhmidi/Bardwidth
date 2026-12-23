@@ -132,6 +132,50 @@ pub fn local(path: &Path, cancel: &AtomicBool) -> Result<Analysis, String> {
     Ok(analyze_source(source, cancel, ANALYSIS_BUDGET))
 }
 
+/// How energetic a file sounds, from one minute out of its middle part. Reading all of it takes
+/// four times as long and hardly ever changes the answer.
+pub fn energy(path: &Path, cancel: &AtomicBool) -> Option<u8> {
+    const MINUTE: usize = 60;
+    crate::system_context::work_in_the_background();
+    let open = || Decoder::try_from(File::open(path).ok()?).ok();
+    let mut source = open()?;
+    if let Some(length) = source.total_duration()
+        && length > Duration::from_secs(100)
+        && source.try_seek(length.mul_f32(0.3)).is_err()
+    {
+        source = open()?;
+    }
+    let (channels, rate) = (usize::from(source.channels()), source.sample_rate());
+    if channels == 0 || channels > 8 {
+        return None;
+    }
+    let mut listener = Listener::new(rate)?;
+    let _guard = acquire_worker(cancel, ANALYSIS_BUDGET)?;
+    let started = Instant::now();
+    for frame in 0..rate as usize * MINUTE {
+        if frame % 8192 == 0
+            && (cancel.load(Ordering::Relaxed) || started.elapsed() >= ANALYSIS_BUDGET)
+        {
+            return None;
+        }
+        let mut mixed = 0.0;
+        let mut ended = false;
+        for _ in 0..channels {
+            match source.next() {
+                Some(sample) if sample.is_finite() => mixed += sample,
+                Some(_) => return None,
+                None => ended = true,
+            }
+        }
+        if ended {
+            break;
+        }
+        listener.push(mixed / channels as f32);
+    }
+    let map = listener.finish();
+    (!map.is_empty() && map.measured.valid()).then(|| map.measured.energy())
+}
+
 fn acquire_worker(cancel: &AtomicBool, budget: Duration) -> Option<MutexGuard<'static, ()>> {
     let waiting = Instant::now();
     loop {

@@ -1,6 +1,7 @@
-//! Bardwidth v0.23.0 | What the game is doing, the music it gets and which games are followed.
+//! Bardwidth v0.24.0 | What the game is doing, the music it gets and which games are followed.
 use super::*;
 use crate::{
+    adaptive_music::PlayAtLeast,
     catalog::ENERGY_HELP,
     game::{CaptureIssue, CaptureMode},
 };
@@ -48,6 +49,7 @@ impl App {
             widgets::heading(ui, "Music energy", ENERGY_ABOUT);
             self.energy_control(ui, v, true);
         });
+        widgets::card(ui, "", |ui| self.song_changes(ui, v));
         widgets::card(ui, "", |ui| self.followed_games(ui, v));
         widgets::card(ui, "", |ui| self.away_choice(ui, v));
         CollapsingHeader::new(format!(
@@ -84,6 +86,32 @@ impl App {
         if explained && let Some((.., help)) = choices.iter().find(|(value, ..)| *value == current)
         {
             widgets::note(ui, help);
+        }
+    }
+
+    /// How long a song stays, and what happens to it when the game gets quiet.
+    fn song_changes(&self, ui: &mut Ui, v: &View) {
+        widgets::heading(
+            ui,
+            "Every song plays at least",
+            "Bardwidth never changes a song by itself before this time is over, whatever happens in your game. Next, a song you pick and your other choices always work at once.",
+        );
+        let choices = PlayAtLeast::ALL.map(|choice| (choice, choice.label(), choice.help()));
+        if let Some(choice) = widgets::segmented(ui, "play-at-least", v.db.play_at_least, &choices)
+        {
+            self.send(Command::PlayAtLeast(choice));
+        }
+        widgets::note(ui, v.db.play_at_least.help());
+        ui.add_space(8.);
+        let mut softer = v.db.softer_when_quiet;
+        if widgets::explain(
+            widgets::switch(ui, &mut softer, "Softer in quiet moments"),
+            "Softer in quiet moments",
+            "When a fight is over, a powerful song gets softer and goes on. It opens up again with the next fight, so the music follows your game without changing the song.",
+        )
+        .changed()
+        {
+            self.send(Command::SofterWhenQuiet(softer));
         }
     }
 

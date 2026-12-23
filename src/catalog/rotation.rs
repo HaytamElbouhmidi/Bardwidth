@@ -773,9 +773,6 @@ mod tests {
                 .id,
             "local-2"
         );
-        let mut blocked = BTreeSet::from(["local-0".into()]);
-        catalog.block_matching_recordings(&mut blocked);
-        assert!(blocked.contains("local-1"));
         catalog.played("local-2");
         catalog = restored(&catalog);
         let current = VecDeque::from(["local-2".into()]);
@@ -792,6 +789,74 @@ mod tests {
         catalog.played("local-1");
         assert_eq!(catalog.recent.len(), 2);
         assert_eq!(catalog.recent.front().unwrap().sequence, 3);
+    }
+
+    #[test]
+    fn a_jingle_never_plays_by_itself_while_there_is_a_longer_song() {
+        let mut catalog = Catalog::default();
+        let lengths = [6.0, 30.0, 44.0, 150.0, 0.0];
+        catalog.merge(
+            lengths
+                .iter()
+                .enumerate()
+                .map(|(index, seconds)| Track {
+                    duration_secs: *seconds,
+                    ..song(index, 0, Mood::Ambient)
+                })
+                .collect(),
+        );
+        let picks = |catalog: &Catalog| {
+            catalog.preview_for_situation(rule(), None, &VecDeque::new(), &BTreeSet::new(), 9)
+        };
+        let mut long = picks(&catalog);
+        long.sort();
+        // A length of zero is unknown, which is common for songs from a search.
+        assert_eq!(long, ["local-3", "local-4"]);
+        let mut only_short = Catalog::default();
+        only_short.merge(vec![Track {
+            duration_secs: 30.0,
+            ..song(1, 0, Mood::Ambient)
+        }]);
+        assert_eq!(picks(&only_short), ["local-1"], "better than silence");
+    }
+
+    #[test]
+    fn a_change_takes_the_right_energy_and_nothing_that_was_just_heard() {
+        let mut catalog = Catalog {
+            rotation_seed: 5,
+            ..Catalog::default()
+        };
+        catalog.merge(
+            (0..9)
+                .map(|index| song(index, (index / 3) as u8, Mood::Any))
+                .collect(),
+        );
+        let rule = SituationRule {
+            energy: 2,
+            mood: Mood::Tense,
+        };
+        let pick = |catalog: &Catalog, current: &str| {
+            let current = catalog.find(current).unwrap();
+            let history = VecDeque::from([current.id.clone()]);
+            catalog
+                .pick_for_change(rule, None, current, &history, &BTreeSet::new())
+                .map(|song| song.id.clone())
+        };
+        assert!(
+            ["local-6", "local-7", "local-8"]
+                .contains(&pick(&catalog, "local-0").unwrap().as_str())
+        );
+        // Songs with the right energy that were just heard give way to the next closest.
+        for id in ["local-6", "local-7", "local-8", "local-0"] {
+            catalog.played(id);
+        }
+        let next = pick(&catalog, "local-0").unwrap();
+        assert!(
+            ["local-3", "local-4", "local-5"].contains(&next.as_str()),
+            "{next}"
+        );
+        // An upbeat song is not swapped for another upbeat one.
+        assert_eq!(pick(&catalog, "local-3"), None);
     }
 
     #[test]

@@ -1211,6 +1211,100 @@ mod tests {
         assert_eq!(f32::from_bits(master.volume.load(Relaxed)), 0.6);
     }
 
+    /// Loudness of a tone while a song is softened, relative to its full sound.
+    fn softened(frequency: f32) -> f32 {
+        let rate = 48_000;
+        let tone = |frames: usize| -> Vec<f32> {
+            (0..frames)
+                .map(|frame| {
+                    let time = frame as f32 / rate as f32;
+                    0.5 * (time * frequency * std::f32::consts::TAU).sin()
+                })
+                .collect()
+        };
+        let controls = Arc::new(Controls::default());
+        let source = SamplesBuffer::new(1, rate, tone(rate as usize * 3));
+        let mut voice = Voice::new(source, Arc::new(Master::default()), controls.clone(), 0);
+        let loudness = |samples: Vec<f32>| {
+            (samples.iter().map(|sample| sample * sample).sum::<f32>() / samples.len() as f32)
+                .sqrt()
+        };
+        let full = loudness(voice.by_ref().take(24_000).collect());
+        controls.request_soften(1.0, 0.5);
+        voice.by_ref().take(48_000).for_each(drop);
+        loudness(voice.by_ref().take(24_000).collect()) / full
+    }
+
+    #[test]
+    fn a_softened_song_is_quieter_and_less_bright_and_returns_to_its_exact_sound() {
+        let (bass, treble) = (softened(110.0), softened(8_000.0));
+        assert!((0.60..0.72).contains(&bass), "{bass}");
+        assert!((0.25..0.50).contains(&treble), "{treble}");
+
+        let controls = Arc::new(Controls::default());
+        let source = SamplesBuffer::new(2, 1_000, vec![0.5; 12_000]);
+        let mut voice = Voice::new(source, Arc::new(Master::default()), controls.clone(), 0);
+        let before = voice.next().unwrap();
+        controls.request_soften(1.0, 1.0);
+        let down: Vec<_> = voice.by_ref().take(2_999).collect();
+        assert!(
+            down.windows(2)
+                .all(|pair| (pair[1] - pair[0]).abs() < 0.002)
+        );
+        assert!(*down.last().unwrap() < before * 0.75);
+        controls.request_soften(0.0, 0.5);
+        let up: Vec<_> = voice.by_ref().take(3_000).collect();
+        assert!(up.windows(2).all(|pair| (pair[1] - pair[0]).abs() < 0.002));
+        assert_eq!(*up.last().unwrap(), before, "the full sound is untouched");
+        controls.request_soften(f32::NAN, f32::NAN);
+        assert_eq!(voice.next().unwrap(), before);
+    }
+
+    #[test]
+    fn listening_time_counts_what_was_heard_and_not_the_position() {
+        let deck = |offset, heard, frames| {
+            let controls = Arc::new(Controls::default());
+            controls.frames.store(frames, Relaxed);
+            Deck {
+                path: PathBuf::new(),
+                clip: None,
+                duration: Some(Duration::from_secs(200)),
+                offset: Duration::from_secs(offset),
+                rate: 1_000,
+                controls,
+                level: None,
+                heard: Duration::from_secs(heard),
+            }
+        };
+        // Started at its strong part, forty seconds in.
+        let late = deck(40, 0, 5_000);
+        assert_eq!(late.position(), Duration::from_secs(45));
+        assert_eq!(late.listened(), Duration::from_secs(5));
+        // Moved to 150 seconds after twelve seconds of listening.
+        let moved = deck(150, 12, 3_000);
+        assert_eq!(moved.position(), Duration::from_secs(153));
+        assert_eq!(moved.listened(), Duration::from_secs(15));
+    }
+
+    #[test]
+    fn a_song_can_start_later_and_falls_back_to_its_beginning() {
+        let mut source = SamplesBuffer::new(1, 1_000, vec![0.5; 10_000]);
+        assert!(Player::skip_to(&mut source, 4.0));
+        assert_eq!(source.count(), 6_000);
+        for start in [0.0, -3.0, f32::NAN, f32::INFINITY] {
+            let mut source = SamplesBuffer::new(1, 1_000, vec![0.5; 10_000]);
+            assert!(Player::skip_to(&mut source, start), "{start}");
+            assert_eq!(source.count(), 10_000);
+        }
+        assert_eq!(
+            Entry::from(2.5),
+            Entry {
+                fade: 2.5,
+                start: 0.0
+            }
+        );
+    }
+
     #[test]
     fn saved_display_names_migrate_without_merging_different_outputs() {
         let unique = OutputDevice {

@@ -344,6 +344,9 @@ impl Track {
             self.genre.clone_from(&previous.genre);
             self.energy = previous.energy;
             self.edited = true;
+        } else if previous.measured {
+            self.energy = previous.energy;
+            self.measured = true;
         }
         if self.mood_override.is_none() {
             self.mood_override = previous.mood_override;
@@ -352,6 +355,19 @@ impl Track {
             self.bpm = previous.bpm;
             self.bpm_override = true;
         }
+    }
+
+    /// Its energy may come from its sound. A mood tag and a choice by the listener know better.
+    fn energy_is_a_guess(&self) -> bool {
+        !self.edited && self.tagged_mood == Mood::Any
+    }
+
+    /// A file that nobody listened to yet. A jingle is too short to be measured.
+    pub fn wants_measuring(&self) -> bool {
+        self.video_id().is_none()
+            && !self.measured
+            && self.energy_is_a_guess()
+            && !(self.duration_secs > 0.0 && self.duration_secs < 20.0)
     }
 
     pub fn soundtrack_mood(&self) -> Mood {
@@ -590,14 +606,8 @@ impl Catalog {
             .filter(|measured| measured.valid())
             .map(|measured| measured.energy());
         cached.insert(id.to_owned(), analysis);
-        // What the song sounds like replaces a guess from its tags, never a choice by the listener.
-        if let Some(energy) = measured
-            && let Some(index) = self
-                .songs
-                .iter()
-                .position(|song| song.id == id && !song.edited && song.energy != energy)
-        {
-            Arc::make_mut(&mut self.songs)[index].energy = energy;
+        if let Some(energy) = measured {
+            self.record_energy(id, energy);
         }
         if self.audio_aliases.get(id) != previous_alias.as_ref() {
             self.refresh();
@@ -630,6 +640,18 @@ impl Catalog {
             .get(id)
             .map(|analysis| Arc::clone(&analysis.waveform))
             .filter(|waveform| !waveform.is_empty())
+    }
+
+    /// What a song sounds like replaces a guess from its tempo or genre.
+    pub fn record_energy(&mut self, id: &str, energy: u8) {
+        let energy = energy.min(2);
+        if let Some(index) = self.songs.iter().position(|song| {
+            song.id == id && song.energy_is_a_guess() && (!song.measured || song.energy != energy)
+        }) {
+            let song = &mut Arc::make_mut(&mut self.songs)[index];
+            song.energy = energy;
+            song.measured = true;
+        }
     }
 
     /// The strong and calm parts of a song that was read since the app started.
@@ -725,22 +747,6 @@ impl Catalog {
                 entry.sequence = self.play_sequence - index as u64;
             }
         }
-    }
-
-    pub fn block_matching_recordings(&self, blocked: &mut BTreeSet<String>) {
-        let recordings: HashSet<_> = blocked
-            .iter()
-            .filter_map(|id| self.recording_key(id))
-            .collect();
-        blocked.extend(
-            self.songs
-                .iter()
-                .filter(|song| {
-                    self.recording_key(&song.id)
-                        .is_some_and(|key| recordings.contains(key))
-                })
-                .map(|song| song.id.clone()),
-        );
     }
 
     pub fn is_disliked(&self, song: &Track) -> bool {
