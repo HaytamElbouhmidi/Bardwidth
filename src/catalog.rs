@@ -172,7 +172,11 @@ impl SourceMode {
 pub struct Request {
     pub id: String,
     pub next: bool,
+    /// Songs from elsewhere that played while this one waited for a fitting moment.
     pub waited: u8,
+    /// The playlist it was queued with.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub playlist: Option<String>,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -1221,6 +1225,7 @@ impl Catalog {
             id,
             next,
             waited: 0,
+            playlist: None,
         };
         if next {
             self.requests.push_front(request)
@@ -1261,14 +1266,22 @@ impl Catalog {
             recent.truncate(RECENT_RECORDINGS);
         }
         let mut requests = std::mem::take(&mut self.requests);
-        requests.retain(|r| self.recording_key(&r.id) != key.as_deref());
+        let mut had_its_turn = false;
+        requests.retain(|request| {
+            let played = self.recording_key(&request.id) == key.as_deref();
+            had_its_turn |= played && !request.next;
+            !played
+        });
         self.requests = requests;
         let active: HashSet<_> = self
             .active_requests()
             .map(|request| request.id.clone())
             .collect();
         for pending in &mut self.requests {
-            if !pending.next && active.contains(&pending.id) {
+            if had_its_turn {
+                // Many waiting songs take turns with other music.
+                pending.waited = 0;
+            } else if !pending.next && active.contains(&pending.id) {
                 pending.waited = pending.waited.saturating_add(1);
             }
         }
@@ -1452,18 +1465,26 @@ impl Catalog {
             .filter_map(|request| self.playable(&request.id).map(|song| (request, song)))
     }
 
-    /// A song the listener asked for whose turn it is: it comes next, waited long enough or fits.
+    /// The song the listener asked for whose turn it is. Songs to play next keep their order. The
+    /// others wait until their energy fits. When no such moment comes, the one that comes closest
+    /// plays after three songs from elsewhere.
     pub fn request_that_is_due(
         &self,
         rule: SituationRule,
         unavailable: &BTreeSet<String>,
     ) -> Option<&Track> {
-        let mut pending = self.pending_requests(unavailable);
+        let pending = self.pending_requests(unavailable);
+        if let Some((_, song)) = pending.clone().find(|(request, _)| request.next) {
+            return Some(song);
+        }
         pending
-            .clone()
-            .find(|(request, _)| request.next || request.waited >= MAX_WAIT)
-            .or_else(|| pending.find(|(_, song)| song.fit(rule) == (0, 0)))
-            .map(|(_, song)| song)
+            .map(|(request, song)| (song.fit(rule), request.waited, song))
+            .filter(|((energy, mood), waited, _)| {
+                // An unknown mood does not contradict the moment.
+                (*energy == 0 && *mood < 2) || *waited >= MAX_WAIT
+            })
+            .min_by_key(|(fit, ..)| *fit)
+            .map(|(.., song)| song)
     }
 
     fn pick_with_anchor(

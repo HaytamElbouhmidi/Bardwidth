@@ -1,10 +1,7 @@
 //! Bardwidth v0.25.0 | Songs that are read before a game asks for them.
 
 use super::*;
-use crate::{
-    audio_analysis::{self, Analysis},
-    catalog::PlaylistOrder,
-};
+use crate::audio_analysis::{self, Analysis};
 
 /// Between two files in the background, so a large library never keeps a computer busy.
 const PAUSE_BETWEEN_FILES: Duration = Duration::from_millis(400);
@@ -184,7 +181,7 @@ impl Session {
             return;
         }
         self.ahead.last_look = Some(now);
-        if plan && let Some(song) = self.playlist_song_to_hear(now) {
+        if plan && let Some(song) = self.song_to_hear(now) {
             if let Ok(online) = Self::online_task(song, None) {
                 self.ahead.listen_to(online, now);
             }
@@ -251,14 +248,15 @@ impl Session {
             })
     }
 
-    /// A playlist can only match a game when Bardwidth knows how its songs sound.
-    pub(super) fn playlist_song_to_hear(&self, now: Instant) -> Option<&Track> {
+    /// A song can only match a game when Bardwidth knows how it sounds. This is for a playlist
+    /// that plays alone and for songs that wait in the queue for a fitting moment.
+    pub(super) fn song_to_hear(&self, now: Instant) -> Option<&Track> {
         let fetching = |task: &Option<Online>| {
             task.as_ref()
                 .is_some_and(|task| matches!(task.state, OnlineState::Fetching(_)))
         };
-        let playlist = self.view.db.only()?;
-        if playlist.order != PlaylistOrder::Game
+        let db = &self.view.db;
+        if !db.follows_moments()
             || !self.running()
             || self.heard_seconds() < LISTEN_AFTER_SECONDS
             || !self.retries.can_attempt(now)
@@ -271,11 +269,20 @@ impl Session {
         {
             return None;
         }
-        self.view.db.songs_to_hear(playlist).find(|song| {
-            song.video_id().is_some()
-                && !self.unavailable.contains(&song.id)
-                && !self.ahead.gave_up(&song.id)
-        })
+        let waiting = db
+            .active_requests()
+            .filter(|request| !request.next)
+            .filter_map(|request| db.playable(&request.id))
+            .filter(|song| !song.energy_is_known());
+        db.only()
+            .into_iter()
+            .flat_map(|playlist| db.songs_to_hear(playlist))
+            .chain(waiting)
+            .find(|song| {
+                song.video_id().is_some()
+                    && !self.unavailable.contains(&song.id)
+                    && !self.ahead.gave_up(&song.id)
+            })
     }
 
     fn songs_to_measure(&self) -> impl Iterator<Item = &Track> {

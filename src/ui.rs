@@ -788,7 +788,7 @@ impl App {
         widgets::page(ui, "requests", |ui| {
             ui.horizontal(|ui| {
                 ui.label(widgets::bold(format!("Your requests  ·  {}", active.len()), 17.).color(p.text))
-                    .on_hover_text("Play next takes priority. When it fits waits for matching energy or three selections.");
+                    .on_hover_text("Songs to play next come first, in their order. The others wait until their energy fits your game. When no such moment comes, one of them plays after three other songs.");
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     let (possible, help) = if v.db.only().is_some() {
                         (
@@ -840,9 +840,9 @@ impl App {
         };
         let first = v.next.as_ref() == Some(&req.id);
         let status = if req.next {
-            "Play next".to_owned()
+            "Play next"
         } else {
-            format!("When it fits  ·  {}/3", req.waited.min(3))
+            "When it fits"
         };
         let (row, ()) = widgets::row(ui, 60., first, |ui, _| {
             self.thumbnail(ui, song, 44., true);
@@ -883,7 +883,7 @@ impl App {
                         ),
                     )
                     .on_hover_text(if req.next {
-                        "Wait for matching energy or three selections"
+                        "Wait until its energy fits your game, or for three other songs"
                     } else {
                         "Play right after the current song"
                     })

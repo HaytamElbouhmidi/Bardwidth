@@ -549,6 +549,10 @@ impl Engine {
             // window cannot overwrite a more recent library or exclusion list.
             let lock = lock_storage(&path);
             let mut session = Session::load(&path);
+            #[cfg(test)]
+            {
+                session.plays_sound = true;
+            }
             if let Err(e) = &lock {
                 session.read_only = true;
                 session.view.library_writable = false;
@@ -779,7 +783,9 @@ struct Session {
     discovery_category: usize,
     startup_searches: u8,
     playlist_import: Option<Arc<AtomicBool>>,
-    /// The first song of a playlist in the listener's order comes next.
+    /// Only a complete run of the player opens a real sound output. Unit tests stay silent.
+    #[cfg(test)]
+    plays_sound: bool,
     sensor: GameSensor,
     text_reader: TextReader,
     text_region: TextRegion,
@@ -918,6 +924,8 @@ impl Session {
             context_discovery_attempts: 0,
             discovery_category: 0,
             startup_searches: 0,
+            #[cfg(test)]
+            plays_sound: false,
             playlist_import: None,
             sensor: GameSensor::default(),
             text_reader: TextReader::default(),
@@ -1300,11 +1308,12 @@ impl Session {
         db.active_requests()
             .filter(|request| !self.unavailable.contains(&request.id))
             .filter_map(|request| db.playable(&request.id))
-            .find(|song| {
+            .filter(|song| {
                 song.fit(rule).0 < now
                     && !db.recent_scene_repeat(song)
                     && db.recording_key(&song.id) != db.recording_key(&current.id)
             })
+            .min_by_key(|song| song.fit(rule))
             .or_else(|| {
                 db.pick_for_change(
                     rule,
@@ -2270,6 +2279,16 @@ impl Session {
         self.resume_seek = None;
     }
 
+    /// The audio library shares Windows objects that live only as long as the thread that asked for
+    /// them first. In the app one thread owns the sound. The threads of unit tests come and go.
+    fn open_output(&self, device: Option<&str>) -> Result<Player, String> {
+        #[cfg(test)]
+        if !self.plays_sound {
+            return Err("Unit tests play no sound.".into());
+        }
+        Player::new_for_output(device)
+    }
+
     fn output(&mut self) -> Result<&mut Player, String> {
         if self.audio.is_none() {
             if self.output_missing
@@ -2281,7 +2300,7 @@ impl Session {
             }
             self.last_output_retry = Some(Instant::now());
             let preferred = self.view.db.output_device.as_deref();
-            match Player::new_for_output(preferred) {
+            match self.open_output(preferred) {
                 Ok(player) => {
                     if preferred.is_some()
                         && preferred != Some(player.output_identity().id.as_str())
@@ -2297,7 +2316,7 @@ impl Session {
                 Err(error)
                     if preferred.is_some() && self.view.db.playback.allow_default_fallback =>
                 {
-                    match Player::new_for_output(None) {
+                    match self.open_output(None) {
                         Ok(player) => {
                             self.audio = Some(player);
                             self.output_missing = false;
@@ -2494,7 +2513,7 @@ impl Session {
         let result = if let Some(player) = self.audio.as_mut() {
             player.set_output_device(device.as_deref())
         } else {
-            Player::new_for_output(device.as_deref()).map(drop)
+            self.open_output(device.as_deref()).map(drop)
         };
         match result {
             Ok(()) => {

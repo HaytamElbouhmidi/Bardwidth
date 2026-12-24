@@ -11,11 +11,11 @@ Open **Playlists**, paste the link of a public or unlisted playlist from YouTube
 Every song arrives with a check mark. Uncheck what you do not want. Loading a playlist only saves it, so the music that plays goes on until you decide:
 
 - **Play only this playlist.** Nothing but the checked songs plays, also after a restart, until you select **Play other music again**. **Now playing**, **Queue** and **Game sync** say so and offer the way back. Songs you pick or queue yourself still play.
-- **Add to queue.** The checked songs join your queue and mix with your other music.
+- **Add to queue.** The checked songs join your queue. Your other music goes on between or after them.
 
 ## Your order, or the one that fits the game
 
-- **Match the game.** Bardwidth arranges the songs itself and plays the one that fits what is happening. From the queue, each song waits until it fits.
+- **Match the game.** Bardwidth arranges the songs itself and plays the one that fits what is happening. From the queue, each song waits until it fits. When none of them does, one plays after three other songs.
 - **My order.** The songs play from top to bottom and then start over. Nothing in your game changes the song. Drag a song by its handle to move it, or right-click it to move it to the top or the end. From the queue, the songs play next, one after the other.
 
 **More > Back to the order on YouTube** undoes your own arrangement. **Update** loads the playlist again. Your check marks and your order stay.
@@ -24,7 +24,7 @@ The minimum play time from v0.24.0 counts for playlists as well, so no song is c
 
 ## Bardwidth listens to the playlist
 
-YouTube does not say whether a song is relaxed or powerful. While only a playlist plays and it matches the game, Bardwidth loads its songs one after the other in the background, a few per minute, and listens to each one once. The result is saved. The playlist shows how many songs it has not heard yet. Until then Bardwidth guesses from the title.
+YouTube does not say whether a song is relaxed or powerful. While a playlist that matches the game plays alone or waits in the queue, Bardwidth loads its songs one after the other in the background, a few per minute, and listens to each one once. The result is saved. The playlist shows how many songs it has not heard yet. Until then Bardwidth guesses from the title.
 
 ## Your filters still count
 
@@ -36,6 +36,7 @@ Bardwidth prepares the next song and one for the opposite kind of moment. When a
 
 ## Other improvements
 
+- **When it fits** in the queue does what it says. Songs from YouTube have no known mood, so they never counted as fitting and played after three other songs, in the order of the queue. Now their energy decides, and of several waiting songs the one that comes closest to the moment plays first.
 - Links without `https://`, links from the YouTube app and plain playlist numbers work. A link that cannot work says why, for example that a YouTube mix is different for everyone or that **Watch later** is private.
 - The page stays still while a playlist loads, and **Cancel** sits beside the link.
 - **Remove** offers **Undo**.

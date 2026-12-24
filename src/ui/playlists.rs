@@ -247,7 +247,7 @@ impl App {
                     widgets::explain(
                         note,
                         "Songs Bardwidth has not heard",
-                        "Whether a song is relaxed or powerful comes from its sound. While only this playlist plays, Bardwidth loads each song once in the background and listens to it. Until then it guesses from the title.",
+                        "Whether a song is relaxed or powerful comes from its sound. While only this playlist plays, or its songs wait in your queue, Bardwidth loads each song once in the background and listens to it. Until then it guesses from the title.",
                     );
                 }
             }
@@ -351,10 +351,15 @@ impl App {
                 self.send(Command::PlayOnly(Some(playlist.id.clone())));
             }
         }
+        if alone {
+            // Its songs play already, so there is nothing to add.
+            widgets::tag(ui, "Nothing else plays", Tone::Accent);
+            return;
+        }
         let queue = ui.add_enabled(!empty, action(ui, "Add to queue"));
         let help = match playlist.order {
             PlaylistOrder::Game => {
-                "The checked songs wait in your queue. Each one plays when it fits your game, mixed with your other music."
+                "The checked songs wait in your queue, and each one plays when it fits your game. When no such moment comes, one of them plays after three other songs."
             }
             PlaylistOrder::Mine => {
                 "The checked songs play next, one after the other in your order. Then your other music goes on."
@@ -370,9 +375,6 @@ impl App {
                 playlist.kept().cloned().collect(),
                 action,
             ));
-        }
-        if alone {
-            widgets::tag(ui, "Nothing else plays", Tone::Accent);
         }
     }
 

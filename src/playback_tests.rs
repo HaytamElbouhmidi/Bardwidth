@@ -1573,11 +1573,7 @@ fn songs_of_a_playlist_that_matches_the_game_are_heard_one_by_one() {
     let first = session.view.db.find(&members[0]).unwrap().clone();
     session.track_started(&first, TrackStart::default());
     session.view.playback_response = PlaybackDecision::default();
-    let wanted = |session: &Session, now| {
-        session
-            .playlist_song_to_hear(now)
-            .map(|song| song.id.clone())
-    };
+    let wanted = |session: &Session, now| session.song_to_hear(now).map(|song| song.id.clone());
     // The songs that play first are loaded first.
     session.view.elapsed = 5.0;
     assert_eq!(wanted(&session, now), None);
@@ -1649,6 +1645,35 @@ fn songs_of_a_playlist_that_matches_the_game_are_heard_one_by_one() {
         members[3]
     );
     assert!(!session.ahead.is_busy());
+}
+
+#[test]
+fn songs_that_wait_in_the_queue_for_a_fitting_moment_are_heard_as_well() {
+    let (_directory, mut session, members) = session_with_playlist();
+    let db = Arc::make_mut(&mut session.view.db);
+    for song in Arc::make_mut(&mut db.songs) {
+        song.edited = false;
+        song.energy = 1;
+    }
+    db.refresh();
+    let other = online("playlist010");
+    session.track_started(&other, TrackStart::default());
+    session.view.length = 200.0;
+    session.view.elapsed = 20.0;
+    let now = Instant::now();
+    assert!(session.song_to_hear(now).is_none(), "nothing waits");
+    let queue = |session: &mut Session, action| {
+        session.handle(Command::PlaylistBulk(
+            "PLmix".into(),
+            members.clone(),
+            action,
+        ));
+    };
+    queue(&mut session, PlaylistAction::QueueAdaptive);
+    assert_eq!(session.song_to_hear(now).unwrap().id, members[0]);
+    // Songs that play next in a fixed order need no listening.
+    queue(&mut session, PlaylistAction::QueueNext);
+    assert!(session.song_to_hear(now).is_none());
 }
 
 /// An hour with each of three games that I recorded, through the same steps as in the app.
@@ -2784,6 +2809,7 @@ fn old_saved_duplicate_requests_are_collapsed_on_reload() {
                 id,
                 next: true,
                 waited: 0,
+                playlist: None,
             }
         }));
     let path = directory.path().join("library.json");

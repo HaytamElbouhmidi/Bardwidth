@@ -182,6 +182,9 @@ impl Catalog {
             .playlist(id)
             .is_some_and(|playlist| playlist.kept().any(|song| self.can_play_alone(song)));
         if playable {
+            // The playlist brings these songs by itself, in the arrangement that counts now.
+            self.requests
+                .retain(|request| request.playlist.as_deref() != Some(id));
             self.only_playlist = Some(id.to_owned());
             self.playlist_song = None;
             self.refresh_members();
@@ -394,8 +397,12 @@ impl Catalog {
             .cloned()
             .collect();
         match action {
-            PlaylistAction::QueueNext => return self.queue_playlist_next(&ordered_ids),
-            PlaylistAction::QueueAdaptive => return self.queue_playlist(&ordered_ids, false),
+            PlaylistAction::QueueNext => {
+                return self.queue_playlist(playlist_id, &ordered_ids, true);
+            }
+            PlaylistAction::QueueAdaptive => {
+                return self.queue_playlist(playlist_id, &ordered_ids, false);
+            }
             PlaylistAction::Like | PlaylistAction::Dislike => {}
         }
 
@@ -429,11 +436,12 @@ impl Catalog {
         count
     }
 
+    #[cfg(test)]
     pub fn queue_playlist_next(&mut self, ordered_ids: &[String]) -> usize {
-        self.queue_playlist(ordered_ids, true)
+        self.queue_playlist("sample", ordered_ids, true)
     }
 
-    fn queue_playlist(&mut self, ordered_ids: &[String], next: bool) -> usize {
+    fn queue_playlist(&mut self, playlist: &str, ordered_ids: &[String], next: bool) -> usize {
         let mut seen = HashSet::new();
         let requests: Vec<_> = ordered_ids
             .iter()
@@ -447,6 +455,7 @@ impl Catalog {
                 id: id.clone(),
                 next,
                 waited: 0,
+                playlist: Some(playlist.to_owned()),
             })
             .collect();
         let mut previous = std::mem::take(&mut self.requests);
@@ -501,6 +510,60 @@ mod tests {
 
     fn none() -> BTreeSet<String> {
         BTreeSet::new()
+    }
+
+    #[test]
+    fn queued_songs_play_when_they_fit_and_take_turns_with_other_music() {
+        let mut db = library();
+        for (name, energy) in [("a", 0), ("b", 1), ("c", 2), ("d", 2)] {
+            let song = Arc::make_mut(&mut db.songs)
+                .iter_mut()
+                .find(|song| song.id == id(name))
+                .unwrap();
+            // YouTube tells nothing about the mood of these songs.
+            (song.energy, song.measured, song.genre) = (energy, true, String::new());
+        }
+        db.merge(["x1", "x2", "x3", "x4"].map(online).to_vec());
+        let all = ids(&["a", "b", "c", "d"]);
+        let queue = |db: &mut Catalog| {
+            assert_eq!(
+                db.apply_playlist_selection("mix", &all, PlaylistAction::QueueAdaptive),
+                4
+            );
+        };
+        queue(&mut db);
+        let due = |db: &Catalog, energy, mood| {
+            db.request_that_is_due(SituationRule { energy, mood }, &none())
+                .map(|song| song.id.clone())
+        };
+        // A fight takes the strong songs, not the first ones in the queue.
+        for name in ["c", "d"] {
+            assert_eq!(due(&db, 2, Mood::Tense), Some(id(name)));
+            db.played(&id(name));
+        }
+        // No other one fits a fight, so other music plays for three songs.
+        for other in ["x1", "x2", "x3"] {
+            assert_eq!(due(&db, 2, Mood::Tense), None, "before {other}");
+            db.played(&id(other));
+        }
+        assert_eq!(due(&db, 2, Mood::Tense), Some(id("b")), "the closest one");
+        db.played(&id("b"));
+        assert_eq!(due(&db, 2, Mood::Tense), None, "the last one waits again");
+        assert_eq!(due(&db, 0, Mood::Ambient), Some(id("a")));
+        // A song to play next comes before all of them and keeps its place.
+        queue(&mut db);
+        db.queue(id("x4"), true);
+        assert_eq!(due(&db, 0, Mood::Ambient), Some(id("x4")));
+        // The playlist that plays alone brings its songs by itself. Other requests stay.
+        assert!(db.play_only("mix"));
+        assert_eq!(
+            db.requests.iter().map(|r| r.id.clone()).collect::<Vec<_>>(),
+            ids(&["x4"])
+        );
+        // An older version wrote requests without the name of a playlist.
+        let old: Request =
+            serde_json::from_str(r#"{"id":"yt:old","next":false,"waited":2}"#).unwrap();
+        assert!(old.playlist.is_none() && old.waited == 2);
     }
 
     #[test]

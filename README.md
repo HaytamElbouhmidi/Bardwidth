@@ -298,13 +298,13 @@ Loading a playlist only saves it. Your music goes on as before until you choose 
 | Choice | What happens |
 | --- | --- |
 | **Play only this playlist** | Nothing but the checked songs plays, also after a restart, until you select **Play other music again**. Songs you pick or queue yourself still play. |
-| **Add to queue** | The checked songs join your queue and mix with your other music. |
+| **Add to queue** | The checked songs join your queue. Your other music goes on between or after them. |
 
 You also choose who arranges the songs:
 
 | Order | While only the playlist plays | From the queue |
 | --- | --- | --- |
-| **Match the game** | Bardwidth plays the song of the playlist that fits what is happening in your game. | Each song waits until it fits your game. |
+| **Match the game** | Bardwidth plays the song of the playlist that fits what is happening in your game. | Each song waits until it fits your game. When none of them does, one plays after three other songs. |
 | **My order** | The songs play from top to bottom and then start over. Nothing in your game changes the song. | The songs play next, one after the other. |
 
 ![A pasted playlist loads, one song loses its check mark, another one is dragged to the top, and then only the playlist plays](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/main/docs/playlist-v0.25.0.gif)
@@ -322,7 +322,7 @@ While only a playlist plays, **Now playing**, **Queue** and **Game sync** say so
 <details>
 <summary>How Bardwidth finds the song that fits</summary>
 
-YouTube does not say whether a song is relaxed or powerful. While only a playlist plays and it matches the game, Bardwidth loads its songs one after the other in the background, a few per minute, and listens to each one once. The result is saved. Until then Bardwidth guesses from the title. The playlist shows how many songs it has not heard yet.
+YouTube does not say whether a song is relaxed or powerful. While a playlist that matches the game plays alone or waits in the queue, Bardwidth loads its songs one after the other in the background, a few per minute, and listens to each one once. The result is saved. Until then Bardwidth guesses from the title. The playlist shows how many songs it has not heard yet.
 
 The [minimum play time](#choose-how-long-every-song-plays) counts for playlists as well. With only a few songs in a playlist, the same song comes back sooner than usual.
 
@@ -609,7 +609,7 @@ In **Library → Songs**, use **Play next** or **More → Queue when it fits**.
 ![The dedicated Queue screen in Dark mode with manual requests and adaptive suggestions](docs/queue-dark-v0.25.0.png)
 
 - **Play next** reserves the next slot, even when a song has a different energy. Your newest Play next request goes first.
-- **When it fits** looks for matching energy and mood. After three other selections, the request takes priority over automatic picks. Play next still comes first.
+- **When it fits** waits until the energy of the song fits your game. When no such moment comes, it plays after three other songs. Of several waiting songs, the one that comes closest to the moment plays first. Play next still comes before all of them.
 - **Queue** lets you play a request now, change its priority or remove it. The highlighted row is the next pick.
 - **Queue → Recently played** lists the songs you heard. Play or queue one again, or search for it when it was only borrowed from a search.
 - **More → Edit song details** lets you correct the genre, BPM, energy and mood in Bardwidth. Your original file stays unchanged.
