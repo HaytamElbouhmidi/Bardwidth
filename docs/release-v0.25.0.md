@@ -32,7 +32,7 @@ When songs of a playlist lie outside your music categories, languages or **Liked
 
 ## Fewer downloads
 
-Bardwidth prepares the next song and one for the opposite kind of moment. When a game went back and forth between fighting and walking, it downloaded the same songs from YouTube again and again. Now the last six songs stay in memory, up to 48 MiB. In a duel of four and a half minutes with a new playlist that made 19 downloads instead of 34, and 15 of them were songs it had never heard. This helps without a playlist as well.
+Bardwidth prepares the next song and one for the opposite kind of moment. When a game went back and forth between fighting and walking, it downloaded the same songs from YouTube again and again. Now the last six songs stay in memory, up to 48 MiB. Two duels of four and a half minutes with a new playlist needed 34 downloads before this change and 19 after it, and 15 of those 19 were songs it had never heard. This helps without a playlist as well.
 
 ## Other improvements
 
@@ -57,16 +57,16 @@ Reader ages stayed within the unchanged 2.5-second limit. The builds also checke
 
 ### Live runs
 
-LIVE_PLAYLIST
+On the build server, Bardwidth loaded a public playlist with 2,195 entries from YouTube in 7 seconds. It read the first 1,000 songs with their titles, channels and lengths.
 
 The complete player also ran beside real games on a Linux desktop, with their real sound and picture and with real playback. My test computer cannot open YouTube, so a stand-in delivered the songs from a folder, four seconds after Bardwidth asked for them:
 
 | Game | Playlist | What Bardwidth did |
 | --- | --- | --- |
 | Duel in OpenArena, four and a half minutes | 18 songs nobody had heard before, **Match the game** | The first song played six seconds after Play. Each song had its minute before a fight changed it, and strong songs got softer in every pause. All four songs came from the playlist |
-| Doom, three minutes | Three songs of 42 seconds, **My order** | LIVE_DOOM |
+| Doom, three minutes | Three songs of 42 seconds, **My order** | The first song started less than six seconds after Play, in the middle of a fight. The songs played in order and started over after the last one. Nothing in the game changed them, and each one was downloaded once |
 
-In the app itself I moved songs by hand, played a playlist alone, skipped through it past its end, changed its order while it played, restarted the app and went back to all music.
+In the app itself I moved songs by hand, added checked songs to the queue in both ways, played a playlist alone, skipped through it, changed its order while it played, restarted the app and went back to all music.
 
 ### Interface
 
@@ -77,7 +77,7 @@ The 34 [screenshots](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tes
 - The level meters of Windows still need a check beside a running game on a physical PC, and so does pressing **Update and restart** on Windows.
 - Nobody has judged the softer playback of v0.24.0 by ear yet.
 - The recorded games were played by their own demos and simple scripts.
-NOT_VERIFIED_YOUTUBE
+- YouTube asked the build server to sign in when it opened a single video, as in earlier builds. Loading a real playlist and searching worked there. Playing the songs of one was only tested with the stand-in described above.
 
 ## Known limits
 

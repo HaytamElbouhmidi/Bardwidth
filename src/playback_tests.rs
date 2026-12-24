@@ -1009,11 +1009,13 @@ fn nothing_but_the_playlist_plays_in_the_listeners_order_until_it_ends() {
     session.handle(Command::ClearQueue);
     assert!(session.view.db.auto_queue && session.view.db.only().is_some());
     assert_eq!(session.pick().unwrap().id, order[3]);
-    // The listener ends it. The current song stays.
+    // The listener ends it. The current song stays, and other music goes on after it.
     let current = session.view.current.clone();
+    Arc::make_mut(&mut session.view.db).auto_queue = false;
     session.handle(Command::PlayOnly(None));
     assert_eq!(session.view.current, current);
     assert!(session.view.db.only().is_none());
+    assert!(session.view.db.auto_queue);
     let everything: BTreeSet<_> = (0..11).map(|_| next_song(&mut session)).collect();
     assert!(everything.iter().any(|id| !members.contains(id)));
 }

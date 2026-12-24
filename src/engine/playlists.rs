@@ -202,6 +202,8 @@ impl Session {
         let db = Arc::make_mut(&mut self.view.db);
         let Some(id) = id else {
             db.play_everything();
+            // Whoever wants other music does not want silence after this song.
+            db.auto_queue = true;
             self.forget_automatic_starts();
             self.changed();
             return;
