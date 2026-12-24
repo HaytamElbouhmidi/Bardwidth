@@ -707,18 +707,26 @@ fn fixture_app(ctx: &Context, view: &View) -> App {
 }
 
 fn shape_text_position(shape: &Shape, label: &str) -> Option<Pos2> {
+    shape_text_rect(shape, label).map(|rect| rect.center())
+}
+
+fn shape_text_rect(shape: &Shape, label: &str) -> Option<Rect> {
     match shape {
         Shape::Text(text) if text.galley.text() == label => {
-            Some(text.pos + text.galley.size() * 0.5)
+            Some(Rect::from_min_size(text.pos, text.galley.size()))
         }
         Shape::Vec(shapes) => shapes
             .iter()
-            .find_map(|shape| shape_text_position(shape, label)),
+            .find_map(|shape| shape_text_rect(shape, label)),
         _ => None,
     }
 }
 
 fn text_position(ctx: &Context, label: &str) -> Option<Pos2> {
+    text_rect(ctx, label).map(|rect| rect.center())
+}
+
+fn text_rect(ctx: &Context, label: &str) -> Option<Rect> {
     let mut layers = ctx.memory(|memory| memory.layer_ids().collect::<Vec<_>>());
     layers.push(LayerId::background());
     let layers: Vec<_> = layers
@@ -733,9 +741,9 @@ fn text_position(ctx: &Context, label: &str) -> Option<Pos2> {
     ctx.graphics(|graphics| {
         layers.into_iter().rev().find_map(|(layer, transform)| {
             graphics.get(layer)?.all_entries().find_map(|clipped| {
-                shape_text_position(&clipped.shape, label)
-                    .filter(|point| clipped.clip_rect.contains(*point))
-                    .map(|point| transform * point)
+                shape_text_rect(&clipped.shape, label)
+                    .filter(|rect| clipped.clip_rect.contains(rect.center()))
+                    .map(|rect| transform * rect)
             })
         })
     })
@@ -969,8 +977,7 @@ impl eframe::App for CaptureApp {
                     db.note_playlist_song("sample:harbor");
                 }
                 db.refresh();
-                self.view.auto_queue =
-                    db.upcoming_in_order(Some("sample:harbor"), &BTreeSet::new(), 5);
+                self.view.auto_queue = db.upcoming_in_order(&BTreeSet::new(), 5);
                 self.view.next = self.view.auto_queue.first().cloned();
             }
             if screen.tab == Tab::Queue {

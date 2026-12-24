@@ -439,7 +439,8 @@ impl App {
                 }
             });
         }
-        if v.importing_playlist {
+        // The Playlists page shows this beside its link field.
+        if v.importing_playlist && self.tab != Tab::Playlists {
             ui.horizontal(|ui| {
                 appearance::busy_indicator(ui);
                 ui.label("Loading playlist…");

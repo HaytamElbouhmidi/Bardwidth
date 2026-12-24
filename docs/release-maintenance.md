@@ -1,6 +1,6 @@
 # Bardwidth release maintenance
 
-Version 0.24.0
+Version 0.25.0
 
 ## Portable Linux installation and updates
 
@@ -67,7 +67,7 @@ The v0.19.0 packaging configuration uses the unchanged official PP-OCRv6 tiny ON
 
 `windows/store-assets.json` records the exact external and embedded model sizes, SHA-256 values, and pinned upstream recognition revisions. Both desktop packaging jobs and Store packaging use those external download pins. `tools/gameplay/fetch.py --models` fetches the same v0.19.0 pair for reproduction. The application verifies model bytes before loading. Attribution, upstream configurations, dictionaries and the complete PaddleOCR Apache 2.0 license are recorded in [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md). The detector retains its separate CC BY-SA 4.0 notice.
 
-The portable installer selects fixed model pins by the requested release family. v0.18.x accepts the original 9,713,177-byte recognizer with SHA-256 `86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5`. v0.19.x through v0.24.x accept the 4,462,639-byte v6 recognizer with SHA-256 `9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6`. Both require the same 2,499,479-byte detector. Fresh installation and validation of an existing portable copy use the same version-specific size and hash checks. This lets the installer on main install or migrate v0.18 as well as later releases. A new release raises the version in `Cargo.toml`, `linux/install-portable.py` and `windows/store-assets.json` together, and the installer tests compare all three. Unknown release families and model substitutions are rejected until their pins receive an explicit maintenance update.
+The portable installer selects fixed model pins by the requested release family. v0.18.x accepts the original 9,713,177-byte recognizer with SHA-256 `86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5`. v0.19.x through v0.25.x accept the 4,462,639-byte v6 recognizer with SHA-256 `9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6`. Both require the same 2,499,479-byte detector. Fresh installation and validation of an existing portable copy use the same version-specific size and hash checks. This lets the installer on main install or migrate v0.18 as well as later releases. A new release raises the version in `Cargo.toml`, `linux/install-portable.py` and `windows/store-assets.json` together, and the installer tests compare all three. Unknown release families and model substitutions are rejected until their pins receive an explicit maintenance update.
 
 From v0.18.0, `src/game_text/detector_model.rs` adapts the verified detector in memory from a spatial shape of 800 rows by 600 columns to 384 rows by 640 columns. It adjusts the twelve corresponding INT64 crop endpoints. Learned weights, biases, operator attributes and classification thresholds remain unchanged, and the original detector file is never rewritten.
 

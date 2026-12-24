@@ -58,6 +58,11 @@ impl Clip {
         Ok(clip)
     }
 
+    /// The memory that its sound takes. Copies of a clip share it.
+    pub fn size(&self) -> usize {
+        self.data.len()
+    }
+
     pub fn decoder(&self) -> Result<Decoder<Cursor<Arc<[u8]>>>, String> {
         Decoder::builder()
             .with_data(Cursor::new(self.data.clone()))
@@ -105,6 +110,10 @@ pub fn load(id: &str, cancel: &AtomicBool) -> Result<Clip, Failure> {
     let url = video_url(id).ok_or("This YouTube video ID is invalid.")?;
     if cancel.load(Ordering::Relaxed) {
         return Err(classify_failure(CANCELLED));
+    }
+    #[cfg(test)]
+    if let Some(folder) = std::env::var_os("BARDWIDTH_SONGS_INSTEAD_OF_YOUTUBE") {
+        return tests::from_folder(folder.as_ref(), id, cancel);
     }
     let runtime = youtube_runtime::prepare(cancel).map_err(|message| {
         if cancel.load(Ordering::Relaxed) {
@@ -174,6 +183,11 @@ pub fn load(id: &str, cancel: &AtomicBool) -> Result<Clip, Failure> {
         .stderr(Stdio::piped());
 
     let (data, details) = download(command, cancel).map_err(classify_failure)?;
+    finish(data, details, cancel)
+}
+
+/// Turn a complete download into a song that can start at once.
+fn finish(data: Vec<u8>, details: Details, cancel: &AtomicBool) -> Result<Clip, Failure> {
     if cancel.load(Ordering::Relaxed) {
         return Err(classify_failure(CANCELLED));
     }
@@ -488,6 +502,26 @@ mod tests {
     const AAC_FLAT: &[u8] = include_bytes!("../tests/audio/aac-lc-flat.m4a");
     const AAC_FRAGMENTED: &[u8] = include_bytes!("../tests/audio/aac-lc-fragmented.m4a");
     const AAC_SILENCE: &[u8] = include_bytes!("../tests/audio/aac-lc-silence.m4a");
+
+    /// The complete player can run beside a real game without the network. The songs come from a
+    /// folder, after the time that a download takes.
+    pub(super) fn from_folder(
+        folder: &std::path::Path,
+        id: &str,
+        cancel: &AtomicBool,
+    ) -> Result<Clip, Failure> {
+        println!("        loads {id}");
+        for _ in 0..40 {
+            if cancel.load(Ordering::Relaxed) {
+                println!("        dropped {id}");
+                return Err(classify_failure(CANCELLED));
+            }
+            thread::sleep(Duration::from_millis(100));
+        }
+        let data = std::fs::read(folder.join(format!("{id}.m4a")))
+            .map_err(|_| classify_failure(UNAVAILABLE))?;
+        finish(data, Details::default(), cancel)
+    }
 
     #[test]
     fn actual_aac_lc_decodes_entire_flat_and_multifragment_tones_and_seeks() {

@@ -783,3 +783,28 @@ fn a_pasted_playlist_link_loads_from_the_page_and_from_search() {
     assert!(matches!(&h.sent()[..], [Command::LoadPlaylist(sent)] if sent == link));
     assert_eq!(h.app.tab, Tab::Playlists);
 }
+
+#[test]
+fn a_loading_playlist_can_be_cancelled_from_every_page() {
+    let mut h = Harness::new();
+    h.app.tab = Tab::Playlists;
+    let _ = h.frame(Vec::new());
+    let before = h.place_of("Bring your own playlist");
+    h.view.importing_playlist = true;
+    let _ = h.frame(Vec::new());
+    assert_eq!(
+        h.place_of("Bring your own playlist"),
+        before,
+        "nothing on the page jumps while the songs load"
+    );
+    assert!(!h.shows("Loading playlist…"));
+    for tab in [Tab::Playlists, Tab::Library] {
+        h.app.tab = tab;
+        let _ = h.frame(Vec::new());
+        h.click("Cancel", 176., WINDOW.x);
+        assert!(
+            matches!(&h.sent()[..], [Command::CancelPlaylistImport]),
+            "{tab:?}"
+        );
+    }
+}

@@ -92,9 +92,7 @@ impl App {
         widgets::page(ui, "playlists", |ui| {
             self.playlist_loader(ui, v);
             let Some(playlist) = shown else {
-                if !v.importing_playlist {
-                    self.no_playlists(ui);
-                }
+                self.no_playlists(ui);
                 return;
             };
             self.playlist_chooser(ui, v, &playlist);
@@ -116,13 +114,24 @@ impl App {
                     .min_size(vec2(width, 32.))
                     .char_limit(4_096)
                     .margin(Margin::symmetric(10, 7))
-                    .hint_text("Paste a YouTube playlist link"),
+                    .hint_text(if v.importing_playlist {
+                        "Loading the playlist…"
+                    } else {
+                        "Paste a YouTube playlist link"
+                    }),
             );
+            if v.importing_playlist {
+                appearance::busy_indicator(ui);
+                if ui.add(action(ui, "Cancel")).clicked() {
+                    self.send(Command::CancelPlaylistImport);
+                }
+                return;
+            }
             if std::mem::take(&mut self.playlist.focus_link) {
                 field.request_focus();
             }
             let entered = field.lost_focus() && ui.input(|input| input.key_pressed(Key::Enter));
-            let ready = !v.importing_playlist && !self.playlist.link.trim().is_empty();
+            let ready = !self.playlist.link.trim().is_empty();
             let load = ui.add_enabled(ready, primary(ui, "Load playlist"));
             if ready && (load.clicked() || entered) {
                 let link = std::mem::take(&mut self.playlist.link);

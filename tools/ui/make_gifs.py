@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bardwidth v0.24.0 | Encode native UI frame recordings as compact GitHub GIFs."""
+"""Bardwidth v0.25.0 | Encode native UI frame recordings as compact GitHub GIFs."""
 
 from __future__ import annotations
 
@@ -11,6 +11,19 @@ from pathlib import Path
 from PIL import Image
 
 
+def shared_palette(paths: list[Path]) -> Image.Image:
+    """One palette for the whole recording, so a color that appears later is not replaced."""
+    picked = [paths[round(step * (len(paths) - 1) / 7)] for step in range(8)]
+    sheet = None
+    for place, path in enumerate(picked):
+        with Image.open(path) as image:
+            rgb = image.convert("RGB")
+            if sheet is None:
+                sheet = Image.new("RGB", (rgb.width * 4, rgb.height * 2))
+            sheet.paste(rgb, (place % 4 * rgb.width, place // 4 * rgb.height))
+    return sheet.quantize(colors=192, method=Image.Quantize.MEDIANCUT)
+
+
 def make_gifs(source: Path, destination: Path) -> None:
     manifest = json.loads((source / "recordings.json").read_text())
     destination.mkdir(parents=True, exist_ok=True)
@@ -19,19 +32,17 @@ def make_gifs(source: Path, destination: Path) -> None:
         captured = sorted(recording["frames"], key=lambda item: item["seconds"])
         if len(captured) < 2:
             raise ValueError("A motion recording needs at least two native frames")
+        paths = [source / sample["file"] for sample in captured]
+        if not all(path.resolve().is_relative_to(source.resolve()) for path in paths):
+            raise ValueError("Frame paths must stay inside the capture directory")
         frames = []
         durations = []
-        palette = None
-        for index, sample in enumerate(captured):
-            path = source / sample["file"]
-            if not path.resolve().is_relative_to(source.resolve()):
-                raise ValueError("Frame paths must stay inside the capture directory")
+        palette = shared_palette(paths)
+        for index, (sample, path) in enumerate(zip(captured, paths)):
             with Image.open(path) as image:
                 rgb = image.convert("RGB")
                 if list(rgb.size) != manifest["viewport_pixels"]:
                     raise ValueError(f"Unexpected native frame dimensions in {path.name}")
-                if palette is None:
-                    palette = rgb.quantize(colors=192, method=Image.Quantize.MEDIANCUT)
                 frames.append(rgb.quantize(palette=palette, dither=Image.Dither.NONE))
             if index + 1 < len(captured):
                 seconds = captured[index + 1]["seconds"] - sample["seconds"]

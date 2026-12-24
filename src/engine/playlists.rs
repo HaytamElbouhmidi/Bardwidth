@@ -24,6 +24,24 @@ pub enum PlaylistChange {
     Restore(usize, Box<SavedPlaylist>),
 }
 
+impl PlaylistChange {
+    /// What the change means for the saved playlist.
+    pub(crate) fn apply(self, db: &mut Catalog, id: &str) {
+        match self {
+            Self::Check(songs, keep) => db.check_playlist_songs(id, &songs, keep),
+            Self::Arrange(songs) => db.arrange_playlist(id, &songs),
+            Self::YouTubeOrder => db.restore_youtube_order(id),
+            Self::Order(order) => db.set_playlist_order(id, order),
+            Self::LetThrough(true) => db.let_playlist_through(id),
+            Self::LetThrough(false) => db.filter_playlist(id),
+            Self::Remove => {
+                db.remove_playlist(id);
+            }
+            Self::Restore(index, playlist) => db.restore_playlist(index, *playlist),
+        }
+    }
+}
+
 impl Session {
     pub(super) fn begin_playlist(&mut self, raw: &str, tx: Sender<Command>) {
         self.view.playlist_error.clear();
@@ -138,18 +156,7 @@ impl Session {
         self.view.message.clear();
         let db = Arc::make_mut(&mut self.view.db);
         let plays_alone = db.only().is_some_and(|playlist| playlist.id == id);
-        match change {
-            PlaylistChange::Check(songs, keep) => db.check_playlist_songs(id, &songs, keep),
-            PlaylistChange::Arrange(songs) => db.arrange_playlist(id, &songs),
-            PlaylistChange::YouTubeOrder => db.restore_youtube_order(id),
-            PlaylistChange::Order(order) => db.set_playlist_order(id, order),
-            PlaylistChange::LetThrough(true) => db.let_playlist_through(id),
-            PlaylistChange::LetThrough(false) => db.filter_playlist(id),
-            PlaylistChange::Remove => {
-                db.remove_playlist(id);
-            }
-            PlaylistChange::Restore(index, playlist) => db.restore_playlist(index, *playlist),
-        }
+        change.apply(db, id);
         // Exceptions decide which songs count as playable.
         self.apply_filters();
         if plays_alone {
@@ -214,55 +221,74 @@ impl Session {
             let first = self
                 .view
                 .db
-                .next_in_order(None, &self.unavailable)
+                .next_in_order(&self.unavailable)
                 .is_some_and(|song| song.id == current);
             if self.view.db.is_playlist_song(&current) && (first || !in_order) {
                 Arc::make_mut(&mut self.view.db).note_playlist_song(&current);
                 return;
             }
-            self.playlist_from_start = in_order;
             self.acknowledge_play();
             self.advance(self.view.db.fade);
         } else {
             self.stop();
-            self.playlist_from_start = in_order;
             self.acknowledge_play();
             self.start_from_context();
         }
     }
 
-    /// The next song while a playlist plays alone. Songs the listener asked for come first.
-    pub(super) fn pick_from_playlist(&self) -> Option<&Track> {
+    /// Whether the playlist that plays alone leads to this song next. In a short playlist that can
+    /// be a song from a moment ago, or the current one again.
+    pub(super) fn playlist_leads_to(&self, id: &str) -> bool {
+        self.view.db.only().is_some() && self.pick().is_some_and(|next| next.id == id)
+    }
+
+    /// Whether a playlist song that was chosen before it was loaded should still start. Without
+    /// an answer the rules for all music decide.
+    pub(super) fn still_wanted_in_playlist(&self, song: &Track) -> Option<bool> {
         let db = &self.view.db;
-        let current = self
+        db.only()?;
+        if self.playlist_leads_to(&song.id) {
+            return Some(true);
+        }
+        if db.plays_in_order() {
+            return Some(false);
+        }
+        // Silence is worse than a song that sounds different from what its title promised.
+        let silent =
+            self.view.current.is_none() || self.audio.as_ref().is_some_and(|player| player.ended());
+        let again = self
             .view
             .current
             .as_deref()
-            .filter(|_| !self.playlist_from_start);
+            .is_some_and(|current| db.recording_key(current) == db.recording_key(&song.id));
+        (silent && !again && db.automatic_eligible(song) && !self.unavailable.contains(&song.id))
+            .then_some(true)
+    }
+
+    /// The next song while a playlist plays alone. Songs the listener asked for come first.
+    pub(super) fn pick_from_playlist(&self) -> Option<&Track> {
+        let db = &self.view.db;
         if db.plays_in_order() {
             return db
                 .request_that_is_due(self.desired_music(), &self.unavailable)
-                .or_else(|| db.next_in_order(current, &self.unavailable));
+                .or_else(|| db.next_in_order(&self.unavailable));
         }
         self.pick_candidate(&self.unavailable, &self.selection_history())
             .filter(|song| {
-                current
+                self.view
+                    .current
+                    .as_deref()
                     .is_none_or(|current| db.recording_key(current) != db.recording_key(&song.id))
             })
             // One song, or a playlist whose other songs cannot be loaded, plays again.
-            .or_else(|| db.next_in_order(current, &self.unavailable))
+            .or_else(|| db.next_in_order(&self.unavailable))
     }
 
     pub(super) fn playlist_suggestions(&self) -> Option<Vec<String>> {
         self.view.db.plays_in_order().then(|| {
-            let current = self
-                .view
-                .current
-                .as_deref()
-                .filter(|_| !self.playlist_from_start);
             self.view
                 .db
-                .upcoming_in_order(current, &self.unavailable, AUTO_QUEUE_LENGTH)
+                .upcoming_in_order(&self.unavailable, AUTO_QUEUE_LENGTH)
         })
     }
 }

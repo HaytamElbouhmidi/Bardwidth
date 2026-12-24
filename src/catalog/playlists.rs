@@ -111,8 +111,12 @@ impl Catalog {
         Some((index, removed))
     }
 
-    pub fn restore_playlist(&mut self, index: usize, playlist: SavedPlaylist) {
+    /// Put a removed playlist back, without songs that left the library in the meantime.
+    pub fn restore_playlist(&mut self, index: usize, mut playlist: SavedPlaylist) {
         if self.playlist(&playlist.id).is_none() {
+            playlist.track_ids.retain(|id| self.find(id).is_some());
+            playlist.on_youtube.retain(|id| self.find(id).is_some());
+            playlist.left_out.retain(|id| self.find(id).is_some());
             let playlists = Arc::make_mut(&mut self.playlists);
             playlists.insert(index.min(playlists.len()), playlist);
         }
@@ -221,46 +225,45 @@ impl Catalog {
         })
     }
 
-    /// The songs after `last` in the order of the listener, starting over after the last one.
+    /// What keeps a song from starting by itself right now. The playlist that plays alone may
+    /// hold songs the listener let through.
+    pub fn keeps_out(&self, song: &Track) -> Option<Exclusion> {
+        if self.only().is_some() && self.let_through.contains(&song.id) {
+            return None;
+        }
+        self.automatic_exclusion(song)
+    }
+
+    /// The checked songs after the one that played last, in the order of the listener. After the
+    /// end of the list it starts over. A song that lost its check mark still marks the place.
     fn following<'a, 'b>(
         &'a self,
-        last: Option<&str>,
         unavailable: &'b BTreeSet<String>,
     ) -> impl Iterator<Item = &'a Track> + use<'a, 'b> {
-        // A song without a check mark can still play. It says nothing about what comes next.
-        let last = last
-            .filter(|id| self.members.contains(*id))
-            .or(self.playlist_song.as_deref());
-        let songs: Vec<_> = self
-            .only()
-            .into_iter()
-            .flat_map(SavedPlaylist::kept)
-            .collect();
-        let start = last
-            .and_then(|last| songs.iter().position(|id| *id == last))
+        let playlist = self.only();
+        let songs = playlist.map_or(&[][..], |playlist| &playlist.track_ids);
+        let start = self
+            .playlist_song
+            .as_ref()
+            .and_then(|last| songs.iter().position(|id| id == last))
             .map_or(0, |index| index + 1);
         let count = songs.len();
         (0..count)
-            .map(move |step| songs[(start + step) % count])
-            .filter(move |id| !unavailable.contains(*id) && self.can_play_alone(id))
+            .map(move |step| &songs[(start + step) % count])
+            .filter(move |id| {
+                playlist.is_some_and(|playlist| !playlist.left_out.contains(*id))
+                    && !unavailable.contains(*id)
+                    && self.can_play_alone(id)
+            })
             .filter_map(|id| self.find(id))
     }
 
-    pub fn next_in_order(
-        &self,
-        last: Option<&str>,
-        unavailable: &BTreeSet<String>,
-    ) -> Option<&Track> {
-        self.following(last, unavailable).next()
+    pub fn next_in_order(&self, unavailable: &BTreeSet<String>) -> Option<&Track> {
+        self.following(unavailable).next()
     }
 
-    pub fn upcoming_in_order(
-        &self,
-        last: Option<&str>,
-        unavailable: &BTreeSet<String>,
-        limit: usize,
-    ) -> Vec<String> {
-        self.following(last, unavailable)
+    pub fn upcoming_in_order(&self, unavailable: &BTreeSet<String>, limit: usize) -> Vec<String> {
+        self.following(unavailable)
             .take(limit)
             .map(|song| song.id.clone())
             .collect()
@@ -271,7 +274,8 @@ impl Catalog {
         self.members.contains(id)
     }
 
-    /// Remember where the playlist goes on, also after a restart.
+    /// Remember where the playlist goes on, also after a restart. A song from elsewhere or
+    /// without a check mark says nothing about what comes next.
     pub fn note_playlist_song(&mut self, id: &str) {
         if self.members.contains(id) {
             self.playlist_song = Some(id.to_owned());
@@ -512,35 +516,34 @@ mod tests {
         assert!(!db.plays_in_order(), "nothing plays alone yet");
         assert!(db.play_only("mix"));
         assert!(db.plays_in_order() && db.continues() && !db.follows_moments());
-        let next = |db: &Catalog, last: Option<&str>| {
-            let last = last.map(id);
-            db.next_in_order(last.as_deref(), &none())
-                .unwrap()
-                .id
-                .clone()
-        };
-        assert_eq!(next(&db, None), id("d"));
-        assert_eq!(next(&db, Some("d")), id("a"));
-        assert_eq!(next(&db, Some("a")), id("c"));
-        assert_eq!(next(&db, Some("c")), id("d"), "it starts over");
+        let next = |db: &Catalog| db.next_in_order(&none()).unwrap().id.clone();
+        assert_eq!(next(&db), id("d"), "it starts at the top");
+        for (last, following) in [("d", "a"), ("a", "c"), ("c", "d")] {
+            db.note_playlist_song(&id(last));
+            assert_eq!(next(&db), id(following));
+        }
+        db.note_playlist_song(&id("a"));
         assert_eq!(
-            db.upcoming_in_order(Some(&id("a")), &none(), 5),
-            ids(&["c", "d", "a"])
+            db.upcoming_in_order(&none(), 5),
+            ids(&["c", "d", "a"]),
+            "it starts over"
         );
         // Songs that cannot be loaded are skipped.
-        let broken = BTreeSet::from([id("a")]);
-        assert_eq!(
-            db.next_in_order(Some(&id("d")), &broken).unwrap().id,
-            id("c")
-        );
+        let broken = BTreeSet::from([id("c")]);
+        assert_eq!(db.next_in_order(&broken).unwrap().id, id("d"));
         // A song from elsewhere does not lose the place, and neither does a restart.
-        db.note_playlist_song(&id("a"));
         db.note_playlist_song(&id("other"));
-        assert_eq!(next(&db, Some("other")), id("c"));
+        assert_eq!(next(&db), id("c"));
         let mut restored: Catalog =
             serde_json::from_str(&serde_json::to_string(&db).unwrap()).unwrap();
         restored.refresh();
-        assert_eq!(next(&restored, None), id("c"));
+        assert_eq!(next(&restored), id("c"));
+        // Without its check mark or liking, the song that plays is still the place to go on.
+        db.check_playlist_songs("mix", &ids(&["a"]), false);
+        assert_eq!(next(&db), id("c"));
+        db.check_playlist_songs("mix", &ids(&["a"]), true);
+        db.set_disliked(&id("a"), true);
+        assert_eq!(next(&db), id("c"));
         restored.play_everything();
         assert!(restored.only().is_none() && restored.follows_moments());
     }
@@ -664,6 +667,11 @@ mod tests {
         assert!(db.playlists.is_empty());
         db.restore_playlist(index, removed);
         assert_eq!(db.playlist("mix").unwrap().track_ids, ids(&["d", "c", "b"]));
+        // A song that left the library in between does not come back as an empty row.
+        let (index, removed) = db.remove_playlist("mix").unwrap();
+        db.remove(&id("c"));
+        db.restore_playlist(index, removed);
+        assert_eq!(db.playlist("mix").unwrap().track_ids, ids(&["d", "b"]));
     }
 
     #[test]

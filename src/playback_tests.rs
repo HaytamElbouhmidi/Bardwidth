@@ -1123,6 +1123,417 @@ fn a_playlist_starts_right_and_ends_with_its_last_playable_song() {
     );
 }
 
+/// A song from YouTube as it arrives, with the energy that Bardwidth hears in it.
+fn arrived(energy: Option<u8>) -> OnlineState {
+    use crate::song_map::{Measured, tests::song};
+    let mut clip = youtube::Clip::from_bytes(
+        crate::ytm_mp4::prepare(include_bytes!("../tests/audio/aac-lc-flat.m4a").to_vec()).unwrap(),
+    )
+    .unwrap();
+    // Every download is a recording of its own.
+    clip.analysis.recording = None;
+    if let Some(energy) = energy {
+        let typical = [-1.5, 0.0, 1.5][usize::from(energy)];
+        let mut map = song(30, 120.0, |_| true);
+        map.measured = Measured {
+            typical,
+            calmest: typical,
+            strongest: typical,
+        };
+        clip.analysis.map = Arc::new(map);
+    }
+    let (sender, state) = mpsc::channel();
+    sender.send(Ok(clip)).unwrap();
+    OnlineState::Fetching(state)
+}
+
+/// Go on to the next song and let the downloads arrive until one of them only waits for the
+/// output. Returns the song and the number of downloads.
+fn load_next(session: &mut Session, energy: Option<u8>) -> (String, usize) {
+    session.advance_with_origin(0.0, true);
+    let mut downloads = 0;
+    while downloads < 12 {
+        let task = session.online.as_mut().expect("a song is on its way");
+        assert!(task.start.is_some());
+        let id = task.id.clone();
+        if matches!(task.state, OnlineState::Fetching(_)) {
+            task.state = arrived(energy);
+            downloads += 1;
+        }
+        // The missing output of a test is not a pause.
+        session.view.playback_response = PlaybackDecision::default();
+        session.collect_online();
+        if session.online.as_ref().is_some_and(|task| {
+            task.id == id && task.start.is_some() && matches!(task.state, OnlineState::Ready(_))
+        }) {
+            return (id, downloads);
+        }
+    }
+    panic!("songs arrive, but none of them starts");
+}
+
+fn in_a_game(session: &mut Session) {
+    let window = Window {
+        handle: 71,
+        pid: 71,
+    };
+    session.update_scene_focus(Some(window), None);
+}
+
+#[test]
+fn a_song_of_the_own_order_starts_in_every_moment() {
+    use crate::catalog::PlaylistOrder;
+    for (scene, energy) in [
+        (Situation::Combat, 2),
+        (Situation::Traversal, 1),
+        (Situation::Exploration, 0),
+    ] {
+        let (_directory, mut session, members) = session_with_playlist();
+        session.handle(Command::Playlist(
+            "PLmix".into(),
+            PlaylistChange::Order(PlaylistOrder::Mine),
+        ));
+        in_a_game(&mut session);
+        session.handle(Command::PlayOnly(Some("PLmix".into())));
+        session.cancel_online();
+        moment(&mut session, scene, energy);
+        // Twice through the list. The songs are relaxed, upbeat and strong in turn, and in the
+        // second round all of them were heard a short while ago.
+        for id in members.iter().chain(&members) {
+            let (next, downloads) = load_next(&mut session, None);
+            assert_eq!(next, *id, "{scene:?}");
+            assert!(downloads <= 1, "{scene:?}: {downloads} downloads");
+            let song = session.view.db.find(id).unwrap().clone();
+            session.cancel_online();
+            session.track_started(&song, TrackStart::default());
+            session.view.length = 200.0;
+        }
+    }
+}
+
+#[test]
+fn next_moves_on_in_the_own_order_while_songs_are_still_loading() {
+    use crate::catalog::PlaylistOrder;
+    let (_directory, mut session, members) = session_with_playlist();
+    session.handle(Command::Playlist(
+        "PLmix".into(),
+        PlaylistChange::Order(PlaylistOrder::Mine),
+    ));
+    session.handle(Command::PlayOnly(Some("PLmix".into())));
+    let loading = |session: &Session| session.online.as_ref().unwrap().id.clone();
+    assert_eq!(loading(&session), members[0]);
+    for id in &members[1..4] {
+        session.handle(Command::Next);
+        assert_eq!(loading(&session), *id, "nothing has to be heard first");
+    }
+    // The same while an earlier song still plays.
+    let song = session.view.db.find(&members[3]).unwrap().clone();
+    session.cancel_online();
+    session.track_started(&song, TrackStart::default());
+    session.handle(Command::Next);
+    assert_eq!(loading(&session), members[4]);
+    session.handle(Command::Next);
+    assert_eq!(loading(&session), members[5]);
+    session.handle(Command::Next);
+    assert_eq!(loading(&session), members[0], "it starts over");
+    // The song that plays loses its check mark. The one after it comes next, not the first one.
+    session.cancel_online();
+    session.track_started(&song, TrackStart::default());
+    session.handle(Command::Playlist(
+        "PLmix".into(),
+        PlaylistChange::Check(vec![song.id.clone()], false),
+    ));
+    assert_eq!(session.pick().unwrap().id, members[4]);
+}
+
+#[test]
+fn a_file_of_the_own_order_is_read_once_in_the_middle_of_a_fight() {
+    use crate::catalog::PlaylistOrder;
+    let (_directory, mut session) = session();
+    let songs: Vec<_> = [("first", 0), ("second", 2)]
+        .map(|(name, energy)| Track {
+            id: name.into(),
+            title: name.into(),
+            path: format!("/music/{name}.ogg").into(),
+            genre: "Soundtrack".into(),
+            energy,
+            edited: true,
+            duration_secs: 200.0,
+            ..Track::default()
+        })
+        .into();
+    let db = Arc::make_mut(&mut session.view.db);
+    db.merge(songs);
+    db.save_playlist(
+        "PLfiles".into(),
+        "Files".into(),
+        vec!["first".into(), "second".into()],
+    );
+    db.set_playlist_order("PLfiles", PlaylistOrder::Mine);
+    in_a_game(&mut session);
+    session.handle(Command::PlayOnly(Some("PLfiles".into())));
+    moment(&mut session, Situation::Combat, 2);
+    let start = session.local_preparation.as_ref().unwrap().start;
+    let (_sender, result) = mpsc::sync_channel(1);
+    let cancel = Arc::new(AtomicBool::new(false));
+    session.local_preparation = Some(LocalPreparation {
+        id: "first".into(),
+        start,
+        result,
+        cancel: cancel.clone(),
+    });
+    // A relaxed song is far from what a fight asks for. It is still the next one in the list.
+    for _ in 0..5 {
+        session.view.playback_response = PlaybackDecision::default();
+        session.cancel_stale_scene_starts();
+        session.collect_local();
+    }
+    assert_eq!(session.local_preparation.as_ref().unwrap().id, "first");
+    assert!(!cancel.load(Ordering::Relaxed), "the file is read once");
+    assert!(session.unavailable.is_empty());
+}
+
+#[test]
+fn a_fresh_playlist_starts_with_its_first_song_even_when_it_sounds_different() {
+    let (_directory, mut session, members) = session_with_playlist();
+    // Nothing is known about these songs until they arrive, and all of them turn out strong.
+    let db = Arc::make_mut(&mut session.view.db);
+    for song in Arc::make_mut(&mut db.songs) {
+        song.edited = false;
+        song.energy = 1;
+    }
+    db.refresh();
+    in_a_game(&mut session);
+    session.handle(Command::PlayOnly(Some("PLmix".into())));
+    session.cancel_online();
+    moment(&mut session, Situation::Exploration, 0);
+    let (first, downloads) = load_next(&mut session, Some(2));
+    assert!(members.contains(&first));
+    assert_eq!(
+        downloads, 1,
+        "silence is worse than a song that is too strong"
+    );
+    assert_eq!(session.view.db.find(&first).unwrap().energy, 2);
+}
+
+#[test]
+fn songs_loaded_ahead_for_a_short_playlist_are_kept_until_they_play() {
+    use crate::catalog::PlaylistOrder;
+    for order in [PlaylistOrder::Game, PlaylistOrder::Mine] {
+        for count in [1, 2, 3] {
+            let (_directory, mut session, members) = session_with_playlist();
+            for change in [
+                PlaylistChange::Order(order),
+                PlaylistChange::Check(members[count..].to_vec(), false),
+            ] {
+                session.handle(Command::Playlist("PLmix".into(), change));
+            }
+            in_a_game(&mut session);
+            session.handle(Command::PlayOnly(Some("PLmix".into())));
+            session.cancel_online();
+            let first = session.view.db.find(&members[0]).unwrap().clone();
+            session.track_started(&first, TrackStart::default());
+            session.view.length = 200.0;
+            session.view.elapsed = 100.0;
+            let mut downloads = 0;
+            for _ in 0..6 {
+                session.refill_auto_queue();
+                session.prefetch_next();
+                for task in [&mut session.online, &mut session.lookahead]
+                    .into_iter()
+                    .flatten()
+                {
+                    if matches!(task.state, OnlineState::Fetching(_)) {
+                        task.state = arrived(None);
+                        downloads += 1;
+                    }
+                }
+                session.collect_online();
+                session.collect_lookahead();
+            }
+            assert!(
+                (1..=count.min(2)).contains(&downloads),
+                "{order:?} with {count} songs: {downloads} downloads"
+            );
+            // The song that comes next is ready when the current one ends.
+            assert_eq!(load_next(&mut session, None).1, 0, "{order:?} {count}");
+        }
+    }
+}
+
+#[test]
+fn songs_that_turn_out_not_to_fit_are_tried_with_a_pause_between_them() {
+    let (_directory, mut session, members) = session_with_playlist();
+    let db = Arc::make_mut(&mut session.view.db);
+    for song in Arc::make_mut(&mut db.songs) {
+        song.edited = false;
+        song.energy = 1;
+    }
+    db.refresh();
+    in_a_game(&mut session);
+    session.handle(Command::PlayOnly(Some("PLmix".into())));
+    session.cancel_online();
+    moment(&mut session, Situation::Traversal, 1);
+    let first = session.view.db.find(&members[0]).unwrap().clone();
+    session.track_started(&first, TrackStart::default());
+    session.view.length = 200.0;
+    session.view.elapsed = 100.0;
+    let start = Instant::now();
+    let mut downloads = Vec::new();
+    for second in 0..60 {
+        session.refill_auto_queue();
+        session.prefetch_next_at(start + Duration::from_secs(second));
+        for task in [&mut session.online, &mut session.lookahead]
+            .into_iter()
+            .flatten()
+        {
+            if matches!(task.state, OnlineState::Fetching(_)) {
+                task.state = arrived(Some(2));
+                downloads.push(second);
+            }
+        }
+        session.collect_online();
+        session.collect_lookahead();
+    }
+    // Two at first, then one at a time, and none of them twice.
+    assert_eq!(downloads, [0, 0, 10, 20, 30]);
+}
+
+#[test]
+fn only_the_last_songs_stay_in_memory() {
+    let song = |padding: usize| {
+        let mut data =
+            crate::ytm_mp4::prepare(include_bytes!("../tests/audio/aac-lc-flat.m4a").to_vec())
+                .unwrap();
+        // An empty box at the end makes the file as large as a long song.
+        data.extend((padding as u32).to_be_bytes());
+        data.extend(b"free");
+        data.resize(data.len() + padding - 8, 0);
+        youtube::Clip::from_bytes(data).unwrap()
+    };
+    let mut ahead = ahead::Ahead::default();
+    let small = song(64);
+    for index in 0..8 {
+        ahead.keep(&format!("yt:{index}"), &small);
+    }
+    assert!(
+        ahead.take_online("yt:1").is_none(),
+        "the oldest songs are gone"
+    );
+    assert!(ahead.take_online("yt:2").is_some());
+    // A song that was needed again is not the oldest one any more.
+    ahead.keep("yt:8", &small);
+    assert!(ahead.take_online("yt:2").is_some());
+    assert!(ahead.take_online("yt:3").is_none());
+    // Long songs take more room, and the newest one always stays.
+    let long = song(20 * 1024 * 1024);
+    for name in ["yt:long1", "yt:long2", "yt:long3"] {
+        ahead.keep(name, &long);
+    }
+    assert!(ahead.take_online("yt:long1").is_none());
+    assert!(ahead.take_online("yt:2").is_none());
+    assert!(ahead.take_online("yt:long2").is_some());
+    assert!(ahead.take_online("yt:long3").is_some());
+}
+
+#[test]
+fn a_moment_that_comes_back_does_not_load_its_songs_again() {
+    let (_directory, mut session, members) = session_with_playlist();
+    in_a_game(&mut session);
+    session.handle(Command::PlayOnly(Some("PLmix".into())));
+    session.cancel_online();
+    moment(&mut session, Situation::Traversal, 1);
+    let first = session.view.db.find(&members[1]).unwrap().clone();
+    session.track_started(&first, TrackStart::default());
+    session.view.length = 200.0;
+    session.view.elapsed = 100.0;
+    let mut downloads = BTreeMap::new();
+    for (scene, energy) in [
+        (Situation::Combat, 2),
+        (Situation::Traversal, 1),
+        (Situation::Exploration, 0),
+        (Situation::Combat, 2),
+        (Situation::Exploration, 0),
+        (Situation::Traversal, 1),
+    ]
+    .into_iter()
+    .cycle()
+    .take(30)
+    {
+        moment(&mut session, scene, energy);
+        session.refill_auto_queue();
+        session.prefetch_next();
+        for task in [&mut session.online, &mut session.lookahead]
+            .into_iter()
+            .flatten()
+        {
+            if matches!(task.state, OnlineState::Fetching(_)) {
+                task.state = arrived(None);
+                *downloads.entry(task.id.clone()).or_insert(0) += 1;
+            }
+        }
+        session.collect_online();
+        session.collect_lookahead();
+        let next = session.pick().unwrap().id.clone();
+        assert_eq!(session.view.db.find(&next).unwrap().energy, energy);
+        assert!(
+            [&session.online, &session.lookahead]
+                .into_iter()
+                .flatten()
+                .any(|task| task.id == next && matches!(task.state, OnlineState::Ready(Some(_)))),
+            "the fitting song is ready"
+        );
+    }
+    assert!(downloads.len() <= 5, "{downloads:?}");
+    assert!(downloads.values().all(|times| *times == 1), "{downloads:?}");
+    // Even without a connection a song that was loaded can start.
+    let slow = Failure::new(FailureKind::RateLimited, "Too many requests");
+    session.retries.failed("yt:other", &slow, Instant::now());
+    assert_eq!(load_next(&mut session, None).1, 0);
+}
+
+#[test]
+fn songs_let_through_for_a_playlist_are_not_thrown_away_when_they_arrive() {
+    let (_directory, mut session, members) = session_with_playlist();
+    // The listener excludes a language, and then plays a playlist in that language anyway.
+    let db = Arc::make_mut(&mut session.view.db);
+    db.blocked_words.insert("discovered".into());
+    db.refresh();
+    session.handle(Command::PlayOnly(Some("PLmix".into())));
+    assert!(session.view.db.only().is_none(), "every song is held back");
+    session.handle(Command::Playlist(
+        "PLmix".into(),
+        PlaylistChange::LetThrough(true),
+    ));
+    in_a_game(&mut session);
+    session.handle(Command::PlayOnly(Some("PLmix".into())));
+    session.cancel_online();
+    let (first, downloads) = load_next(&mut session, None);
+    assert_eq!(downloads, 1);
+    let song = session.view.db.find(&first).unwrap().clone();
+    session.cancel_online();
+    session.track_started(&song, TrackStart::default());
+    session.view.length = 200.0;
+    session.view.elapsed = 100.0;
+    session.view.playback_response = PlaybackDecision::default();
+    session.refill_auto_queue();
+    session.prefetch_next();
+    for task in [&mut session.online, &mut session.lookahead] {
+        task.as_mut().unwrap().state = arrived(None);
+    }
+    session.collect_online();
+    session.collect_lookahead();
+    for task in [&session.online, &session.lookahead] {
+        assert!(
+            task.as_ref()
+                .is_some_and(|task| matches!(task.state, OnlineState::Ready(_))),
+            "{}",
+            session.view.message
+        );
+    }
+    assert!(members.contains(&session.pick().unwrap().id));
+}
+
 #[test]
 fn a_change_to_a_playlist_cancels_prepared_songs_only_while_it_plays_alone() {
     let (_directory, mut session, members) = session_with_playlist();
@@ -2042,6 +2453,11 @@ fn watch_a_real_game() {
         .unwrap()
         .parse()
         .unwrap();
+    // Press Play in the middle of a game instead of at once.
+    let play_after: f32 = std::env::var("BARDWIDTH_WATCH_PLAY_AFTER")
+        .ok()
+        .and_then(|seconds| seconds.parse().ok())
+        .unwrap_or_default();
     let engine = Engine::start(eframe::egui::Context::default());
     let start = Instant::now();
     let mut playing = false;
@@ -2049,7 +2465,11 @@ fn watch_a_real_game() {
     while start.elapsed().as_secs_f32() < seconds {
         thread::sleep(Duration::from_millis(100));
         let view = engine.view.lock().unwrap().clone();
-        if !playing && !view.db.songs.is_empty() && !view.scanning {
+        if !playing
+            && !view.db.songs.is_empty()
+            && !view.scanning
+            && start.elapsed().as_secs_f32() >= play_after
+        {
             playing = true;
             let _ = engine.tx.send(Command::Toggle);
         }

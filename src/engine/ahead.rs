@@ -13,18 +13,24 @@ const PAUSE_IN_A_GAME: Duration = Duration::from_millis(1_500);
 const LOOK_INTERVAL: Duration = Duration::from_millis(250);
 /// Between two songs of a playlist that are loaded only to hear them.
 const PAUSE_BETWEEN_DOWNLOADS: Duration = Duration::from_secs(20);
+/// Between two tries to find a fitting song among those nobody has heard yet.
+const PAUSE_BETWEEN_TRIES: Duration = Duration::from_secs(10);
 /// The songs that play first are loaded first.
 const LISTEN_AFTER_SECONDS: f32 = 10.0;
 /// Answers are entered into the library together, because every entry sorts the next songs anew.
 const ENTER_TOGETHER: usize = 16;
 const ENTER_AFTER: Duration = Duration::from_secs(10);
+/// A game changes its mind quickly. The last songs from YouTube stay in memory, so none of them is
+/// loaded again each time a moment comes back.
+const SHELF_SONGS: usize = 6;
+const SHELF_BYTES: usize = 48 * 1024 * 1024;
 
 enum Work {
     /// Everything that is needed to start this song without a delay.
     Song(Receiver<Result<Analysis, String>>),
     /// Only how energetic it sounds.
     Energy(Receiver<Option<u8>>),
-    /// The same for a YouTube song of the playlist that plays alone. Nothing of it is kept.
+    /// The same for a YouTube song of the playlist that plays alone.
     Online(Online),
 }
 
@@ -43,7 +49,10 @@ pub(super) struct Ahead {
     failed: BTreeMap<String, u8>,
     measured: Vec<(String, u8)>,
     measured_since: Option<Instant>,
+    /// The song that was needed last comes first.
+    shelf: VecDeque<(String, youtube::Clip)>,
     last_download: Option<Instant>,
+    last_try: Option<Instant>,
     last_file: Option<Instant>,
     last_look: Option<Instant>,
 }
@@ -86,8 +95,50 @@ impl Ahead {
         });
     }
 
-    /// The download that runs already, when it is the song that is needed now.
+    /// Many songs with an unknown energy can turn out not to fit. They are not loaded one after
+    /// the other without a pause, because YouTube would soon refuse them all.
+    pub(super) fn may_try_another(&self, now: Instant) -> bool {
+        self.last_try
+            .is_none_or(|last| now.saturating_duration_since(last) >= PAUSE_BETWEEN_TRIES)
+    }
+
+    pub(super) fn note_try(&mut self, now: Instant) {
+        self.last_try = Some(now);
+        self.last_download = Some(now);
+    }
+
+    /// Remember a song that has arrived.
+    pub(super) fn keep(&mut self, id: &str, clip: &youtube::Clip) {
+        self.shelf.retain(|(kept, _)| kept != id);
+        self.shelf.push_front((id.to_owned(), clip.clone()));
+        self.shelf.truncate(SHELF_SONGS);
+        let mut bytes = 0;
+        // The newest song always stays.
+        let fit = self
+            .shelf
+            .iter()
+            .take_while(|(_, clip)| {
+                let room = bytes < SHELF_BYTES;
+                bytes += clip.size();
+                room && bytes <= SHELF_BYTES
+            })
+            .count();
+        self.shelf.truncate(fit.max(1));
+    }
+
+    /// The song that is needed now, when it was loaded a while ago or is on its way already.
     pub(super) fn take_online(&mut self, id: &str) -> Option<Online> {
+        if let Some(place) = self.shelf.iter().position(|(kept, _)| kept == id) {
+            let kept = self.shelf.remove(place)?;
+            let clip = kept.1.clone();
+            self.shelf.push_front(kept);
+            return Some(Online {
+                id: id.to_owned(),
+                state: OnlineState::Ready(Some(clip)),
+                cancel: Arc::default(),
+                start: None,
+            });
+        }
         match self.task.take()? {
             Task {
                 id: loading,
@@ -288,6 +339,7 @@ impl Session {
                 };
                 match result {
                     Ok(clip) => {
+                        self.ahead.keep(&id, &clip);
                         let db = Arc::make_mut(&mut self.view.db);
                         db.record_analysis(&id, clip.analysis.clone());
                         db.record_details(&id, &clip.details);

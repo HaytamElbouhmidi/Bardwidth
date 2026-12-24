@@ -780,7 +780,6 @@ struct Session {
     startup_searches: u8,
     playlist_import: Option<Arc<AtomicBool>>,
     /// The first song of a playlist in the listener's order comes next.
-    playlist_from_start: bool,
     sensor: GameSensor,
     text_reader: TextReader,
     text_region: TextRegion,
@@ -920,7 +919,6 @@ impl Session {
             discovery_category: 0,
             startup_searches: 0,
             playlist_import: None,
-            playlist_from_start: false,
             sensor: GameSensor::default(),
             text_reader: TextReader::default(),
             text_region: TextRegion::Full,
@@ -2002,15 +2000,21 @@ impl Session {
         history
     }
 
+    /// Whether an automatic choice was overtaken while its song was loading.
     fn automatic_repeat_blocked(&self, song: &Track) -> bool {
+        if let Some(wanted) = self.still_wanted_in_playlist(song) {
+            return !wanted;
+        }
         let (rule, scene) = self.selection_music();
-        self.view.db.automatic_repeat_blocked(
+        let overtaken = self.view.db.automatic_repeat_blocked(
             song,
             rule,
             scene,
             &self.selection_history(),
             &self.unavailable,
-        )
+        );
+        // Refusing a song that would be chosen again at once would never end.
+        overtaken && self.pick().is_none_or(|next| next.id != song.id)
     }
 
     fn next_discovery_query(&mut self) -> String {
@@ -2830,14 +2834,15 @@ impl Session {
             self.lookahead = previous.filter(|item| item.start.is_none());
             self.online.as_mut().unwrap().start = start;
         } else {
-            if !self.retries.can_attempt(Instant::now()) {
+            let loaded = self.ahead.take_online(&song.id);
+            if loaded.is_none() && !self.retries.can_attempt(Instant::now()) {
                 if let Some(start) = start {
                     self.retry_intent = Some((start.requested.then(|| song.id.clone()), start));
                 }
                 return Ok(());
             }
             self.clear_online_start();
-            let mut task = match self.ahead.take_online(&song.id) {
+            let mut task = match loaded {
                 Some(task) => task,
                 None => Self::online_task(song, None)?,
             };
@@ -2900,7 +2905,22 @@ impl Session {
         self.pick_for_change(rule, Some(scene))
     }
 
+    /// Whether a song would only repeat the current recording, and nothing leads to it again.
+    fn repeats_the_current_song(&self, id: &str) -> bool {
+        let db = &self.view.db;
+        let same = self
+            .view
+            .current
+            .as_deref()
+            .is_some_and(|current| db.recording_key(current) == db.recording_key(id));
+        same && !db.requests.iter().any(|request| request.id == id) && !self.playlist_leads_to(id)
+    }
+
     fn prefetch_next(&mut self) {
+        self.prefetch_next_at(Instant::now());
+    }
+
+    fn prefetch_next_at(&mut self, now: Instant) {
         if !self.retries.can_attempt(Instant::now()) {
             return;
         }
@@ -2940,6 +2960,7 @@ impl Session {
                     .filter_map(|item| self.view.db.playable(&item.id)),
             )
             .filter(|song| song.video_id().is_some() && !self.unavailable.contains(&song.id))
+            .filter(|song| !self.repeats_the_current_song(&song.id))
             .filter(|song| {
                 self.view
                     .db
@@ -2953,14 +2974,32 @@ impl Session {
             || self.should_expand_fresh_pool(Instant::now());
         let mut existing = [self.online.take(), self.lookahead.take()];
         let mut planned = Vec::with_capacity(PREFETCH_TRACKS);
+        // The order of the listener needs no guess, and a song that ends soon cannot wait.
+        let ends_soon = self.view.length > 0.0 && self.view.length - self.view.elapsed < 30.0;
+        let may_try = self.view.db.plays_in_order() || ends_soon || self.ahead.may_try_another(now);
         for candidate in candidates {
             let prepared = existing
                 .iter_mut()
                 .find(|task| task.as_ref().is_some_and(|task| task.id == candidate.id))
-                .and_then(Option::take);
+                .and_then(Option::take)
+                .or_else(|| self.ahead.take_online(&candidate.id));
+            if prepared.is_none()
+                && !candidate.energy_is_known()
+                && !self
+                    .view
+                    .db
+                    .requests
+                    .iter()
+                    .any(|request| request.id == candidate.id)
+            {
+                if !may_try {
+                    planned.push(None);
+                    continue;
+                }
+                self.ahead.note_try(now);
+            }
             let task = match prepared
                 .map(Ok)
-                .or_else(|| self.ahead.take_online(&candidate.id).map(Ok))
                 .unwrap_or_else(|| Self::online_task(&candidate, None))
             {
                 Ok(task) => Some(task),
@@ -3144,23 +3183,19 @@ impl Session {
         };
         match result {
             Some(Ok(clip)) => {
+                let id = task.id.clone();
+                self.ahead.keep(&id, &clip);
                 let db = Arc::make_mut(&mut self.view.db);
-                db.record_analysis(&task.id, clip.analysis.clone());
-                db.record_details(&task.id, &clip.details);
+                db.record_analysis(&id, clip.analysis.clone());
+                db.record_details(&id, &clip.details);
                 let db = &self.view.db;
-                let current_copy =
-                    self.view.current.as_ref().is_some_and(|current| {
-                        db.recording_key(current) == db.recording_key(&task.id)
-                    });
-                let requested = db.requests.iter().any(|request| request.id == task.id);
-                let unwanted = !requested
-                    && db
-                        .find(&task.id)
-                        .is_none_or(|song| db.automatic_exclusion(song).is_some());
-                if current_copy || unwanted {
+                let requested = db.requests.iter().any(|request| request.id == id);
+                let unwanted =
+                    !requested && db.find(&id).is_none_or(|song| db.keeps_out(song).is_some());
+                if unwanted || self.repeats_the_current_song(&id) {
                     self.lookahead = None;
                     self.reselect = true;
-                } else {
+                } else if let Some(task) = &mut self.lookahead {
                     task.state = OnlineState::Ready(Some(clip));
                 }
             }
@@ -3223,6 +3258,7 @@ impl Session {
             match result {
                 Ok(clip) => {
                     let start = online.start;
+                    self.ahead.keep(&song.id, &clip);
                     let db = Arc::make_mut(&mut self.view.db);
                     db.record_analysis(&song.id, clip.analysis.clone());
                     db.record_details(&song.id, &clip.details);
@@ -3254,11 +3290,8 @@ impl Session {
                             .requests
                             .iter()
                             .any(|request| request.id == song.id);
-                        (!requested && self.view.db.automatic_exclusion(&song).is_some())
-                            || self.view.current.as_ref().is_some_and(|current| {
-                                self.view.db.recording_key(current)
-                                    == self.view.db.recording_key(&song.id)
-                            })
+                        (!requested && self.view.db.keeps_out(&song).is_some())
+                            || self.repeats_the_current_song(&song.id)
                     };
                     if blocked {
                         self.trace_rejected_start(
@@ -3268,7 +3301,7 @@ impl Session {
                         );
                         self.clear_online_start();
                         self.reselect = true;
-                        self.view.message = self.view.db.automatic_exclusion(&song).map_or_else(
+                        self.view.message = self.view.db.keeps_out(&song).map_or_else(
                             || "Skipped another copy of a recently played recording.".into(),
                             |reason| reason.message(),
                         );
@@ -3455,7 +3488,6 @@ impl Session {
             .map_or(song.duration_secs, |duration| duration.as_secs_f32());
         self.view.seekable = self.audio.as_ref().is_some_and(Player::seekable);
         self.requested = start.requested;
-        self.playlist_from_start = false;
         let db = Arc::make_mut(&mut self.view.db);
         db.played(&song.id);
         db.note_playlist_song(&song.id);
@@ -4366,6 +4398,7 @@ impl Session {
                 self.resume_seek = None;
                 if let Some(task) = self.local_preparation.take() {
                     Arc::make_mut(db).played(&task.id);
+                    Arc::make_mut(db).note_playlist_song(&task.id);
                     self.view.preparing_local = None;
                     self.view.pending_playback = false;
                 }
@@ -4381,6 +4414,7 @@ impl Session {
                     self.history.push_front(song.id.clone());
                     self.history.truncate(12);
                     Arc::make_mut(&mut self.view.db).played(&song.id);
+                    Arc::make_mut(&mut self.view.db).note_playlist_song(&song.id);
                     self.view.pending_playback = false;
                     self.refill_auto_queue();
                 }
@@ -4390,6 +4424,7 @@ impl Session {
                     self.history.push_front(id.clone());
                     self.history.truncate(12);
                     Arc::make_mut(&mut self.view.db).played(&id);
+                    Arc::make_mut(&mut self.view.db).note_playlist_song(&id);
                     self.clear_online_start();
                     self.refill_auto_queue();
                 }
