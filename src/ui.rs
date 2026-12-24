@@ -1,4 +1,4 @@
-//! Bardwidth v0.24.0 | Clear navigation, one search, focused playback and optional motion.
+//! Bardwidth v0.25.0 | Clear navigation, one search, focused playback and optional motion.
 use crate::{
     action::{Pace, Reading},
     appearance::{
@@ -7,7 +7,7 @@ use crate::{
     },
     catalog::{AutoQueueMode, Catalog, ENERGY, MusicCategory, PlaylistAction, SourceMode, genres},
     covers::Covers,
-    engine::{AwayMode, Command, Engine, LibraryAction, PlaylistPlacement, View},
+    engine::{AwayMode, Command, Engine, LibraryAction, View},
     game::{TargetMode, normalize_targets},
     import::{self, ScanResult, Track},
     playback_policy::Action as PlaybackAction,
@@ -16,7 +16,7 @@ use crate::{
     window_size::WindowSize,
 };
 use eframe::egui::{self, *};
-use std::{collections::HashSet, path::PathBuf, sync::Arc, time::Duration};
+use std::{path::PathBuf, sync::Arc, time::Duration};
 
 mod choices;
 mod find;
@@ -25,6 +25,7 @@ mod games;
 mod keys;
 mod navigation;
 mod player;
+mod playlists;
 mod settings;
 mod toasts;
 mod widgets;
@@ -166,11 +167,6 @@ enum Dialog {
         track: Track,
         invalid: bool,
     },
-    Playlist {
-        url: String,
-        placement: PlaylistPlacement,
-        invalid: bool,
-    },
     Edit(Track),
     Shortcuts,
 }
@@ -247,21 +243,6 @@ struct Interface {
     sample: bool,
 }
 
-#[derive(Default)]
-struct PlaylistSelection {
-    id: Option<String>,
-    tracks: HashSet<String>,
-}
-
-impl PlaylistSelection {
-    fn choose(&mut self, id: &str) {
-        if self.id.as_deref() != Some(id) {
-            self.id = Some(id.to_owned());
-            self.tracks.clear();
-        }
-    }
-}
-
 impl Search {
     fn update(&mut self, db: &Catalog, changed: bool) {
         if !changed
@@ -330,7 +311,7 @@ pub struct App {
     settings_section: SettingsSection,
     dialog: Option<Dialog>,
     search: Search,
-    playlist: PlaylistSelection,
+    playlist: playlists::PlaylistPage,
     block: String,
     target: String,
     seek: Option<f32>,
@@ -360,7 +341,7 @@ impl App {
             settings_section: SettingsSection::default(),
             dialog: None,
             search: Search::default(),
-            playlist: PlaylistSelection::default(),
+            playlist: playlists::PlaylistPage::default(),
             block: String::new(),
             target: String::new(),
             seek: None,
@@ -396,14 +377,6 @@ impl App {
                 energy: 1,
                 ..Default::default()
             },
-            invalid: false,
-        });
-    }
-
-    fn playlist_dialog(&mut self) {
-        self.dialog = Some(Dialog::Playlist {
-            url: String::new(),
-            placement: PlaylistPlacement::Adaptive,
             invalid: false,
         });
     }
@@ -805,202 +778,6 @@ impl App {
         painter.circle_filled(c, size * 0.055, tone);
     }
 
-    fn playlists(&mut self, ui: &mut Ui, v: &View) {
-        let mut playlist =
-            v.db.playlists
-                .iter()
-                .find(|list| Some(list.id.as_str()) == self.playlist.id.as_deref())
-                .or_else(|| v.db.playlists.last());
-        ui.horizontal_wrapped(|ui| {
-            if let Some(chosen) = &mut playlist {
-                ComboBox::from_id_salt("saved_playlist")
-                    .width(ui.available_width().min(340.))
-                    .truncate()
-                    .selected_text(&chosen.title)
-                    .show_ui(ui, |ui| {
-                        for list in v.db.playlists.iter() {
-                            if ui
-                                .selectable_label(list.id == chosen.id, &list.title)
-                                .clicked()
-                            {
-                                *chosen = list;
-                                self.playlist.choose(&list.id);
-                            }
-                        }
-                    });
-            }
-            if ui
-                .add_enabled(!v.importing_playlist, action(ui, "Import playlist"))
-                .clicked()
-            {
-                self.playlist_dialog();
-            }
-        });
-        let Some(playlist) = playlist else {
-            if !v.importing_playlist {
-                ui.label("Import a YouTube playlist to select and manage its songs together.");
-            }
-            return;
-        };
-
-        let rows: Vec<&Track> = playlist
-            .track_ids
-            .iter()
-            .filter_map(|id| v.db.find(id))
-            .filter(|song| !v.db.is_disliked(song))
-            .collect();
-        let selectable: HashSet<&str> = rows.iter().map(|song| song.id.as_str()).collect();
-        // Keep the requested playlist during an import until its tracks arrive.
-        let waiting_for_playlist =
-            v.importing_playlist && self.playlist.id.as_deref() != Some(playlist.id.as_str());
-        if self.playlist.id.is_none() {
-            self.playlist.choose(&playlist.id);
-        }
-        self.playlist
-            .tracks
-            .retain(|id| selectable.contains(id.as_str()));
-
-        ui.add_space(8.);
-        ui.horizontal_wrapped(|ui| {
-            let selection_available = !waiting_for_playlist && !selectable.is_empty();
-            if ui
-                .add_enabled(
-                    selection_available && self.playlist.tracks.len() < selectable.len(),
-                    primary(ui, "Select all"),
-                )
-                .clicked()
-            {
-                self.playlist.tracks = selectable.iter().map(|id| (*id).to_owned()).collect();
-            }
-            if ui
-                .add_enabled(
-                    !self.playlist.tracks.is_empty(),
-                    action(ui, "Clear selection"),
-                )
-                .clicked()
-            {
-                self.playlist.tracks.clear();
-            }
-            ui.label(format!(
-                "{} selected of {} tracks",
-                self.playlist.tracks.len(),
-                rows.len(),
-            ));
-        });
-        ui.horizontal_wrapped(|ui| {
-            for (operation, label, hint) in [
-                (
-                    PlaylistAction::Like,
-                    "Like selected",
-                    "Save likes in Bardwidth",
-                ),
-                (
-                    PlaylistAction::Dislike,
-                    "Dislike selected",
-                    "Hide these songs. Restore them in Library > Music filters.",
-                ),
-                (
-                    PlaylistAction::QueueNext,
-                    "Play next",
-                    "Queue eligible tracks in playlist order",
-                ),
-                (
-                    PlaylistAction::QueueAdaptive,
-                    "When it fits",
-                    "Queue eligible tracks for playback when they fit",
-                ),
-            ] {
-                if ui
-                    .add_enabled(!self.playlist.tracks.is_empty(), action(ui, label))
-                    .on_hover_text(hint)
-                    .clicked()
-                {
-                    let ordered = playlist
-                        .track_ids
-                        .iter()
-                        .filter(|id| self.playlist.tracks.contains(*id))
-                        .cloned()
-                        .collect();
-                    self.send(Command::PlaylistBulk(
-                        playlist.id.clone(),
-                        ordered,
-                        operation,
-                    ));
-                }
-            }
-        });
-        ui.separator();
-        if rows.is_empty() {
-            ui.label("No tracks available. Restore disliked songs in Library > Music filters.");
-        }
-        let members = ("playlist_members", &playlist.id);
-        widgets::page_rows(ui, members, 52., rows.len(), |ui, range| {
-            for row in range {
-                let song = rows[row];
-                ui.push_id(row, |ui| {
-                    self.playlist_row(ui, song, v, waiting_for_playlist);
-                });
-            }
-        });
-    }
-
-    fn playlist_row(&mut self, ui: &mut Ui, song: &Track, v: &View, importing: bool) {
-        let p = appearance::palette(ui);
-        let mut marked = self.playlist.tracks.contains(&song.id);
-        let playing = v.current.as_ref() == Some(&song.id);
-        let (row, changed) = widgets::row(ui, 52., marked, |ui, _| {
-            let label = format!("Select {}", song.title);
-            let changed = ui
-                .add_enabled_ui(!importing, |ui| widgets::tick(ui, &mut marked, &label))
-                .inner
-                .changed();
-            self.thumbnail(ui, song, 38., false);
-            let width = (ui.available_width() - 160.).max(90.);
-            ui.allocate_ui_with_layout(vec2(width, 44.), Layout::top_down(Align::Min), |ui| {
-                ui.set_width(width);
-                ui.spacing_mut().item_spacing.y = 2.;
-                ui.add_space(2.);
-                line(ui, widgets::bold(&song.title, 15.).color(p.text));
-                let details = details(song);
-                let summary = if song.artist.is_empty() {
-                    details
-                } else if details.is_empty() {
-                    song.artist.clone()
-                } else {
-                    format!("{}  ·  {details}", song.artist)
-                };
-                line(ui, RichText::new(summary).color(p.muted).size(13.));
-            });
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                let playable = v.db.block(song);
-                let play = ui.add_enabled(
-                    playable.is_none() && !playing,
-                    action(ui, if playing { "Playing" } else { "Play" }),
-                );
-                if let Some(block) = playable {
-                    play.on_disabled_hover_text(block.message());
-                } else if play.clicked() {
-                    self.send(Command::Play(song.id.clone()));
-                }
-                if v.db.is_liked(song) {
-                    ui.label(widgets::bold("Liked", 13.).color(p.accent_text));
-                }
-            });
-            changed
-        });
-        if changed {
-            if marked {
-                self.playlist.tracks.insert(song.id.clone());
-            } else {
-                self.playlist.tracks.remove(&song.id);
-            }
-        }
-        if row.double_clicked() && !playing {
-            self.send(Command::Play(song.id.clone()));
-        }
-        row.context_menu(|ui| self.row_menu(ui, song, v));
-    }
-
     fn queue(&mut self, ui: &mut Ui, v: &View) {
         let p = appearance::palette(ui);
         self.auto_queue_controls(ui, v);
@@ -1011,10 +788,21 @@ impl App {
         widgets::page(ui, "requests", |ui| {
             ui.horizontal(|ui| {
                 ui.label(widgets::bold(format!("Your requests  ·  {}", active.len()), 17.).color(p.text))
-                    .on_hover_text("Play next takes priority. When it fits waits for matching energy or three selections.");
+                    .on_hover_text("Songs to play next come first, in their order. The others wait until their energy fits your game. When no such moment comes, one of them plays after three other songs.");
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui.add_enabled(v.db.auto_queue || !v.db.requests.is_empty() || !v.auto_queue.is_empty(), action(ui, "Clear queue"))
-                        .on_hover_text("Remove upcoming songs and turn off Auto queue. The current song keeps playing.")
+                    let (possible, help) = if v.db.only().is_some() {
+                        (
+                            !v.db.requests.is_empty(),
+                            "Remove your requests. The playlist goes on.",
+                        )
+                    } else {
+                        (
+                            v.db.auto_queue || !v.db.requests.is_empty() || !v.auto_queue.is_empty(),
+                            "Remove upcoming songs and turn off Auto queue. The current song keeps playing.",
+                        )
+                    };
+                    if ui.add_enabled(possible, action(ui, "Clear queue"))
+                        .on_hover_text(help)
                         .clicked()
                     {
                         self.send(Command::ClearQueue);
@@ -1052,9 +840,9 @@ impl App {
         };
         let first = v.next.as_ref() == Some(&req.id);
         let status = if req.next {
-            "Play next".to_owned()
+            "Play next"
         } else {
-            format!("When it fits  ·  {}/3", req.waited.min(3))
+            "When it fits"
         };
         let (row, ()) = widgets::row(ui, 60., first, |ui, _| {
             self.thumbnail(ui, song, 44., true);
@@ -1095,7 +883,7 @@ impl App {
                         ),
                     )
                     .on_hover_text(if req.next {
-                        "Wait for matching energy or three selections"
+                        "Wait until its energy fits your game, or for three other songs"
                     } else {
                         "Play right after the current song"
                     })
@@ -1113,8 +901,13 @@ impl App {
         ui.add_space(4.);
     }
 
-    fn auto_queue_controls(&self, ui: &mut Ui, v: &View) {
+    fn auto_queue_controls(&mut self, ui: &mut Ui, v: &View) {
         let p = appearance::palette(ui);
+        if v.db.only().is_some() {
+            // The automatic queue has nothing to choose while one playlist plays alone.
+            self.only_playlist_notice(ui, v);
+            return;
+        }
         ui.horizontal_wrapped(|ui| {
             let mut enabled = v.db.auto_queue;
             if widgets::switch(ui, &mut enabled, "Auto queue")
@@ -1377,7 +1170,6 @@ impl App {
         let title = match dialog {
             Dialog::Add => "Add local music",
             Dialog::Link { .. } => "Add a YouTube Music link",
-            Dialog::Playlist { .. } => "Import a YouTube playlist",
             Dialog::Edit(_) => "Edit song",
             Dialog::Shortcuts => "Keyboard shortcuts",
         };
@@ -1402,49 +1194,6 @@ impl App {
                     track,
                     invalid,
                 } => self.add_link(ui, url, track, invalid, v),
-                Dialog::Playlist {
-                    url,
-                    placement,
-                    invalid,
-                } => {
-                    field(ui, "YouTube playlist link", url);
-                    ui.add_space(4.);
-                    let choices = [
-                        (PlaylistPlacement::Adaptive, "Mix by situation", ""),
-                        (PlaylistPlacement::Next, "Play playlist next", ""),
-                    ];
-                    if let Some(choice) =
-                        widgets::segmented(ui, "playlist-placement", *placement, &choices)
-                    {
-                        *placement = choice;
-                    }
-                    widgets::note(
-                        ui,
-                        if *placement == PlaylistPlacement::Next {
-                            "Play its songs in order after the current track."
-                        } else {
-                            "Add its songs to the music that adapts to your game."
-                        },
-                    );
-                    ui.add_space(4.);
-                    if *invalid {
-                        ui.colored_label(p.error, "Paste a valid YouTube playlist link.");
-                    }
-                    let submit = ui.add(primary(ui, "Import playlist")).clicked();
-                    if submit && let Some(id) = crate::youtube_playlist::playlist_id(url) {
-                        self.send(Command::ImportPlaylist(url.trim().to_owned(), *placement));
-                        self.playlist.choose(&id);
-                        self.tab = if *placement == PlaylistPlacement::Next {
-                            Tab::Queue
-                        } else {
-                            Tab::Playlists
-                        };
-                        true
-                    } else {
-                        *invalid |= submit;
-                        false
-                    }
-                }
                 Dialog::Shortcuts => {
                     Self::shortcut_list(ui);
                     ui.add_space(8.);

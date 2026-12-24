@@ -29,8 +29,14 @@ pub(super) struct Candidate<'a> {
 
 impl Catalog {
     /// A scene change must not restart a recently heard recording to improve its mood match.
+    /// A playlist that plays alone can be shorter than the usual window.
     pub fn recent_scene_repeat(&self, song: &Track) -> bool {
-        self.played_within(song, SCENE_REPEAT_WINDOW)
+        let window = if self.only_playlist.is_some() {
+            SCENE_REPEAT_WINDOW.min(self.members.len() / 2)
+        } else {
+            SCENE_REPEAT_WINDOW
+        };
+        self.played_within(song, window)
     }
 
     pub fn retained_history_count(&self) -> usize {
@@ -136,7 +142,9 @@ impl Catalog {
 
         let short =
             |song: &Track| song.duration_secs > 0.0 && song.duration_secs < SHORTEST_SONG_SECS;
-        if candidates.iter().any(|candidate| !short(candidate.song)) {
+        // A listener who plays only one playlist chose its short songs as well.
+        if self.only_playlist.is_none() && candidates.iter().any(|candidate| !short(candidate.song))
+        {
             candidates.retain(|candidate| !short(candidate.song));
         }
 

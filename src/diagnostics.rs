@@ -469,6 +469,31 @@ fn activity(view: &View) -> Value {
     })
 }
 
+/// Playlists as numbers. Their titles, links and songs stay out of the report.
+fn playlists(view: &View) -> Value {
+    let only = view.db.only().map(|playlist| {
+        let held = view.db.held_back(playlist);
+        json!({
+            "order": playlist.order,
+            "songs": playlist.track_ids.len(),
+            "checked": playlist.kept().count(),
+            "arranged_by_hand": !playlist.on_youtube.is_empty(),
+            "outside_filters": held.filters,
+            "other_source": held.source,
+            "no_streaming_permission": held.streaming,
+            "blocked": held.blocked,
+            "plays_despite_filters": view.db.has_exceptions(playlist),
+            "not_heard_yet": view.db.songs_to_hear(playlist).count(),
+        })
+    });
+    json!({
+        "saved": view.db.playlists.len(),
+        "loading": view.importing_playlist,
+        "last_link_failed": !view.playlist_error.is_empty(),
+        "plays_alone": only,
+    })
+}
+
 fn state(view: &View) -> Value {
     json!({
         "report_version": 3,
@@ -536,6 +561,7 @@ fn state(view: &View) -> Value {
             "current_song_energy": view.track().map(|song| song.energy),
             "songs_not_measured_yet": view.unmeasured,
         },
+        "playlists": playlists(view),
         "rotation": {
             "eligible_recordings": view.db.eligible_recording_count(),
             "fresh_eligible_recordings": view.db.fresh_eligible_count(),
@@ -560,7 +586,7 @@ fn state(view: &View) -> Value {
         "storage": { "read_warning": !view.storage_error.is_empty(), "backup_available": view.backup.is_some() },
         "recent_events": view.diagnostic_events,
         "verbose_logging": view.verbose_diagnostics.report(view),
-        "privacy": "No screenshots, OCR text, window titles, filenames, paths, song names, source identifiers, device names or account details are included. Verbose recording references are anonymous and change when a new capture begins."
+        "privacy": "No screenshots, OCR text, window titles, filenames, paths, song names, playlist names, source identifiers, device names or account details are included. Verbose recording references are anonymous and change when a new capture begins."
     })
 }
 
@@ -904,10 +930,21 @@ mod tests {
             songs: vec![song(private)],
             error: private.into(),
         });
+        view.playlist_error = private.into();
+        let db = Arc::make_mut(&mut view.db);
+        db.merge(vec![song(private)]);
+        db.save_playlist(private.into(), private.into(), vec![private.into()]);
+        db.only_playlist = Some(private.into());
+        db.refresh();
         let mut history = History::default();
         view.diagnostic_events = history.observe(&view);
         let text = report(&view);
         assert!(!text.contains(private));
+        let playlists = state(&view)["playlists"].clone();
+        assert_eq!(playlists["saved"], 1);
+        assert_eq!(playlists["last_link_failed"], true);
+        assert_eq!(playlists["plays_alone"]["order"], "Game");
+        assert_eq!(playlists["plays_alone"]["checked"], 1);
         assert!(text.contains("\"blocked_word_count\": 1"));
         assert!(text.contains(env!("CARGO_PKG_VERSION")));
         assert!(serde_json::from_str::<Value>(&text).is_ok());

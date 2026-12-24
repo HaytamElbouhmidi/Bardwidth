@@ -1,0 +1,106 @@
+{
+  "version": "0.25.0",
+  "author": "Haytam Elbouhmidi",
+  "sample_data": true,
+  "renderer": "eframe / egui Glow",
+  "capture": "ViewportCommand::Screenshot and Event::Screenshot",
+  "viewport_pixels": [
+    1160,
+    740
+  ],
+  "encoding": "192 color global GIF palette, observed frame timing and an 800 ms end hold",
+  "recordings": [
+    {
+      "file": "navigation.gif",
+      "description": "Actual pointer clicks move through the six primary destinations with short page and navigation transitions.",
+      "native_frames": 112,
+      "gif_frames": 62,
+      "bytes": 899588,
+      "sha256": "1479bcf42f3edf75175e5e6a50d48979cb4232de3105e06a6bcc2e7ba3bbd161",
+      "repository_file": "docs/navigation-v0.25.0.gif"
+    },
+    {
+      "file": "live-player.gif",
+      "description": "The sound display, turning record and playing marks move while a sample song plays. The levels are sample data.",
+      "native_frames": 91,
+      "gif_frames": 91,
+      "bytes": 309408,
+      "sha256": "cba5f250d63889e6a12488e3a147a29c4cc0b424eb0e8af5790488ca5d71bb7b",
+      "repository_file": "docs/live-player-v0.25.0.gif"
+    },
+    {
+      "file": "game-sync.gif",
+      "description": "The activity mark follows a recorded run of Freedoom, five times faster, and a strong song steps back while it is quiet. Then the pointer rests on a choice and its explanation opens.",
+      "native_frames": 220,
+      "gif_frames": 94,
+      "bytes": 173104,
+      "sha256": "e55a0b1dacb848bb0448aee36f75971278d39243a20fa44cfe4abe0242b794a4",
+      "repository_file": "docs/game-sync-v0.25.0.gif"
+    },
+    {
+      "file": "playlist.gif",
+      "description": "A playlist link is pasted and loaded, one song loses its check mark, another one is dragged to a new place in the own order, and then nothing but the playlist plays. The songs and the loading time are sample data.",
+      "native_frames": 212,
+      "gif_frames": 73,
+      "bytes": 369021,
+      "sha256": "5ad9248b970c41a389fdea905f79c665791d0d8f8ee3660d9a9085258b44cd84",
+      "repository_file": "docs/playlist-v0.25.0.gif"
+    },
+    {
+      "file": "song-language.gif",
+      "description": "Two actual pointer clicks leave one song language out of automatic picks.",
+      "native_frames": 61,
+      "gif_frames": 8,
+      "bytes": 87492,
+      "sha256": "621cba7dc2802fad18189cd2ba8a7f9e3eaa71559d0095da25de28914d67c981",
+      "repository_file": "docs/song-language-v0.25.0.gif"
+    },
+    {
+      "file": "disable-animations.gif",
+      "description": "The actual Interface animations switch is turned off, then Now playing opens as a still page.",
+      "native_frames": 58,
+      "gif_frames": 3,
+      "bytes": 96632,
+      "sha256": "c5fd4b579322e42b3411af25038f40734baaa73fcc4a883fe5353a0b6c742934",
+      "repository_file": "docs/disable-animations-v0.25.0.gif"
+    }
+  ],
+  "limits": "These recordings show actual native UI transitions with sample data. They do not measure game or audio performance.",
+  "provenance": {
+    "base_commit": "13da158e24f654d4d426398bc2a4d30eee44ee51",
+    "source_commit": "78a09e6fd206a4f0abe6d7e03d4fc9abccab6153",
+    "state": "Committed v0.25.0 development source",
+    "source_file_sha256": {
+      "Cargo.toml": "80c39725bc25556fba216e85d04bb00695f98bd033ad24e498c50f95b0bf21cc",
+      "Cargo.lock": "dbb5c50e16860e33ce02f1d61b08eee4dd0cb4ee0a7ad24ba5a0e53731c395cd",
+      "src/ui.rs": "6027afb4b9f8d705347e5ad6485237ed5af0854ad6bb149293aa20cf15b32eb7",
+      "src/ui/choices.rs": "5446b17f1306414440462de9288348e3b70ad4ac11be824949f11624b0d72eff",
+      "src/ui/find.rs": "641357e438b54e9cb94e1088ba6b094fc2495206432fb73ba7f712770c9984a9",
+      "src/ui/fonts.rs": "4cee6e52aa7900c7f63613dc997470e3197e342fcb019a300aa3dfff18ddf42f",
+      "src/ui/games.rs": "096cdbf09b1ced043d5931c6d5697250284751d2139d3a7268b2ab054019c2ea",
+      "src/ui/keys.rs": "0d6b93298b1386122d60eeedeed4fe0e59af90727f7e88c054f353bec7e032f8",
+      "src/ui/navigation.rs": "6c0db4fe9dc020fe1f3b4ee455d14a61b9bd479b361be4285ee2ebf09e34d25b",
+      "src/ui/player.rs": "49c7fc07fa676b6fbf3db785e8b24774be3420c95c14054b16682acb4d0f5e1c",
+      "src/ui/playlists.rs": "bf147151c7bd660de47ecb9a5dd4b9fda8d870e781ab7667bac51feb73cbdae3",
+      "src/ui/settings.rs": "f5e8bca38d00989248b398f0158616776d62401260f7d87ea484a1f92c6157a4",
+      "src/ui/toasts.rs": "313c3a519224b538ef95015b930a75e9cd9ac86aa15a008fea67a1b620d2daec",
+      "src/ui/widgets.rs": "d02b7385f887469c98ad874b5d9195bd2c945ef305b32fbe0e88b9bc2572786e",
+      "src/appearance.rs": "49274806fee4d591d4156509760e3be599855b7872d20183d4361fad5134cfcd",
+      "src/scene_ui.rs": "2de4bc4257ee63b380291a38ebd89c5f2cf2ff5a42bad062fff93687ac6f501a",
+      "src/spectrum.rs": "be01a152148d4349b3d3e38d9f8e456d523e3e317f283c4209d3a7e478829e9a",
+      "src/covers.rs": "3a3452807c277bb8b7a1055204b7449894729dda4f132d2a554deb6dfeb78f5a",
+      "src/action.rs": "b9129a2a7210cc001bf83100c970c11e22857d743ba9df42ba4cb9918d6e1a83",
+      "tests/ui_screenshots/mod.rs": "42c5e500270a0ff4f46d69e8340edd357149fe3b9f91484577d60974fd01a06d",
+      "tests/ui_screenshots/motion.rs": "fd548e89db0c46d64e5c4200447fb87015b0012d14334f0efd1590a7a987f267",
+      "tools/ui/make_gifs.py": "f8a37db9c724c21f95aee15a52baba049ebf2d41d4cdf2252051816de0417cc1",
+      "tests/action/shooter-doom.txt": "5b2ba8005ee9971651380bdcbd8c5ce7b6149e40819e72b871b8647dc2daf3bd"
+    },
+    "environment": {
+      "platform": "Linux",
+      "display": "Xvfb",
+      "renderer": "Glow with Mesa software rendering",
+      "pixels_per_point": 1
+    }
+  },
+  "generated_at_utc": "2026-12-24T01:17:27.053333+00:00"
+}

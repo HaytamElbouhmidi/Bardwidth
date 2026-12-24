@@ -40,7 +40,7 @@ impl Harness {
             settings_section: SettingsSection::Appearance,
             dialog: None,
             search: Search::default(),
-            playlist: PlaylistSelection::default(),
+            playlist: playlists::PlaylistPage::default(),
             block: String::new(),
             target: String::new(),
             seek: None,
@@ -217,22 +217,21 @@ fn grouped_destinations_are_reachable_at_minimum_window_size() {
 fn global_add_music_menu_opens_each_import_flow() {
     let mut h = Harness::new();
     h.navigate("Queue", Tab::Queue);
-    for (item, expected) in [
-        ("YouTube song", 0),
-        ("YouTube playlist", 1),
-        ("Local files or folders", 2),
-    ] {
+    for (item, expected) in [("YouTube song", 0), ("Local files or folders", 1)] {
         h.click("+  Add music", 0., WINDOW.x);
         h.click(item, 0., WINDOW.x);
         assert!(matches!(
             (&h.app.dialog, expected),
-            (Some(Dialog::Link { .. }), 0)
-                | (Some(Dialog::Playlist { .. }), 1)
-                | (Some(Dialog::Add), 2)
+            (Some(Dialog::Link { .. }), 0) | (Some(Dialog::Add), 1)
         ));
         h.app.dialog = None;
         let _ = h.frame(Vec::new());
     }
+    // A playlist has its own page, which is ready for a paste.
+    h.click("+  Add music", 0., WINDOW.x);
+    h.click("YouTube playlist", 0., WINDOW.x);
+    assert_eq!(h.app.tab, Tab::Playlists);
+    assert!(h.app.dialog.is_none());
 }
 
 #[test]
@@ -557,14 +556,6 @@ fn every_dialog_keeps_its_main_action_in_view() {
             },
             "Save link",
         ),
-        (
-            Dialog::Playlist {
-                url: "https://www.youtube.com/playlist?list=PL_SAMPLE_SOUNDTRACKS".into(),
-                placement: PlaylistPlacement::Next,
-                invalid: true,
-            },
-            "Import playlist",
-        ),
         (Dialog::Edit(song), "Save changes"),
         (Dialog::Add, "Choose files"),
     ];
@@ -592,5 +583,228 @@ fn long_counts_are_grouped() {
         (1_234_567, "1,234,567"),
     ] {
         assert_eq!(grouped(count), expected);
+    }
+}
+
+/// Twenty songs on the Playlists page.
+fn with_playlist(h: &mut Harness) -> Vec<String> {
+    let songs: Vec<_> = (0..20)
+        .map(|index| {
+            Track::from_link(
+                &format!("https://youtu.be/sample{index:05}"),
+                &format!("Melody {index:02}"),
+                "Example artist",
+                "video game soundtrack",
+                1,
+            )
+            .unwrap()
+        })
+        .collect();
+    let ids: Vec<_> = songs.iter().map(|song| song.id.clone()).collect();
+    let db = Arc::make_mut(&mut h.view.db);
+    db.merge(songs);
+    db.save_playlist("PLmix".into(), "Mix".into(), ids.clone());
+    db.set_playlist_order("PLmix", crate::catalog::PlaylistOrder::Mine);
+    db.refresh();
+    h.app.tab = Tab::Playlists;
+    // A pointer that appears out of nowhere opens explanations at once.
+    for x in [500., 510., 520.] {
+        let _ = h.frame(vec![Event::PointerMoved(pos2(x, 590.))]);
+    }
+    ids
+}
+
+impl Harness {
+    fn place_of(&mut self, label: &str) -> Pos2 {
+        self.frame(Vec::new())
+            .shapes
+            .iter()
+            .find_map(|clipped| {
+                text_rect(&clipped.shape, label)
+                    .filter(|rect| clipped.clip_rect.contains_rect(*rect))
+            })
+            .unwrap_or_else(|| panic!("{label:?} is not in view."))
+            .center()
+    }
+
+    /// Do what the engine does with a changed playlist, and return the new order if there is one.
+    fn apply_playlist_changes(&mut self) -> Option<Vec<String>> {
+        let mut arranged = None;
+        for command in self.sent() {
+            if let Command::Playlist(id, change) = command {
+                let db = Arc::make_mut(&mut self.view.db);
+                match change {
+                    crate::engine::PlaylistChange::Arrange(songs) => {
+                        db.arrange_playlist(&id, &songs);
+                        arranged = Some(songs);
+                    }
+                    crate::engine::PlaylistChange::Check(songs, keep) => {
+                        db.check_playlist_songs(&id, &songs, keep);
+                    }
+                    _ => {}
+                }
+            }
+        }
+        arranged
+    }
+}
+
+#[test]
+fn a_song_can_be_dragged_to_another_place() {
+    let mut h = Harness::new();
+    let ids = with_playlist(&mut h);
+    let button = |pos, pressed| Event::PointerButton {
+        pos,
+        button: PointerButton::Primary,
+        pressed,
+        modifiers: Modifiers::default(),
+    };
+    h.scroll_to("Melody 03");
+    // The number beside the handle belongs to the part that moves the song.
+    let grip = h.place_of("1");
+    let _ = h.frame(vec![Event::PointerMoved(grip)]);
+    let _ = h.frame(vec![button(grip, true)]);
+    for step in 1..=10 {
+        let _ = h.frame(vec![Event::PointerMoved(
+            grip + vec2(0., 11.6 * step as f32),
+        )]);
+    }
+    assert!(
+        h.sent().is_empty(),
+        "nothing changes before the song is let go"
+    );
+    let target = grip + vec2(0., 116.);
+    let _ = h.frame(vec![button(target, false)]);
+    let _ = h.frame(Vec::new());
+    let expected: Vec<_> = [1, 2, 0]
+        .into_iter()
+        .chain(3..20)
+        .map(|index| ids[index].clone())
+        .collect();
+    assert_eq!(h.apply_playlist_changes(), Some(expected));
+    // A press without a move changes nothing.
+    let grip = h.place_of("2");
+    let _ = h.frame(vec![Event::PointerMoved(grip)]);
+    let _ = h.frame(vec![button(grip, true)]);
+    let _ = h.frame(vec![button(grip, false)]);
+    let _ = h.frame(Vec::new());
+    assert_eq!(h.apply_playlist_changes(), None);
+}
+
+#[test]
+fn a_dragged_song_scrolls_a_long_playlist() {
+    let mut h = Harness::new();
+    let ids = with_playlist(&mut h);
+    let button = |pos, pressed| Event::PointerButton {
+        pos,
+        button: PointerButton::Primary,
+        pressed,
+        modifiers: Modifiers::default(),
+    };
+    h.scroll_to("Melody 03");
+    let grip = h.place_of("1");
+    let _ = h.frame(vec![Event::PointerMoved(grip)]);
+    let _ = h.frame(vec![button(grip, true)]);
+    // Hold the song at the lower edge of the list until its end has arrived.
+    let edge = pos2(grip.x, 495.);
+    for _ in 0..240 {
+        let _ = h.frame(vec![Event::PointerMoved(edge)]);
+    }
+    let _ = h.frame(vec![button(edge, false)]);
+    let _ = h.frame(Vec::new());
+    let order = h.apply_playlist_changes().expect("the song has moved");
+    let place = order.iter().position(|id| *id == ids[0]).unwrap();
+    assert!(place >= 17, "{place}");
+}
+
+#[test]
+fn check_marks_and_the_two_ways_to_play_send_what_they_say() {
+    let mut h = Harness::new();
+    let ids = with_playlist(&mut h);
+    h.click("Play only this playlist", 176., WINDOW.x);
+    h.click("Add to queue", 176., WINDOW.x);
+    let sent = h.sent();
+    assert!(matches!(&sent[0], Command::PlayOnly(Some(id)) if id == "PLmix"));
+    assert!(matches!(
+        &sent[1],
+        Command::PlaylistBulk(id, songs, PlaylistAction::QueueNext)
+            if id == "PLmix" && songs == &ids
+    ));
+    h.click("Match the game", 176., WINDOW.x);
+    assert!(matches!(
+        &h.sent()[0],
+        Command::Playlist(
+            _,
+            crate::engine::PlaylistChange::Order(crate::catalog::PlaylistOrder::Game)
+        )
+    ));
+    // The first mark belongs to all songs, the next one to the first song.
+    let all = h.place_of("20 of 20 songs checked");
+    let mark = pos2(236., all.y);
+    for pressed in [true, false] {
+        let _ = h.frame(vec![
+            Event::PointerMoved(mark),
+            Event::PointerButton {
+                pos: mark,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers: Modifiers::default(),
+            },
+        ]);
+    }
+    h.apply_playlist_changes();
+    assert_eq!(h.view.db.playlist("PLmix").unwrap().kept().count(), 0);
+    assert!(h.shows("0 of 20 songs checked"));
+    // Nothing is left to play, so both buttons wait.
+    h.click("Play only this playlist", 176., WINDOW.x);
+    assert!(h.sent().is_empty());
+}
+
+#[test]
+fn a_pasted_playlist_link_loads_from_the_page_and_from_search() {
+    let link = "https://www.youtube.com/playlist?list=PLexample0001";
+    let mut h = Harness::new();
+    h.app.tab = Tab::Playlists;
+    h.app.playlist.focus_link = true;
+    let _ = h.frame(Vec::new());
+    let _ = h.frame(vec![Event::Paste(link.into())]);
+    h.press(Key::Enter, Modifiers::default());
+    assert!(
+        matches!(&h.sent()[..], [Command::LoadPlaylist(sent)] if sent == link),
+        "Enter loads the pasted link"
+    );
+    assert_eq!(h.app.playlist.id.as_deref(), Some("PLexample0001"));
+    h.app.tab = Tab::NowPlaying;
+    h.press(Key::F, Modifiers::COMMAND);
+    let _ = h.frame(Vec::new());
+    let _ = h.frame(vec![Event::Paste(link.into())]);
+    assert!(h.shows("Load playlist"));
+    h.press(Key::Enter, Modifiers::default());
+    assert!(matches!(&h.sent()[..], [Command::LoadPlaylist(sent)] if sent == link));
+    assert_eq!(h.app.tab, Tab::Playlists);
+}
+
+#[test]
+fn a_loading_playlist_can_be_cancelled_from_every_page() {
+    let mut h = Harness::new();
+    h.app.tab = Tab::Playlists;
+    let _ = h.frame(Vec::new());
+    let before = h.place_of("Bring your own playlist");
+    h.view.importing_playlist = true;
+    let _ = h.frame(Vec::new());
+    assert_eq!(
+        h.place_of("Bring your own playlist"),
+        before,
+        "nothing on the page jumps while the songs load"
+    );
+    assert!(!h.shows("Loading playlist…"));
+    for tab in [Tab::Playlists, Tab::Library] {
+        h.app.tab = tab;
+        let _ = h.frame(Vec::new());
+        h.click("Cancel", 176., WINDOW.x);
+        assert!(
+            matches!(&h.sent()[..], [Command::CancelPlaylistImport]),
+            "{tab:?}"
+        );
     }
 }

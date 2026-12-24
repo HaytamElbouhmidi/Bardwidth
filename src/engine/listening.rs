@@ -208,9 +208,7 @@ impl Session {
         let unwanted = |id: &str| {
             let db = &self.view.db;
             !db.requests.iter().any(|request| request.id == id)
-                && db
-                    .find(id)
-                    .is_some_and(|song| db.automatic_exclusion(song).is_some())
+                && db.find(id).is_some_and(|song| db.keeps_out(song).is_some())
         };
         if self
             .lookahead

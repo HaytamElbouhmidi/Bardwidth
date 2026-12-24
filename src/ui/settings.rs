@@ -197,7 +197,7 @@ impl App {
         }
     }
 
-    pub(super) fn playback_settings(&self, ui: &mut Ui, v: &View) {
+    pub(super) fn playback_settings(&mut self, ui: &mut Ui, v: &View) {
         let p = appearance::palette(ui);
         let mut preferences = v.db.playback.clone();
         widgets::card(ui, "Volume & transitions", |ui| {

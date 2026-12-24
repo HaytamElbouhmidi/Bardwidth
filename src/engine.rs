@@ -1,4 +1,4 @@
-//! Bardwidth v0.24.0 | Stable musical phrases and fresh choices for game events.
+//! Bardwidth v0.25.0 | Stable musical phrases and fresh choices for game events.
 #[cfg(test)]
 use crate::installed_games::DetectedGame;
 use crate::{
@@ -52,8 +52,10 @@ use std::{
 
 mod ahead;
 mod listening;
+mod playlists;
 mod shapes;
 pub use listening::{Found, FoundUse};
+pub use playlists::{PlaylistChange, PlaylistImport};
 
 const FOCUS_FADE_SECONDS: f32 = 0.65;
 const PREFETCH_AFTER_SECONDS: f32 = 2.;
@@ -281,29 +283,18 @@ pub struct CueTraining {
     first_error: Option<String>,
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum PlaylistPlacement {
-    Next,
-    #[default]
-    Adaptive,
-}
-
-pub struct PlaylistImport {
-    id: String,
-    token: Arc<AtomicBool>,
-    placement: PlaylistPlacement,
-    result: Result<youtube_playlist::Playlist, String>,
-}
-
 pub enum Command {
     Mode(SourceMode),
     Library(LibraryAction),
     Scanned(Inventory),
     Import(ScanResult),
-    ImportPlaylist(String, PlaylistPlacement),
+    LoadPlaylist(String),
     PlaylistImported(PlaylistImport),
     PlaylistBulk(String, Vec<String>, PlaylistAction),
     CancelPlaylistImport,
+    Playlist(String, PlaylistChange),
+    /// Play nothing but this playlist, or everything again.
+    PlayOnly(Option<String>),
     Play(String),
     ResumePrevious,
     Toggle,
@@ -478,6 +469,7 @@ pub struct View {
     pub preparing_local: Option<String>,
     pub youtube_setup: bool,
     pub importing_playlist: bool,
+    pub playlist_error: String,
     pub discovering: bool,
     pub seekable: bool,
     pub next: Option<String>,
@@ -557,6 +549,10 @@ impl Engine {
             // window cannot overwrite a more recent library or exclusion list.
             let lock = lock_storage(&path);
             let mut session = Session::load(&path);
+            #[cfg(test)]
+            {
+                session.plays_sound = true;
+            }
             if let Err(e) = &lock {
                 session.read_only = true;
                 session.view.library_writable = false;
@@ -649,8 +645,8 @@ impl Engine {
                         session.begin_game_scan(scanner_tx.clone());
                         refresh = true;
                     }
-                    Ok(Command::ImportPlaylist(url, placement)) => {
-                        session.begin_playlist(&url, placement, scanner_tx.clone());
+                    Ok(Command::LoadPlaylist(link)) => {
+                        session.begin_playlist(&link, scanner_tx.clone());
                         refresh = true;
                     }
                     Ok(Command::AddCueFiles(exe, region, label, paths)) => {
@@ -787,7 +783,9 @@ struct Session {
     discovery_category: usize,
     startup_searches: u8,
     playlist_import: Option<Arc<AtomicBool>>,
-    playlist_start_allowed: bool,
+    /// Only a complete run of the player opens a real sound output. Unit tests stay silent.
+    #[cfg(test)]
+    plays_sound: bool,
     sensor: GameSensor,
     text_reader: TextReader,
     text_region: TextRegion,
@@ -926,8 +924,9 @@ impl Session {
             context_discovery_attempts: 0,
             discovery_category: 0,
             startup_searches: 0,
+            #[cfg(test)]
+            plays_sound: false,
             playlist_import: None,
-            playlist_start_allowed: true,
             sensor: GameSensor::default(),
             text_reader: TextReader::default(),
             text_region: TextRegion::Full,
@@ -1071,123 +1070,6 @@ impl Session {
         });
     }
 
-    fn begin_playlist(&mut self, raw: &str, placement: PlaylistPlacement, tx: Sender<Command>) {
-        let Some(id) = youtube_playlist::playlist_id(raw) else {
-            self.view.message = "Paste a valid YouTube playlist link.".into();
-            return;
-        };
-        self.cancel_playlist();
-        self.view.importing_playlist = true;
-        self.playlist_start_allowed = !self.view.paused;
-        self.view.message.clear();
-        let token = Arc::new(AtomicBool::new(false));
-        let worker_token = token.clone();
-        let spawned = thread::Builder::new()
-            .name("bardwidth-youtube-playlist".into())
-            .spawn(move || {
-                let result = youtube_playlist::load(&id, &worker_token);
-                let _ = tx.send(Command::PlaylistImported(PlaylistImport {
-                    id,
-                    token: worker_token,
-                    placement,
-                    result,
-                }));
-            });
-        if let Err(error) = spawned {
-            self.view.importing_playlist = false;
-            self.view.message = format!("Could not start the playlist import. {error}");
-        } else {
-            self.playlist_import = Some(token);
-        }
-    }
-
-    fn cancel_playlist(&mut self) {
-        if let Some(token) = self.playlist_import.take() {
-            token.store(true, Ordering::Relaxed);
-        }
-        self.view.importing_playlist = false;
-    }
-
-    fn apply_playlist(&mut self, import: PlaylistImport) {
-        if !self
-            .playlist_import
-            .as_ref()
-            .is_some_and(|t| Arc::ptr_eq(t, &import.token))
-        {
-            return;
-        }
-        self.cancel_playlist();
-        let list = match import.result {
-            Ok(list) => list,
-            Err(error) => {
-                self.view.message = error;
-                return;
-            }
-        };
-        let catalog = Arc::make_mut(&mut self.view.db);
-        let ids: Vec<_> = list.tracks.iter().map(|song| song.id.clone()).collect();
-        let new_tracks: Vec<_> = list
-            .tracks
-            .into_iter()
-            .filter(|song| catalog.find(&song.id).is_none())
-            .collect();
-        let added = catalog.merge(new_tracks);
-        let mut start_now = false;
-        let placement = match (catalog.mode, import.placement) {
-            (SourceMode::Personal, _) if !ids.is_empty() => {
-                "Saved to Playlists. Enable YouTube or Both to play this playlist.".to_owned()
-            }
-            (_, PlaylistPlacement::Next) => {
-                let queued = catalog.queue_playlist_next(&ids);
-                start_now = queued != 0
-                    && self.playlist_start_allowed
-                    && !self.view.paused
-                    && !self.view.away_paused
-                    && self.view.current.is_none()
-                    && self.online.is_none()
-                    && self.pending_start.is_none()
-                    && self.local_preparation.is_none()
-                    && self.discovery.is_none();
-                format!("{queued} queued in playlist order")
-            }
-            (_, PlaylistPlacement::Adaptive) => {
-                let available = ids
-                    .iter()
-                    .filter(|id| catalog.playable(id).is_some())
-                    .count();
-                format!("{available} available for adaptive picks")
-            }
-        };
-        catalog.save_playlist(import.id, list.title.clone(), ids);
-        self.view.message = format!(
-            "{} · {placement} · {added} new · {} unavailable",
-            list.title, list.skipped
-        );
-        self.changed();
-        if start_now {
-            self.advance(0.);
-        }
-    }
-
-    fn apply_playlist_selection(&mut self, id: &str, tracks: &[String], action: PlaylistAction) {
-        let count = Arc::make_mut(&mut self.view.db).apply_playlist_selection(id, tracks, action);
-        if count == 0 {
-            self.view.message = "No selected tracks are eligible for that action.".into();
-            return;
-        }
-        if matches!(action, PlaylistAction::Like | PlaylistAction::Dislike) {
-            self.apply_filters();
-        }
-        let verb = match action {
-            PlaylistAction::Like => "Liked",
-            PlaylistAction::Dislike => "Disliked",
-            PlaylistAction::QueueNext | PlaylistAction::QueueAdaptive => "Queued",
-        };
-        let noun = if count == 1 { "track" } else { "tracks" };
-        self.view.message = format!("{verb} {count} {noun}.");
-        self.changed();
-    }
-
     fn begin_training(
         &mut self,
         exe: String,
@@ -1281,7 +1163,7 @@ impl Session {
     }
 
     fn related_anchor(&self) -> Option<&Track> {
-        (self.view.db.auto_queue_mode == AutoQueueMode::Related)
+        (self.view.db.auto_queue_mode == AutoQueueMode::Related && self.view.db.only().is_none())
             .then(|| {
                 self.view
                     .track()
@@ -1319,6 +1201,9 @@ impl Session {
             } else {
                 "Your queue, placed when it fits the music".into()
             };
+        }
+        if self.view.db.plays_in_order() && self.view.db.is_playlist_song(&song.id) {
+            return "The next song in your order".into();
         }
         let energy = crate::catalog::ENERGY[usize::from(self.view.energy.min(2))].to_lowercase();
         if let Some(anchor) = self.related_anchor() {
@@ -1385,6 +1270,9 @@ impl Session {
     }
 
     fn pick(&self) -> Option<&Track> {
+        if self.view.db.only().is_some() {
+            return self.pick_from_playlist();
+        }
         let candidate = self.pick_candidate(&self.unavailable, &self.selection_history());
         if let Some(song) = candidate
             && self
@@ -1420,11 +1308,12 @@ impl Session {
         db.active_requests()
             .filter(|request| !self.unavailable.contains(&request.id))
             .filter_map(|request| db.playable(&request.id))
-            .find(|song| {
+            .filter(|song| {
                 song.fit(rule).0 < now
                     && !db.recent_scene_repeat(song)
                     && db.recording_key(&song.id) != db.recording_key(&current.id)
             })
+            .min_by_key(|song| song.fit(rule))
             .or_else(|| {
                 db.pick_for_change(
                     rule,
@@ -1438,7 +1327,12 @@ impl Session {
 
     fn refill_auto_queue(&mut self) {
         self.view.auto_queue.clear();
-        if !self.view.db.auto_queue {
+        if let Some(songs) = self.playlist_suggestions() {
+            self.view.auto_queue = songs;
+            self.refresh_queue_reasons();
+            return;
+        }
+        if !self.view.db.continues() {
             self.refresh_queue_reasons();
             return;
         }
@@ -1615,8 +1509,7 @@ impl Session {
         now: Instant,
     ) -> bool {
         self.view.db.adaptive
-            && self.view.db.auto_queue
-            && self.view.db.auto_queue_mode == AutoQueueMode::Context
+            && self.view.db.follows_moments()
             && self.scene_transition() == Some(context)
             && context.situation.is_some_and(|situation| {
                 self.scene_tracker.current_observation(now).is_some_and(|reading| {
@@ -1652,6 +1545,7 @@ impl Session {
         if !start.automatic
             || start.requested
             || at_least.is_infinite()
+            || self.view.db.plays_in_order()
             || !self.view.scene.is_some_and(adaptive_music::is_pressure)
             || self.view.energy < 2
             || self.resume_seek.is_some()
@@ -1669,8 +1563,7 @@ impl Session {
         let follows = self.view.db.softer_when_quiet
             // A fixed music energy is no quiet moment.
             && self.view.db.adaptive
-            && self.view.db.auto_queue
-            && self.view.db.auto_queue_mode == AutoQueueMode::Context
+            && (self.view.db.follows_moments() || self.view.db.plays_in_order())
             && !self.requested;
         let amount = self.view.track().filter(|_| follows).map_or(0.0, |song| {
             adaptive_music::softness(song.energy, self.view.energy)
@@ -1885,9 +1778,11 @@ impl Session {
             AdaptiveStatus::Idle
         } else if !self.running() {
             AdaptiveStatus::Paused
-        } else if !self.view.db.adaptive || !self.view.db.auto_queue {
+        } else if self.view.db.plays_in_order() {
+            AdaptiveStatus::OwnOrder
+        } else if !self.view.db.adaptive || !self.view.db.continues() {
             AdaptiveStatus::Disabled
-        } else if self.view.db.auto_queue_mode != AutoQueueMode::Context {
+        } else if !self.view.db.follows_moments() {
             AdaptiveStatus::RelatedMusic
         } else if self.requested {
             AdaptiveStatus::ManualSong
@@ -2001,6 +1896,7 @@ impl Session {
 
     fn can_discover(&self) -> bool {
         self.view.db.discovery_block().is_none()
+            && self.view.db.only().is_none()
             && !self.view.db.liked_only
             && self.view.db.mode != SourceMode::Personal
     }
@@ -2113,15 +2009,21 @@ impl Session {
         history
     }
 
+    /// Whether an automatic choice was overtaken while its song was loading.
     fn automatic_repeat_blocked(&self, song: &Track) -> bool {
+        if let Some(wanted) = self.still_wanted_in_playlist(song) {
+            return !wanted;
+        }
         let (rule, scene) = self.selection_music();
-        self.view.db.automatic_repeat_blocked(
+        let overtaken = self.view.db.automatic_repeat_blocked(
             song,
             rule,
             scene,
             &self.selection_history(),
             &self.unavailable,
-        )
+        );
+        // Refusing a song that would be chosen again at once would never end.
+        overtaken && self.pick().is_none_or(|next| next.id != song.id)
     }
 
     fn next_discovery_query(&mut self) -> String {
@@ -2343,7 +2245,6 @@ impl Session {
     }
 
     fn stop(&mut self) {
-        self.playlist_start_allowed = false;
         self.retry_intent = None;
         self.view.retry_message.clear();
         self.stop_playback();
@@ -2378,6 +2279,16 @@ impl Session {
         self.resume_seek = None;
     }
 
+    /// The audio library shares Windows objects that live only as long as the thread that asked for
+    /// them first. In the app one thread owns the sound. The threads of unit tests come and go.
+    fn open_output(&self, device: Option<&str>) -> Result<Player, String> {
+        #[cfg(test)]
+        if !self.plays_sound {
+            return Err("Unit tests play no sound.".into());
+        }
+        Player::new_for_output(device)
+    }
+
     fn output(&mut self) -> Result<&mut Player, String> {
         if self.audio.is_none() {
             if self.output_missing
@@ -2389,7 +2300,7 @@ impl Session {
             }
             self.last_output_retry = Some(Instant::now());
             let preferred = self.view.db.output_device.as_deref();
-            match Player::new_for_output(preferred) {
+            match self.open_output(preferred) {
                 Ok(player) => {
                     if preferred.is_some()
                         && preferred != Some(player.output_identity().id.as_str())
@@ -2405,7 +2316,7 @@ impl Session {
                 Err(error)
                     if preferred.is_some() && self.view.db.playback.allow_default_fallback =>
                 {
-                    match Player::new_for_output(None) {
+                    match self.open_output(None) {
                         Ok(player) => {
                             self.audio = Some(player);
                             self.output_missing = false;
@@ -2602,7 +2513,7 @@ impl Session {
         let result = if let Some(player) = self.audio.as_mut() {
             player.set_output_device(device.as_deref())
         } else {
-            Player::new_for_output(device.as_deref()).map(drop)
+            self.open_output(device.as_deref()).map(drop)
         };
         match result {
             Ok(()) => {
@@ -2942,14 +2853,20 @@ impl Session {
             self.lookahead = previous.filter(|item| item.start.is_none());
             self.online.as_mut().unwrap().start = start;
         } else {
-            if !self.retries.can_attempt(Instant::now()) {
+            let loaded = self.ahead.take_online(&song.id);
+            if loaded.is_none() && !self.retries.can_attempt(Instant::now()) {
                 if let Some(start) = start {
                     self.retry_intent = Some((start.requested.then(|| song.id.clone()), start));
                 }
                 return Ok(());
             }
             self.clear_online_start();
-            self.online = Some(Self::online_task(song, start)?);
+            let mut task = match loaded {
+                Some(task) => task,
+                None => Self::online_task(song, None)?,
+            };
+            task.start = start;
+            self.online = Some(task);
         }
         self.view.loading = start.map(|_| song.title.clone());
         self.view.youtube_setup = start.is_some() && youtube_runtime::setup_needed();
@@ -2988,10 +2905,7 @@ impl Session {
 
     /// The song for the opposite kind of moment, so a change does not have to wait for it.
     fn prefetch_response_candidate(&self) -> Option<&Track> {
-        if !self.view.db.adaptive
-            || !self.view.db.auto_queue
-            || self.view.db.auto_queue_mode != AutoQueueMode::Context
-        {
+        if !self.view.db.adaptive || !self.view.db.follows_moments() {
             return None;
         }
         let scene = if self.music_scene.is_some_and(|scene| {
@@ -3010,7 +2924,22 @@ impl Session {
         self.pick_for_change(rule, Some(scene))
     }
 
+    /// Whether a song would only repeat the current recording, and nothing leads to it again.
+    fn repeats_the_current_song(&self, id: &str) -> bool {
+        let db = &self.view.db;
+        let same = self
+            .view
+            .current
+            .as_deref()
+            .is_some_and(|current| db.recording_key(current) == db.recording_key(id));
+        same && !db.requests.iter().any(|request| request.id == id) && !self.playlist_leads_to(id)
+    }
+
     fn prefetch_next(&mut self) {
+        self.prefetch_next_at(Instant::now());
+    }
+
+    fn prefetch_next_at(&mut self, now: Instant) {
         if !self.retries.can_attempt(Instant::now()) {
             return;
         }
@@ -3050,6 +2979,7 @@ impl Session {
                     .filter_map(|item| self.view.db.playable(&item.id)),
             )
             .filter(|song| song.video_id().is_some() && !self.unavailable.contains(&song.id))
+            .filter(|song| !self.repeats_the_current_song(&song.id))
             .filter(|song| {
                 self.view
                     .db
@@ -3063,11 +2993,30 @@ impl Session {
             || self.should_expand_fresh_pool(Instant::now());
         let mut existing = [self.online.take(), self.lookahead.take()];
         let mut planned = Vec::with_capacity(PREFETCH_TRACKS);
+        // The order of the listener needs no guess, and a song that ends soon cannot wait.
+        let ends_soon = self.view.length > 0.0 && self.view.length - self.view.elapsed < 30.0;
+        let may_try = self.view.db.plays_in_order() || ends_soon || self.ahead.may_try_another(now);
         for candidate in candidates {
             let prepared = existing
                 .iter_mut()
                 .find(|task| task.as_ref().is_some_and(|task| task.id == candidate.id))
-                .and_then(Option::take);
+                .and_then(Option::take)
+                .or_else(|| self.ahead.take_online(&candidate.id));
+            if prepared.is_none()
+                && !candidate.energy_is_known()
+                && !self
+                    .view
+                    .db
+                    .requests
+                    .iter()
+                    .any(|request| request.id == candidate.id)
+            {
+                if !may_try {
+                    planned.push(None);
+                    continue;
+                }
+                self.ahead.note_try(now);
+            }
             let task = match prepared
                 .map(Ok)
                 .unwrap_or_else(|| Self::online_task(&candidate, None))
@@ -3253,23 +3202,19 @@ impl Session {
         };
         match result {
             Some(Ok(clip)) => {
+                let id = task.id.clone();
+                self.ahead.keep(&id, &clip);
                 let db = Arc::make_mut(&mut self.view.db);
-                db.record_analysis(&task.id, clip.analysis.clone());
-                db.record_details(&task.id, &clip.details);
+                db.record_analysis(&id, clip.analysis.clone());
+                db.record_details(&id, &clip.details);
                 let db = &self.view.db;
-                let current_copy =
-                    self.view.current.as_ref().is_some_and(|current| {
-                        db.recording_key(current) == db.recording_key(&task.id)
-                    });
-                let requested = db.requests.iter().any(|request| request.id == task.id);
-                let unwanted = !requested
-                    && db
-                        .find(&task.id)
-                        .is_none_or(|song| db.automatic_exclusion(song).is_some());
-                if current_copy || unwanted {
+                let requested = db.requests.iter().any(|request| request.id == id);
+                let unwanted =
+                    !requested && db.find(&id).is_none_or(|song| db.keeps_out(song).is_some());
+                if unwanted || self.repeats_the_current_song(&id) {
                     self.lookahead = None;
                     self.reselect = true;
-                } else {
+                } else if let Some(task) = &mut self.lookahead {
                     task.state = OnlineState::Ready(Some(clip));
                 }
             }
@@ -3332,6 +3277,7 @@ impl Session {
             match result {
                 Ok(clip) => {
                     let start = online.start;
+                    self.ahead.keep(&song.id, &clip);
                     let db = Arc::make_mut(&mut self.view.db);
                     db.record_analysis(&song.id, clip.analysis.clone());
                     db.record_details(&song.id, &clip.details);
@@ -3363,11 +3309,8 @@ impl Session {
                             .requests
                             .iter()
                             .any(|request| request.id == song.id);
-                        (!requested && self.view.db.automatic_exclusion(&song).is_some())
-                            || self.view.current.as_ref().is_some_and(|current| {
-                                self.view.db.recording_key(current)
-                                    == self.view.db.recording_key(&song.id)
-                            })
+                        (!requested && self.view.db.keeps_out(&song).is_some())
+                            || self.repeats_the_current_song(&song.id)
                     };
                     if blocked {
                         self.trace_rejected_start(
@@ -3377,7 +3320,7 @@ impl Session {
                         );
                         self.clear_online_start();
                         self.reselect = true;
-                        self.view.message = self.view.db.automatic_exclusion(&song).map_or_else(
+                        self.view.message = self.view.db.keeps_out(&song).map_or_else(
                             || "Skipped another copy of a recently played recording.".into(),
                             |reason| reason.message(),
                         );
@@ -3564,7 +3507,9 @@ impl Session {
             .map_or(song.duration_secs, |duration| duration.as_secs_f32());
         self.view.seekable = self.audio.as_ref().is_some_and(Player::seekable);
         self.requested = start.requested;
-        Arc::make_mut(&mut self.view.db).played(&song.id);
+        let db = Arc::make_mut(&mut self.view.db);
+        db.played(&song.id);
+        db.note_playlist_song(&song.id);
         if let Some(detail) = diagnostic_start {
             self.diagnostics
                 .track_started(&self.view, detail, Instant::now());
@@ -3619,7 +3564,7 @@ impl Session {
                 }
             }
         }
-        if (self.view.current.is_none() || self.view.db.auto_queue)
+        if (self.view.current.is_none() || self.view.db.continues())
             && self.view.playback_error.is_empty()
             && self.begin_discovery(Some(fade))
         {
@@ -3631,7 +3576,7 @@ impl Session {
         }
         self.stop_playback();
         self.reselect = true;
-        if self.view.playback_error.is_empty() && (self.view.db.auto_queue || was_idle) {
+        if self.view.playback_error.is_empty() && (self.view.db.continues() || was_idle) {
             let eligible: Vec<_> = self
                 .view
                 .db
@@ -3993,6 +3938,12 @@ impl Session {
                 }
                 let db = Arc::make_mut(&mut self.view.db);
                 db.requests.clear();
+                if db.only().is_some() {
+                    self.view.message = "Queue cleared. Your playlist goes on.".into();
+                    self.reselect = true;
+                    self.changed();
+                    return;
+                }
                 db.auto_queue = false;
                 self.view.auto_queue.clear();
                 self.view.next = None;
@@ -4092,6 +4043,14 @@ impl Session {
             CancelPlaylistImport => {
                 self.cancel_playlist();
                 self.view.message.clear();
+                return;
+            }
+            Playlist(id, change) => {
+                self.change_playlist(&id, change);
+                return;
+            }
+            PlayOnly(id) => {
+                self.play_only(id);
                 return;
             }
             _ => {}
@@ -4458,6 +4417,7 @@ impl Session {
                 self.resume_seek = None;
                 if let Some(task) = self.local_preparation.take() {
                     Arc::make_mut(db).played(&task.id);
+                    Arc::make_mut(db).note_playlist_song(&task.id);
                     self.view.preparing_local = None;
                     self.view.pending_playback = false;
                 }
@@ -4473,6 +4433,7 @@ impl Session {
                     self.history.push_front(song.id.clone());
                     self.history.truncate(12);
                     Arc::make_mut(&mut self.view.db).played(&song.id);
+                    Arc::make_mut(&mut self.view.db).note_playlist_song(&song.id);
                     self.view.pending_playback = false;
                     self.refill_auto_queue();
                 }
@@ -4482,6 +4443,7 @@ impl Session {
                     self.history.push_front(id.clone());
                     self.history.truncate(12);
                     Arc::make_mut(&mut self.view.db).played(&id);
+                    Arc::make_mut(&mut self.view.db).note_playlist_song(&id);
                     self.clear_online_start();
                     self.refill_auto_queue();
                 }
@@ -4553,7 +4515,9 @@ impl Session {
             | UseFound(..)
             | Library(_)
             | AddCueFiles(..)
-            | ImportPlaylist(..)
+            | LoadPlaylist(_)
+            | Playlist(..)
+            | PlayOnly(_)
             | PlaylistImported(_)
             | PlaylistBulk(..)
             | CancelPlaylistImport
@@ -5155,7 +5119,7 @@ impl Session {
         if ended
             || (length > 0.
                 && self.view.elapsed >= length - overlap
-                && (self.view.db.auto_queue || self.view.db.active_requests().next().is_some()))
+                && (self.view.db.continues() || self.view.db.active_requests().next().is_some()))
         {
             self.advance_with_origin(overlap, true);
             return;
@@ -5375,7 +5339,7 @@ mod tests {
         Arc::make_mut(&mut s.view.db).merge(vec![original.clone(), local.clone()]);
         s.handle(Command::Mode(SourceMode::Personal));
         Arc::make_mut(&mut s.view.db).queue(local.id.clone(), true);
-        for placement in [PlaylistPlacement::Adaptive, PlaylistPlacement::Next] {
+        for _ in 0..2 {
             let token = Arc::new(AtomicBool::new(false));
             s.playlist_import = Some(token.clone());
             let mut imported = original.clone();
@@ -5383,14 +5347,14 @@ mod tests {
             s.handle(Command::PlaylistImported(PlaylistImport {
                 id: "PL_example".into(),
                 token,
-                placement,
                 result: Ok(youtube_playlist::Playlist {
                     title: "Example".into(),
                     tracks: vec![imported],
                     skipped: 0,
+                    ..Default::default()
                 }),
             }));
-            assert!(s.view.message.contains("Enable YouTube or Both"));
+            assert_eq!(s.view.message, "Example is ready with 1 song.");
         }
         assert_eq!(s.view.db.find(&original.id).unwrap().title, "Edited title");
         assert_eq!(s.view.db.mode, SourceMode::Personal);

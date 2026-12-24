@@ -509,6 +509,8 @@ pub(super) fn tag(ui: &mut Ui, text: &str, tone: Tone) -> Response {
 pub(super) enum Icon {
     Check,
     Close,
+    /// The part of a row that can be dragged.
+    Grip,
     PlayNext,
     Plus,
     Search,
@@ -545,6 +547,18 @@ pub(super) fn draw_icon(painter: &Painter, icon: Icon, center: Pos2, size: f32, 
         Icon::Close => {
             path(&[(-4., -4.), (4., 4.)]);
             path(&[(4., -4.), (-4., 4.)]);
+        }
+        Icon::Grip => {
+            for (x, y) in [
+                (-2.6, -5.),
+                (2.6, -5.),
+                (-2.6, 0.),
+                (2.6, 0.),
+                (-2.6, 5.),
+                (2.6, 5.),
+            ] {
+                painter.circle_filled(at(x, y), 1.5 * unit, ink);
+            }
         }
         Icon::PlayNext => {
             path(&[(-7., -5.), (7., -5.)]);

@@ -1,4 +1,4 @@
-//! Bardwidth v0.22.0 | Read public YouTube metadata and select bounded music candidates.
+//! Bardwidth v0.25.0 | Read public YouTube metadata and select bounded music candidates.
 
 use crate::{import::Track, profile::Mood, youtube_runtime};
 use serde::{
@@ -54,10 +54,14 @@ const SEARCH: Lookup = Lookup {
     too_large: "Music search returned too much metadata.",
 };
 
+#[derive(Default)]
 pub struct Playlist {
     pub title: String,
     pub tracks: Vec<Track>,
+    /// Private, deleted and live videos.
     pub skipped: usize,
+    /// Entries of a very long playlist that are not read.
+    pub beyond: usize,
 }
 
 fn valid_key(key: &str) -> bool {
@@ -100,6 +104,32 @@ pub fn playlist_id(raw: &str) -> Option<String> {
         .filter_map(|(name, value)| (name == "list").then_some(value));
     let list = lists.next()?;
     (valid_playlist_id(&list) && lists.next().is_none()).then(|| list.into_owned())
+}
+
+/// Read what a listener pasted, or say what to paste instead.
+pub fn playlist_link(raw: &str) -> Result<String, &'static str> {
+    let raw = raw.trim();
+    let link = match raw.split_once("://") {
+        Some((scheme, rest)) if scheme.eq_ignore_ascii_case("http") => format!("https://{rest}"),
+        Some(_) => raw.to_owned(),
+        None => format!("https://{raw}"),
+    };
+    let id = playlist_id(&link).or_else(|| {
+        // The number of a playlist without the rest of its link.
+        (raw.len() >= 13 && raw.starts_with("PL") && valid_playlist_id(raw)).then(|| raw.to_owned())
+    });
+    match id {
+        Some(id) if id.starts_with("RD") => Err(
+            "This is a YouTube mix. It is different for everyone, so it cannot be loaded. Use a playlist that someone saved.",
+        ),
+        Some(id) if matches!(id.as_str(), "WL" | "LL" | "LM") => Err(
+            "Watch later and liked videos are private. Put the songs in a playlist that can be opened with a link.",
+        ),
+        Some(id) => Ok(id),
+        None => Err(
+            "Paste the link of a YouTube playlist, for example youtube.com/playlist?list=PL1234.",
+        ),
+    }
 }
 
 pub fn load(id: &str, cancel: &AtomicBool) -> Result<Playlist, String> {
@@ -489,26 +519,32 @@ fn parse(bytes: &[u8]) -> Option<Playlist> {
     let raw: RawPlaylist = serde_json::from_slice(bytes).ok()?;
     let scanned = raw.entries.rows.len();
     let observed = scanned + raw.entries.more;
-    let mut skipped = raw
+    let missing = raw
         .playlist_count
         .unwrap_or(observed)
         .max(observed)
         .saturating_sub(scanned);
+    // YouTube counts hidden videos as well, unless the list is longer than what was asked for.
+    let (mut skipped, beyond) = if scanned < MAX_ENTRIES {
+        (missing, 0)
+    } else {
+        (0, missing)
+    };
     let mut seen = HashSet::with_capacity(scanned);
     let mut tracks = Vec::with_capacity(scanned);
     for entry in raw.entries.rows {
-        if let Some(track) = entry.and_then(Entry::into_track)
-            && seen.insert(track.id.clone())
-        {
-            tracks.push(track);
-            continue;
+        match entry.and_then(Entry::into_track) {
+            // A song that is in the list twice appears once.
+            Some(track) if !seen.insert(track.id.clone()) => {}
+            Some(track) => tracks.push(track),
+            None => skipped += 1,
         }
-        skipped += 1;
     }
     Some(Playlist {
         title: clean(raw.title.as_deref()).unwrap_or_else(|| "YouTube playlist".into()),
         tracks,
         skipped,
+        beyond,
     })
 }
 
@@ -801,6 +837,36 @@ mod tests {
     }
 
     #[test]
+    fn pasted_playlist_links_are_read_or_explained() {
+        for link in [
+            "https://www.youtube.com/playlist?list=PL_Test-123",
+            "  http://youtube.com/playlist?list=PL_Test-123 ",
+            "youtube.com/playlist?list=PL_Test-123&si=abc",
+            "music.youtube.com/playlist?list=PL_Test-123",
+            "https://youtu.be/abcdefghijk?list=PL_Test-123",
+        ] {
+            assert_eq!(playlist_link(link).as_deref(), Ok("PL_Test-123"), "{link}");
+        }
+        assert_eq!(
+            playlist_link("PLabcdefghijk").as_deref(),
+            Ok("PLabcdefghijk")
+        );
+        let refused = |link: &str| playlist_link(link).unwrap_err();
+        assert!(refused("youtube.com/watch?v=abcdefghijk&list=RDabcdefghijk").contains("mix"));
+        assert!(refused("https://www.youtube.com/playlist?list=WL").contains("private"));
+        for link in [
+            "",
+            "lofi music",
+            "PLease play this",
+            "https://youtu.be/abcdefghijk",
+            "https://example.com/playlist?list=PL_Test-123",
+            "ftp://youtube.com/playlist?list=PL_Test-123",
+        ] {
+            assert!(refused(link).starts_with("Paste the link"), "{link}");
+        }
+    }
+
+    #[test]
     fn denies_foreign_urls_and_ambiguous_identifiers() {
         for link in [
             "PL_Test-123",
@@ -834,7 +900,7 @@ mod tests {
         }"#).unwrap();
         assert_eq!(list.title, "Example playlist");
         assert_eq!(list.tracks.len(), 2);
-        assert_eq!(list.skipped, 6);
+        assert_eq!((list.skipped, list.beyond), (5, 0));
         assert_eq!(list.tracks[0].title, "Final Boss Fight");
         assert_eq!(list.tracks[0].tagged_mood, Mood::Epic);
         assert_eq!(list.tracks[0].energy, 2);
@@ -889,7 +955,7 @@ mod tests {
         let metadata = serde_json::to_vec(&serde_json::json!({"entries": entries})).unwrap();
         let list = parse(&metadata).unwrap();
         assert_eq!(list.tracks.len(), MAX_ENTRIES);
-        assert_eq!(list.skipped, 1);
+        assert_eq!((list.skipped, list.beyond), (0, 1));
         assert_eq!(list.tracks.last().unwrap().title, "Track");
     }
 
@@ -1192,6 +1258,30 @@ mod tests {
         );
         assert_eq!(song.id, "yt:jNQXAC9IVRw");
         assert!(!song.title.is_empty() && song.duration_secs > 0.0);
+    }
+
+    /// The uploads of NoCopyrightSounds, which every channel has as a playlist.
+    #[test]
+    #[ignore = "Contacts YouTube"]
+    fn a_public_playlist_loads_with_its_songs() {
+        let link = "youtube.com/playlist?list=UU_aEa8K-EOJ3D6gOs7HcyNg";
+        let list = load(&playlist_link(link).unwrap(), &AtomicBool::new(false)).unwrap();
+        println!(
+            "{} · {} songs · {} cannot be played · {} are not read",
+            list.title,
+            list.tracks.len(),
+            list.skipped,
+            list.beyond
+        );
+        for song in list.tracks.iter().take(5) {
+            println!(
+                "{} · {} · {} s",
+                song.title, song.artist, song.duration_secs
+            );
+        }
+        assert!(list.tracks.len() >= 100 && !list.title.is_empty());
+        let timed = list.tracks.iter().filter(|song| song.duration_secs > 0.0);
+        assert!(timed.count() * 10 >= list.tracks.len() * 9);
     }
 
     #[test]

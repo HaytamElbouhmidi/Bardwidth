@@ -786,6 +786,7 @@ impl App {
     fn next_summary(&mut self, ui: &mut Ui, v: &View) {
         let p = appearance::palette(ui);
         let (_, queue) = widgets::card_with(ui, Some(("Up next", "Open queue")), |ui| {
+            self.only_playlist_notice(ui, v);
             let mut upcoming: Vec<&Track> = Vec::new();
             for id in v
                 .next
@@ -805,7 +806,7 @@ impl App {
             }
             if upcoming.is_empty() {
                 ui.label(
-                    RichText::new(if v.db.auto_queue {
+                    RichText::new(if v.db.continues() {
                         "The next suggestion appears when music starts."
                     } else {
                         "Choose Play next on any song to add a request."
@@ -820,7 +821,10 @@ impl App {
                     Some(request) if request.next => "Your next request",
                     Some(_) => "Your request, when it fits",
                     None if index > 0 => "",
-                    None if v.db.auto_queue_mode == AutoQueueMode::Related => {
+                    None if v.db.plays_in_order() => "Next in your order",
+                    None if v.db.only().is_none()
+                        && v.db.auto_queue_mode == AutoQueueMode::Related =>
+                    {
                         "Related to your current music"
                     }
                     None if !v.db.adaptive => "Matches your energy",
