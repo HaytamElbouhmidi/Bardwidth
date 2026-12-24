@@ -44,13 +44,13 @@ Bardwidth prepares the next song and one for the opposite kind of moment. When a
 
 ## Validation
 
-Native validation at source `SOURCE_COMMIT` passed in [Desktop builds run RUN_ID](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/RUN_ID):
+Native validation at source `c24d037ecd1303effd207f4ce1da8efb9c45ca3e` passed in [Desktop builds run 51481403873](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/51481403873):
 
 | Check | Windows | Linux |
 | --- | --- | --- |
-| General unit suite | WINDOWS_TESTS passed, 0 failed | LINUX_TESTS passed, 0 failed |
+| General unit suite | 880 passed, 0 failed | 944 passed, 0 failed |
 | Required asynchronous Reader cases | 24 passed, 0 failed | 24 passed, 0 failed |
-| Maximum observed Reader age | WINDOWS_AGE ms | LINUX_AGE ms |
+| Maximum observed Reader age | 1,379.577 ms | 875.729 ms |
 | Formatting and Clippy | Passed | Passed |
 
 Reader ages stayed within the unchanged 2.5-second limit. The builds also checked the packages and the updater.
@@ -68,13 +68,17 @@ The complete player also ran beside real games on a Linux desktop, with their re
 
 In the app itself I moved songs by hand, added checked songs to the queue in both ways, played a playlist alone, skipped through it, changed its order while it played, restarted the app and went back to all music.
 
+### Update on Windows
+
+I pressed **Update and restart** in the published Windows program for the first time. It ran under Wine on my Linux computer, with a local stand-in for the release page. v0.23.0 downloaded v0.24.0, checked it, replaced itself, opened again and removed its temporary files in less than five seconds. The installed program was identical to the published one. A physical Windows PC is still missing.
+
 ### Interface
 
 The 34 [screenshots](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/ui_screenshots/manifest-0.25.0.json) and six [recordings](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/tests/ui_screenshots/motion-manifest-0.25.0.json) come from the native window with sample data.
 
 ### Not verified
 
-- The level meters of Windows still need a check beside a running game on a physical PC, and so does pressing **Update and restart** on Windows.
+- The level meters of Windows still need a check beside a running game on a physical PC.
 - Nobody has judged the softer playback of v0.24.0 by ear yet.
 - The recorded games were played by their own demos and simple scripts.
 - YouTube asked the build server to sign in when it opened a single video, as in earlier builds. Loading a real playlist and searching worked there. Playing the songs of one was only tested with the stand-in described above.
