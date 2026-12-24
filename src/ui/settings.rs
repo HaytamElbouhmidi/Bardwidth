@@ -11,9 +11,8 @@ fn hint(ui: &mut Ui, text: &str) {
 
 impl App {
     pub(super) fn settings_navigation(&mut self, ui: &mut Ui) {
-        if let Some(section) = widgets::segmented(
+        if let Some(section) = widgets::tabs(
             ui,
-            "settings-section",
             self.settings_section,
             &[
                 (SettingsSection::Appearance, "Appearance", ""),
@@ -27,7 +26,7 @@ impl App {
                 self.send(Command::RefreshOutputDevices);
             }
         }
-        ui.add_space(12.);
+        ui.add_space(8.);
     }
 
     pub(super) fn settings(&mut self, ui: &mut Ui, v: &View) {
@@ -80,7 +79,7 @@ impl App {
                 for theme in AppearanceTheme::ALL {
                     let selected =
                         preferences.theme == theme && preferences.custom_accent.is_none();
-                    let [r, g, b] = theme.accent();
+                    let [r, g, b] = theme.accent(p.dark);
                     let color = Color32::from_rgb(r, g, b);
                     if widgets::swatch(ui, color, selected, theme.label()).clicked() {
                         preferences.theme = theme;
@@ -94,7 +93,7 @@ impl App {
                 .on_hover_text("Choose an accent. Text and icons adjust to keep their contrast.")
                 .changed()
             {
-                preferences.custom_accent = custom.then(|| preferences.accent());
+                preferences.custom_accent = custom.then(|| preferences.accent(p.dark));
                 self.appearance_hex_error = false;
             }
             if let Some(mut rgb) = preferences.custom_accent {

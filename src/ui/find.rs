@@ -56,7 +56,7 @@ impl App {
     pub(super) fn search_field(&mut self, ui: &mut Ui, width: f32) {
         let p = appearance::palette(ui);
         let response = ui.add_sized(
-            [width, 32.],
+            [width, 36.],
             TextEdit::singleline(&mut self.state.finder.text)
                 .id(field_id())
                 .font(FontId::proportional(14.))
@@ -64,8 +64,8 @@ impl App {
                 .margin(Margin {
                     left: 32,
                     right: 30,
-                    top: 7,
-                    bottom: 7,
+                    top: 9,
+                    bottom: 9,
                 })
                 .hint_text("Search music or paste a YouTube link"),
         );
@@ -77,6 +77,15 @@ impl App {
             15.,
             p.muted,
         );
+        if self.state.finder.text.is_empty() && !response.has_focus() && width > 364. {
+            ui.painter().text(
+                response.rect.right_center() + vec2(16., 0.),
+                Align2::RIGHT_CENTER,
+                "Ctrl F",
+                FontId::proportional(12.),
+                p.muted,
+            );
+        }
         if std::mem::take(&mut self.state.finder.focus) {
             response.request_focus();
             // A new search usually replaces the old one.

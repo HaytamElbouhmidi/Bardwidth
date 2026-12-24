@@ -1,4 +1,4 @@
-//! Bardwidth v0.25.0 | Clear navigation, one search, focused playback and optional motion.
+//! Bardwidth v1.0.0 | Clear navigation, one search, focused playback and optional motion.
 use crate::{
     action::{Pace, Reading},
     appearance::{
@@ -27,6 +27,7 @@ mod navigation;
 mod player;
 mod playlists;
 mod settings;
+mod sleeves;
 mod toasts;
 mod widgets;
 pub(crate) use widgets::{bold, explain, heading, info, page, switch};
@@ -84,14 +85,11 @@ fn primary<'a>(ui: &Ui, text: &'a str) -> Button<'a> {
     Button::new(widgets::bold(text, 14.).color(p.on_accent))
         .fill(p.accent)
         .stroke(Stroke::new(1_f32, p.accent))
-        .corner_radius(5)
+        .corner_radius(8)
 }
 fn action<'a>(ui: &Ui, text: &'a str) -> Button<'a> {
     let p = appearance::palette(ui);
-    Button::new(RichText::new(text).color(p.text))
-        .fill(p.surface)
-        .stroke(Stroke::new(1_f32, p.rule))
-        .corner_radius(5)
+    Button::new(RichText::new(text).color(p.text)).corner_radius(8)
 }
 /// The quietest action. It reads as a link and has no box at rest.
 fn tertiary<'a>(ui: &Ui, text: &'a str) -> Button<'a> {
@@ -99,7 +97,7 @@ fn tertiary<'a>(ui: &Ui, text: &'a str) -> Button<'a> {
     Button::new(RichText::new(text).color(p.accent_text))
         .fill(Color32::TRANSPARENT)
         .stroke(Stroke::NONE)
-        .corner_radius(5)
+        .corner_radius(8)
 }
 fn caption(ui: &Ui, text: &str) -> RichText {
     widgets::bold(text, 12.).color(appearance::palette(ui).muted)
@@ -224,6 +222,7 @@ struct Search {
 #[derive(Default)]
 struct Interface {
     typefaces: fonts::Typefaces,
+    sleeves: sleeves::Sleeves,
     facts: Option<((usize, String), crate::catalog::Facts)>,
     spectrum: crate::spectrum::Spectrum,
     display_visible: bool,
@@ -383,7 +382,7 @@ impl App {
 
     fn library(&mut self, ui: &mut Ui, v: &View) {
         let p = appearance::palette(ui);
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             let mut changed = ui
                 .add_sized(
                     [(ui.available_width() - 480.).clamp(160., 360.), 32.],
@@ -767,15 +766,7 @@ impl App {
             return;
         }
         let rect = Rect::from_center_size(rect.center(), Vec2::splat(size));
-        let tone = [p.teal, p.navy, p.accent][song.energy.min(2) as usize];
-        painter.rect_filled(rect, 5, tone);
-        let c = rect.center();
-        painter.circle_filled(c, size * 0.37, p.header);
-        for radius in [0.24, 0.30] {
-            painter.circle_stroke(c, size * radius, Stroke::new(0.75_f32, tone));
-        }
-        painter.circle_filled(c, size * 0.16, p.pale);
-        painter.circle_filled(c, size * 0.055, tone);
+        self.state.sleeves.paint(ui, Some(song), rect);
     }
 
     fn queue(&mut self, ui: &mut Ui, v: &View) {
@@ -983,9 +974,21 @@ impl App {
     fn automatic_queue_rows(&mut self, ui: &mut Ui, v: &View) {
         let p = appearance::palette(ui);
         ui.label(
-            widgets::bold(format!("Suggestions  ·  {}", v.auto_queue.len()), 17.).color(p.text),
+            widgets::bold(
+                format!(
+                    "{}  ·  {}",
+                    if v.db.plays_in_order() {
+                        "Playlist order"
+                    } else {
+                        "Suggestions"
+                    },
+                    v.auto_queue.len()
+                ),
+                17.,
+            )
+            .color(p.text),
         )
-        .on_hover_text("The game can change this shortlist. Use Play next to reserve a song.");
+        .on_hover_text("Use Play next to reserve a song.");
         if v.buffered_tracks > 0 || v.preparing_tracks > 0 {
             ui.label(
                 RichText::new(format!(
@@ -996,7 +999,7 @@ impl App {
                 .color(p.muted),
             );
         }
-        if !v.db.auto_queue {
+        if !v.db.continues() {
             ui.label("Auto queue is off. Your manual requests are kept.");
             return;
         }
@@ -1390,9 +1393,9 @@ impl App {
         self.state.typefaces.update(ctx, v);
         self.run_shortcuts(ctx, v);
         self.state.display_visible = false;
-        self.header(ctx, v);
         self.player(ctx, v);
         self.navigation(ctx, v);
+        self.header(ctx, v);
         CentralPanel::default()
             .frame(
                 Frame::new()

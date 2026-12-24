@@ -1,4 +1,4 @@
-//! Bardwidth v0.21.0 | Saved appearance, readable accents and optional interface motion.
+//! Bardwidth v1.0.0 | Saved appearance, readable accents and optional interface motion.
 use eframe::egui::{
     self, Color32, Context, CornerRadius, FontId, Id, Stroke, TextStyle, ThemePreference, Ui,
     Visuals,
@@ -66,8 +66,9 @@ impl Theme {
         }
     }
 
-    pub fn accent(self) -> [u8; 3] {
+    pub fn accent(self, dark: bool) -> [u8; 3] {
         match self {
+            Self::Green if dark => [81, 227, 176],
             Self::Green => [0, 132, 61],
             Self::Navy => [18, 52, 71],
             Self::Teal => [22, 124, 128],
@@ -98,14 +99,15 @@ impl Default for Preferences {
 }
 
 impl Preferences {
-    pub fn accent(self) -> [u8; 3] {
-        self.custom_accent.unwrap_or_else(|| self.theme.accent())
+    pub fn accent(self, dark: bool) -> [u8; 3] {
+        self.custom_accent
+            .unwrap_or_else(|| self.theme.accent(dark))
     }
 }
 
-const TEXT: Color32 = Color32::from_rgb(32, 37, 34);
-const LIGHT: Color32 = Color32::from_rgb(250, 251, 250);
-const DARK: Color32 = Color32::from_rgb(23, 27, 25);
+const TEXT: Color32 = Color32::from_rgb(25, 29, 38);
+const LIGHT: Color32 = Color32::from_rgb(244, 246, 249);
+const DARK: Color32 = Color32::from_rgb(15, 18, 25);
 const WHITE: Color32 = Color32::WHITE;
 // A very dark foreground closes the contrast gap on medium custom colors.
 const DEEP_INK: Color32 = Color32::from_rgb(4, 6, 5);
@@ -141,28 +143,26 @@ pub struct Palette {
 
 impl Palette {
     pub fn new(preferences: Preferences, dark: bool) -> Self {
-        let [r, g, b] = preferences.accent();
+        // Keep exact custom colors. The green preset has a brighter variant on dark surfaces.
+        let green = preferences.custom_accent.is_none() && preferences.theme == Theme::Green;
+        let [r, g, b] = preferences.accent(dark);
         let accent = Color32::from_rgb(r, g, b);
         let text = if dark { LIGHT } else { TEXT };
         let canvas = if dark { DARK } else { LIGHT };
         let surface = if dark { TEXT } else { WHITE };
         let subtle = if dark {
-            Color32::from_rgb(41, 48, 44)
+            Color32::from_rgb(35, 41, 53)
         } else {
-            Color32::from_rgb(244, 247, 246)
+            Color32::from_rgb(237, 241, 245)
         };
         let rule = if dark {
-            Color32::from_rgb(62, 72, 66)
+            Color32::from_rgb(47, 54, 67)
         } else {
-            Color32::from_rgb(229, 229, 229)
+            Color32::from_rgb(220, 226, 232)
         };
-        let pale = if !dark && preferences.accent() == Theme::Green.accent() {
-            Color32::from_rgb(230, 244, 236)
-        } else {
-            blend(surface, accent, if dark { 0.18 } else { 0.10 })
-        };
+        let pale = blend(surface, accent, if dark { 0.13 } else { 0.085 });
         let on_accent = contrasting_text(accent);
-        let candidate_hover = if preferences.accent() == Theme::Green.accent() {
+        let candidate_hover = if green && !dark {
             Color32::from_rgb(0, 107, 53)
         } else {
             blend(
@@ -203,7 +203,15 @@ impl Palette {
             surface,
             subtle,
             rule,
-            muted: legible(Color32::from_rgb(146, 146, 146), &backgrounds, text),
+            muted: legible(
+                if dark {
+                    Color32::from_rgb(165, 175, 193)
+                } else {
+                    Color32::from_rgb(95, 107, 126)
+                },
+                &backgrounds,
+                text,
+            ),
             navy: legible(Color32::from_rgb(18, 52, 71), &backgrounds, text),
             teal: legible(Color32::from_rgb(22, 124, 128), &backgrounds, text),
             error: legible(Color32::from_rgb(180, 35, 24), &backgrounds, text),
@@ -211,10 +219,15 @@ impl Palette {
             warning: legible(Color32::from_rgb(200, 138, 0), &backgrounds, text),
             warning_bg,
             header: DARK,
-            header_surface: TEXT,
+            header_surface: DARK,
             header_text: LIGHT,
-            header_muted: Color32::from_rgb(168, 179, 173),
-            header_accent_text: legible(accent, &[DARK, TEXT], LIGHT),
+            header_muted: Color32::from_rgb(170, 180, 199),
+            header_accent_text: if green {
+                let [r, g, b] = preferences.accent(true);
+                Color32::from_rgb(r, g, b)
+            } else {
+                legible(accent, &[DARK, TEXT], LIGHT)
+            },
         }
     }
 
@@ -228,14 +241,16 @@ impl Palette {
         visuals.panel_fill = self.canvas;
         visuals.window_fill = self.surface;
         visuals.extreme_bg_color = self.surface;
+        visuals.handle_shape = egui::style::HandleShape::Circle;
+        visuals.interact_cursor = Some(egui::CursorIcon::PointingHand);
         visuals.faint_bg_color = self.subtle;
         visuals.code_bg_color = self.subtle;
         visuals.hyperlink_color = self.accent_text;
         visuals.warn_fg_color = self.warning;
         visuals.error_fg_color = self.error;
         visuals.window_stroke = Stroke::new(1_f32, self.rule);
-        visuals.window_corner_radius = CornerRadius::same(6);
-        visuals.menu_corner_radius = CornerRadius::same(5);
+        visuals.window_corner_radius = CornerRadius::same(12);
+        visuals.menu_corner_radius = CornerRadius::same(9);
         visuals.window_shadow.color =
             Color32::from_rgba_unmultiplied(23, 27, 25, if self.dark { 96 } else { 25 });
         visuals.popup_shadow.color = visuals.window_shadow.color;
@@ -249,7 +264,7 @@ impl Palette {
             &mut visuals.widgets.active,
             &mut visuals.widgets.open,
         ] {
-            widget.corner_radius = CornerRadius::same(5);
+            widget.corner_radius = CornerRadius::same(8);
             widget.expansion = 0.;
             widget.bg_stroke = Stroke::new(1_f32, self.rule);
             widget.fg_stroke = Stroke::new(1_f32, self.text);
@@ -257,6 +272,7 @@ impl Palette {
         visuals.widgets.noninteractive.bg_fill = self.surface;
         visuals.widgets.noninteractive.weak_bg_fill = self.surface;
         visuals.widgets.inactive.bg_fill = self.subtle;
+        visuals.widgets.inactive.bg_stroke = Stroke::NONE;
         visuals.widgets.inactive.weak_bg_fill = self.subtle;
         for widget in [
             &mut visuals.widgets.hovered,
@@ -614,7 +630,8 @@ mod tests {
             serde_json::from_str::<Preferences>(&encoded).unwrap(),
             custom
         );
-        assert_eq!(custom.accent(), [3, 146, 254]);
+        assert_eq!(custom.accent(false), [3, 146, 254]);
+        assert_eq!(custom.accent(true), [3, 146, 254]);
         let future =
             serde_json::from_str::<Preferences>(r#"{"mode":"future","theme":"future"}"#).unwrap();
         assert_eq!(future, Preferences::default());

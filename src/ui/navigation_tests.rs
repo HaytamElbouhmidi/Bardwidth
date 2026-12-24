@@ -808,3 +808,64 @@ fn a_loading_playlist_can_be_cancelled_from_every_page() {
         );
     }
 }
+
+#[test]
+fn first_run_offers_playback_or_local_import_and_loading_can_be_cancelled() {
+    let mut h = Harness::new();
+    let _ = h.frame(Vec::new());
+    h.click("Play music", 176., WINDOW.x);
+    assert!(matches!(h.sent().as_slice(), [Command::Toggle]));
+    h.view.discovering = true;
+    h.click("Cancel loading", 176., WINDOW.x);
+    assert!(matches!(h.sent().as_slice(), [Command::Stop]));
+    h.view.discovering = false;
+    h.choose_page("Find a song", Tab::Find);
+    h.navigate("Now playing", Tab::NowPlaying);
+    Arc::make_mut(&mut h.view.db).set_mode(SourceMode::Personal);
+    assert!(!h.shows("Play music"));
+    h.click("Choose music", 176., WINDOW.x);
+    assert!(matches!(h.app.dialog, Some(Dialog::Add)));
+}
+
+#[test]
+fn compact_player_keeps_energy_and_three_distinct_suggestions_above_transport() {
+    let mut h = Harness::new();
+    let ids = with_playlist(&mut h);
+    h.app.tab = Tab::NowPlaying;
+    h.view.game = Some("A game with a long name ".repeat(10));
+    h.view.next = Some(ids[0].clone());
+    h.view.auto_queue = ids[..4].to_vec();
+    Arc::make_mut(&mut h.view.db).appearance.animations_enabled = true;
+    h.play_sample(Track {
+        title: "A long title ".repeat(20),
+        artist: "A long artist name ".repeat(15),
+        ..hindi_cover()
+    });
+    for title in ["Melody 00", "Melody 01", "Melody 02"] {
+        h.place_of(title);
+    }
+    assert!(!h.shows("Melody 03"));
+    h.click("High energy", 176., WINDOW.x);
+    assert!(matches!(h.sent().as_slice(), [Command::Level(2)]));
+    h.choose_page("Open queue", Tab::Queue);
+}
+
+#[test]
+fn header_opens_the_setting_that_controls_what_plays_next() {
+    let mut h = Harness::new();
+    let _ = h.frame(Vec::new());
+    h.choose_page("Waiting for game", Tab::Games);
+    let db = Arc::make_mut(&mut h.view.db);
+    db.adaptive = false;
+    db.auto_queue_mode = crate::catalog::AutoQueueMode::Related;
+    h.choose_page("Related songs", Tab::Queue);
+    h.navigate("Now playing", Tab::NowPlaying);
+    Arc::make_mut(&mut h.view.db).auto_queue = false;
+    h.choose_page("Auto queue off", Tab::Queue);
+    with_playlist(&mut h);
+    assert!(Arc::make_mut(&mut h.view.db).play_only("PLmix"));
+    h.navigate("Now playing", Tab::NowPlaying);
+    h.choose_page("Playlist order", Tab::Playlists);
+    h.navigate("Now playing", Tab::NowPlaying);
+    h.choose_page("Open playlist", Tab::Playlists);
+}

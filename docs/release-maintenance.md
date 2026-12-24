@@ -1,6 +1,6 @@
 # Bardwidth release maintenance
 
-Version 0.25.0
+Version 1.0.0
 
 ## Portable Linux installation and updates
 

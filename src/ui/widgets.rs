@@ -1,4 +1,4 @@
-//! Bardwidth v0.23.0 | Shared controls with readable states, plain explanations and brief motion.
+//! Bardwidth v1.0.0 | Shared controls with readable states, plain explanations and brief motion.
 
 use super::*;
 use std::hash::Hash;
@@ -225,6 +225,65 @@ pub(super) fn tick(ui: &mut Ui, on: &mut bool, label: &str) -> Response {
         .on_hover_cursor(CursorIcon::PointingHand)
 }
 
+/// Page navigation uses an underline to distinguish it from a setting.
+pub(super) fn tabs<T: Copy + PartialEq>(
+    ui: &mut Ui,
+    current: T,
+    items: &[(T, &str, &str)],
+) -> Option<T> {
+    let p = appearance::palette(ui);
+    let mut chosen = None;
+    let line = ui.available_rect_before_wrap().x_range();
+    let tabs = ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing.x = 18.;
+        for &(value, label, hint) in items {
+            let selected = current == value;
+            let text = ui
+                .painter()
+                .layout_no_wrap(label.into(), bold_font(14.), p.text);
+            let (rect, response) =
+                ui.allocate_exact_size(vec2(text.size().x + 6., 36.), Sense::click());
+            response.widget_info(|| {
+                WidgetInfo::selected(
+                    WidgetType::SelectableLabel,
+                    ui.is_enabled(),
+                    selected,
+                    label,
+                )
+            });
+            let ink = if selected {
+                p.accent_text
+            } else if response.hovered() {
+                p.text
+            } else {
+                p.muted
+            };
+            ui.painter().galley_with_override_text_color(
+                rect.center() - text.size() / 2.,
+                text,
+                ink,
+            );
+            if selected {
+                ui.painter().rect_filled(
+                    Rect::from_min_size(rect.left_bottom() - vec2(0., 3.), vec2(rect.width(), 3.)),
+                    2,
+                    p.accent_text,
+                );
+            }
+            focus_ring(ui, &response, rect, 5, p.accent_text);
+            if explain(response, label, hint).clicked() && !selected {
+                chosen = Some(value);
+            }
+        }
+    });
+    ui.painter().hline(
+        line,
+        tabs.response.rect.bottom() + 0.5,
+        Stroke::new(1_f32, p.rule),
+    );
+    chosen
+}
+
 /// Exactly one choice from a short list. The highlight slides to the new choice.
 pub(super) fn segmented<T: Copy + PartialEq>(
     ui: &mut Ui,
@@ -240,10 +299,12 @@ pub(super) fn segmented<T: Copy + PartialEq>(
                 .layout_no_wrap((*label).to_owned(), FontId::proportional(14.), p.text)
         })
         .collect();
-    let width: f32 = texts.iter().map(|text| text.size().x + 24.).sum::<f32>() + 6.;
+    let labels: f32 = texts.iter().map(|text| text.size().x).sum();
+    let padding = ((ui.available_width() - labels - 6.) / items.len() as f32).clamp(8., 24.);
+    let width = labels + padding * items.len() as f32 + 6.;
     let id = ui.make_persistent_id(salt);
     let mut chosen = None;
-    if width > ui.available_width() {
+    if width > ui.available_width() + 0.01 {
         ui.horizontal_wrapped(|ui| {
             for (value, label, hint) in items {
                 if explain(chip(ui, *value == current, label), label, hint).clicked() {
@@ -254,20 +315,15 @@ pub(super) fn segmented<T: Copy + PartialEq>(
         return chosen;
     }
     let (rect, _) = ui.allocate_exact_size(vec2(width, 34.), Sense::hover());
-    ui.painter().rect(
-        rect,
-        6,
-        p.subtle,
-        Stroke::new(1_f32, p.rule),
-        StrokeKind::Inside,
-    );
+    ui.painter()
+        .rect(rect, 9, p.subtle, Stroke::NONE, StrokeKind::Inside);
     let mut left = rect.left() + 3.;
     let slots: Vec<_> = texts
         .iter()
         .map(|text| {
             let slot = Rect::from_min_size(
                 pos2(left, rect.top() + 3.),
-                vec2(text.size().x + 24., rect.height() - 6.),
+                vec2(text.size().x + padding, rect.height() - 6.),
             );
             left = slot.right();
             slot
@@ -288,7 +344,7 @@ pub(super) fn segmented<T: Copy + PartialEq>(
                 pos2(rect.left() + x, slot.top()),
                 vec2(width, slot.height()),
             ),
-            4,
+            7,
             p.accent,
         );
     }
@@ -306,7 +362,7 @@ pub(super) fn segmented<T: Copy + PartialEq>(
         );
         if hover > 0. {
             ui.painter()
-                .rect_filled(slot, 4, mix(p.subtle, p.pale, hover));
+                .rect_filled(slot, 7, mix(p.subtle, p.pale, hover));
         }
         ui.painter().galley_with_override_text_color(
             slot.center() - text.size() / 2.,
@@ -426,7 +482,7 @@ pub(super) fn pace_meter(ui: &mut Ui, reading: Option<Reading>) -> Response {
     if !ui.is_rect_visible(rect) {
         return response;
     }
-    let track = Rect::from_min_size(rect.min + vec2(0., 6.), vec2(width, 10.));
+    let track = Rect::from_min_size(rect.min + vec2(0., 5.), vec2(width, 11.));
     let painter = ui.painter();
     let mut left = track.left();
     for (pace, label) in PARTS {
@@ -438,13 +494,14 @@ pub(super) fn pace_meter(ui: &mut Ui, reading: Option<Reading>) -> Response {
         left = next;
         let active = reading.is_some_and(|reading| reading.pace == pace);
         let lit = appearance::animate_bool(ui.ctx(), response.id.with(label), active);
-        painter.rect(
-            part,
-            3,
-            mix(p.subtle, p.accent, lit),
-            Stroke::new(1_f32, mix(p.rule, p.accent, lit)),
-            StrokeKind::Inside,
-        );
+        // Separate segments read as a level indicator, even beside the energy buttons.
+        let ticks = (part.width() / 7.).round().max(1.);
+        let stride = part.width() / ticks;
+        for index in 0..ticks as usize {
+            let center = pos2(part.left() + stride * (index as f32 + 0.5), part.center().y);
+            let tick = Rect::from_center_size(center, vec2((stride - 2.).max(1.), part.height()));
+            painter.rect_filled(tick, 2, mix(p.rule, p.accent_text, lit));
+        }
         painter.text(
             pos2(part.center().x, track.bottom() + 7.),
             Align2::CENTER_TOP,
@@ -1104,8 +1161,12 @@ pub(super) fn row<R>(
     if ui.is_rect_visible(rect) {
         ui.painter().rect_filled(
             rect,
-            6,
-            mix(mix(p.surface, p.subtle, hover), p.pale, chosen),
+            9,
+            mix(
+                mix(ui.visuals().panel_fill, p.subtle, hover),
+                p.pale,
+                chosen,
+            ),
         );
         if chosen > 0. {
             let rail = Rect::from_min_size(
@@ -1115,6 +1176,7 @@ pub(super) fn row<R>(
             ui.painter().rect_filled(rail, 2, p.accent);
         }
     }
+    focus_ring(ui, &response, rect, 9, p.accent_text);
     let inner = ui
         .scope_builder(
             UiBuilder::new()
@@ -1142,10 +1204,16 @@ pub(super) fn card_with<R>(
     let mut opened = false;
     let inner = Frame::new()
         .fill(p.surface)
-        .stroke(Stroke::new(1_f32, p.rule))
-        .corner_radius(8)
-        .inner_margin(16)
+        .corner_radius(14)
+        .inner_margin(if ui.ctx().screen_rect().height() < 680. {
+            14
+        } else {
+            18
+        })
         .show(ui, |ui| {
+            ui.visuals_mut().panel_fill = p.surface;
+            ui.visuals_mut().extreme_bg_color = p.subtle;
+            ui.spacing_mut().item_spacing = vec2(8., 8.);
             ui.set_width(ui.available_width());
             if let Some((title, link)) = heading {
                 ui.horizontal(|ui| {

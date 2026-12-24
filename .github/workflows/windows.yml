@@ -1,4 +1,4 @@
-# Bardwidth v0.25.0
+# Bardwidth v1.0.0
 name: Desktop builds
 on:
   push:
@@ -135,7 +135,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: Bardwidth-Reader-Windows-0.25.0
+          name: Bardwidth-Reader-Windows-1.0.0
           path: artifacts/reader/windows.txt
           if-no-files-found: warn
       - uses: actions/upload-artifact@v4
@@ -196,14 +196,14 @@ jobs:
       - name: Render the current native interface
         if: ${{ !cancelled() }}
         run: |
-          xvfb-run -a -s '-screen 0 1280x800x24' env LIBGL_ALWAYS_SOFTWARE=1 BARDWIDTH_SCREENSHOT_DIR="$PWD/artifacts/ui-0.25.0" cargo test --locked ui::screenshots::native_ui_screenshots -- --ignored --exact --test-threads=1
-          xvfb-run -a -s '-screen 0 1280x800x24' env LIBGL_ALWAYS_SOFTWARE=1 BARDWIDTH_MOTION_DIR="$PWD/artifacts/ui-motion-0.25.0" cargo test --locked ui::screenshots::native_motion_recordings -- --ignored --exact --test-threads=1
-          python3 tools/ui/make_gifs.py artifacts/ui-motion-0.25.0 artifacts/ui-0.25.0
+          xvfb-run -a -s '-screen 0 1280x800x24' env LIBGL_ALWAYS_SOFTWARE=1 BARDWIDTH_SCREENSHOT_DIR="$PWD/artifacts/ui-1.0.0" cargo test --locked ui::screenshots::native_ui_screenshots -- --ignored --exact --test-threads=1
+          xvfb-run -a -s '-screen 0 1280x800x24' env LIBGL_ALWAYS_SOFTWARE=1 BARDWIDTH_MOTION_DIR="$PWD/artifacts/ui-motion-1.0.0" cargo test --locked ui::screenshots::native_motion_recordings -- --ignored --exact --test-threads=1
+          python3 tools/ui/make_gifs.py artifacts/ui-motion-1.0.0 artifacts/ui-1.0.0
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: Bardwidth-UI-0.25.0
-          path: artifacts/ui-0.25.0
+          name: Bardwidth-UI-1.0.0
+          path: artifacts/ui-1.0.0
           if-no-files-found: error
       - name: Verify media keys on a private desktop bus
         run: dbus-run-session -- cargo test --locked media_keys -- --include-ignored
@@ -226,23 +226,23 @@ jobs:
           BARDWIDTH_MUSIC_SEED: ${{ github.run_number }}
         run: |
           mkdir -p artifacts/music
-          BARDWIDTH_MUSIC_REPORT="$PWD/artifacts/music/uploads-0.25.0.tsv" cargo test --locked public_uploads_must_prove_their_category -- --ignored --nocapture
+          BARDWIDTH_MUSIC_REPORT="$PWD/artifacts/music/uploads-1.0.0.tsv" cargo test --locked public_uploads_must_prove_their_category -- --ignored --nocapture
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: Bardwidth-Music-Review-0.25.0
-          path: artifacts/music/uploads-0.25.0.tsv
+          name: Bardwidth-Music-Review-1.0.0
+          path: artifacts/music/uploads-1.0.0.tsv
           if-no-files-found: warn
       - name: Build the native Linux player
         run: cargo build --release --locked
       - name: Check bounded playback selection resources
         run: |
           mkdir -p artifacts/resources
-          BARDWIDTH_RESOURCE_REPORT="$PWD/artifacts/resources/rotation-0.25.0.json" cargo test --release --locked controlled_queue_history_and_audio_resources -- --ignored --nocapture --test-threads=1
+          BARDWIDTH_RESOURCE_REPORT="$PWD/artifacts/resources/rotation-1.0.0.json" cargo test --release --locked controlled_queue_history_and_audio_resources -- --ignored --nocapture --test-threads=1
       - uses: actions/upload-artifact@v4
         with:
-          name: Bardwidth-Resources-0.25.0
-          path: artifacts/resources/rotation-0.25.0.json
+          name: Bardwidth-Resources-1.0.0
+          path: artifacts/resources/rotation-1.0.0.json
           if-no-files-found: error
       - name: Prepare the portable Linux archive
         run: |
@@ -300,7 +300,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: Bardwidth-Reader-Linux-0.25.0
+          name: Bardwidth-Reader-Linux-1.0.0
           path: artifacts/reader/linux.txt
           if-no-files-found: warn
       - uses: actions/upload-artifact@v4

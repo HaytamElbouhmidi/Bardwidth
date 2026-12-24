@@ -1,4 +1,4 @@
-//! Bardwidth v0.23.0 | Header search and task-based desktop navigation.
+//! Bardwidth v1.0.0 | Global search, playback context and desktop navigation.
 use super::*;
 
 impl Tab {
@@ -11,25 +11,15 @@ impl Tab {
         }
     }
 
-    fn heading(self) -> (&'static str, &'static str) {
+    fn heading(self) -> &'static str {
         match self {
-            Self::NowPlaying => ("Now playing", ""),
-            Self::Library | Self::Folders | Self::Filters => {
-                ("Library", "Your music, folders and listening preferences.")
-            }
-            Self::Playlists => (
-                "Playlists",
-                "Paste a YouTube playlist, check its songs and choose how they play.",
-            ),
-            Self::Queue | Self::History => (
-                "Queue",
-                "Choose what plays next, or let Bardwidth follow the moment.",
-            ),
-            Self::Find => ("Search", "Your library first, then YouTube."),
-            Self::Games | Self::Profiles => {
-                ("Game sync", "Music that follows what happens in your game.")
-            }
-            Self::Settings => ("Settings", "Make Bardwidth work the way you like."),
+            Self::NowPlaying => "Now playing",
+            Self::Library | Self::Folders | Self::Filters => "Library",
+            Self::Playlists => "Playlists",
+            Self::Queue | Self::History => "Queue",
+            Self::Find => "Search",
+            Self::Games | Self::Profiles => "Game sync",
+            Self::Settings => "Settings",
         }
     }
 }
@@ -92,87 +82,120 @@ fn nav_icon(ui: &Ui, tab: Tab, center: Pos2, ink: Color32) {
     }
 }
 
+/// Describe what will actually choose the next song. An ordered playlist or
+/// a related queue can take precedence over the saved game preference.
+fn playback_context(v: &View) -> (&'static str, &'static str, Tab) {
+    if v.db.plays_in_order() {
+        (
+            "Playlist order",
+            "The playlist plays in your order. Open Playlists to change it.",
+            Tab::Playlists,
+        )
+    } else if !v.db.continues() {
+        (
+            "Auto queue off",
+            "Open Queue to turn automatic suggestions back on.",
+            Tab::Queue,
+        )
+    } else if !v.db.follows_moments() {
+        (
+            "Related songs",
+            "Suggestions follow the current song. Change this in Queue.",
+            Tab::Queue,
+        )
+    } else if !v.db.adaptive {
+        (
+            "Fixed energy",
+            "One energy level is selected. Open Game sync to change it.",
+            Tab::Games,
+        )
+    } else if v.game.is_none() {
+        (
+            "Waiting for game",
+            "Game sync is on. Open Game sync to choose which games to follow.",
+            Tab::Games,
+        )
+    } else {
+        (
+            "Game sync on",
+            "See the current game activity and change music energy.",
+            Tab::Games,
+        )
+    }
+}
+
 impl App {
     pub(super) fn header(&mut self, ctx: &Context, v: &View) {
         let p = appearance::current(ctx);
         TopBottomPanel::top("brand")
-            .frame(
-                Frame::new()
-                    .fill(p.header)
-                    .inner_margin(Margin::symmetric(20, 10)),
-            )
+            .show_separator_line(false)
+            .frame(Frame::new().fill(p.canvas).inner_margin(Margin {
+                left: widgets::PAGE_MARGIN,
+                right: widgets::PAGE_MARGIN,
+                top: if ctx.screen_rect().height() < 680. {
+                    10
+                } else {
+                    16
+                },
+                bottom: 0,
+            }))
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
-                    let (rect, _) = ui.allocate_exact_size(vec2(32., 32.), Sense::hover());
-                    for (i, &h) in BARS.iter().enumerate() {
-                        let x = rect.left() + 3. + 6. * i as f32;
-                        let height = h as f32 * 0.32;
-                        ui.painter().line_segment(
-                            [
-                                pos2(x, rect.center().y - height),
-                                pos2(x, rect.center().y + height),
-                            ],
-                            Stroke::new(3_f32, p.header_accent_text),
-                        );
-                    }
-                    ui.label(widgets::bold("Bardwidth", 21.).color(p.header_text));
-                    ui.label(
-                        RichText::new(concat!("v", env!("CARGO_PKG_VERSION")))
-                            .size(12.)
-                            .color(p.header_muted),
-                    );
+                    let width = (ui.available_width() - 346.).clamp(180., 470.);
+                    self.search_field(ui, width);
                     #[cfg(test)]
                     if self.state.sample {
-                        ui.label(
-                            RichText::new("Sample data")
-                                .size(12.)
-                                .color(p.header_accent_text),
-                        );
+                        ui.label(RichText::new("Sample data").size(12.).color(p.muted));
                     }
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        ui.menu_button("+  Add music", |ui| {
-                            if ui
-                                .add_enabled(!v.scanning, Button::new("Local files or folders"))
-                                .clicked()
-                            {
-                                self.draft = None;
-                                self.dialog = Some(Dialog::Add);
-                                ui.close_menu();
-                            }
-                            if ui.button("YouTube song").clicked() {
-                                self.link_dialog();
-                                ui.close_menu();
-                            }
-                            if ui
-                                .add_enabled(!v.importing_playlist, Button::new("YouTube playlist"))
-                                .clicked()
-                            {
-                                self.add_playlist();
-                                ui.close_menu();
-                            }
-                        });
-                        let status = if v.db.adaptive {
-                            "Game sync on"
-                        } else {
-                            "Game sync off"
-                        };
-                        let button = ui.add(
-                            Button::new(RichText::new(status).size(12.).color(p.header_muted))
+                        egui::menu::menu_custom_button(
+                            ui,
+                            primary(ui, "+  Add music").min_size(vec2(110., 36.)),
+                            |ui| {
+                                if ui
+                                    .add_enabled(!v.scanning, Button::new("Local files or folders"))
+                                    .clicked()
+                                {
+                                    self.draft = None;
+                                    self.dialog = Some(Dialog::Add);
+                                    ui.close_menu();
+                                }
+                                if ui.button("YouTube song").clicked() {
+                                    self.link_dialog();
+                                    ui.close_menu();
+                                }
+                                if ui
+                                    .add_enabled(
+                                        !v.importing_playlist,
+                                        Button::new("YouTube playlist"),
+                                    )
+                                    .clicked()
+                                {
+                                    self.add_playlist();
+                                    ui.close_menu();
+                                }
+                            },
+                        );
+                        ui.add_space(12.);
+                        let (status, help, tab) = playback_context(v);
+                        let response = ui.add(
+                            Button::new(RichText::new(status).size(13.).color(p.muted))
                                 .frame(false),
                         );
-                        let help = if v.db.adaptive {
-                            "The music follows your game. Click to see what Bardwidth notices."
+                        let center = response.rect.left_center() - vec2(10., 0.);
+                        let dot = if v.db.adaptive && v.db.follows_moments() && v.game.is_some() {
+                            p.accent_text
                         } else {
-                            "The music does not follow games. Click to change that."
+                            p.muted
                         };
-                        if widgets::explain(button, "Game sync", help).clicked() {
-                            self.tab = Tab::Games;
-                        }
-                        // The field fills the middle of the header and gives way in small windows.
-                        let room = ui.available_width() - 24.;
-                        if room >= 180. {
-                            ui.add_space((room - 420.).max(0.) * 0.5);
-                            self.search_field(ui, room.min(420.));
+                        ui.painter().circle_filled(center, 3.5, dot);
+                        if widgets::explain(response, status, help).clicked() {
+                            if tab == Tab::Playlists
+                                && let Some(playlist) = v.db.only()
+                            {
+                                self.playlist.choose(&playlist.id);
+                            }
+                            self.tab = tab;
                         }
                     });
                 });
@@ -184,114 +207,55 @@ impl App {
         let width = if ctx.screen_rect().width() < 1080. {
             176.
         } else {
-            196.
+            206.
         };
-        // The smallest window still shows every choice without scrolling.
-        let (height, gap) = if ctx.screen_rect().height() < 680. {
-            (32., 2.)
-        } else {
-            (36., 4.)
-        };
+        let compact = ctx.screen_rect().height() < 680.;
+        let (height, gap) = if compact { (36., 3.) } else { (42., 5.) };
         SidePanel::left("navigation")
             .resizable(false)
             .exact_width(width)
             .frame(
                 Frame::new()
                     .fill(p.surface)
-                    .inner_margin(Margin::symmetric(12, 16)),
+                    .inner_margin(Margin::symmetric(12, 14)),
             )
             .show(ctx, |ui| {
                 ScrollArea::vertical()
                     .id_salt("navigation-scroll")
                     .show(ui, |ui| {
                         ui.spacing_mut().item_spacing.y = gap;
-                        for (group, entries) in [
-                            (
-                                "MUSIC",
-                                vec![
-                                    (Tab::NowPlaying, "Now playing"),
-                                    (Tab::Library, "Library"),
-                                    (Tab::Playlists, "Playlists"),
-                                    (Tab::Queue, "Queue"),
-                                ],
-                            ),
-                            ("GAME", vec![(Tab::Games, "Game sync")]),
-                            ("APP", vec![(Tab::Settings, "Settings")]),
-                        ] {
-                            ui.label(widgets::bold(group, 10.5).color(p.muted));
-                            ui.add_space(2.);
-                            for (tab, title) in entries {
-                                let selected = self.tab.destination() == tab;
-                                let id = ui.make_persistent_id(("destination", tab));
-                                let selected_amount = appearance::animate_bool(ctx, id, selected);
-                                let fill = widgets::mix(p.surface, p.pale, selected_amount);
-                                let response = ui.add_sized(
-                                    [ui.available_width(), height],
-                                    Button::new("")
-                                        .fill(fill)
-                                        .stroke(Stroke::NONE)
-                                        .corner_radius(6),
-                                );
-                                response.widget_info(|| {
-                                    WidgetInfo::selected(
-                                        WidgetType::SelectableLabel,
-                                        true,
-                                        selected,
-                                        title,
-                                    )
-                                });
-                                let hover = appearance::animate_bool(
-                                    ctx,
-                                    id.with("hover"),
-                                    response.hovered(),
-                                );
-                                if hover > 0. && !selected {
-                                    ui.painter().rect_filled(
-                                        response.rect,
-                                        6,
-                                        widgets::mix(p.surface, p.subtle, hover),
-                                    );
-                                }
-                                let ink = if selected { p.accent_text } else { p.text };
-                                if selected_amount > 0. {
-                                    let rail = Rect::from_min_size(
-                                        response.rect.left_center()
-                                            + vec2(0., -10. * selected_amount),
-                                        vec2(3., 20. * selected_amount),
-                                    );
-                                    ui.painter().rect_filled(rail, 2, p.accent);
-                                }
-                                nav_icon(ui, tab, response.rect.left_center() + vec2(22., 0.), ink);
-                                ui.painter().text(
-                                    response.rect.left_center() + vec2(42., 0.),
-                                    Align2::LEFT_CENTER,
-                                    title,
-                                    if selected {
-                                        widgets::bold_font(14.)
-                                    } else {
-                                        FontId::proportional(14.)
-                                    },
-                                    ink,
-                                );
-                                if response.has_focus() {
-                                    ui.painter().rect_stroke(
-                                        response.rect.shrink(1.),
-                                        6,
-                                        Stroke::new(1.5_f32, p.accent_text),
-                                        StrokeKind::Inside,
-                                    );
-                                }
-                                if response.clicked() {
-                                    self.tab = tab;
-                                    if tab == Tab::Settings {
-                                        self.send(Command::RefreshOutputDevices);
-                                    }
-                                }
+                        ui.horizontal(|ui| {
+                            ui.add_space(4.);
+                            let (rect, _) =
+                                ui.allocate_exact_size(Vec2::splat(32.), Sense::hover());
+                            ui.painter().rect_filled(rect, 10, p.accent);
+                            for (i, &h) in BARS.iter().enumerate() {
+                                let center = rect.center() + vec2((i as f32 - 2.) * 4.5, 0.);
+                                let bar =
+                                    Rect::from_center_size(center, vec2(2.6, h as f32 * 0.54));
+                                ui.painter().rect_filled(bar, 2, p.on_accent);
                             }
-                            ui.add_space(gap * 2.);
+                            ui.label(widgets::bold("Bardwidth", 20.).color(p.text))
+                                .on_hover_text(concat!("Bardwidth v", env!("CARGO_PKG_VERSION")));
+                        });
+                        ui.add_space(if compact { 14. } else { 26. });
+                        for tab in [
+                            Tab::NowPlaying,
+                            Tab::Library,
+                            Tab::Playlists,
+                            Tab::Queue,
+                            Tab::Games,
+                        ] {
+                            if tab == Tab::Games {
+                                ui.add_space(gap);
+                            }
+                            self.nav_item(ui, tab, height);
                         }
+
+                        // Keep the two playback filters and Settings within reach even at 960 × 600.
+                        ui.add_space((ui.available_height() - height - 122. - 8. * gap).max(12.));
                         ui.separator();
-                        ui.add_space(4.);
+                        ui.add_space(5.);
                         ui.label(RichText::new("Music source").size(12.).color(p.muted));
                         let label = match v.db.mode {
                             SourceMode::Personal => "Local music",
@@ -321,18 +285,73 @@ impl App {
                             self.tab = Tab::Filters;
                             self.state.show_languages = true;
                         }
+
+                        ui.add_space(gap);
+                        self.nav_item(ui, Tab::Settings, height);
                     });
             });
     }
 
+    fn nav_item(&mut self, ui: &mut Ui, tab: Tab, height: f32) {
+        let p = appearance::palette(ui);
+        let title = tab.heading();
+        let selected = self.tab.destination() == tab;
+        let id = ui.make_persistent_id(("destination", tab));
+        let selected_amount = appearance::animate_bool(ui.ctx(), id, selected);
+        let fill = widgets::mix(p.surface, p.pale, selected_amount);
+        let response = ui.add_sized(
+            [ui.available_width(), height],
+            Button::new("")
+                .fill(fill)
+                .stroke(Stroke::NONE)
+                .corner_radius(9),
+        );
+        response.widget_info(|| {
+            WidgetInfo::selected(WidgetType::SelectableLabel, true, selected, title)
+        });
+        let hover = appearance::animate_bool(ui.ctx(), id.with("hover"), response.hovered());
+        if hover > 0. && !selected {
+            ui.painter()
+                .rect_filled(response.rect, 9, widgets::mix(p.surface, p.subtle, hover));
+        }
+        let ink = if selected {
+            p.accent_text
+        } else {
+            widgets::mix(p.muted, p.text, 0.6 + 0.4 * hover)
+        };
+        nav_icon(ui, tab, response.rect.left_center() + vec2(22., 0.), ink);
+        ui.painter().text(
+            response.rect.left_center() + vec2(44., 0.),
+            Align2::LEFT_CENTER,
+            title,
+            if selected {
+                widgets::bold_font(15.)
+            } else {
+                FontId::proportional(15.)
+            },
+            ink,
+        );
+        if response.has_focus() {
+            ui.painter().rect_stroke(
+                response.rect.shrink(1.),
+                9,
+                Stroke::new(1.5_f32, p.accent_text),
+                StrokeKind::Inside,
+            );
+        }
+        if response.clicked() {
+            self.tab = tab;
+            if tab == Tab::Settings {
+                self.send(Command::RefreshOutputDevices);
+            }
+        }
+    }
+
     pub(super) fn content(&mut self, ui: &mut Ui, v: &View) {
         let p = appearance::palette(ui);
-        let (title, description) = self.tab.heading();
-        ui.label(widgets::bold(title, 24.).color(p.text));
-        if !description.is_empty() {
-            ui.label(RichText::new(description).size(13.).color(p.muted));
+        if self.tab != Tab::NowPlaying {
+            ui.label(widgets::bold(self.tab.heading(), 28.).color(p.text));
         }
-        ui.add_space(8.);
         self.notices(ui, v);
         let views: &[(Tab, &str, &str)] = match self.tab.destination() {
             Tab::Library => &[
@@ -375,14 +394,14 @@ impl App {
             _ => &[],
         };
         if !views.is_empty() {
-            if let Some(tab) =
-                widgets::segmented(ui, ("views", self.tab.destination()), self.tab, views)
-            {
+            if let Some(tab) = widgets::tabs(ui, self.tab, views) {
                 self.tab = tab;
             }
             ui.add_space(8.);
         } else if self.tab == Tab::Settings {
             self.settings_navigation(ui);
+        } else if self.tab != Tab::NowPlaying {
+            ui.add_space(4.);
         }
         // A finite fade marks a page change without moving any controls.
         let now = ui.input(|input| input.time);
