@@ -5351,6 +5351,7 @@ mod tests {
                     title: "Example".into(),
                     tracks: vec![imported],
                     skipped: 0,
+                    ..Default::default()
                 }),
             }));
             assert_eq!(s.view.message, "Example is ready with 1 song.");

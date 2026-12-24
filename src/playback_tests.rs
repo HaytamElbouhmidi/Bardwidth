@@ -3142,6 +3142,7 @@ fn clearing_the_queue_cancels_a_pending_playlist_before_it_can_refill_it() {
             title: "Example".into(),
             tracks: vec![online("abcdefghijk")],
             skipped: 0,
+            ..Default::default()
         }),
     }));
     assert!(session.view.db.requests.is_empty());
@@ -4525,6 +4526,7 @@ fn a_loaded_playlist_waits_for_the_listener() {
                 title: "Saved playlist".into(),
                 tracks: vec![song.clone()],
                 skipped: 0,
+                ..Default::default()
             }),
         });
         assert!(session.view.db.find(&song.id).is_some());
@@ -4556,6 +4558,7 @@ fn playlists_with_the_same_title_keep_their_own_songs_and_counts() {
                 title: "Favorites".into(),
                 tracks: names.iter().map(|name| online(name)).collect(),
                 skipped: 1,
+                ..Default::default()
             }),
         });
         let count = names.len();
@@ -4567,6 +4570,23 @@ fn playlists_with_the_same_title_keep_their_own_songs_and_counts() {
         );
     }
     assert_eq!(session.view.db.playlists.len(), 2);
+    // A very long list says that it is not complete.
+    let token = Arc::new(AtomicBool::new(false));
+    session.playlist_import = Some(token.clone());
+    session.apply_playlist(PlaylistImport {
+        id: "PLlong".into(),
+        token,
+        result: Ok(youtube_playlist::Playlist {
+            title: "Everything".into(),
+            tracks: vec![online("same0000001")],
+            beyond: 1_195,
+            ..Default::default()
+        }),
+    });
+    assert_eq!(
+        session.view.message,
+        "Everything is ready with 1 song. That is the first part. Bardwidth reads 1,000 entries of a playlist."
+    );
 }
 
 #[test]

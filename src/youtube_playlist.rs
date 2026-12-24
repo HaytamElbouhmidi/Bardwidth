@@ -54,10 +54,14 @@ const SEARCH: Lookup = Lookup {
     too_large: "Music search returned too much metadata.",
 };
 
+#[derive(Default)]
 pub struct Playlist {
     pub title: String,
     pub tracks: Vec<Track>,
+    /// Private, deleted and live videos.
     pub skipped: usize,
+    /// Entries of a very long playlist that are not read.
+    pub beyond: usize,
 }
 
 fn valid_key(key: &str) -> bool {
@@ -515,26 +519,32 @@ fn parse(bytes: &[u8]) -> Option<Playlist> {
     let raw: RawPlaylist = serde_json::from_slice(bytes).ok()?;
     let scanned = raw.entries.rows.len();
     let observed = scanned + raw.entries.more;
-    let mut skipped = raw
+    let missing = raw
         .playlist_count
         .unwrap_or(observed)
         .max(observed)
         .saturating_sub(scanned);
+    // YouTube counts hidden videos as well, unless the list is longer than what was asked for.
+    let (mut skipped, beyond) = if scanned < MAX_ENTRIES {
+        (missing, 0)
+    } else {
+        (0, missing)
+    };
     let mut seen = HashSet::with_capacity(scanned);
     let mut tracks = Vec::with_capacity(scanned);
     for entry in raw.entries.rows {
-        if let Some(track) = entry.and_then(Entry::into_track)
-            && seen.insert(track.id.clone())
-        {
-            tracks.push(track);
-            continue;
+        match entry.and_then(Entry::into_track) {
+            // A song that is in the list twice appears once.
+            Some(track) if !seen.insert(track.id.clone()) => {}
+            Some(track) => tracks.push(track),
+            None => skipped += 1,
         }
-        skipped += 1;
     }
     Some(Playlist {
         title: clean(raw.title.as_deref()).unwrap_or_else(|| "YouTube playlist".into()),
         tracks,
         skipped,
+        beyond,
     })
 }
 
@@ -890,7 +900,7 @@ mod tests {
         }"#).unwrap();
         assert_eq!(list.title, "Example playlist");
         assert_eq!(list.tracks.len(), 2);
-        assert_eq!(list.skipped, 6);
+        assert_eq!((list.skipped, list.beyond), (5, 0));
         assert_eq!(list.tracks[0].title, "Final Boss Fight");
         assert_eq!(list.tracks[0].tagged_mood, Mood::Epic);
         assert_eq!(list.tracks[0].energy, 2);
@@ -945,7 +955,7 @@ mod tests {
         let metadata = serde_json::to_vec(&serde_json::json!({"entries": entries})).unwrap();
         let list = parse(&metadata).unwrap();
         assert_eq!(list.tracks.len(), MAX_ENTRIES);
-        assert_eq!(list.skipped, 1);
+        assert_eq!((list.skipped, list.beyond), (0, 1));
         assert_eq!(list.tracks.last().unwrap().title, "Track");
     }
 
@@ -1257,10 +1267,11 @@ mod tests {
         let link = "youtube.com/playlist?list=UU_aEa8K-EOJ3D6gOs7HcyNg";
         let list = load(&playlist_link(link).unwrap(), &AtomicBool::new(false)).unwrap();
         println!(
-            "{} · {} songs · {} cannot be played",
+            "{} · {} songs · {} cannot be played · {} are not read",
             list.title,
             list.tracks.len(),
-            list.skipped
+            list.skipped,
+            list.beyond
         );
         for song in list.tracks.iter().take(5) {
             println!(

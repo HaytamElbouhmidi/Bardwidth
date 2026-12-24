@@ -112,16 +112,15 @@ impl Session {
         let total = db
             .playlist(&import.id)
             .map_or(0, |saved| saved.track_ids.len());
-        self.view.message = if list.skipped == 0 {
-            format!("{} is ready with {}.", list.title, count(total))
-        } else {
-            format!(
-                "{} is ready with {}. {} cannot be played.",
-                list.title,
-                count(total),
-                count(list.skipped)
-            )
-        };
+        let mut message = format!("{} is ready with {}.", list.title, count(total));
+        if list.beyond > 0 {
+            message
+                .push_str(" That is the first part. Bardwidth reads 1,000 entries of a playlist.");
+        }
+        if list.skipped > 0 {
+            message.push_str(&format!(" {} cannot be played.", count(list.skipped)));
+        }
+        self.view.message = message;
         self.apply_filters();
         self.changed();
     }
