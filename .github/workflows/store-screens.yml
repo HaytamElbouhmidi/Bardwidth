@@ -69,20 +69,28 @@ jobs:
                   packages[idx] = package.replace('"windows 0.54.0"', '"windows 0.58.0"')
                   assert '"windows 0.58.0"' in packages[idx]
           lock.write_text("[[package]]".join(packages), encoding="utf-8")
-      - name: Render and check the four sample views
+      - name: Render four Store views and check Credits at minimum size
         shell: pwsh
         run: |
           cargo test --bin bardwidth ui::screenshots::store_screens -- --ignored --exact --nocapture
           if ($LASTEXITCODE -ne 0) { throw 'Store rendering failed.' }
           $manifest = Get-Content "$env:BARDWIDTH_SCREENSHOT_DIR/manifest.json" -Raw | ConvertFrom-Json
-          if ($manifest.os -ne 'windows' -or !$manifest.sample_data -or $manifest.files.Count -ne 4) {
+          if ($manifest.os -ne 'windows' -or !$manifest.sample_data -or $manifest.files.Count -ne 4 -or
+              $manifest.layout_checks.Count -ne 1 -or $manifest.layout_checks[0].file -ne 'layout-checks/credits-960x600.png') {
             throw 'Unexpected screenshot manifest.'
           }
-          foreach ($file in $manifest.files) {
+          function Test-BardwidthScreenshot($file, $width, $height) {
             $png = Get-Item -LiteralPath (Join-Path $env:BARDWIDTH_SCREENSHOT_DIR $file) -ErrorAction Stop
             if ($png.Length -gt 50MB -or $png.Length -lt 10000) { throw "Invalid size for $file" }
+            $bytes = [IO.File]::ReadAllBytes($png.FullName)
+            if ([Convert]::ToHexString($bytes, 0, 8) -ne '89504E470D0A1A0A' -or
+                [Convert]::ToHexString($bytes, 16, 8) -ne ('{0:X8}{1:X8}' -f $width, $height)) {
+              throw "Unexpected PNG dimensions for $file"
+            }
           }
-          'Four Windows 1600 × 900 sample UI renders. Review before use in Partner Center.' >> $env:GITHUB_STEP_SUMMARY
+          foreach ($file in $manifest.files) { Test-BardwidthScreenshot $file 1600 900 }
+          Test-BardwidthScreenshot $manifest.layout_checks[0].file 960 600
+          'Review the four 1600 × 900 Windows sample renders for Partner Center. The 960 × 600 Credits preview in layout-checks is for checking support links at minimum size only.' >> $env:GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v4
         with:
           name: Bardwidth-Windows-Store-screens
