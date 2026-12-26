@@ -1,7 +1,9 @@
 name: Route published GitHub releases
 on:
   release:
-    types: [published, released]
+    # GitHub sends "released" for a stable publication or a promoted prerelease.
+    # Also listening for "published" would dispatch twice for a direct release.
+    types: [released]
 
 # A release event runs on a tag. Only dispatch trusted main here.
 # Releases created by Desktop builds use a direct call instead.

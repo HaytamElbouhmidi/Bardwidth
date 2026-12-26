@@ -1,5 +1,17 @@
 # Bardwidth release maintenance
 
+## Publish a stable release
+
+1. Update the Bardwidth version in Cargo.toml, Cargo.lock, the portable installer and the Store asset manifest together. Use a new stable version higher than the last one.
+2. Use the existing `Release Bardwidth vX.Y.Z` commit on `main` to build and publish all desktop downloads. Alternatively, publish a GitHub release tagged `vX.Y.Z` from the matching commit on `main`. Use the first method when you want GitHub to create the Windows portable ZIPs too.
+3. Check [Desktop builds](https://github.com/HaytamElbouhmidi/Bardwidth/actions/workflows/windows.yml) for the automated release, or [Distribute stable Bardwidth release](https://github.com/HaytamElbouhmidi/Bardwidth/actions/workflows/distribute.yml) for a release published in GitHub. Both paths verify that the release is the newest published stable version and that the tag matches Cargo and main history. Drafts, prereleases and bare tag pushes do not publish updates.
+
+The [release event](../.github/workflows/on-release.yml) dispatches the trusted `main` workflow. [Desktop builds calls it directly](../.github/workflows/windows.yml) because releases made with GitHub's workflow token do not trigger another release event. Other tools using that token must also dispatch the workflow explicitly.
+
+Linux and [Microsoft Store](windows-publishing.md#automatic-store-updates) publication run independently after validation. A missing Linux archive can be recovered from the matching successful, attested main push build while GitHub retains it. Existing assets are never overwritten. An unsigned replacement archive will be rejected. The Store path builds the tagged source even if the main branch has advanced.
+
+For a read-only check, run **Distribute stable Bardwidth release** on `main` with **check only** enabled. To retry publication after a failure, review any existing Partner Center submission first, then rerun the failed jobs or dispatch with the latest stable tag and **check only** disabled.
+
 ## Verify GitHub downloads
 
 For v1.0.0, the [verification run](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/51905985836) checked the release tag and [original build](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/51886205815), compared both Windows ZIP payloads and the exact Linux archive with retained build outputs, then signed the comparison. The files themselves are unchanged.

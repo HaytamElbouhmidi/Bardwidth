@@ -131,7 +131,7 @@ Runtime executable pins are read from `src/youtube_runtime.rs`, so packaging and
 
 The workflow calls MakeAppx with SHA-256 block maps and semantic validation enabled. A second check verifies the identity, required files and hashes inside the completed ZIP-based MSIX. It also compares the packaged `Bardwidth.exe` size and SHA-256 hash against the exact first-party build supplied to packaging. A missing, duplicated, stale or changed executable fails verification. The publishing report records that application hash alongside the MSIX hash. MakeAppx validation is limited and does not prove that the app installs or passes certification. Microsoft's [MakeAppx documentation](https://learn.microsoft.com/en-us/windows/msix/package/create-app-package-with-makeappx-tool) makes that distinction explicit.
 
-Upload the unsigned MSIX only to Partner Center. [Microsoft signs approved packages](https://learn.microsoft.com/en-us/windows/msix/package/sign-msix-package-guide) during Store publishing. The packaging workflow stops before submission.
+Upload the unsigned MSIX only to Partner Center. [Microsoft signs approved packages](https://learn.microsoft.com/en-us/windows/msix/package/sign-msix-package-guide) during Store publishing. A manual package build stops before submission. The [stable release workflow](../.github/workflows/distribute.yml) can also submit updates.
 
 For a local Windows SDK build, the equivalent command is:
 
@@ -156,9 +156,27 @@ YouTube playback in a package requires both pinned helpers next to the applicati
 
 Bundling the helpers removes their first-use executable download from the Store build. It does not establish approval for every interaction with an external media service. The Store certification notes must describe playback, helper execution, local screen capture and any information sent in music searches accurately.
 
-## Submit a Store update
+## Automatic Store updates
 
-GitHub pushes and releases leave the existing Store submission unchanged. Follow Microsoft's [Store update instructions](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/publish-update-to-your-app-on-store) once the initial product is published.
+[Microsoft requires](https://learn.microsoft.com/en-us/windows/apps/publish/msstore-dev-cli/github-actions) a live initial submission, a Partner Center tenant association and an Entra application assigned the Partner Center Manager role. Verify that the developer account supports the required role. This application has significant access, so dedicate it to publishing. Keep its sign-in separate from Windows Authenticode signing.
+
+1. Add an [Entra federated credential](https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation-create-trust) to the application. Use the values in the table below. The [identity check](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/51910519503) obtained the subject from GitHub.
+2. Keep the GitHub environment `windows-store-publish` restricted to the `main` branch. Set environment variables `STORE_TENANT_ID` and `STORE_CLIENT_ID` to the directory and application IDs. No Microsoft password, subscription key or client secret is needed.
+3. Run [Distribute stable Bardwidth release](https://github.com/HaytamElbouhmidi/Bardwidth/actions/workflows/distribute.yml) on `main` with **check only** enabled. Look for **Microsoft API access confirmed** in the identity job. A message about GitHub identity alone means Microsoft still needs configuration.
+
+| Federated credential field | Value |
+| --- | --- |
+| Issuer | `https://token.actions.githubusercontent.com` |
+| Audience | `api://AzureADTokenExchange` |
+| Subject | `repo:HaytamElbouhmidi@324233701/Bardwidth@1492208249:environment:windows-store-publish` |
+
+For releases after v1.0.0, the Windows runner builds the tagged commit and saves the MSIX. A separate job on `main` checks the product, publisher, architecture, version, manifest and file hashes. It requests a short-lived Entra token and uses the [Microsoft Store submission API](https://learn.microsoft.com/en-us/windows/uwp/monetize/manage-app-submissions) to replace the x64 package. It preserves the published listing and free automatic publication settings and adds a note about the optional support links.
+
+If another draft or review is pending, the job stops without changing it. If an error occurs after draft creation, review that specific submission before retrying. The job never deletes a submission. Avoid editing an API-created draft in Partner Center while the API is processing it. A successful commit starts Microsoft processing. Check Partner Center for the final certification result.
+
+## Manual Store update fallback
+
+If automatic submission is unavailable and no draft or review is pending, follow Microsoft's [Store update instructions](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/publish-update-to-your-app-on-store) once the initial product is published.
 
 1. Keep the same product and package identity. Build the next release with a higher version. For example, Bardwidth 1.0.1 produces MSIX 2.0.1.0.
 2. Review the manifest, assets and package report. Run the Windows App Certification Kit. Test installation, repair, upgrade and uninstall on Windows 10 and 11. Verify playback, game recognition, preserved settings and library paths, and that the portable updater stays disabled.
