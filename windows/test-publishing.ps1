@@ -34,6 +34,16 @@ Assert-Rejected { Get-StoreVersion '00.19.0' }
 Assert-Rejected { Get-StoreVersion '0.019.0' }
 Assert-Rejected { Get-StoreVersion '0.19.00' }
 
+$product = @{ ProductName = 'Bardwidth'; ProductVersion = '1.0.0'; FileVersion = '1.0.0' }
+Assert-BardwidthProductInfo -Info ([pscustomobject]$product) -AppVersion '1.0.0'
+foreach ($field in $product.Keys) {
+    $invalid = $product.Clone()
+    $invalid[$field] = if ($field -eq 'ProductName') { 'Another app' } else { '0.9.0' }
+    Assert-Rejected { Assert-BardwidthProductInfo -Info ([pscustomobject]$invalid) -AppVersion '1.0.0' }
+    $invalid[$field] = $null
+    Assert-Rejected { Assert-BardwidthProductInfo -Info ([pscustomobject]$invalid) -AppVersion '1.0.0' }
+}
+
 $packageDirectory = Join-Path ([IO.Path]::GetTempPath()) ('Bardwidth-msix-build-test-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $packageDirectory | Out-Null
 try {

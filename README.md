@@ -67,6 +67,16 @@ Existing v0.13 installations receive a compatible update ZIP through the same co
 
 *This native Linux capture shows the shared manual update controls. Package-managed installations show their platform update instructions.*
 
+## Code signing policy
+
+The [1.0.0 Windows download](https://github.com/HaytamElbouhmidi/Bardwidth/releases/tag/v1.0.0) is unsigned. Bardwidth has applied to SignPath Foundation and is awaiting review.
+
+[Haytam Elbouhmidi](https://github.com/HaytamElbouhmidi) is the committer, reviewer for outside contributions and signing approver. Each signing request requires his manual approval. Only `Bardwidth.exe` built from this repository by GitHub Actions is eligible. Bundled tools such as yt-dlp and Node.js keep their upstream binaries. Microsoft Store certification is separate.
+
+If approved, releases signed through the program will carry this credit — Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+See the [privacy policy](#privacy-and-playback) for local data, network requests and third-party services.
+
 ## Linux setup
 
 For a new installation on a 64-bit Intel or AMD Linux desktop, use Python 3.9 or newer and run:
@@ -654,13 +664,19 @@ Enter comma-separated genres in **Library → Music filters** or choose **More �
 
 ## Privacy and playback
 
-Bardwidth reads how loud the followed game is from the level meter of your system. These are numbers. It does not record, save or send any sound. It compares small pictures of 64 × 36 pixels for movement and reads HUD geometry at 384 × 216 up to four times per second. On-device text recognition uses separate snapshots of the followed window or the source you shared through the desktop picker. If a game blocks pictures, its sound still counts. Borderless mode in the game usually brings the picture back. None of this is saved. Bardwidth loads art for visible tracks and caches up to 96 images in memory. For YouTube links, it requests the image for the saved video ID from `i.ytimg.com`. A play mark stays visible if the image is unavailable. Personal files are read locally.
+Bardwidth reads the system level meter for game volume. It does not record, save or send game audio. It compares 64 × 36 images for movement and reads HUD geometry at 384 × 216 up to four times per second. Text recognition uses snapshots of the followed window or the source you shared through the desktop picker. These images are processed locally and discarded. Personal music files are read locally.
+
+**Online services.** YouTube searches send search terms to [Google](https://policies.google.com/privacy). Automatic discovery can use terms derived from your game or current track. Playback and playlist requests include video or playlist IDs. Visible YouTube tracks can request thumbnails from `i.ytimg.com` using the saved video ID. Bardwidth caches up to 96 images in memory and uses [local mood art](#credits) if a cover is missing.
+
+Update checks and portable updates contact [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). Automatic checks are off by default. When a playback helper is missing, YouTube features can download it from GitHub or [Node.js](https://privacy-policy.openjsf.org/). These services receive your IP address when you connect. [Microsoft's privacy statement](https://privacy.microsoft.com/privacystatement) covers the Microsoft Store.
 
 The game, anime, film and artist lists are part of the app, so checking a song sends nothing. The system media controls receive the title, artist, album and length of the current song, and for YouTube songs the address of its public thumbnail. Local cover images and file locations stay in Bardwidth.
 
 Set **Crossfade** under **Settings → Audio & playback → Volume & transitions**. The default is 4 seconds, adjustable from 0.5 to 12 seconds. Automatic changes use this setting. The outgoing song fades down as the next song fades in, with a smooth volume dip that makes the transition more distinct. Short songs or a track that is already ending can shorten the overlap. Fades follow elapsed time without beat matching, and your playback volume setting stays the same.
 
 Windows stores settings, queue and library entries in `%LOCALAPPDATA%\Bardwidth\library.json`. On Linux, they are in `$XDG_STATE_HOME/Bardwidth/library.json` or `~/.local/state/Bardwidth/library.json`. The window size is saved in `window.json` in the same folder. A second instance has read-only access to saved settings.
+
+To remove your saved library and preferences, close all instances and delete `library.json`, `library.backup.json` and `window.json` from that folder. Remove any exported or recovery copies you no longer need. Your music files stay in their original folders. You decide whether to share a [diagnostic report](#backups-and-diagnostics).
 
 Windows communication signals report observed call events. A call already in progress when Bardwidth opens may initially appear only as another app's audible audio. Linux activity reporting requires a reachable PulseAudio-compatible server, and session lock reporting requires the desktop's session service. Unsupported or unavailable signals remain explicitly unavailable. Native Wayland does not offer the same general input-idle and foreground-window information as X11.
 

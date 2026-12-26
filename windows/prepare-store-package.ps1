@@ -33,6 +33,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Cargo could not provide the package version.' 
 $app = @($metadata.packages | Where-Object { $_.name -eq 'bardwidth' })
 if ($app.Count -ne 1) { throw 'Expected one Bardwidth package in Cargo metadata.' }
 $version = Get-StoreVersion $app[0].version
+Assert-BardwidthProductInfo -Info ([Diagnostics.FileVersionInfo]::GetVersionInfo($binary)) -AppVersion $app[0].version
 Copy-Item -LiteralPath $binary -Destination (Join-Path $stage.FullName 'Bardwidth.exe')
 foreach ($name in @('LICENSE', 'THIRD-PARTY-NOTICES.md')) {
     Copy-Item -LiteralPath (Join-Path $root $name) -Destination $stage.FullName

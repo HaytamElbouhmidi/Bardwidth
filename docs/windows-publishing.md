@@ -1,6 +1,6 @@
 # Trusted Windows publishing
 
-Version 0.19.0. Built by Haytam Elbouhmidi, Mechanical Engineer.
+Maintained by Haytam Elbouhmidi.
 
 I maintain separate distribution paths for the portable Windows build and a Microsoft Store package. Signing establishes the publisher of the portable executable. Store distribution supplies a different trust and update path.
 
@@ -19,7 +19,18 @@ Microsoft states that Store-distributed packages avoid SmartScreen download warn
 | Portable ZIP | Public-trust signature on Bardwidth.exe | Bardwidth's verified portable updater | Validated signing identity and OIDC configuration |
 | Microsoft Store MSIX | Microsoft signs the certified package | Microsoft Store and Windows | Reserved Store identity, certification and a tested Store flight |
 
+## SignPath Foundation
+
+The application is pending. Version 1.0.0 shipped unsigned. The existing `WINDOWS_SIGNING_ENABLED` switch selects Azure only. Leave it unset for SignPath.
+
+1. Before enabling signing, require MFA on GitHub and SignPath for everyone with access. Confirm the reviewer and approver in the [Code signing policy](../README.md#code-signing-policy).
+2. After acceptance, configure build verification for this repository's GitHub Actions release build. Restrict signing to the first-party `Bardwidth.exe` and require manual approval. Exclude the runtime, models and third-party executables.
+3. Enforce [SignPath's metadata restrictions](https://signpath.org/terms) for product name `Bardwidth` and a consistent product version. The Windows build embeds Cargo's version in both the product and file version. Portable and Store packaging check these values. The separate MSIX identity version still follows the mapping below.
+4. Add and test the SignPath integration before publishing. Verify the returned executable's Authenticode chain, exact approved publisher and trusted timestamp before packaging. Link the [Code signing policy](https://github.com/HaytamElbouhmidi/Bardwidth#code-signing-policy) from each signed release page. Update the pending status and attribution only when a signed build has been verified.
+
 ## Sign the portable executable
+
+The following instructions use Azure Artifact Signing.
 
 ### Configure the account once
 

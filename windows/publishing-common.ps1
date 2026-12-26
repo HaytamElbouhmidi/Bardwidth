@@ -27,6 +27,17 @@ function Assert-RegularFile {
     return $item.FullName
 }
 
+function Assert-BardwidthProductInfo {
+    param(
+        [Parameter(Mandatory)][psobject]$Info,
+        [Parameter(Mandatory)][string]$AppVersion
+    )
+    if ($Info.ProductName -cne 'Bardwidth' -or $Info.ProductVersion -cne $AppVersion -or
+        $Info.FileVersion -cne $AppVersion) {
+        throw "Expected Bardwidth.exe to identify itself as Bardwidth with product and file version $AppVersion."
+    }
+}
+
 function Get-PinnedRuntimeAssets {
     param([Parameter(Mandatory)][string]$Source)
     $text = Get-Content -LiteralPath $Source -Raw

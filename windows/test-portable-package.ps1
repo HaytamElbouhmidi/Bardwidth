@@ -10,6 +10,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not read the application version.' }
 $app = @($metadata.packages | Where-Object { $_.name -eq 'bardwidth' })
 if ($app.Count -ne 1) { throw 'Expected one Bardwidth application package.' }
 $payload = (Get-Item -LiteralPath $Directory).FullName
+$binary = Assert-RegularFile (Join-Path $payload 'Bardwidth.exe')
+Assert-BardwidthProductInfo -Info ([Diagnostics.FileVersionInfo]::GetVersionInfo($binary)) -AppVersion $app[0].version
 $stage = Join-Path ([IO.Path]::GetTempPath()) ('Bardwidth-package-check-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $stage | Out-Null
 $oldArchive = $env:BARDWIDTH_TEST_UPDATE_ZIP
@@ -30,7 +32,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'The frozen v0.13 updater rejected the compatibility package.' }
     [ordered]@{
         version = $app[0].version
-        application_sha256 = (Get-FileHash -LiteralPath (Join-Path $payload 'Bardwidth.exe') -Algorithm SHA256).Hash.ToLowerInvariant()
+        application_sha256 = (Get-FileHash -LiteralPath $binary -Algorithm SHA256).Hash.ToLowerInvariant()
         legacy_zip_bytes = (Get-Item -LiteralPath $legacy).Length
         full_zip_bytes = (Get-Item -LiteralPath $full).Length
         legacy_parser = 'v0.13.0 frozen source at a8e1e5783a181fa56f92f16f1c0a8c7c4d2fb350'
