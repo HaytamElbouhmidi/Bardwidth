@@ -48,7 +48,7 @@ These shortcuts work in the Bardwidth window. Press **F1** to see them in the ap
 
 Download the [Windows x64 ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip), select **Extract All**, and open **Bardwidth.exe**. Pick a folder you can write to, such as a Bardwidth folder in Documents. Keep the extracted files together and leave the executable named **Bardwidth.exe**. This full download includes the verified YouTube playback helpers and on-device recognition models. You do not need to install Node.js, yt-dlp or Python yourself.
 
-Trusted publisher signing and Microsoft Store publication are not configured yet. Windows may still show an unknown-publisher or SmartScreen warning. The publishing preparation does not remove that warning. Maintainer setup and verification requirements are recorded in the [Windows publishing guide](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/windows-publishing.md).
+The Windows 1.0.0 executable is unsigned. Windows may show an unknown publisher or SmartScreen warning. You can [verify your GitHub download](#verify-downloads) before extracting it. Microsoft Store certification is separate.
 
 If you have v0.8.1 or earlier, close that copy and download the ZIP once to get the updater. Your music folders, ratings, queue and profiles are stored separately.
 
@@ -75,7 +75,37 @@ The [1.0.0 Windows download](https://github.com/HaytamElbouhmidi/Bardwidth/relea
 
 If approved, releases signed through the program will carry this credit — Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 
-See the [privacy policy](#privacy-and-playback) for local data, network requests and third-party services.
+See [Privacy and playback](#privacy-and-playback) and the [Microsoft Store privacy notice](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/privacy.md).
+
+## Verify downloads
+
+For **v1.0.0**, GitHub Actions [compared all three downloads](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/51905985836) with the retained outputs of the original build and signed the result. To verify it with the [GitHub CLI](https://cli.github.com/), run this command in the download folder. Substitute the filename for the smaller Windows ZIP or the Linux archive if needed.
+
+```sh
+gh attestation verify Bardwidth-Windows-x64-full.zip --repo HaytamElbouhmidi/Bardwidth --signer-workflow HaytamElbouhmidi/Bardwidth/.github/workflows/verify-v1.yml --source-ref refs/heads/main --predicate-type https://github.com/HaytamElbouhmidi/Bardwidth/release-verification/v1 --deny-self-hosted-runners
+```
+
+For **subsequent releases**, the desktop workflow signs build provenance before publication.
+
+```sh
+gh attestation verify Bardwidth-Windows-x64-full.zip --repo HaytamElbouhmidi/Bardwidth --signer-workflow HaytamElbouhmidi/Bardwidth/.github/workflows/windows.yml --source-ref refs/heads/main --deny-self-hosted-runners
+```
+
+These checks identify the GitHub workflow and file digest. Windows checks publisher signatures separately.
+
+For **Linux**, download the archive and its matching `.asc` signature from the [same release](https://github.com/HaytamElbouhmidi/Bardwidth/releases). Download the [v2 public key](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/main/linux/bardwidth-v2.asc) as `bardwidth-v2.asc`. Verify the primary fingerprint against an independently trusted copy before using it. The commands below use a temporary keyring.
+
+```bash
+(
+  set -euo pipefail
+  export GNUPGHOME="$(mktemp -d)"
+  trap 'rm -rf -- "$GNUPGHOME"' EXIT
+  key=$(gpg --batch --with-colons --show-keys bardwidth-v2.asc | awk -F: '$1=="pub"{p=1} p && $1=="fpr"{print $10;p=0}')
+  [[ "$key" == 3E2C2775ACAE767A7E5443103AA8E96A0330774F ]]
+  gpg --batch --import bardwidth-v2.asc
+  gpg --batch --verify Bardwidth-Linux-x64.tar.gz.asc Bardwidth-Linux-x64.tar.gz
+)
+```
 
 ## Linux setup
 
@@ -129,7 +159,7 @@ For a manual update, close Bardwidth, extract the current portable archive into 
 
 If you have v0.17.1 or earlier, use that manual update once to get the native update controls. Copies installed through a Linux package manager, and copies in managed system locations, use the distribution's software updater instead of replacing files inside the application.
 
-**Production package feeds still need signing-key recovery.** The original Linux package-signing key is unavailable, so the existing feed cannot deliver current releases through your package manager. The system installer rejects a feed that does not match the current release before changing package configuration. The explicit migration above provides current releases and future native updates while retaining that feed and its trusted key. Resuming system package updates requires recovery of the original key or a reviewed replacement identity with a separate trust migration. Maintainer recovery steps remain in [release maintenance](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/release-maintenance.md).
+**New Linux package installations** can use the [signed v2 APT, DNF and pacman feeds](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/linux-v2.md). The original feed remains frozen at 0.9.0. Its clients retain their trusted key. Use the portable migration above for those installations.
 
 ### Screen recognition on Linux
 
@@ -741,7 +771,7 @@ The [controlled resource workload](https://github.com/HaytamElbouhmidi/Bardwidth
 
 The metadata coverage audit is also incomplete. Verified Steam Store metadata and partial public SteamDB observations are recorded separately in the [coverage audit](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/data/coverage/AUDIT.md). This release does not claim complete current rankings or complete gameplay recognition across Steam tags.
 
-Windows signing and Store distribution still require the maintainer account setup described above. Linux system feed updates remain blocked pending recovery of the original signing key or a verified replacement-key migration. These are release requirements that local unit tests cannot resolve.
+See the [Windows publishing guide](docs/windows-publishing.md), [SignPath configuration](docs/signpath.md) and [Linux release guide](docs/linux-v2.md) for signing and verification.
 
 ## Build from source
 
