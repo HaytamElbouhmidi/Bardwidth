@@ -25,32 +25,28 @@ Microsoft states that Store-distributed packages avoid SmartScreen download warn
 
 The account owner completes these steps in Azure. No private key or PFX is copied into GitHub.
 
-1. Create or select an Artifact Signing account in a supported region and complete identity validation.
-2. Create a public-trust certificate profile for the validated publisher.
-3. Create a Microsoft Entra application and service principal for release signing.
-4. Add a GitHub federated credential scoped to the protected `main` branch in this repository.
-5. Assign the **Artifact Signing Certificate Profile Signer** role at the narrowest applicable certificate-profile scope.
-6. Configure the GitHub repository variables below and enable signing only after they match the approved profile.
-
-Account creation can involve subscription charges and identity verification. Those account-owner steps are intentionally separate from the build. Microsoft's [Artifact Signing integration guide](https://learn.microsoft.com/en-us/azure/artifact-signing/how-to-signing-integrations) describes account, validation, profile and endpoint requirements. The action's [OIDC guide](https://github.com/Azure/artifact-signing-action/blob/main/docs/OIDC.md) documents the service principal and role assignment.
-
-The intended federated credential values are:
+1. Choose a subscription and review Azure's pricing. In **Subscriptions → Resource providers**, register `Microsoft.CodeSigning`. Create an **Artifact Signing** account in a supported region and save its name and regional endpoint.
+2. Give the account owner the **Artifact Signing Identity Verifier** role. In the Azure portal, submit **Identity validations → New identity → Public Trust**. For an individual developer, check the [eligibility and billing requirements](https://learn.microsoft.com/en-us/azure/artifact-signing/quickstart) first. Microsoft currently supports individuals in the US and Canada. The billing account type must be Individual and the legal name and address must match the ID.
+3. After approval, create a **Public Trust** certificate profile using that identity. Copy its name and exact certificate subject.
+4. In **Microsoft Entra ID → App registrations**, register an application for Bardwidth signing. Give its service principal the [Artifact Signing Certificate Profile Signer role](https://learn.microsoft.com/en-us/azure/artifact-signing/tutorial-assign-roles) scoped to that certificate profile.
+5. In that app registration, open **Certificates & secrets → Federated credentials → Add credential**. Use the values below for the protected `main` branch. Use the custom issuer option if the GitHub template omits the IDs. See the [Azure signing action’s OIDC guide](https://github.com/Azure/artifact-signing-action/blob/main/docs/OIDC.md).
 
 | Field | Value |
 | --- | --- |
 | Issuer | `https://token.actions.githubusercontent.com` |
 | Audience | `api://AzureADTokenExchange` |
-| Subject | `repo:HaytamElbouhmidi/Bardwidth:ref:refs/heads/main` |
+| Default subject for this repository | `repo:HaytamElbouhmidi@324233701/Bardwidth@1492208249:ref:refs/heads/main` |
+
+GitHub's [immutable subject format](https://docs.github.com/en/actions/reference/security/oidc#immutable-subject-claims) includes the owner and repository IDs for repositories created after July 15, 2026. [Bardwidth’s repository metadata](https://api.github.com/repos/HaytamElbouhmidi/Bardwidth) gives the IDs above and a creation date of December 11, 2026. If you customized OIDC claims, check the subject for this workflow before saving the credential. Match it exactly and restrict signing to `main`.
 
 Protect `main` and restrict who can modify its release workflows. The Windows signing step runs only on `main` outside pull request events. The composite also rejects pull request events. The exact branch subject and federated credential must agree before Azure will issue a signing token.
 
 ### GitHub configuration
 
-Set these repository variables. They identify the signing account and public publisher identity, with no private key or client secret. Leave `WINDOWS_SIGNING_ENABLED` unset until the account owner completes setup.
+In GitHub, open [Settings → Secrets and variables → Actions → Variables](https://github.com/HaytamElbouhmidi/Bardwidth/settings/variables/actions) and choose **New repository variable** for each entry. They identify the signing account and public publisher identity, with no private key or client secret. Leave `WINDOWS_SIGNING_ENABLED` unset until the account owner completes setup.
 
 | Variable | Exact value to provide |
 | --- | --- |
-| `WINDOWS_SIGNING_ENABLED` | `true` after setup and verification |
 | `AZURE_CLIENT_ID` | Entra application client ID |
 | `AZURE_TENANT_ID` | Entra tenant ID |
 | `AZURE_SUBSCRIPTION_ID` | Existing subscription ID |
@@ -58,8 +54,15 @@ Set these repository variables. They identify the signing account and public pub
 | `AZURE_SIGNING_ACCOUNT` | Artifact Signing account name |
 | `AZURE_CERTIFICATE_PROFILE` | Public-trust certificate profile name |
 | `WINDOWS_EXPECTED_PUBLISHER` | Exact full certificate `Subject` of the validated publisher |
+| `WINDOWS_SIGNING_ENABLED` | Set to `true` last, after checking the other seven values |
 
 The publisher value must come from the approved certificate profile or a verified signed sample. It is not a marketing display name, a substring or an assumed `CN` value. The verifier compares the complete subject and checks Windows trust validation, the timestamp certificate and SignTool's verification result.
+
+### Verify signing before a release
+
+1. In [Actions → Desktop builds](https://github.com/HaytamElbouhmidi/Bardwidth/actions/workflows/windows.yml), choose **Run workflow** on `main`. This dispatch uses the real signing service and can incur charges. It builds the packages without publishing a desktop release.
+2. Confirm that **Sign and verify the first-party Windows executable** ran and the summary says **Windows publisher signature verified**. Pull request builds always skip signing.
+3. Download **Windows-publishing-reports**. Check the exact publisher and timestamp authority in `windows-signature-report.json`. Keep the release on hold if the report is absent or verification fails. Signing establishes the publisher identity. Windows determines SmartScreen reputation separately.
 
 ### Main workflow integration
 
