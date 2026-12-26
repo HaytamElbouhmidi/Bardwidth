@@ -752,7 +752,8 @@ fn shape_text_position(shape: &Shape, label: &str) -> Option<Pos2> {
 fn shape_text_rect(shape: &Shape, label: &str) -> Option<Rect> {
     match shape {
         Shape::Text(text) if text.galley.text() == label => {
-            Some(Rect::from_min_size(text.pos, text.galley.size()))
+            // Right-aligned text extends to the left of its origin.
+            Some(text.galley.rect.translate(text.pos.to_vec2()))
         }
         Shape::Vec(shapes) => shapes
             .iter()
