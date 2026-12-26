@@ -1,0 +1,77 @@
+name: Render Windows Store screenshots
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      BARDWIDTH_SCREENSHOT_DIR: ${{ github.workspace }}/store-screens
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target/debug
+          key: windows-store-screens-v1-${{ hashFiles('Cargo.lock', 'Cargo.toml') }}
+      - name: Enable the sample fixtures only in this test checkout
+        shell: python
+        run: |
+          from pathlib import Path
+          def replace_once(name, source, replacement):
+              path = Path(name)
+              text = path.read_text(encoding="utf-8")
+              assert text.count(source) == 1, f"Review the fixture adapter for {name}"
+              path.write_text(text.replace(source, replacement), encoding="utf-8")
+
+          gate = '#[cfg(all(test, target_os = "linux"))]'
+          for name in ("src/engine.rs", "src/update/mod.rs", "src/installed_games.rs"):
+              replace_once(name, gate, "#[cfg(test)]")
+          replace_once("src/update/mod.rs", "Self::for_distribution(None, Ok(false))",
+                       "Self::for_distribution(None, Ok(true))")
+          replace_once("src/ui.rs", gate + '\n#[path = "../tests/ui_screenshots/mod.rs"]',
+                       '#[cfg(test)]\n#[path = "../tests/ui_screenshots/store.rs"]')
+
+          # Reuse the actual sample data, app construction and Windows fonts.
+          # No event loop, real desktop, library, games or devices are sampled.
+          source = Path("tests/ui_screenshots/mod.rs").read_text(encoding="utf-8")
+          overlay = Path("windows/store-screens.rs").read_text(encoding="utf-8")
+          fixture = (source[:source.index("use winit::platform::x11")]
+                     + source[source.index("fn sample_loudness("):source.index("/// Invented uploads")]
+                     + source[source.index("fn fixture_app("):source.index("fn shape_text_position(")]
+                     + overlay)
+          Path("tests/ui_screenshots/store.rs").write_text(fixture, encoding="utf-8")
+          header = "[target.'cfg(windows)'.dev-dependencies]"
+          replace_once("Cargo.toml", header, header + """
+          egui-wgpu = "=0.31.1"
+          wgpu = { version = "=24.0.5", default-features = false, features = ["dx12", "wgsl"] }
+          pollster = "=0.4.0"
+          """)
+      - name: Render and check the four sample views
+        shell: pwsh
+        run: |
+          cargo test --bin bardwidth ui::screenshots::store_screens -- --ignored --exact --nocapture
+          if ($LASTEXITCODE -ne 0) { throw 'Store rendering failed.' }
+          $manifest = Get-Content "$env:BARDWIDTH_SCREENSHOT_DIR/manifest.json" -Raw | ConvertFrom-Json
+          if ($manifest.os -ne 'windows' -or !$manifest.sample_data -or $manifest.files.Count -ne 4) {
+            throw 'Unexpected screenshot manifest.'
+          }
+          foreach ($file in $manifest.files) {
+            $png = Get-Item -LiteralPath (Join-Path $env:BARDWIDTH_SCREENSHOT_DIR $file) -ErrorAction Stop
+            if ($png.Length -gt 50MB -or $png.Length -lt 10000) { throw "Invalid size for $file" }
+          }
+          'Four Windows 1600 × 900 sample UI renders. Review before use in Partner Center.' >> $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bardwidth-Windows-Store-screens
+          if-no-files-found: error
+          path: ${{ env.BARDWIDTH_SCREENSHOT_DIR }}

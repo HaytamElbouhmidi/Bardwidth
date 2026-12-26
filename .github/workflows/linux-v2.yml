@@ -1,0 +1,147 @@
+name: Sign and publish Linux v2
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+  attestations: read
+
+concurrency:
+  group: bardwidth-signed-linux-v2
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.repository == 'HaytamElbouhmidi/Bardwidth' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.archive.outputs.version }}
+      digest: ${{ steps.archive.outputs.digest }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Test installer verification and refusal paths
+        run: bash linux/test-install-v2.sh
+      - name: Verify the current stable release before signing
+        id: archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/releases/latest" > release.json
+          file=Bardwidth-Linux-x64.tar.gz
+          tag=$(jq -er 'select(.draft == false and .prerelease == false) | .tag_name' release.json)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml)
+          [[ "$tag" == "v$version" ]]
+          digest=$(jq -er --arg file "$file" '[.assets[] | select(.name == $file)] | select(length == 1) | .[0].digest' release.json)
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          gh release download "$tag" --pattern "$file"
+          printf '%s  %s\n' "${digest#sha256:}" "$file" | sha256sum --check
+          # The first release predates attestations. Never trust a replacement archive.
+          if [[ "$tag" == v1.0.0 ]]; then
+            [[ "$digest" == sha256:f54d10661f0f111755df8f2392dfda729f798d68c274d62db40d5fded8c97da8 ]]
+          else
+            commit=$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)
+            gh attestation verify "$file" --repo "$GH_REPO" --signer-workflow "$GH_REPO/.github/workflows/windows.yml" \
+              --source-ref refs/heads/main --source-digest "$commit" --deny-self-hosted-runners
+          fi
+          printf 'version=%s\ndigest=%s\n' "$version" "${digest#sha256:}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: verified-linux-v2
+          path: Bardwidth-Linux-x64.tar.gz
+          if-no-files-found: error
+
+  packages:
+    needs: release
+    environment: linux-signing-v2
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - feed: apt
+            image: ubuntu:24.04
+          - feed: rpm
+            image: fedora:44
+          - feed: pacman
+            image: archlinux:base
+    container: ${{ matrix.image }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install packaging tools
+        env:
+          FEED: ${{ matrix.feed }}
+        run: |
+          set -euo pipefail
+          case "$FEED" in
+            apt)
+              apt-get update
+              apt-get install -y ca-certificates git dpkg-dev binutils gnupg ;;
+            rpm)
+              dnf install -y git tar gzip rpm-build rpm-sign gnupg2 createrepo_c ;;
+            pacman)
+              pacman -Syu --noconfirm --needed git python gzip diffutils ;;
+          esac
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: verified-linux-v2
+          path: input
+      - name: Sign and verify packages with the v2 signing subkey
+        env:
+          FEED: ${{ matrix.feed }}
+          VERSION: ${{ needs.release.outputs.version }}
+          DIGEST: ${{ needs.release.outputs.digest }}
+          SIGNING_SUBKEY: ${{ secrets.BARDWIDTH_SIGNING_KEY_V2 }}
+        run: bash linux/sign-v2.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: signed-v2-${{ matrix.feed }}
+          path: package-feed/
+          if-no-files-found: error
+
+  publish:
+    needs: [release, packages]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: signed-v2-*
+          path: package-feeds
+          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: verified-linux-v2
+          path: input
+      - name: Verify signatures and publish only to packages-v2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.release.outputs.version }}
+          DIGEST: ${{ needs.release.outputs.digest }}
+        run: |
+          set -euo pipefail
+          file=Bardwidth-Linux-x64.tar.gz
+          gh api "repos/$GH_REPO/releases/latest" > latest.json
+          jq -e --arg tag "v$VERSION" --arg name "$file" --arg sha "sha256:$DIGEST" \
+            '.tag_name == $tag and any(.assets[]; .name == $name and .digest == $sha)' latest.json
+          printf '%s  %s\n' "$DIGEST" "input/$file" | sha256sum --check
+          bash linux/publish-v2.sh package-feeds "$VERSION" "input/$file"
+          if ! jq -e --arg name "$file.asc" 'any(.assets[]; .name == $name)' latest.json; then
+            gh release upload "v$VERSION" "package-feeds/$file.asc"
+          fi
+          gh release download "v$VERSION" --pattern "$file.asc" --dir input
+          gpg --batch --dearmor --output v2.gpg linux/bardwidth-v2.asc
+          gpgv --keyring "$PWD/v2.gpg" "input/$file.asc" "input/$file"
