@@ -48,6 +48,7 @@ jobs:
           fixture = (source[:source.index("use winit::platform::x11")]
                      + source[source.index("fn sample_loudness("):source.index("/// Invented uploads")]
                      + source[source.index("fn fixture_app("):source.index("fn shape_text_position(")]
+                     + source[source.index("fn shape_text_rect("):source.index("fn text_position(")]
                      + overlay)
           Path("tests/ui_screenshots/store.rs").write_text(fixture, encoding="utf-8")
           header = "[target.'cfg(windows)'.dev-dependencies]"

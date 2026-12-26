@@ -91,6 +91,14 @@ fn store_screens() {
             }
         }
         assert_eq!(output.pixels_per_point, 1.);
+        if file == CREDITS {
+            for label in ["Support Bardwidth", "Ko-fi", "Patreon"] {
+                assert!(output.shapes.iter().any(|clipped| {
+                    shape_text_rect(&clipped.shape, label)
+                        .is_some_and(|rect| clipped.clip_rect.contains_rect(rect))
+                }), "{label} must be fully visible in the compact Credits view");
+            }
+        }
         let jobs = ctx.tessellate(output.shapes, output.pixels_per_point);
         let screen = ScreenDescriptor { size_in_pixels: [width, height], pixels_per_point: 1. };
         let mut encoder = device.create_command_encoder(&Default::default());
