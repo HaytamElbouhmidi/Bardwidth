@@ -56,6 +56,19 @@ jobs:
           wgpu = { version = "=24.0.5", default-features = false, features = ["dx12", "wgsl"] }
           pollster = "=0.4.0"
           """)
+          # gpu-allocator supports 0.53–0.58. It must use wgpu-hal's 0.58
+          # bindings for DX12, even though the player itself pins 0.54.
+          import subprocess
+          subprocess.run(["cargo", "metadata", "--format-version", "1",
+                          "--filter-platform", "x86_64-pc-windows-msvc"],
+                         stdout=subprocess.DEVNULL, check=True)
+          lock = Path("Cargo.lock")
+          packages = lock.read_text(encoding="utf-8").split("[[package]]")
+          for idx, package in enumerate(packages):
+              if package.startswith('\nname = "gpu-allocator"\n'):
+                  packages[idx] = package.replace('"windows 0.54.0"', '"windows 0.58.0"')
+                  assert '"windows 0.58.0"' in packages[idx]
+          lock.write_text("[[package]]".join(packages), encoding="utf-8")
       - name: Render and check the four sample views
         shell: pwsh
         run: |
