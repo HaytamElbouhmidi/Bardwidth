@@ -1,0 +1,81 @@
+name: Sign Bardwidth with SignPath Foundation
+description: Request production signing of the first-party executable and verify the result before packaging
+inputs:
+  api-token:
+    description: SignPath submitter API token
+    required: true
+  organization-id:
+    description: SignPath organization ID
+    required: true
+  project-slug:
+    description: Approved Bardwidth project slug
+    required: true
+  signing-policy-slug:
+    description: Production signing policy with manual approval
+    required: true
+  artifact-configuration-slug:
+    description: Configuration for a ZIP containing Bardwidth.exe
+    required: true
+  expected-publisher:
+    description: Full Subject of the approved production certificate
+    required: true
+  version:
+    description: Product and file version from Cargo
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Check SignPath settings and unsigned executable
+      shell: pwsh
+      env:
+        SUBJECT: ${{ github.event.head_commit.message }}
+        VERSION: ${{ inputs.version }}
+        API_TOKEN: ${{ inputs.api-token }}
+        ORGANIZATION: ${{ inputs.organization-id }}
+        PROJECT: ${{ inputs.project-slug }}
+        POLICY: ${{ inputs.signing-policy-slug }}
+        CONFIGURATION: ${{ inputs.artifact-configuration-slug }}
+        PUBLISHER: ${{ inputs.expected-publisher }}
+      run: |
+        . ./windows/signpath.ps1
+        $provider = Get-WindowsSigningProvider -Repository $env:GITHUB_REPOSITORY -Ref $env:GITHUB_REF `
+          -EventName $env:GITHUB_EVENT_NAME -Subject $env:SUBJECT -Version $env:VERSION -SignPathEnabled true
+        if (-not $IsWindows -or $provider -ne 'signpath') { throw 'This build cannot request a SignPath signature.' }
+        Assert-SignPathConfiguration -ApiToken $env:API_TOKEN -OrganizationId $env:ORGANIZATION `
+          -Project $env:PROJECT -SigningPolicy $env:POLICY -ArtifactConfiguration $env:CONFIGURATION -Publisher $env:PUBLISHER
+        $exe = Assert-SignPathExecutable -Directory dist -Version $env:VERSION
+        if ((Get-AuthenticodeSignature -LiteralPath $exe).Status.ToString() -ne 'NotSigned') {
+          throw 'Expected a fresh, unsigned Bardwidth build.'
+        }
+    - name: Upload only the unsigned executable for origin verification
+      id: unsigned
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: Bardwidth-for-SignPath-${{ github.run_attempt }}
+        path: dist/Bardwidth.exe
+        if-no-files-found: error
+        retention-days: 1
+    - name: Request signing and wait for maintainer approval
+      uses: SignPath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
+      with:
+        api-token: ${{ inputs.api-token }}
+        organization-id: ${{ inputs.organization-id }}
+        project-slug: ${{ inputs.project-slug }}
+        signing-policy-slug: ${{ inputs.signing-policy-slug }}
+        artifact-configuration-slug: ${{ inputs.artifact-configuration-slug }}
+        github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+        parameters: |
+          version: ${{ toJSON(inputs.version) }}
+        wait-for-completion: true
+        wait-for-completion-timeout-in-seconds: 3600
+        output-artifact-directory: ${{ runner.temp }}/bardwidth-signed
+    - name: Check returned metadata, certificate, publisher and timestamp
+      shell: pwsh
+      env:
+        VERSION: ${{ inputs.version }}
+        PUBLISHER: ${{ inputs.expected-publisher }}
+      run: |
+        . ./windows/signpath.ps1
+        $signed = Assert-SignPathExecutable -Directory "$env:RUNNER_TEMP/bardwidth-signed" -Version $env:VERSION
+        ./windows/verify-signature.ps1 -Files $signed -ExpectedPublisher $env:PUBLISHER -ReportPath windows-signature-report.json
+        Copy-Item -LiteralPath $signed -Destination dist/Bardwidth.exe -Force

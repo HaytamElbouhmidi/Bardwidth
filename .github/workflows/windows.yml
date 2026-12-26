@@ -13,6 +13,7 @@ jobs:
   windows:
     runs-on: windows-latest
     permissions:
+      actions: read
       contents: read
       id-token: write
     steps:
@@ -31,6 +32,7 @@ jobs:
         shell: pwsh
         run: |
           ./windows/test-publishing.ps1
+          ./windows/test-signpath.ps1
           python windows/test_release_assets.py
           if ($LASTEXITCODE -ne 0) { throw 'Published payload regression checks failed.' }
       - name: Check formatting
@@ -52,8 +54,48 @@ jobs:
         run: cargo test --locked windows_can_prepare_youtube_runtime -- --ignored
       - name: Compile portable player
         run: cargo build --release --locked
-      - name: Sign and verify the first-party Windows executable
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.WINDOWS_SIGNING_ENABLED == 'true'
+      - name: Stage the first-party executable and select the Windows signing provider
+        id: signing
+        shell: pwsh
+        env:
+          AZURE_ENABLED: ${{ vars.WINDOWS_SIGNING_ENABLED }}
+          SIGNPATH_ENABLED: ${{ vars.SIGNPATH_SIGNING_ENABLED }}
+          SUBJECT: ${{ github.event.head_commit.message }}
+        run: |
+          . ./windows/signpath.ps1
+          $metadata = cargo metadata --locked --no-deps --format-version 1 | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot read the application version.' }
+          $app = @($metadata.packages | Where-Object { $_.name -eq 'bardwidth' })
+          if ($app.Count -ne 1) { throw 'Expected one Bardwidth package.' }
+          $version = $app[0].version
+          $provider = Get-WindowsSigningProvider -Repository $env:GITHUB_REPOSITORY -Ref $env:GITHUB_REF `
+            -EventName $env:GITHUB_EVENT_NAME -Subject $env:SUBJECT -Version $version `
+            -AzureEnabled $env:AZURE_ENABLED -SignPathEnabled $env:SIGNPATH_ENABLED
+          New-Item -ItemType Directory -Path dist
+          Copy-Item target/release/bardwidth.exe dist/Bardwidth.exe
+          "provider=$provider" >> $env:GITHUB_OUTPUT
+          "version=$version" >> $env:GITHUB_OUTPUT
+      - name: Sign and verify Bardwidth with SignPath Foundation
+        if: >-
+          steps.signing.outputs.provider == 'signpath' &&
+          github.repository == 'HaytamElbouhmidi/Bardwidth' && github.ref == 'refs/heads/main' &&
+          (github.event_name == 'workflow_dispatch' ||
+          (github.event_name == 'push' && (startsWith(github.event.head_commit.message, 'Release Bardwidth v') || github.event.head_commit.message == 'project creep')))
+        uses: ./.github/actions/signpath
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
+          expected-publisher: ${{ vars.WINDOWS_EXPECTED_PUBLISHER }}
+          version: ${{ steps.signing.outputs.version }}
+      - name: Sign and verify Bardwidth with Azure
+        if: >-
+          steps.signing.outputs.provider == 'azure' &&
+          github.repository == 'HaytamElbouhmidi/Bardwidth' && github.ref == 'refs/heads/main' &&
+          (github.event_name == 'workflow_dispatch' ||
+          (github.event_name == 'push' && (startsWith(github.event.head_commit.message, 'Release Bardwidth v') || github.event.head_commit.message == 'project creep')))
         uses: ./.github/actions/windows-signing
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
@@ -63,30 +105,33 @@ jobs:
           signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
           certificate-profile-name: ${{ vars.AZURE_CERTIFICATE_PROFILE }}
           expected-publisher: ${{ vars.WINDOWS_EXPECTED_PUBLISHER }}
-          files: ${{ github.workspace }}\target\release\bardwidth.exe
+          files: ${{ github.workspace }}\dist\Bardwidth.exe
           report-path: ${{ github.workspace }}\windows-signature-report.json
       - name: Record Windows signing status
         shell: pwsh
         env:
-          SIGNING_ENABLED: ${{ vars.WINDOWS_SIGNING_ENABLED }}
+          PROVIDER: ${{ steps.signing.outputs.provider }}
         run: |
-          if ($env:SIGNING_ENABLED -eq 'true' -and $env:GITHUB_REF -eq 'refs/heads/main' -and $env:GITHUB_EVENT_NAME -ne 'pull_request') {
+          if ($env:PROVIDER -in @('signpath', 'azure')) {
+            $report = Get-Content -LiteralPath windows-signature-report.json -Raw | ConvertFrom-Json
+            if ($report.Files.Count -ne 1 -or $report.Files[0].Sha256 -ne (Get-FileHash -LiteralPath dist/Bardwidth.exe).Hash) {
+              throw 'Staged executable does not match the signature report.'
+            }
             '### Windows publisher signature verified' >> $env:GITHUB_STEP_SUMMARY
-            'The first-party executable passed trusted publisher and timestamp verification. SmartScreen reputation is still determined by Windows.' >> $env:GITHUB_STEP_SUMMARY
-          } else {
+            "Bardwidth.exe passed publisher and timestamp verification through $env:PROVIDER. Windows determines SmartScreen reputation." >> $env:GITHUB_STEP_SUMMARY
+          } elseif ($env:PROVIDER -eq 'none') {
             '### Windows publisher signing is not configured for this build' >> $env:GITHUB_STEP_SUMMARY
-            'The Windows download may show an unknown publisher or SmartScreen warning. Azure signing and Microsoft Store publication require the maintainer identity setup described in docs/windows-publishing.md.' >> $env:GITHUB_STEP_SUMMARY
-          }
+            'Windows may show an unknown publisher or SmartScreen warning. See docs/signpath.md and docs/windows-publishing.md.' >> $env:GITHUB_STEP_SUMMARY
+          } else { throw 'Unknown Windows signing provider.' }
       - name: Prepare Windows download
         shell: pwsh
+        env:
+          APP_VERSION: ${{ steps.signing.outputs.version }}
         run: |
-          New-Item -ItemType Directory -Path dist
-          Copy-Item target/release/bardwidth.exe dist/Bardwidth.exe
           Copy-Item README.md,LICENSE,THIRD-PARTY-NOTICES.md dist
           New-Item -ItemType Directory -Path dist/docs
           Copy-Item docs/*.png dist/docs
-          $project = cargo metadata --locked --no-deps --format-version 1 | ConvertFrom-Json
-          $project.packages[0].version | Set-Content -Encoding ascii dist/version.txt
+          $env:APP_VERSION | Set-Content -Encoding ascii dist/version.txt
       - name: Bundle verified YouTube helpers and upstream notices
         shell: pwsh
         run: ./windows/prepare-portable-runtime.ps1 -Directory dist
@@ -324,8 +369,8 @@ jobs:
             echo 'configured=true' >> "$GITHUB_OUTPUT"
           else
             echo 'configured=false' >> "$GITHUB_OUTPUT"
-            echo '::warning::Linux system updates were not published. Restore BARDWIDTH_SIGNING_KEY and run Repair Linux update feeds for this release.'
-            printf '### Linux package publishing is blocked\n\nThe original BARDWIDTH_SIGNING_KEY is missing. Existing users cannot receive this version through system updates until the signed feeds are repaired. See docs/release-maintenance.md.\n' >> "$GITHUB_STEP_SUMMARY"
+            echo '::notice::The original packages feed remains frozen. The separate packages-v2 workflow runs after desktop publication.'
+            printf '### Original Linux feed frozen\n\nLegacy installations retain their existing trust. See the separate Linux v2 job for current downloads.\n' >> "$GITHUB_STEP_SUMMARY"
           fi
 
   linux-packages:
@@ -412,6 +457,8 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -422,11 +469,9 @@ jobs:
         with:
           name: Bardwidth-Linux-x64
           path: linux-dist
-      - name: Publish and verify the desktop downloads
+      - name: Package the exact release candidates
         working-directory: dist
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
           SUBJECT: ${{ github.event.head_commit.message }}
         run: |
           set -euo pipefail
@@ -442,16 +487,37 @@ jobs:
           cargo run --locked --manifest-path ../windows/legacy-update/Cargo.toml -- --full "../$full_file"
           linux_file=Bardwidth-Linux-x64.tar.gz
           test -s "../linux-dist/$linux_file"
+      - name: Sign the build provenance of all three GitHub downloads
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            Bardwidth-Windows-x64-full.zip
+            Bardwidth-Windows-x64.zip
+            linux-dist/Bardwidth-Linux-x64.tar.gz
+      - name: Publish and verify the desktop downloads
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SUBJECT: ${{ github.event.head_commit.message }}
+        run: |
+          set -euo pipefail
+          tag="v$(tr -d '\r\n' < version.txt)"
+          file=Bardwidth-Windows-x64.zip
+          full_file=Bardwidth-Windows-x64-full.zip
+          linux_file=Bardwidth-Linux-x64.tar.gz
           if gh release view "$tag" >/dev/null 2>&1
           then
             [[ "$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)" == "$GITHUB_SHA" ]]
           else
-            if [[ "$SUBJECT" == "project creep" ]]; then
-              notes=(--notes "")
-            elif [[ -f "../docs/release-$tag.md" ]]; then
-              notes=(--notes-file "../docs/release-$tag.md")
-            else
-              notes=(--generate-notes --notes "For a new Windows installation, download Bardwidth-Windows-x64-full.zip and extract it before opening Bardwidth.exe. The full download includes verified music helpers and recognition models. Existing v0.13 installations can update using Settings through the smaller compatibility ZIP. Publisher signature status is recorded in the build summary. Windows may still show a reputation warning for a direct download. See the README for current Linux update-feed status. The source archive for this tag provides the corresponding GPLv3 source.")
+            policy="[Code signing policy](https://github.com/$GH_REPO#code-signing-policy) · [Verify downloads](https://github.com/$GH_REPO#verify-downloads)"
+            notes=(--notes "$policy")
+            if [[ "$SUBJECT" != "project creep" && -f "../docs/release-$tag.md" ]]; then
+              cat "../docs/release-$tag.md" > ../published-notes.md
+              printf '\n\n%s\n' "$policy" >> ../published-notes.md
+              notes=(--notes-file ../published-notes.md)
+            elif [[ "$SUBJECT" != "project creep" ]]; then
+              notes=(--generate-notes --notes "On Windows, extract Bardwidth-Windows-x64-full.zip and open Bardwidth.exe. The smaller ZIP is for legacy updates. The source archive contains the GPLv3 source. $policy")
             fi
             gh release create "$tag" "../$full_file" "../$file" "../linux-dist/$linux_file" --target "$GITHUB_SHA" --latest \
               --title "Bardwidth $tag" "${notes[@]}"
@@ -465,6 +531,22 @@ jobs:
           cmp "../linux-dist/$linux_file" ../verified-linux.tar.gz
           gh release view "$tag" --json url,assets --jq '[.url, .assets[].url][]'
           sha256sum ../verified-full.zip ../verified.zip ../verified-linux.tar.gz
+          for asset in "$file" "$full_file" "$linux_file"; do
+            case "$asset" in
+              "$file") downloaded=../verified.zip ;;
+              "$full_file") downloaded=../verified-full.zip ;;
+              "$linux_file") downloaded=../verified-linux.tar.gz ;;
+            esac
+            gh attestation verify "$downloaded" --repo "$GH_REPO" --signer-workflow "$GH_REPO/.github/workflows/windows.yml" \
+              --source-ref refs/heads/main --source-digest "$GITHUB_SHA" --deny-self-hosted-runners
+          done
+
+  linux-v2:
+    needs: release
+    permissions:
+      contents: write
+      attestations: read
+    uses: ./.github/workflows/linux-v2.yml
 
   publish-linux-feeds:
     needs: [release, linux-packages, package-signing]

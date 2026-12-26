@@ -1,0 +1,58 @@
+name: Verify original v1.0.0 downloads
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  id-token: write
+  attestations: write
+
+jobs:
+  verify:
+    if: github.repository == 'HaytamElbouhmidi/Bardwidth' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Compare the published files with the original release workflow outputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          commit=c2807c7f5357f73813e968dee9e5336230019947
+          run=51886205815
+          [[ $(gh api "repos/$GH_REPO/git/ref/tags/v1.0.0" --jq .object.sha) == "$commit" ]]
+          gh api "repos/$GH_REPO/actions/runs/$run" | jq -e --arg sha "$commit" \
+            '.head_sha == $sha and .head_branch == "main" and .event == "push" and .conclusion == "success" and .path == ".github/workflows/windows.yml"'
+          gh api "repos/$GH_REPO/actions/artifacts/17888251743/zip" > windows.zip
+          gh api "repos/$GH_REPO/actions/artifacts/17888865553/zip" > linux.zip
+          gh release download v1.0.0 -p 'Bardwidth-Windows-*.zip' -p 'Bardwidth-Linux-x64.tar.gz'
+          sha256sum --check <<'HASHES'
+          db5184835d02516608d64dda36f7e045ca81efea119a50f3f43f015c6f2e0194  windows.zip
+          0ee1c9c5e9c2de63c71d595fc035764ddc67ec0a1e15222938c0d1b1bdaf6d91  linux.zip
+          948a5047e47ccf2b56623b71c9dd7ac406bad4f384a928decd603debfaef8cc5  Bardwidth-Windows-x64-full.zip
+          425a56e72b99a9d60f3415876163db063a6cbff17fda857b28d390ab9dc2362e  Bardwidth-Windows-x64.zip
+          f54d10661f0f111755df8f2392dfda729f798d68c274d62db40d5fded8c97da8  Bardwidth-Linux-x64.tar.gz
+          HASHES
+          unzip -q windows.zip -d windows-build
+          unzip -q linux.zip -d linux-build
+          python3 windows/verify_release_assets.py --directory windows-build --legacy Bardwidth-Windows-x64.zip --full Bardwidth-Windows-x64-full.zip
+          cmp linux-build/Bardwidth-Linux-x64.tar.gz Bardwidth-Linux-x64.tar.gz
+      - name: Sign a retrospective comparison, separate from build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            Bardwidth-Windows-x64-full.zip
+            Bardwidth-Windows-x64.zip
+            Bardwidth-Linux-x64.tar.gz
+          predicate-type: https://github.com/HaytamElbouhmidi/Bardwidth/release-verification/v1
+          predicate: |
+            {
+              "release": "v1.0.0",
+              "commit": "c2807c7f5357f73813e968dee9e5336230019947",
+              "originalRun": "https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/51886205815",
+              "verification": "Compared published Windows payloads and exact Linux archive against retained build artifacts after release."
+            }
