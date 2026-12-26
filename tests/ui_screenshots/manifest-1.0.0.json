@@ -526,6 +526,36 @@
         "mode": "dark",
         "theme": "green"
       },
+      "description": "All six mood covers, their artists, sources and CC0 dedication.",
+      "dialog": null,
+      "file": "settings-credits.png",
+      "viewport_pixels": [
+        1160,
+        740
+      ]
+    },
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": null,
+        "mode": "light",
+        "theme": "green"
+      },
+      "description": "The cover credits in light mode at the minimum window size.",
+      "dialog": null,
+      "file": "credits-compact.png",
+      "viewport_pixels": [
+        960,
+        600
+      ]
+    },
+    {
+      "appearance": {
+        "animations_enabled": true,
+        "custom_accent": null,
+        "mode": "dark",
+        "theme": "green"
+      },
       "description": "The keyboard shortcut list opened with F1.",
       "dialog": "Shortcuts",
       "file": "keyboard-shortcuts.png",

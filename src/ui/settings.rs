@@ -19,6 +19,7 @@ impl App {
                 (SettingsSection::Audio, "Audio & playback", ""),
                 (SettingsSection::Support, "Backup & diagnostics", ""),
                 (SettingsSection::Updates, "Updates", ""),
+                (SettingsSection::Credits, "Credits", ""),
             ],
         ) {
             self.settings_section = section;
@@ -35,6 +36,7 @@ impl App {
             SettingsSection::Audio => "audio",
             SettingsSection::Support => "support",
             SettingsSection::Updates => "updates",
+            SettingsSection::Credits => "credits",
         };
         widgets::page(ui, ("bardwidth-settings", section_id), |ui| {
             ui.set_max_width(ui.available_width().min(940.));
@@ -45,6 +47,7 @@ impl App {
                     self.playback_settings(ui, v);
                 }
                 SettingsSection::Support => self.recovery_settings(ui, v),
+                SettingsSection::Credits => self.state.sleeves.credits(ui),
                 SettingsSection::Updates => {
                     #[cfg(any(windows, target_os = "linux", test))]
                     widgets::card(ui, "App updates", |ui| self.update_settings(ui, v));

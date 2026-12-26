@@ -1,117 +1,189 @@
-//! Pixel-art sleeves for local files without an embedded cover.
-//! The same album has the same landscape in the library, the player and the queue.
+//! Hand-drawn CC0 covers. Source images and crop details are in assets/moods/README.md.
 use super::*;
-use widgets::mix;
 
-const SIDE: usize = 160;
-const HORIZON: usize = 103;
-// Night sky, horizon, sun, distant hills, foreground.
-const COLORS: [[u32; 5]; 8] = [
-    [0x172451, 0x5CE5BD, 0xFFF4BD, 0x236685, 0x08162A],
-    [0x271950, 0xF786AB, 0xFFE7A2, 0x79459A, 0x140F33],
-    [0x07335B, 0x71CEFF, 0xEBFFFA, 0x346AC3, 0x091738],
-    [0x46214D, 0xFF9958, 0xFFF6B5, 0xA54152, 0x25152E],
-    [0x1A1446, 0xBC91FC, 0xFFEAC9, 0x5043AB, 0x111433],
-    [0x172655, 0xFEBE8E, 0xFFEEB7, 0x5758A1, 0x111A36],
-    [0x0D3555, 0xA1E9DA, 0xFFFFCF, 0x368F99, 0x0A2335],
-    [0x31154C, 0xF65C8E, 0xFFF1C3, 0x66469D, 0x210F3A],
-];
+const KARSIORI: &str = "KARSIORI STUDIO";
+const MOUNTAINS: &str = "https://karsiori.itch.io/free-pixel-art-mountains-tileset-and-backgrounds";
+const CC0: &str = "https://creativecommons.org/publicdomain/zero/1.0/";
 
-/// At most eight small textures, independent of library size. No per-frame rasterization.
-#[derive(Default)]
-pub(super) struct Sleeves([Option<TextureHandle>; COLORS.len()]);
+struct Sleeve {
+    png: &'static [u8],
+    artist: &'static str,
+    title: &'static str,
+    source: &'static str,
+}
 
-impl Sleeves {
-    pub(super) fn paint(&mut self, ui: &Ui, song: Option<&Track>, rect: Rect) {
-        let index = song.map_or(0, |song| {
-            let key = if song.album.is_empty() {
-                &song.id
-            } else {
-                &song.album
-            };
-            let hash = key.bytes().fold(0_u32, |total, byte| {
-                total.wrapping_mul(31).wrapping_add(u32::from(byte))
-            });
-            (hash.wrapping_mul(0x9E37_79B9) >> 29) as usize
-        });
-        let handle = self.0[index].get_or_insert_with(|| {
-            ui.ctx()
-                .load_texture("album landscape", landscape(index), TextureOptions::LINEAR)
-        });
-        Image::new((handle.id(), rect.size()))
-            .corner_radius(if rect.height() < 80. { 6 } else { 12 })
-            .paint_at(ui, rect);
+// Keep credits and artwork together so the player and the gallery always agree.
+fn sleeve(mood: Mood) -> Sleeve {
+    match mood {
+        Mood::Any => Sleeve {
+            png: include_bytes!("../../assets/moods/any.png"),
+            artist: KARSIORI,
+            title: "Mountains · Cabin",
+            source: MOUNTAINS,
+        },
+        Mood::Ambient => Sleeve {
+            png: include_bytes!("../../assets/moods/ambient.png"),
+            artist: "Vladimir Hovakimyan (Val_DeMar)",
+            title: "Ambient Forest",
+            source: "https://val-demar.itch.io/ambient-forest",
+        },
+        Mood::Tense => Sleeve {
+            png: include_bytes!("../../assets/moods/tense.png"),
+            artist: KARSIORI,
+            title: "Dark Woods",
+            source: "https://karsiori.itch.io/woods-tileset-and-background",
+        },
+        Mood::Energetic => Sleeve {
+            png: include_bytes!("../../assets/moods/energetic.png"),
+            artist: "Gianqui",
+            title: "Pixel Skies",
+            source: "https://gianqui.itch.io/pixel-skies",
+        },
+        Mood::Epic => Sleeve {
+            png: include_bytes!("../../assets/moods/epic.png"),
+            artist: KARSIORI,
+            title: "Mountains · Peaks",
+            source: MOUNTAINS,
+        },
+        Mood::Somber => Sleeve {
+            png: include_bytes!("../../assets/moods/somber.png"),
+            artist: KARSIORI,
+            title: "City Landscape · Vol. 2",
+            source: "https://karsiori.itch.io/free-pixel-art-city-landscape-version-2-parralax",
+        },
     }
 }
 
-fn landscape(index: usize) -> ColorImage {
-    let [night, glow, sun, hills, ink] =
-        COLORS[index].map(|rgb| Color32::from_rgb((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8));
-    let mut seed = index as u32 + 1;
-    let mut rand = |range: usize| {
-        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
-        (seed >> 12) as usize % range
-    };
-    let mut art = ColorImage::new([SIDE; 2], night);
-    let cx = 58 + rand(45);
-    let cy = 48 + rand(23);
-    let radius = 17 + rand(8);
-    for y in 0..SIDE {
-        let sky = mix(night, glow, (y as f32 / 88.).powf(1.4));
-        let water = mix(glow, night, (y.saturating_sub(HORIZON) as f32 / 50.).sqrt());
-        for x in 0..SIDE {
-            let d = (x.abs_diff(cx).pow(2) + y.abs_diff(cy).pow(2)) as f32;
-            let halo = (1. - d / 3000.).max(0.).powi(2);
-            art[(x, y)] = if y >= HORIZON {
-                water
-            } else if d < (radius * radius) as f32 {
-                mix(sun, glow, y.saturating_sub(cy) as f32 / 48.)
-            } else {
-                mix(sky, sun, halo * 0.42)
+/// Each mood has one texture, irrespective of the number of songs or overrides.
+#[derive(Default)]
+pub(super) struct Sleeves([Option<TextureHandle>; Mood::ALL.len()]);
+
+impl Sleeves {
+    fn paint(&mut self, ui: &Ui, mood: Mood, rect: Rect) {
+        let texture = self.0[mood as usize].get_or_insert_with(|| {
+            let picture = sleeve(mood);
+            let image = crate::covers::decode_image(picture.png, 480)
+                .expect("bundled mood cover must be a valid PNG");
+            let options = TextureOptions {
+                magnification: TextureFilter::Nearest,
+                mipmap_mode: Some(TextureFilter::Linear),
+                ..TextureOptions::LINEAR
             };
-        }
+            ui.ctx().load_texture(picture.title, image, options)
+        });
+        Image::new((texture.id(), rect.size()))
+            .corner_radius(if rect.height() < 80. { 6 } else { 12 })
+            .paint_at(ui, rect);
     }
-    for _ in 0..85 {
-        let (x, y) = (rand(SIDE), rand(cy));
-        art[(x, y)] = mix(art[(x, y)], sun, 0.3 + rand(65) as f32 / 100.);
+
+    /// Resolve the song's current mood on each draw. A correction takes effect
+    /// immediately, even when the album, file path and song ID stay the same.
+    pub(super) fn fallback(&mut self, ui: &Ui, song: Option<&Track>, area: Rect) {
+        let mood = song.map_or(Mood::Any, Track::soundtrack_mood);
+        let square =
+            Rect::from_center_size(area.center(), Vec2::splat(area.height().min(area.width())));
+        self.paint(ui, mood, square);
     }
-    // Horizontal flecks of light on the water.
-    for _ in 0..200 {
-        let y = HORIZON + rand(SIDE - HORIZON);
-        let x = rand(SIDE);
-        let reflection = x.abs_diff(cx) < 4 + rand(13);
-        let light = if reflection { sun } else { glow };
-        let weight = if reflection { 0.82 } else { 0.22 };
-        for px in x..(x + 1 + rand(10)).min(SIDE) {
-            art[(px, y)] = mix(art[(px, y)], light, weight);
-        }
-    }
-    // Overlapping ridges descend towards a valley. Dark pines frame the near shore.
-    for layer in 0..4 {
-        let phase = rand(100) as f32;
-        let color = [mix(hills, glow, 0.45), hills, mix(hills, ink, 0.55), ink][layer];
-        for x in 0..SIDE {
-            let u = x as f32;
-            let slope = x.abs_diff(cx) as f32 * (0.28 + layer as f32 * 0.12);
-            let ridge = 7. * (phase + u * 0.085).sin() + 3. * (u * 0.26 + phase).cos();
-            let top = (91. + 10. * layer as f32 - slope + ridge) as usize + rand(3);
-            let bottom = HORIZON + layer * 2 + x.abs_diff(cx) * layer / 16;
-            if top >= bottom {
-                continue;
-            }
-            for y in top..bottom.min(SIDE) {
-                art[(x, y)] = color;
-            }
-            if layer >= 2 && rand(4) == 0 {
-                let height = 5 + rand(9) + x.abs_diff(cx) * (layer - 2) / 3;
-                for offset in 0..height {
-                    let width = (offset + rand(5)) / 7;
-                    for px in x.saturating_sub(width)..=(x + width).min(SIDE - 1) {
-                        art[(px, top.saturating_sub(height - offset))] = color;
-                    }
+
+    pub(super) fn credits(&mut self, ui: &mut Ui) {
+        let p = appearance::palette(ui);
+        let compact = ui.ctx().screen_rect().height() < 680.;
+        let size = if compact { 64. } else { 94. };
+        ui.horizontal(|ui| {
+            ui.label(widgets::bold("Cover artists", 19.).color(p.text));
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                ui.hyperlink_to("CC0 1.0 Universal", CC0);
+            });
+        });
+        widgets::note(
+            ui,
+            "When a song has no artwork, Bardwidth uses a scene that matches its mood.",
+        );
+        ui.add_space(if compact { 2. } else { 8. });
+        let columns = if ui.available_width() >= 665. { 2 } else { 1 };
+        for pair in Mood::ALL.chunks(columns) {
+            ui.columns(columns, |row| {
+                for (ui, &mood) in row.iter_mut().zip(pair) {
+                    let art = sleeve(mood);
+                    Frame::new()
+                        .fill(p.surface)
+                        .corner_radius(14)
+                        .inner_margin(if compact { 10 } else { 14 })
+                        .show(ui, |ui| {
+                            ui.set_width(ui.available_width());
+                            ui.horizontal(|ui| {
+                                let (rect, _) =
+                                    ui.allocate_exact_size(Vec2::splat(size), Sense::hover());
+                                self.paint(ui, mood, rect);
+                                ui.add_space(if compact { 2. } else { 6. });
+                                ui.allocate_ui_with_layout(
+                                    vec2(ui.available_width(), size),
+                                    Layout::top_down(Align::Min),
+                                    |ui| {
+                                        ui.spacing_mut().item_spacing.y =
+                                            if compact { 3. } else { 6. };
+                                        if !compact {
+                                            ui.add_space(6.);
+                                        }
+                                        ui.label(widgets::bold(mood.label(), 16.).color(p.text));
+                                        ui.label(
+                                            RichText::new(art.artist).size(14.).color(p.muted),
+                                        );
+                                        ui.hyperlink_to(art.title, art.source);
+                                    },
+                                );
+                            });
+                        });
                 }
-            }
+            });
         }
     }
-    art
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn each_mood_has_a_distinct_square_cover_and_a_credit() {
+        let mut images = Vec::new();
+        for mood in Mood::ALL {
+            let art = sleeve(mood);
+            assert!(
+                art.source.starts_with("https://")
+                    && !art.artist.is_empty()
+                    && !art.title.is_empty()
+            );
+            let image = crate::covers::decode_image(art.png, 480).unwrap();
+            assert_eq!(image.width(), image.height());
+            assert!(image.width() >= 160);
+            assert!(!images.contains(&image), "Duplicate picture for {mood:?}");
+            images.push(image);
+        }
+    }
+
+    #[test]
+    fn covers_follow_genre_tags_and_live_corrections_on_the_same_song() {
+        let mut song = Track {
+            genre: "ambient".into(),
+            ..Track::default()
+        };
+        let mut sleeves = Sleeves::default();
+        let ctx = Context::default();
+        let _ = ctx.run(RawInput::default(), |ctx| {
+            CentralPanel::default().show(ctx, |ui| {
+                let rect = Rect::from_min_size(Pos2::ZERO, Vec2::splat(40.));
+                sleeves.fallback(ui, None, rect);
+                assert!(sleeves.0[Mood::Any as usize].is_some());
+                sleeves.fallback(ui, Some(&song), rect);
+                assert!(sleeves.0[Mood::Ambient as usize].is_some());
+                song.tagged_mood = Mood::Tense;
+                sleeves.fallback(ui, Some(&song), rect);
+                assert!(sleeves.0[Mood::Tense as usize].is_some());
+                song.mood_override = Some(Mood::Epic);
+                sleeves.fallback(ui, Some(&song), rect);
+                assert!(sleeves.0[Mood::Epic as usize].is_some());
+            });
+        });
+    }
 }

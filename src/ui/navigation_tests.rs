@@ -173,7 +173,8 @@ impl Harness {
 fn text_rect(shape: &Shape, label: &str) -> Option<Rect> {
     match shape {
         Shape::Text(text) if text.galley.text() == label => {
-            Some(Rect::from_min_size(text.pos, text.galley.size()))
+            // Right-aligned links use the right edge as their origin.
+            Some(text.galley.rect.translate(text.pos.to_vec2()))
         }
         Shape::Vec(shapes) => shapes.iter().find_map(|shape| text_rect(shape, label)),
         _ => None,
@@ -868,4 +869,25 @@ fn header_opens_the_setting_that_controls_what_plays_next() {
     h.choose_page("Playlist order", Tab::Playlists);
     h.navigate("Now playing", Tab::NowPlaying);
     h.choose_page("Open playlist", Tab::Playlists);
+}
+
+#[test]
+fn credits_show_all_moods_and_sources_in_the_minimum_window() {
+    let mut h = Harness::new();
+    h.navigate("Settings", Tab::Settings);
+    h.click("Credits", 176., WINDOW.x);
+    assert_eq!(h.app.settings_section, SettingsSection::Credits);
+    for mood in Mood::ALL {
+        h.place_of(mood.label());
+    }
+    for name in [
+        "KARSIORI STUDIO",
+        "Gianqui",
+        "Vladimir Hovakimyan (Val_DeMar)",
+        "CC0 1.0 Universal",
+    ] {
+        h.place_of(name);
+    }
+    h.click("Updates", 176., WINDOW.x);
+    assert_eq!(h.app.settings_section, SettingsSection::Updates);
 }

@@ -156,6 +156,7 @@ enum SettingsSection {
     Audio,
     Support,
     Updates,
+    Credits,
 }
 
 enum Dialog {
@@ -737,7 +738,6 @@ impl App {
     }
 
     fn thumbnail(&mut self, ui: &mut Ui, song: &Track, size: f32, in_list: bool) {
-        let p = appearance::palette(ui);
         let video = song.video_id().is_some();
         let box_size = if video || (in_list && ui.available_width() >= 720.) {
             vec2(size * 16. / 9., size)
@@ -748,10 +748,10 @@ impl App {
         if !ui.is_rect_visible(rect) {
             return;
         }
-        if video {
-            response.on_hover_text("YouTube video thumbnail");
-        }
         if let Some((id, dimensions)) = self.covers.get(ui.ctx(), song) {
+            if video {
+                response.on_hover_text("YouTube video thumbnail");
+            }
             let scaled = dimensions * (box_size.x / dimensions.x).min(box_size.y / dimensions.y);
             let area = Rect::from_center_size(rect.center(), scaled);
             Image::new((id, scaled))
@@ -759,14 +759,7 @@ impl App {
                 .paint_at(ui, area);
             return;
         }
-        let painter = ui.painter();
-        if video {
-            painter.rect_filled(rect, 4, p.navy);
-            player::draw_play_mark(painter, rect.center(), size * 0.16, p.surface);
-            return;
-        }
-        let rect = Rect::from_center_size(rect.center(), Vec2::splat(size));
-        self.state.sleeves.paint(ui, Some(song), rect);
+        self.state.sleeves.fallback(ui, Some(song), rect);
     }
 
     fn queue(&mut self, ui: &mut Ui, v: &View) {

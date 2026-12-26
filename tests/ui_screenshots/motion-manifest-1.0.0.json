@@ -13,50 +13,50 @@
     {
       "file": "navigation.gif",
       "description": "Actual pointer clicks move through the six primary destinations with short page and navigation transitions.",
-      "native_frames": 147,
-      "gif_frames": 79,
-      "bytes": 1133845,
-      "sha256": "edc21d866a879bbd3521907513dc10570bb0388d8925acb3d24d54fc30457d94"
+      "native_frames": 138,
+      "gif_frames": 67,
+      "bytes": 952348,
+      "sha256": "12a44894de18b0d4244b5a8eba41b19a039377d5289c427d7e3f577f32a55122"
     },
     {
       "file": "live-player.gif",
       "description": "The sound display, turning record and playing marks move while a sample song plays. The levels are sample data.",
-      "native_frames": 102,
-      "gif_frames": 102,
-      "bytes": 345615,
-      "sha256": "4a438e10bebd9855816f65c97d1d731b4c7743dce084f14008ddbe63a0481e35"
+      "native_frames": 98,
+      "gif_frames": 98,
+      "bytes": 344312,
+      "sha256": "7c51a4a8851133546684533154a4f06978728fffb183a06ee6d7c0ba3e993ad8"
     },
     {
       "file": "game-sync.gif",
       "description": "The activity mark follows a recorded run of Freedoom, five times faster, and a strong song steps back while it is quiet. Then the pointer rests on a choice and its explanation opens.",
-      "native_frames": 317,
-      "gif_frames": 120,
-      "bytes": 211824,
-      "sha256": "3533b442abe51635db1fa98d145ec4534044e5ab56b295c6a911e2c5abd7c042"
+      "native_frames": 310,
+      "gif_frames": 118,
+      "bytes": 207906,
+      "sha256": "59386630efb48d05034d8814dd6debf40ae99abf1a215997624664219b3448e0"
     },
     {
       "file": "playlist.gif",
       "description": "A playlist link is pasted and loaded, one song loses its check mark, another one is dragged to a new place in the own order, and then nothing but the playlist plays. The songs and the loading time are sample data.",
-      "native_frames": 310,
-      "gif_frames": 96,
-      "bytes": 451675,
-      "sha256": "db1cc0eb0049349acd9aabcc092f69b93e9a606940411bc171e69309295e52a9"
+      "native_frames": 307,
+      "gif_frames": 98,
+      "bytes": 463625,
+      "sha256": "3c32b21f94fbefa85c420836c77d5a708facd4e0a8b205094d4fdc648dac858f"
     },
     {
       "file": "song-language.gif",
       "description": "Two actual pointer clicks leave one song language out of automatic picks.",
-      "native_frames": 95,
-      "gif_frames": 12,
-      "bytes": 95489,
-      "sha256": "11fcf358e5c775094a52da1f3bc1670a1ec134170015035772d60b8acffd7213"
+      "native_frames": 89,
+      "gif_frames": 11,
+      "bytes": 95490,
+      "sha256": "7afa58331965c952c16dfe2d5b0162e9517bdc984c358ea956f71b33f1aea06d"
     },
     {
       "file": "disable-animations.gif",
       "description": "The actual Interface animations switch is turned off, then Now playing opens as a still page.",
       "native_frames": 89,
-      "gif_frames": 4,
-      "bytes": 105102,
-      "sha256": "4488050f83699a4e932157cd9d097c417ae289db4d29fd844d36ebdcd77a3bd6"
+      "gif_frames": 3,
+      "bytes": 110946,
+      "sha256": "15f6e26f7e5573fc9621373f25ff64258b0f303e9a689da2466838ac453805de"
     }
   ],
   "limits": "These recordings show actual native UI transitions with sample data. They do not measure game or audio performance."

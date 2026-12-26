@@ -590,23 +590,21 @@ impl App {
             cover.is_some(),
         );
         let sleeve = if video {
-            ui.painter().rect_filled(rect, 8, p.subtle);
-            if shown < 1. {
-                draw_play_mark(ui.painter(), rect.center(), height * 0.16, p.muted);
+            if cover.is_some() {
+                response.on_hover_text("YouTube video thumbnail");
             }
-            response.on_hover_text("YouTube video thumbnail");
             rect
         } else {
             let radius = height * 0.47;
             self.record(ui, rect.right_center() - vec2(radius, 0.), radius, playing);
-            let sleeve = Rect::from_min_size(rect.min, Vec2::splat(height));
-            if shown < 1. {
-                self.state.sleeves.paint(ui, song, sleeve);
-            } else {
-                ui.painter().rect_filled(sleeve, 12, p.subtle);
-            }
-            sleeve
+            Rect::from_min_size(rect.min, Vec2::splat(height))
         };
+        if shown < 1. {
+            self.state.sleeves.fallback(ui, song, sleeve);
+        } else {
+            ui.painter()
+                .rect_filled(sleeve, if video { 8 } else { 12 }, p.subtle);
+        }
         if let Some((id, dimensions)) = cover {
             let scale = (sleeve.width() / dimensions.x).min(sleeve.height() / dimensions.y);
             let area = Rect::from_center_size(sleeve.center(), dimensions * scale);
@@ -1005,18 +1003,6 @@ fn reason_line(v: &View, song: &Track) -> String {
 
 fn bar_line(ui: &mut Ui, text: RichText) {
     ui.add(Label::new(text).truncate().selectable(false));
-}
-
-pub(super) fn draw_play_mark(painter: &Painter, center: Pos2, size: f32, color: Color32) {
-    painter.add(Shape::convex_polygon(
-        vec![
-            center + vec2(-0.7, -1.) * size,
-            center + vec2(1.1, 0.) * size,
-            center + vec2(-0.7, 1.) * size,
-        ],
-        color,
-        Stroke::NONE,
-    ));
 }
 
 /// Loading is visible around Play itself. With motion off the ring stays still.

@@ -360,6 +360,24 @@ const SCREENS: &[Screen] = &[
         )
     },
     Screen {
+        settings: SettingsSection::Credits,
+        appearance: DARK_GREEN,
+        ..Screen::new(
+            "settings-credits.png",
+            Tab::Settings,
+            "All six mood covers, their artists, sources and CC0 dedication.",
+        )
+    },
+    Screen {
+        settings: SettingsSection::Credits,
+        size: [960, 600],
+        ..Screen::new(
+            "credits-compact.png",
+            Tab::Settings,
+            "The cover credits in light mode at the minimum window size.",
+        )
+    },
+    Screen {
         appearance: DARK_GREEN,
         dialog: Some(SampleDialog::Shortcuts),
         ..Screen::new(
@@ -406,24 +424,27 @@ fn sample_view() -> View {
             "video game soundtrack, ambient",
             0,
             78.,
+            Mood::Ambient,
         ),
         (
             "lobby",
             "Before the Match",
             "Example arena score",
             "Lobby Themes",
-            "video game soundtrack, ambient",
+            "video game soundtrack, suspense",
             0,
             84.,
+            Mood::Tense,
         ),
         (
             "starlight",
             "Starlight Interlude",
             "Example anime score",
             "Evening Stories",
-            "anime soundtrack, ambient",
+            "anime soundtrack, reflective",
             0,
             76.,
+            Mood::Somber,
         ),
         (
             "trail",
@@ -433,6 +454,7 @@ fn sample_view() -> View {
             "video game soundtrack, orchestral",
             1,
             108.,
+            Mood::Epic,
         ),
         (
             "drive",
@@ -442,21 +464,24 @@ fn sample_view() -> View {
             "electronic",
             2,
             140.,
+            Mood::Energetic,
         ),
     ]
     .into_iter()
-    .map(|(key, title, artist, album, genre, energy, bpm)| Track {
-        id: format!("sample:{key}"),
-        title: title.into(),
-        artist: artist.into(),
-        album: album.into(),
-        genre: genre.into(),
-        energy,
-        bpm: Some(bpm),
-        duration_secs: 204.,
-        tagged_mood: Mood::Ambient,
-        ..Track::default()
-    })
+    .map(
+        |(key, title, artist, album, genre, energy, bpm, tagged_mood)| Track {
+            id: format!("sample:{key}"),
+            title: title.into(),
+            artist: artist.into(),
+            album: album.into(),
+            genre: genre.into(),
+            energy,
+            bpm: Some(bpm),
+            duration_secs: 204.,
+            tagged_mood,
+            ..Track::default()
+        },
+    )
     .collect();
     let league = DetectedGame {
         id: "riot:league:sample".into(),
@@ -566,11 +591,11 @@ fn sample_view() -> View {
         queue_reasons: Arc::new(BTreeMap::from([
             (
                 "sample:lobby".into(),
-                "Waiting for a match: relaxed ambient music.".into(),
+                "A quiet build-up before the match.".into(),
             ),
             (
                 "sample:starlight".into(),
-                "Waiting for a match: relaxed ambient music.".into(),
+                "A reflective song for a quiet moment.".into(),
             ),
             ("sample:trail".into(), "Ready for a livelier moment.".into()),
         ])),

@@ -4,6 +4,14 @@ Version 1.0.0
 
 Bardwidth is distributed under the GNU General Public License, version 3 only.
 
+## Pixel-art covers
+
+The following artists dedicated their work to the public domain under [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). Bardwidth uses square crops of their scenes for tracks without usable artwork. The six PNGs are embedded in the executable. Open **Settings → Credits** to see the covers and follow the links to the original packs.
+
+- **KARSIORI STUDIO** made the cabin for **Any mood** and the peaks for **Epic** in [Mountains](https://karsiori.itch.io/free-pixel-art-mountains-tileset-and-backgrounds), the trees for **Tense** in [Woods](https://karsiori.itch.io/woods-tileset-and-background), and the skyline for **Somber** in [City Landscape Version 2](https://karsiori.itch.io/free-pixel-art-city-landscape-version-2-parralax).
+- **Vladimir Hovakimyan (Val_DeMar)** made the glowing tree for **Ambient** in [Ambient Forest](https://val-demar.itch.io/ambient-forest).
+- **Gianqui** made the sunset for **Energetic** in [Pixel Skies](https://gianqui.itch.io/pixel-skies).
+
 ## ytm-rs
 
 Bardwidth incorporates portions of the ytm-rs AAC playback preparation code by grapedjuice and the ytm-rs contributors. The original code is available at [ytm-rs commit 6c0f1b9](https://github.com/grapedjuice/ytm-rs/tree/6c0f1b92950f9a7ebca778ce435466bacc1f583e) under GPL-3.0-only. Bardwidth adapts this code for the in-memory decoder, limits parsing and retains the upstream attribution.

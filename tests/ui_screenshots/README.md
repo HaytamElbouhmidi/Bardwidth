@@ -4,7 +4,7 @@ Author: Haytam Elbouhmidi
 
 These images render the production `App::paint` interface in an eframe window using Glow. The screenshots come directly from `ViewportCommand::Screenshot` and `Event::Screenshot`. They include the normal 1160 × 740 pixel window and the supported 960 × 600 pixel minimum size.
 
-The header shows **Sample data** in every capture. The library, playlists, folder paths, search results, sound levels, game reading and device status are invented for these images. The capture fixture does not start the playback engine, load a personal library, contact YouTube, request online artwork or open a real screen source. Sample YouTube artwork is a generated pattern. For local tracks with no cover, the player draws a landscape using the same code it uses for a real library.
+The header shows **Sample data** in every capture. The library, playlists, folder paths, search results, sound levels, game reading and device status are invented for these images. The capture fixture does not start the playback engine, load a personal library, contact YouTube, request online artwork or open a real screen source. Sample YouTube artwork is a generated pattern. Tracks without artwork display the same [CC0 mood covers](../../assets/moods/README.md) as a real library. The sample songs have different mood tags so the queue shows how those covers change.
 
 ## Screenshot coverage
 
@@ -16,7 +16,7 @@ The header shows **Sample data** in every capture. The library, playlists, folde
 | Imports | Local music and a YouTube song |
 | Playlists and queue | A loaded playlist with its check marks, a playlist in its own order, one that plays alone, manual requests, suggestions and recently played songs |
 | Game sync | The activity of a sample game, an explanation opened by the pointer, expanded launcher reports and rules for one game |
-| Settings | Appearance, custom accent, audio, backups, diagnostics, updates and keyboard shortcuts |
+| Settings | Appearance, custom accent, audio, backups, diagnostics, updates, keyboard shortcuts and [cover credits](../../docs/settings-credits-v1.0.0.png) in both window sizes |
 | Motion | The actual animation setting turned off |
 
 The tests use actual pointer input to expand sections, rest on a choice until its explanation opens, enable verbose logging, copy diagnostics and turn off interface animations. Separate interaction tests check that the grouped navigation works at the minimum window size and that a color reset keeps the saved motion setting. The native motion tours use the pointer and the clipboard like a person, check the result of every step and reject unexpected playback commands.
