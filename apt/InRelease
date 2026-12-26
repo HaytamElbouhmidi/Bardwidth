@@ -1,0 +1,23 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
+
+Origin: Bardwidth
+Label: Bardwidth
+Suite: stable
+Architectures: amd64
+Date: Sat, 26 Dec 2026 05:55:07 +0000
+Acquire-By-Hash: yes
+Description: Signed Bardwidth packages for APT
+SHA256:
+ 38d78686e9042e562b0e64e36a1ca924db9ce7bffe8201babec94184f9efc01f 995 Packages
+ 1668f9911c395cf324fb28979f37c4dc452cd0c59bf2664b7c806efe4eeac6b5 639 Packages.gz
+SHA512:
+ 92b4f947c2d7a1a28a8ba1af780e5f8234ce9ba9ee376c50722851aca1df3f09a10dd7ac574336a199e35242f9b86c43f0b1d3f5f19faae6b7d0b05e49033cc9 995 Packages
+ 953d5af02d0aa5eabda48647094ade4bd0063f2f623b59f8a8841ad0185f78ebacae933d5770358ae38881467161bbbd0ede4cafc8382e86cffecbde5153a695 639 Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iHUEARYIAB0WIQSFo8xufosylJudBiG43fYBF82usAUCay9WuwAKCRC43fYBF82u
+sJ6vAP9L5ZjRJ6IFFjLRTFNv8U1AmNamtr/3hch/9as4Sp+SrwEA7LitKVV4oocW
+4Bnf0GOzxm28VgEsG814tZQMIt59vws=
+=pcYM
+-----END PGP SIGNATURE-----

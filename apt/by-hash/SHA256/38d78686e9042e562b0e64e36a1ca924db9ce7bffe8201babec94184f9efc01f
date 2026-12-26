@@ -1,0 +1,20 @@
+Package: bardwidth
+Version: 1.0.0
+Architecture: amd64
+Maintainer: Haytam Elbouhmidi <haytamelbouhmidi@users.noreply.github.com>
+Installed-Size: 66568
+Depends: libc6 (>= 2.35), libgcc-s1, libstdc++6, zlib1g, libasound2t64 | libasound2, libssl3t64 | libssl3, libegl1, libgl1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libpipewire-0.3-0, libpulse0, libx11-6, libx11-xcb1, libxcb1, ca-certificates
+Recommends: libgl1-mesa-dri, xdg-desktop-portal
+Filename: ./bardwidth_1.0.0_amd64.deb
+Size: 29336496
+MD5sum: e50707ff98c3f4ca65a0e7c4fff0633a
+SHA1: 61dfe932c829808be28d43c330af08cb36c4c0b7
+SHA256: f6c895e54a24e08e94b7e94f4cde81c2ff220b2db1d96673b1fd13846f322e7c
+Section: sound
+Priority: optional
+Homepage: https://github.com/HaytamElbouhmidi/Bardwidth
+Description: Adaptive music player for gaming
+ Bardwidth plays local music and public YouTube links through a native Rust
+ mixer. It reads visible game cues through X11 or a shared Wayland source
+ to shape energy, mood and crossfades.
+
