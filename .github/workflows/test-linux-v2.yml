@@ -1,0 +1,101 @@
+name: Verify Linux v2 fresh installs
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/check-linux-v2]
+
+permissions: {}
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - manager: apt
+            image: ubuntu:24.04
+          - manager: dnf
+            image: fedora:44
+          - manager: pacman
+            image: archlinux:base
+    container: ${{ matrix.image }}
+    env:
+      MANAGER: ${{ matrix.manager }}
+      DEBIAN_FRONTEND: noninteractive
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Prepare the disposable container
+        run: |
+          set -euo pipefail
+          case "$MANAGER" in
+            apt)
+              apt-get update
+              apt-get -y --no-install-recommends install ca-certificates curl gnupg
+              ;;
+            dnf)
+              dnf -y --setopt=install_weak_deps=False install gnupg2 gawk ca-certificates
+              ;;
+            pacman)
+              pacman-key --init
+              pacman-key --populate archlinux
+              pacman -Syu --noconfirm --needed curl gnupg
+              ;;
+          esac
+      - name: Verify the published installer and signatures, then install v1.0.0
+        run: |
+          set -euo pipefail
+          curl -qfsS --proto '=https' --max-time 45 --retry 2 --output install-v2.sh \
+            https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/packages-v2/install-v2.sh
+          echo '352eb431416f3cde1158f4a403bd5ed21a2b171bff8325ce1c9bbadb526e1550  install-v2.sh' | sha256sum -c -
+          source ./install-v2.sh
+          [[ "$fingerprint" == 3E2C2775ACAE767A7E5443103AA8E96A0330774F ]]
+          # The disposable container already runs as root. Use the published
+          # installer functions with interactive prompts answered by the manager.
+          sudo() {
+            case "$1" in
+              apt-get) shift; apt-get -y --no-install-recommends "$@" ;;
+              dnf) shift; dnf -y --setopt=install_weak_deps=False "$@" ;;
+              pacman) shift; pacman --noconfirm "$@" ;;
+              install|tee|pacman-key) "$@" ;;
+              *) return 1 ;;
+            esac
+          }
+          detect_manager
+          [[ "$manager" == "$MANAGER" ]]
+          require_clean_system ''
+          work=$(mktemp -d)
+          verify_feed
+          [[ "$version" == 1.0.0 ]]
+          unset GNUPGHOME
+          install_feed
+      - name: Check installed package, launcher and recognition model hashes
+        run: |
+          set -euo pipefail
+          directory=/usr/lib/bardwidth
+          case "$MANAGER" in
+            apt)
+              [[ $(dpkg-query -W -f='${Status} ${Version}' bardwidth) == 'install ok installed 1.0.0' ]]
+              apt-cache policy bardwidth
+              ;;
+            dnf)
+              [[ $(rpm -q bardwidth) == bardwidth-1.0.0-1.x86_64 ]]
+              rpm -V bardwidth
+              directory=/usr/libexec/bardwidth
+              ;;
+            pacman)
+              [[ $(pacman -Q bardwidth) == 'bardwidth 1.0.0-1' ]]
+              pacman -Qk bardwidth
+              ;;
+          esac
+          test -x /usr/bin/bardwidth
+          test -s /usr/share/applications/bardwidth.desktop
+          test -x "$directory/Bardwidth"
+          test -x "$directory/bardwidth-bin"
+          cd "$directory/vision"
+          echo 'a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe  text-detection.onnx' | sha256sum -c -
+          echo '9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6  text-recognition.onnx' | sha256sum -c -
+          printf 'Verified a fresh Bardwidth 1.0.0 installation via %s on %s.\n' "$MANAGER" "$(cat /etc/os-release | grep '^PRETTY_NAME=')" >> "$GITHUB_STEP_SUMMARY"
