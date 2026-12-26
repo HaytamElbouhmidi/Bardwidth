@@ -4,6 +4,8 @@ use super::*;
 const KARSIORI: &str = "KARSIORI STUDIO";
 const MOUNTAINS: &str = "https://karsiori.itch.io/free-pixel-art-mountains-tileset-and-backgrounds";
 const CC0: &str = "https://creativecommons.org/publicdomain/zero/1.0/";
+const KO_FI: &str = "https://ko-fi.com/haytamelbouhmidi";
+const PATREON: &str = "https://www.patreon.com/c/HaytamElbouhmidi";
 
 struct Sleeve {
     png: &'static [u8],
@@ -91,8 +93,11 @@ impl Sleeves {
         let size = if compact { 64. } else { 94. };
         ui.horizontal(|ui| {
             ui.label(widgets::bold("Cover artists", 19.).color(p.text));
+            ui.hyperlink_to("CC0 1.0 Universal", CC0);
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                ui.hyperlink_to("CC0 1.0 Universal", CC0);
+                ui.hyperlink_to("Patreon", PATREON);
+                ui.hyperlink_to("Ko-fi", KO_FI);
+                ui.label(widgets::bold("Support Bardwidth", 14.).color(p.text));
             });
         });
         widgets::note(

@@ -135,6 +135,11 @@ impl Harness {
     }
 
     fn click(&mut self, label: &str, left: f32, right: f32) {
+        let _ = self.click_output(label, left, right);
+        let _ = self.frame(Vec::new());
+    }
+
+    fn click_output(&mut self, label: &str, left: f32, right: f32) -> FullOutput {
         let output = self.frame(Vec::new());
         let bounds = Rect::from_min_max(pos2(left, 0.), pos2(right, WINDOW.y));
         let position = output
@@ -148,15 +153,14 @@ impl Harness {
             .unwrap_or_else(|| panic!("The visible UI did not expose {label:?} at 960 × 600."))
             .center();
         let _ = self.frame(vec![Event::PointerMoved(position)]);
-        for pressed in [true, false] {
-            let _ = self.frame(vec![Event::PointerButton {
-                pos: position,
-                button: PointerButton::Primary,
-                pressed,
-                modifiers: Modifiers::default(),
-            }]);
-        }
-        let _ = self.frame(Vec::new());
+        let button = |pressed| Event::PointerButton {
+            pos: position,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::default(),
+        };
+        let _ = self.frame(vec![button(true)]);
+        self.frame(vec![button(false)])
     }
 
     fn navigate(&mut self, label: &str, expected: Tab) {
@@ -885,8 +889,19 @@ fn credits_show_all_moods_and_sources_in_the_minimum_window() {
         "Gianqui",
         "Vladimir Hovakimyan (Val_DeMar)",
         "CC0 1.0 Universal",
+        "Support Bardwidth",
     ] {
         h.place_of(name);
+    }
+    for (label, url) in [
+        ("Ko-fi", "https://ko-fi.com/haytamelbouhmidi"),
+        ("Patreon", "https://www.patreon.com/c/HaytamElbouhmidi"),
+    ] {
+        let output = h.click_output(label, 176., WINDOW.x);
+        assert!(matches!(
+            output.platform_output.commands.as_slice(),
+            [OutputCommand::OpenUrl(target)] if target.url == url
+        ));
     }
     h.click("Updates", 176., WINDOW.x);
     assert_eq!(h.app.settings_section, SettingsSection::Updates);
