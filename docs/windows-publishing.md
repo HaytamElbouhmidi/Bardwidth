@@ -1,36 +1,23 @@
 # Trusted Windows publishing
 
-Maintained by Haytam Elbouhmidi.
+## Distribution status
 
-I maintain separate distribution paths for the portable Windows build and a Microsoft Store package. Signing establishes the publisher of the portable executable. Store distribution supplies a different trust and update path.
+| Channel | Verified for v1.0.0 | Next step |
+| --- | --- | --- |
+| GitHub ZIPs | [GitHub Actions compared the published files with the original build](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/51905985836) and signed the comparison. `Bardwidth.exe` remains unsigned. | [Verify the download](../README.md#verify-downloads) before extraction. |
+| Microsoft Store | Submission 1 for product `9N2RZRHL8C8H` used [MSIX 2.0.0.0](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/51905145445). It entered certification with free, automatic publication after approval. | Check the current result in [Partner Center](https://partner.microsoft.com/en-us/dashboard/products/9N2RZRHL8C8H/overview). |
 
-## What this work provides
-
-The repository now contains an Azure Artifact Signing composite action, strict release signature checks and a manual workflow that prepares an MSIX input for Partner Center. The scripts do not create an Azure subscription, validate a legal identity, reserve a Store name, submit an application or publish a release.
-
-The [v0.18.0 desktop release run](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/49140150237) succeeded with its first-party signing step skipped. The public run therefore does not establish trusted publisher signing. No reviewed Store package, certification result or published Store product is recorded in this repository. These observations describe the verified release evidence and do not establish whether the owner has an unconfigured Azure or Partner Center account.
-
-The account owner supplies the existing Azure account and certificate profile identifiers or the reserved Partner Center product identity described below. Identity documents stay in Microsoft's verification flow. Private keys, access tokens, client secrets and identity documents do not belong in source, logs or chat. A successful local script test cannot establish that a release is signed or that Microsoft has approved the application.
-
-Microsoft states that Store-distributed packages avoid SmartScreen download warnings. A trusted signature on a new direct download can still receive a reputation warning. EV certificates no longer provide an immediate reputation bypass. I do not use self-signed certificates, remove Mark of the Web or change Windows protection settings. See [SmartScreen reputation for Windows developers](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation).
-
-| Distribution | Trust mechanism | Update owner | Remaining setup |
-| --- | --- | --- | --- |
-| Portable ZIP | Public-trust signature on Bardwidth.exe | Bardwidth's verified portable updater | Validated signing identity and OIDC configuration |
-| Microsoft Store MSIX | Microsoft signs the certified package | Microsoft Store and Windows | Reserved Store identity, certification and a tested Store flight |
-
-## SignPath Foundation
-
-The application is pending. Version 1.0.0 shipped unsigned. The existing `WINDOWS_SIGNING_ENABLED` switch selects Azure only. Leave it unset for SignPath.
-
-1. Before enabling signing, require MFA on GitHub and SignPath for everyone with access. Confirm the reviewer and approver in the [Code signing policy](../README.md#code-signing-policy).
-2. After acceptance, configure build verification for this repository's GitHub Actions release build. Restrict signing to the first-party `Bardwidth.exe` and require manual approval. Exclude the runtime, models and third-party executables.
-3. Enforce [SignPath's metadata restrictions](https://signpath.org/terms) for product name `Bardwidth` and a consistent product version. The Windows build embeds Cargo's version in both the product and file version. Portable and Store packaging check these values. The separate MSIX identity version still follows the mapping below.
-4. Add and test the SignPath integration before publishing. Verify the returned executable's Authenticode chain, exact approved publisher and trusted timestamp before packaging. Link the [Code signing policy](https://github.com/HaytamElbouhmidi/Bardwidth#code-signing-policy) from each signed release page. Update the pending status and attribution only when a signed build has been verified.
+Future [desktop releases](../.github/workflows/windows.yml) attest the final ZIPs and Linux archive before publication, then verify the downloaded files against the release commit. These attestations work without Azure. Windows checks publisher identity separately and may still display a [SmartScreen warning](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation).
 
 ## Sign the portable executable
 
-The following instructions use Azure Artifact Signing.
+The [SignPath Foundation application](signpath.md) is awaiting a decision. The integration is ready for configuration after approval. Follow the [Code signing policy](../README.md#code-signing-policy) and require manual approval. Leave Azure disabled when using SignPath.
+
+The Windows job stages `dist/Bardwidth.exe` before adding third-party files. It permits signing only for manual runs and release pushes on the official repository’s `main` branch. The [provider check](../windows/signpath.ps1) rejects conflicting switches. When enabled, a signing or verification failure blocks release, including a mismatch between the staged file and the signature report.
+
+## Optional Azure Artifact Signing
+
+Azure is off. The steps below apply only if the maintainer chooses a paid subscription and leaves `SIGNPATH_SIGNING_ENABLED` unset or false.
 
 ### Configure the account once
 
@@ -72,38 +59,10 @@ The publisher value must come from the approved certificate profile or a verifie
 ### Verify signing before a release
 
 1. In [Actions → Desktop builds](https://github.com/HaytamElbouhmidi/Bardwidth/actions/workflows/windows.yml), choose **Run workflow** on `main`. This dispatch uses the real signing service and can incur charges. It builds the packages without publishing a desktop release.
-2. Confirm that **Sign and verify the first-party Windows executable** ran and the summary says **Windows publisher signature verified**. Pull request builds always skip signing.
-3. Download **Windows-publishing-reports**. Check the exact publisher and timestamp authority in `windows-signature-report.json`. Keep the release on hold if the report is absent or verification fails. Signing establishes the publisher identity. Windows determines SmartScreen reputation separately.
+2. Confirm that **Sign and verify Bardwidth with Azure** ran and the summary says **Windows publisher signature verified**.
+3. Download **Windows-publishing-reports** and check the exact publisher, timestamp authority and executable hash in `windows-signature-report.json`. Keep this report outside `dist` to preserve updater compatibility.
 
-### Main workflow integration
-
-The Windows job already includes the signing composite after compilation and before any packaging. The release job depends on that Windows job. If signing is enabled, incomplete settings, an Azure error or signature verification failure stop the job and prevent release publication. If signing is disabled, the build summary explicitly reports that trusted publisher signing is unavailable.
-
-The integrated step is:
-
-```yaml
-- name: Sign and verify the first-party Windows executable
-  if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.WINDOWS_SIGNING_ENABLED == 'true'
-  uses: ./.github/actions/windows-signing
-  with:
-    client-id: ${{ vars.AZURE_CLIENT_ID }}
-    tenant-id: ${{ vars.AZURE_TENANT_ID }}
-    subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-    endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
-    signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
-    certificate-profile-name: ${{ vars.AZURE_CERTIFICATE_PROFILE }}
-    expected-publisher: ${{ vars.WINDOWS_EXPECTED_PUBLISHER }}
-    files: ${{ github.workspace }}\target\release\bardwidth.exe
-    report-path: ${{ github.workspace }}\windows-signature-report.json
-```
-
-The Windows job has `contents: read` and `id-token: write` permissions. The latter permits OIDC token creation. The Azure federated credential must still restrict the accepted repository and branch. Pull request builds do not authenticate to Azure or sign files.
-
-The composite uses `azure/login@v3` and `Azure/artifact-signing-action@v2`, following the current [official action interface](https://github.com/Azure/artifact-signing-action). Both the file digest and RFC 3161 timestamp digest are SHA-256. Authentication is limited to the Azure CLI session established by OIDC, with other credential sources excluded. Dependency caching is disabled for the signing action.
-
-Sign only first-party files. The pinned yt-dlp and Node executables must remain byte-for-byte identical to their upstream releases. Signing or modifying those files would change their hashes and correctly prevent the runtime from accepting them.
-
-Keep the signing report outside the portable `dist` folder. The portable updater accepts a specific package layout, so unrelated reporting files must not be added to the update ZIP.
+The [Azure action](../.github/actions/windows-signing/action.yml) uses GitHub OIDC and SHA-256 for the executable and RFC 3161 timestamp. Keep the pinned yt-dlp and Node executables byte-for-byte identical to their upstream releases.
 
 ### Signature verification
 
@@ -141,21 +100,9 @@ A user updating through v0.13 receives the compatibility build once and can use 
 
 ## Prepare the Microsoft Store package
 
-### Create an individual Store developer account
+### Reserved product identity
 
-For a new publisher account under my own name, I start at [Microsoft Store developer registration](https://storedeveloper.microsoft.com). Microsoft's [individual developer onboarding guide](https://learn.microsoft.com/en-us/windows/apps/publish/whats-new-individual-developer) documents the free registration flow through this entry point.
-
-1. Select **Get started for free**, choose **Individual developer**, and sign in with the Microsoft account I will use to manage the publisher account.
-2. Complete the account-owner identity verification directly in the registration flow using an original government-issued ID and the requested mobile selfie. The repository scripts do not perform this step.
-3. Review the verified profile details, finish account setup, and select **Go to Partner Center dashboard**. Use the same Microsoft account when prompted to sign in again.
-4. Once the developer account is active, create the application in Partner Center and reserve **Bardwidth**, subject to name availability.
-5. Open the reserved product's identity details and copy the four values in the next table into the `windows-store` GitHub environment.
-
-Account verification and name reservation prepare the publisher identity. The application still needs the packaging, testing, submission and Microsoft certification steps described below.
-
-### Supply the actual reserved identity
-
-Create or select the product in Partner Center and copy the identity values from that product. Configure these variables in the `windows-store` GitHub environment:
+The `windows-store` GitHub environment already contains the four values below. Check them against the reserved Bardwidth product in Partner Center before changing any settings.
 
 | Variable | Partner Center value |
 | --- | --- |
@@ -166,11 +113,11 @@ Create or select the product in Partner Center and copy the identity values from
 
 The packaging workflow fails before compilation if these values are missing. It does not invent an identity or reserve a name. The manifest uses a full-trust desktop application with the `runFullTrust` restricted capability and a Windows 10 build 19041 minimum. See Microsoft's [manual desktop packaging guide](https://learn.microsoft.com/en-us/windows/msix/desktop/desktop-to-uwp-manual-conversion).
 
-The Store package version maps application `major.minor.patch` to `(major + 1).minor.patch.0`. For Bardwidth 0.19.0, that is 1.19.0.0. This keeps the first component nonzero and the Store-reserved fourth component zero while preserving an ordered release sequence. The application continues to display 0.19.0. The parser rejects noncanonical components with leading zeros. See [Store package version requirements](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/app-package-requirements).
+The [MSIX version](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/app-package-requirements) maps `major.minor.patch` to `(major + 1).minor.patch.0`. The package is `2.0.0.0` for Bardwidth 1.0.0. The player continues to display 1.0.0.
 
 ### Run the packaging workflow
 
-Run **Prepare Microsoft Store package** manually from `main` after the identity variables are configured. It builds the current application, includes the two pinned runtime executables and recognition models, creates the manifest and renders the small Store marks in the project palette.
+Run [Prepare Microsoft Store package](../.github/workflows/windows-store.yml) manually from `main`. Download **Bardwidth-Microsoft-Store-input** for the MSIX, `publishing-report.json` and manifest. Use [Render Windows Store screenshots](../.github/workflows/store-screens.yml) separately for four Windows views with sample data. The extra 960 × 600 Credits preview in `layout-checks` checks the minimum window size and is too small for the listing.
 
 The package contains:
 
@@ -184,7 +131,7 @@ Runtime executable pins are read from `src/youtube_runtime.rs`, so packaging and
 
 The workflow calls MakeAppx with SHA-256 block maps and semantic validation enabled. A second check verifies the identity, required files and hashes inside the completed ZIP-based MSIX. It also compares the packaged `Bardwidth.exe` size and SHA-256 hash against the exact first-party build supplied to packaging. A missing, duplicated, stale or changed executable fails verification. The publishing report records that application hash alongside the MSIX hash. MakeAppx validation is limited and does not prove that the app installs or passes certification. Microsoft's [MakeAppx documentation](https://learn.microsoft.com/en-us/windows/msix/package/create-app-package-with-makeappx-tool) makes that distinction explicit.
 
-The output is an **unsigned Partner Center input**, not an installer to distribute directly to users. Microsoft signs approved MSIX packages during Store publishing, so this path does not need a self-signed development certificate. The artifact is not submitted automatically. See [MSIX signing for Store distribution](https://learn.microsoft.com/en-us/windows/msix/package/sign-msix-package-guide).
+Upload the unsigned MSIX only to Partner Center. [Microsoft signs approved packages](https://learn.microsoft.com/en-us/windows/msix/package/sign-msix-package-guide) during Store publishing. The packaging workflow stops before submission.
 
 For a local Windows SDK build, the equivalent command is:
 
@@ -209,26 +156,23 @@ YouTube playback in a package requires both pinned helpers next to the applicati
 
 Bundling the helpers removes their first-use executable download from the Store build. It does not establish approval for every interaction with an external media service. The Store certification notes must describe playback, helper execution, local screen capture and any information sent in music searches accurately.
 
-## Remaining Store release gates
+## Submit a Store update
 
-These steps require the actual publisher account or a Windows installation and are not reported as completed by the repository change.
+GitHub pushes and releases leave the existing Store submission unchanged. Follow Microsoft's [Store update instructions](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/publish-update-to-your-app-on-store) once the initial product is published.
 
-1. Reserve the product and configure its exact Partner Center identity.
-2. Build the MSIX on a Windows SDK runner and review the manifest, marks and package report.
-3. Run Windows App Certification Kit and resolve its findings.
-4. Submit a private Store flight and test installation, repair, update and uninstall through the Store.
-5. Exercise local and YouTube playback, bundled helper execution, output-device selection, game scanning and screen recognition in the installed package. Test on Windows 10 and Windows 11 with their normal protections enabled.
-6. Verify that settings and music-library paths survive a Store update and that the portable updater remains unavailable.
-7. Complete the Store listing, privacy policy, age rating and restricted-capability justification. Describe the external playback service and screen recognition clearly.
-8. Review the upstream helper redistribution notices and corresponding-source obligations for the exact bundled releases. The yt-dlp Windows executable includes dependencies with additional licenses, so its source repository's Unlicense alone is not a complete binary notice.
-9. Obtain certification and publish through the configured account.
+1. Keep the same product and package identity. Build the next release with a higher version. For example, Bardwidth 1.0.1 produces MSIX 2.0.1.0.
+2. Review the manifest, assets and package report. Run the Windows App Certification Kit. Test installation, repair, upgrade and uninstall on Windows 10 and 11. Verify playback, game recognition, preserved settings and library paths, and that the portable updater stays disabled.
+3. In Partner Center, choose **Start update** for Bardwidth. Upload the new MSIX under **Packages**. Check the listing, screenshots, [privacy notice](privacy.md), ratings, restricted capabilities and third-party rights. Keep public help requests on [GitHub Issues](https://github.com/HaytamElbouhmidi/Bardwidth/issues).
+4. The first submission predates the Ko-fi and Patreon links in **Settings → Credits**. For the next submission, describe both external links to reviewers and review section 10.8 of the [Store policies](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies). Bardwidth opens the selected page in a browser, collects no payment information and unlocks no paid features.
+5. Review price, markets and publication timing, then choose **Submit for certification**. Check the result in Partner Center.
 
-The authoritative references for certification and disclosure are Microsoft's [Store readiness checklist](https://learn.microsoft.com/en-us/windows/apps/publish/store-readiness-checklist) and [Store policies](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies). Upstream binary licensing is described in [yt-dlp's release documentation](https://github.com/yt-dlp/yt-dlp#licensing) and the [pinned Node license](https://github.com/nodejs/node/blob/v24.24.0/LICENSE). These account and compatibility gates remain real work even after structural packaging succeeds.
+See the [Store readiness checklist](https://learn.microsoft.com/en-us/windows/apps/publish/store-readiness-checklist), [yt-dlp's release documentation](https://github.com/yt-dlp/yt-dlp#licensing) and the [pinned Node license](https://github.com/nodejs/node/blob/v24.24.0/LICENSE).
 
 ## CI validation commands
 
 ```powershell
 ./windows/test-publishing.ps1
+./windows/test-signpath.ps1
 ./windows/test-portable-package.ps1 -Directory ./dist
 cargo test --locked bundled_helpers_require_both_pinned_files_without_network_setup
 cargo test --locked packaged_installs_never_read_consent_start_network_or_change_files
@@ -241,11 +185,11 @@ After a package is built, repeat its structural and component check with the con
 
 ```powershell
 ./windows/verify-store-package.ps1 `
-  -Package ./store-dist/Bardwidth-Store-x64-1.19.0.0.msix `
+  -Package ./store-dist/Bardwidth-Store-x64-2.0.0.0.msix `
   -Executable ./target/release/bardwidth.exe `
   -IdentityName $env:STORE_IDENTITY_NAME `
   -Publisher $env:STORE_PUBLISHER `
-  -AppVersion 0.19.0
+  -AppVersion 1.0.0
 ```
 
 No local parser test, checksum, valid Authenticode signature or MakeAppx result should be labeled as a SmartScreen reputation test or Microsoft Store certification.
