@@ -1,0 +1,134 @@
+name: Distribute stable Bardwidth release
+run-name: "Bardwidth ${{ inputs.release_tag || 'latest' }} · ${{ inputs.check_only && 'check only' || 'Store and Linux' }}"
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Stable vX.Y.Z tag (blank for latest)
+        type: string
+      release_sha:
+        description: Optional exact main commit
+        type: string
+      check_only:
+        description: Verify the release and test the pipeline without publishing
+        type: boolean
+        default: true
+  workflow_call:
+    inputs:
+      release_tag:
+        required: true
+        type: string
+      release_sha:
+        required: true
+        type: string
+      check_only:
+        required: true
+        type: boolean
+
+permissions: {}
+
+jobs:
+  resolve:
+    if: github.repository == 'HaytamElbouhmidi/Bardwidth' && (github.ref == 'refs/heads/main' || inputs.check_only)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      attestations: read
+    outputs:
+      tag: ${{ steps.target.outputs.release_tag }}
+      sha: ${{ steps.target.outputs.release_sha }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Test release selection and submission safeguards offline
+        run: |
+          python3 -m unittest discover -b -s tools/release -p 'test_*.py'
+          python3 linux/test_verify_v2_release.py
+          bash -n tools/release/ensure-linux.sh
+      - name: Verify latest stable tag, commit history and Cargo version
+        id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          RELEASE_SHA: ${{ inputs.release_sha }}
+        run: python3 tools/release/resolve.py
+      - name: Summarize release selection
+        env:
+          RELEASE_TAG: ${{ steps.target.outputs.release_tag }}
+          RELEASE_SHA: ${{ steps.target.outputs.release_sha }}
+          CHECK_ONLY: ${{ inputs.check_only }}
+        run: |
+          echo "Verified stable release $RELEASE_TAG at $RELEASE_SHA on main." >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$CHECK_ONLY" == true ]]; then
+            echo "Read-only check. Signing, uploads and Store submission are disabled." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Check the published Linux archive without signing
+        if: inputs.check_only && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.target.outputs.release_tag }}
+          RELEASE_SHA: ${{ steps.target.outputs.release_sha }}
+        run: python3 linux/verify_v2_release.py
+
+  identity:
+    needs: resolve
+    if: inputs.check_only && github.ref == 'refs/heads/main'
+    environment: windows-store-publish
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Read Store readiness without creating a draft
+        env:
+          STORE_TENANT_ID: ${{ vars.STORE_TENANT_ID }}
+          STORE_CLIENT_ID: ${{ vars.STORE_CLIENT_ID }}
+        run: python3 tools/release/store.py check
+
+  linux-archive:
+    needs: resolve
+    if: ${{ !inputs.check_only && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 42
+    permissions:
+      actions: read
+      attestations: read
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Recover a missing archive only from the attested main build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
+          RELEASE_SHA: ${{ needs.resolve.outputs.sha }}
+        run: bash tools/release/ensure-linux.sh
+
+  linux:
+    needs: [resolve, linux-archive]
+    if: ${{ !inputs.check_only && github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: write
+      attestations: read
+    uses: ./.github/workflows/linux-v2.yml
+    with:
+      release_tag: ${{ needs.resolve.outputs.tag }}
+      release_sha: ${{ needs.resolve.outputs.sha }}
+
+  store:
+    needs: resolve
+    # 1.0.0 was submitted separately. Never resubmit it from this pipeline.
+    if: ${{ !inputs.check_only && github.ref == 'refs/heads/main' && needs.resolve.outputs.tag != 'v1.0.0' }}
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/windows-store.yml
+    with:
+      release_tag: ${{ needs.resolve.outputs.tag }}
+      release_sha: ${{ needs.resolve.outputs.sha }}

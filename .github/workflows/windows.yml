@@ -354,6 +354,28 @@ jobs:
           path: Bardwidth-Linux-x64.tar.gz
           if-no-files-found: error
 
+  # A release created later in the GitHub UI can reuse this exact build.
+  # Keep the signing permission out of the build and test job.
+  linux-provenance:
+    needs: linux
+    if: >-
+      github.repository == 'HaytamElbouhmidi/Bardwidth' && github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' && !startsWith(github.event.head_commit.message, 'Release Bardwidth v') &&
+      github.event.head_commit.message != 'project creep'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: Bardwidth-Linux-x64
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: Bardwidth-Linux-x64.tar.gz
+
   package-signing:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && (startsWith(github.event.head_commit.message, 'Release Bardwidth v') || github.event.head_commit.message == 'project creep')
     runs-on: ubuntu-latest
@@ -450,6 +472,8 @@ jobs:
 
   release:
     needs: [windows, linux, linux-packages]
+    outputs:
+      tag: ${{ steps.published.outputs.tag }}
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && (startsWith(github.event.head_commit.message, 'Release Bardwidth v') || github.event.head_commit.message == 'project creep')
     runs-on: ubuntu-latest
     concurrency:
@@ -495,6 +519,7 @@ jobs:
             Bardwidth-Windows-x64.zip
             linux-dist/Bardwidth-Linux-x64.tar.gz
       - name: Publish and verify the desktop downloads
+        id: published
         working-directory: dist
         env:
           GH_TOKEN: ${{ github.token }}
@@ -541,12 +566,20 @@ jobs:
               --source-ref refs/heads/main --source-digest "$GITHUB_SHA" --deny-self-hosted-runners
           done
 
-  linux-v2:
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  distribute:
     needs: release
     permissions:
+      actions: read
       contents: write
       attestations: read
-    uses: ./.github/workflows/linux-v2.yml
+      id-token: write
+    uses: ./.github/workflows/distribute.yml
+    with:
+      release_tag: ${{ needs.release.outputs.tag }}
+      release_sha: ${{ github.sha }}
+      check_only: false
 
   publish-linux-feeds:
     needs: [release, linux-packages, package-signing]

@@ -1,14 +1,21 @@
-# Bardwidth v0.19.0
 name: Prepare Microsoft Store package
 on:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      release_tag:
+        type: string
+        required: true
+      release_sha:
+        type: string
+        required: true
 
 permissions:
   contents: read
 
 jobs:
   package:
-    if: github.ref == 'refs/heads/main'
+    if: github.repository == 'HaytamElbouhmidi/Bardwidth' && github.ref == 'refs/heads/main'
     runs-on: windows-latest
     timeout-minutes: 40
     environment: windows-store
@@ -18,7 +25,10 @@ jobs:
       STORE_PUBLISHER_DISPLAY_NAME: ${{ vars.STORE_PUBLISHER_DISPLAY_NAME }}
       STORE_DISPLAY_NAME: ${{ vars.STORE_DISPLAY_NAME }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ inputs.release_sha || github.sha }}
+          persist-credentials: false
       - name: Require the reserved Store identity
         shell: pwsh
         run: |
@@ -53,7 +63,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'The packaged OCR detector specialization check failed.' }
           cargo test --release --locked bundled_models_read_final_lap -- --ignored
           if ($LASTEXITCODE -ne 0) { throw 'The packaged OCR model check failed.' }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        id: bundle
         with:
           name: Bardwidth-Microsoft-Store-input
           path: |
@@ -61,7 +72,8 @@ jobs:
             store-dist/publishing-report.json
             store-dist/package/AppxManifest.xml
           if-no-files-found: error
-      - name: Record the remaining release step
+      - name: Record manual packaging result
+        if: inputs.release_tag == ''
         shell: pwsh
         run: |
           @'
@@ -71,3 +83,36 @@ jobs:
           It has not been submitted, certified, installed or published through Microsoft Store.
           Complete Windows App Certification Kit and Store flight testing before submission.
           '@ | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+    outputs:
+      artifact: ${{ steps.bundle.outputs.artifact-id }}
+
+  submit:
+    needs: package
+    if: github.ref == 'refs/heads/main' && inputs.release_tag != '' && inputs.release_sha != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: bardwidth-store-submissions
+      cancel-in-progress: false
+    environment: windows-store-publish
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          artifact-ids: ${{ needs.package.outputs.artifact }}
+          merge-multiple: true
+          path: store-input
+      - name: Verify release and submit a newer x64 package with existing listing and price
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          RELEASE_SHA: ${{ inputs.release_sha }}
+          STORE_TENANT_ID: ${{ vars.STORE_TENANT_ID }}
+          STORE_CLIENT_ID: ${{ vars.STORE_CLIENT_ID }}
+        run: python3 tools/release/store.py submit

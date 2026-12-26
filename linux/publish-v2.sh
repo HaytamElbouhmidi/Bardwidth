@@ -99,4 +99,6 @@ tree=$(
 commit=$(git -c user.name='github-actions[bot]' \
     -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
     commit-tree "$tree" "${parents[@]}" -m "Publish signed Bardwidth v$version Linux packages (v2)")
+# A newer stable release can appear while package signatures and the previous feed are checked.
+python3 "$resources/verify_v2_release.py" --recheck
 git push origin "$commit:$branch"
