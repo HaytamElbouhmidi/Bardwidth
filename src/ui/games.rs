@@ -1,4 +1,4 @@
-//! Bardwidth v0.24.0 | What the game is doing, the music it gets and which games are followed.
+//! Bardwidth v1.0.0 | What the game is doing, the music it gets and which games are followed.
 use super::*;
 use crate::{
     adaptive_music::PlayAtLeast,
@@ -37,18 +37,43 @@ impl App {
     }
 
     fn game_controls(&mut self, ui: &mut Ui, v: &View) {
-        widgets::card(ui, "", |ui| {
-            widgets::heading(
-                ui,
-                "Right now",
-                "What Bardwidth notices in your game at this moment. It works in every game, because it compares the sound and movement of the game with its own last minutes.",
-            );
-            live_status(ui, v, true);
-        });
-        widgets::card(ui, "", |ui| {
-            widgets::heading(ui, "Music energy", ENERGY_ABOUT);
-            self.energy_control(ui, v, true);
-        });
+        self.only_playlist_notice(ui, v);
+        let status = |ui: &mut Ui| {
+            widgets::card(ui, "", |ui| {
+                widgets::heading(
+                    ui,
+                    "Game activity",
+                    "Bardwidth compares the current sound and movement with the last few minutes of this game.",
+                );
+                live_status(ui, v, true);
+            });
+        };
+        let energy = |ui: &mut Ui| {
+            widgets::card(ui, "", |ui| {
+                widgets::heading(ui, "Music energy", ENERGY_ABOUT);
+                self.energy_control(ui, v, true);
+                self.quiet_moments(ui, v);
+                if !v.db.follows_moments() {
+                    let message = if v.db.plays_in_order() {
+                        "Playlist order takes priority. Change it in Playlists."
+                    } else if !v.db.auto_queue {
+                        "Turn on Auto queue in Queue to keep playing after your requests."
+                    } else {
+                        "For game-based suggestions, choose Follow game & screen in Queue."
+                    };
+                    ui.colored_label(appearance::palette(ui).accent_text, message);
+                }
+            });
+        };
+        if ui.available_width() >= 830. {
+            ui.columns(2, |columns| {
+                status(&mut columns[0]);
+                energy(&mut columns[1]);
+            });
+        } else {
+            status(ui);
+            energy(ui);
+        }
         widgets::card(ui, "", |ui| self.song_changes(ui, v));
         widgets::card(ui, "", |ui| self.followed_games(ui, v));
         widgets::card(ui, "", |ui| self.away_choice(ui, v));
@@ -89,7 +114,7 @@ impl App {
         }
     }
 
-    /// How long a song stays, and what happens to it when the game gets quiet.
+    /// Minimum playback time before an automatic change.
     fn song_changes(&self, ui: &mut Ui, v: &View) {
         widgets::heading(
             ui,
@@ -102,6 +127,9 @@ impl App {
             self.send(Command::PlayAtLeast(choice));
         }
         widgets::note(ui, v.db.play_at_least.help());
+    }
+
+    fn quiet_moments(&self, ui: &mut Ui, v: &View) {
         ui.add_space(8.);
         let mut softer = v.db.softer_when_quiet;
         if widgets::explain(
@@ -584,20 +612,17 @@ impl App {
 pub(super) fn live_status(ui: &mut Ui, v: &View, sources: bool) {
     let p = appearance::palette(ui);
     if !v.db.adaptive {
-        ui.label(RichText::new("The music does not follow games.").color(p.text));
+        ui.label(widgets::bold("Fixed energy", 16.).color(p.text));
         widgets::note(
             ui,
-            &format!(
-                "You chose {} music for everything.",
-                ENERGY[usize::from(v.energy.min(2))].to_lowercase()
-            ),
+            "Choose Match the game to adapt the music to your game again.",
         );
         return;
     }
     let reading = &v.live_reading;
     let Some(game) = v.game.as_deref() else {
-        ui.label(RichText::new("No game is running").size(16.).color(p.text));
-        widgets::note(ui, "Start any game and Bardwidth follows it by itself.");
+        ui.label(widgets::bold("Waiting for a game", 16.).color(p.text));
+        widgets::note(ui, "Music can play before your game starts.");
         if !reading.activity.is_empty() {
             widgets::note(
                 ui,
@@ -621,18 +646,26 @@ pub(super) fn live_status(ui: &mut Ui, v: &View, sources: bool) {
     } else {
         reading.activity
     };
-    let sentence = ui.label(
-        RichText::new(format!(
-            "{activity}. {}.",
-            music_words(reading.energy.unwrap_or(v.energy), reading.mood)
-        ))
-        .color(p.text),
-    );
+    let music = music_words(reading.energy.unwrap_or(v.energy), reading.mood);
     if !sources {
-        widgets::explain(sentence, activity, v.adaptive_response.label());
+        let response = v.adaptive_response.label();
+        let sentence = ui.add(
+            Label::new(
+                RichText::new(format!("{activity}  ·  {response}"))
+                    .size(13.)
+                    .color(p.muted),
+            )
+            .truncate(),
+        );
+        widgets::explain(sentence, activity, &format!("{music}. {response}."));
         capture_attention(ui, v);
         return;
     }
+    ui.label(
+        RichText::new(format!("{activity}  ·  {music}"))
+            .size(14.)
+            .color(p.text),
+    );
     ui.horizontal_wrapped(|ui| {
         let (hears, sees) = v
             .action

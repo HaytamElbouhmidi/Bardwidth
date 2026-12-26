@@ -1,0 +1,63 @@
+{
+  "version": "1.0.0",
+  "author": "Haytam Elbouhmidi",
+  "sample_data": true,
+  "renderer": "eframe / egui Glow",
+  "capture": "ViewportCommand::Screenshot and Event::Screenshot",
+  "viewport_pixels": [
+    1160,
+    740
+  ],
+  "encoding": "192 color global GIF palette, observed frame timing and an 800 ms end hold",
+  "recordings": [
+    {
+      "file": "navigation.gif",
+      "description": "Actual pointer clicks move through the six primary destinations with short page and navigation transitions.",
+      "native_frames": 138,
+      "gif_frames": 67,
+      "bytes": 952348,
+      "sha256": "12a44894de18b0d4244b5a8eba41b19a039377d5289c427d7e3f577f32a55122"
+    },
+    {
+      "file": "live-player.gif",
+      "description": "The sound display, turning record and playing marks move while a sample song plays. The levels are sample data.",
+      "native_frames": 98,
+      "gif_frames": 98,
+      "bytes": 344312,
+      "sha256": "7c51a4a8851133546684533154a4f06978728fffb183a06ee6d7c0ba3e993ad8"
+    },
+    {
+      "file": "game-sync.gif",
+      "description": "The activity mark follows a recorded run of Freedoom, five times faster, and a strong song steps back while it is quiet. Then the pointer rests on a choice and its explanation opens.",
+      "native_frames": 310,
+      "gif_frames": 118,
+      "bytes": 207906,
+      "sha256": "59386630efb48d05034d8814dd6debf40ae99abf1a215997624664219b3448e0"
+    },
+    {
+      "file": "playlist.gif",
+      "description": "A playlist link is pasted and loaded, one song loses its check mark, another one is dragged to a new place in the own order, and then nothing but the playlist plays. The songs and the loading time are sample data.",
+      "native_frames": 307,
+      "gif_frames": 98,
+      "bytes": 463625,
+      "sha256": "3c32b21f94fbefa85c420836c77d5a708facd4e0a8b205094d4fdc648dac858f"
+    },
+    {
+      "file": "song-language.gif",
+      "description": "Two actual pointer clicks leave one song language out of automatic picks.",
+      "native_frames": 89,
+      "gif_frames": 11,
+      "bytes": 95490,
+      "sha256": "7afa58331965c952c16dfe2d5b0162e9517bdc984c358ea956f71b33f1aea06d"
+    },
+    {
+      "file": "disable-animations.gif",
+      "description": "The actual Interface animations switch is turned off, then Now playing opens as a still page.",
+      "native_frames": 89,
+      "gif_frames": 3,
+      "bytes": 110946,
+      "sha256": "15f6e26f7e5573fc9621373f25ff64258b0f303e9a689da2466838ac453805de"
+    }
+  ],
+  "limits": "These recordings show actual native UI transitions with sample data. They do not measure game or audio performance."
+}

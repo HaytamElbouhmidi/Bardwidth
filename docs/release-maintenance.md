@@ -1,6 +1,6 @@
 # Bardwidth release maintenance
 
-Version 0.25.0
+Version 1.0.0
 
 ## Portable Linux installation and updates
 
@@ -67,7 +67,7 @@ The v0.19.0 packaging configuration uses the unchanged official PP-OCRv6 tiny ON
 
 `windows/store-assets.json` records the exact external and embedded model sizes, SHA-256 values, and pinned upstream recognition revisions. Both desktop packaging jobs and Store packaging use those external download pins. `tools/gameplay/fetch.py --models` fetches the same v0.19.0 pair for reproduction. The application verifies model bytes before loading. Attribution, upstream configurations, dictionaries and the complete PaddleOCR Apache 2.0 license are recorded in [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md). The detector retains its separate CC BY-SA 4.0 notice.
 
-The portable installer selects fixed model pins by the requested release family. v0.18.x accepts the original 9,713,177-byte recognizer with SHA-256 `86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5`. v0.19.x through v0.25.x accept the 4,462,639-byte v6 recognizer with SHA-256 `9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6`. Both require the same 2,499,479-byte detector. Fresh installation and validation of an existing portable copy use the same version-specific size and hash checks. This lets the installer on main install or migrate v0.18 as well as later releases. A new release raises the version in `Cargo.toml`, `linux/install-portable.py` and `windows/store-assets.json` together, and the installer tests compare all three. Unknown release families and model substitutions are rejected until their pins receive an explicit maintenance update.
+The portable installer selects fixed model pins by the requested release family. v0.18.x accepts the original 9,713,177-byte recognizer with SHA-256 `86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5`. v0.19.x through v0.25.x and v1.0.x accept the 4,462,639-byte v6 recognizer with SHA-256 `9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6`. Both require the same 2,499,479-byte detector. Fresh installation and validation of an existing portable copy use the same version-specific size and hash checks. This lets the installer on main install or migrate v0.18 as well as later releases. A new release raises the version in `Cargo.toml`, `linux/install-portable.py` and `windows/store-assets.json` together, and the installer tests compare all three. Unknown release families and model substitutions are rejected until their pins receive an explicit maintenance update.
 
 From v0.18.0, `src/game_text/detector_model.rs` adapts the verified detector in memory from a spatial shape of 800 rows by 600 columns to 384 rows by 640 columns. It adjusts the twelve corresponding INT64 crop endpoints. Learned weights, biases, operator attributes and classification thresholds remain unchanged, and the original detector file is never rewritten.
 
@@ -89,22 +89,34 @@ Keep that identity when restoring updates. Existing installations trust it. A re
 
 ### Restore the existing signing setup
 
-This path is available only if the original private key or a usable backup is found. No backup is currently available to the maintainer.
+Existing installations trust the fingerprint above. The repository contains only the public key. If the original private key and its backups are unavailable, use [portable Linux updates](#portable-linux-installation-and-updates) and plan the [separate feed migration](#replace-a-lost-private-key). A newly generated key cannot sign for the old identity.
 
-1. Locate the original private key or a backup for the fingerprint above. The public file `linux/bardwidth.asc` cannot recreate the private key.
-2. On the trusted computer that holds the key, confirm that GnuPG lists its secret part.
-3. Save that existing key directly to the repository's encrypted Actions secret named `BARDWIDTH_SIGNING_KEY`. Do not paste private key material into an issue, commit, log or chat.
-4. Run **Actions > Repair Linux update feeds > Run workflow** and enter the current published tag, for example `v0.18.0`.
-
-For an authenticated GitHub CLI on the computer holding the key:
+1. On the trusted computer that holds the original key, check the public file and local secret key. Both primary fingerprints must match the value above. A public key alone or an offline stub such as `sec#` is insufficient.
 
 ```bash
-gpg --list-secret-keys 7D3115D8C32C295E797A1089913D52A2451D1D12
-gpg --armor --export-secret-keys 7D3115D8C32C295E797A1089913D52A2451D1D12 |
-  gh secret set BARDWIDTH_SIGNING_KEY --repo HaytamElbouhmidi/Bardwidth
-gh workflow run linux-feed-repair.yml --repo HaytamElbouhmidi/Bardwidth \
-  --field release_tag=v0.18.0
+gpg --show-keys --fingerprint linux/bardwidth.asc
+gpg --list-secret-keys --fingerprint 7D3115D8C32C295E797A1089913D52A2451D1D12
 ```
+
+2. Confirm that the key is dedicated to this feed, backed up securely and usable by unattended GnuPG in a clean keyring. The workflow has no passphrase input. If the key needs a passphrase or hardware token, stop and arrange a compatible protected signing workflow. Keep its existing protection in place.
+3. Review access to the repository and workflows before sharing signing authority. On the trusted computer, authenticate the GitHub CLI as a maintainer and run this Bash block only when ready to set or replace the encrypted Actions secret `BARDWIDTH_SIGNING_KEY`. It checks the export before writing and passes it to [GitHub CLI](https://cli.github.com/manual/gh_secret_set) through standard input. Never paste private material into chat, an issue, logs or a commit.
+
+```bash
+(
+  set +x
+  set -euo pipefail
+  fingerprint=7D3115D8C32C295E797A1089913D52A2451D1D12
+  gh auth status --hostname github.com
+  signing_key=$(gpg --armor --export-secret-keys "$fingerprint")
+  [[ "$signing_key" == "-----BEGIN PGP PRIVATE KEY BLOCK-----"* ]]
+  printf '%s\n' "$signing_key" |
+    gh secret set BARDWIDTH_SIGNING_KEY --repo HaytamElbouhmidi/Bardwidth
+  unset signing_key
+)
+```
+
+4. When ready to publish the feeds, open [Repair Linux update feeds](https://github.com/HaytamElbouhmidi/Bardwidth/actions/workflows/linux-feed-repair.yml). Choose **Run workflow**, select `main` and enter the exact tag from the [published stable release](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest). A pull request version or unpublished tag will fail. Only use a reviewed, trusted tag because its packaging scripts run with access to the signing key.
+5. Check the **release-archive**, **packages** (APT, RPM and pacman) and **publish** jobs, then [test the installed updates](#verify-an-installed-update) on disposable systems. The publish job changes the live feeds.
 
 The repair workflow downloads the already published Linux archive, checks GitHub's SHA-256 asset digest, builds each distro package from that archive and verifies the pinned signing identity. The publisher verifies the APT, RPM and pacman repository signatures before advancing the `packages` branch. It rejects version downgrades.
 

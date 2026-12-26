@@ -1,4 +1,4 @@
-//! Bardwidth v0.25.0 | Native navigation, settings, screenshots and motion captures.
+//! Bardwidth v1.0.0 | Native navigation, settings, screenshots and motion captures.
 
 use super::*;
 use crate::{
@@ -111,6 +111,20 @@ const SCREENS: &[Screen] = &[
             "now-playing-compact.png",
             Tab::NowPlaying,
             "The player at the supported minimum window size of 960 by 600 pixels.",
+        )
+    },
+    Screen::new(
+        "welcome.png",
+        Tab::NowPlaying,
+        "A fresh start with no game or music loaded.",
+    ),
+    Screen {
+        appearance: DARK_GREEN,
+        size: [960, 600],
+        ..Screen::new(
+            "local-start.png",
+            Tab::NowPlaying,
+            "A new local-only library at the minimum window size.",
         )
     },
     Screen::new(
@@ -346,6 +360,24 @@ const SCREENS: &[Screen] = &[
         )
     },
     Screen {
+        settings: SettingsSection::Credits,
+        appearance: DARK_GREEN,
+        ..Screen::new(
+            "settings-credits.png",
+            Tab::Settings,
+            "All six mood covers, their artists, sources and CC0 dedication.",
+        )
+    },
+    Screen {
+        settings: SettingsSection::Credits,
+        size: [960, 600],
+        ..Screen::new(
+            "credits-compact.png",
+            Tab::Settings,
+            "The cover credits in light mode at the minimum window size.",
+        )
+    },
+    Screen {
         appearance: DARK_GREEN,
         dialog: Some(SampleDialog::Shortcuts),
         ..Screen::new(
@@ -392,24 +424,27 @@ fn sample_view() -> View {
             "video game soundtrack, ambient",
             0,
             78.,
+            Mood::Ambient,
         ),
         (
             "lobby",
             "Before the Match",
             "Example arena score",
             "Lobby Themes",
-            "video game soundtrack, ambient",
+            "video game soundtrack, suspense",
             0,
             84.,
+            Mood::Tense,
         ),
         (
             "starlight",
             "Starlight Interlude",
             "Example anime score",
             "Evening Stories",
-            "anime soundtrack, ambient",
+            "anime soundtrack, reflective",
             0,
             76.,
+            Mood::Somber,
         ),
         (
             "trail",
@@ -419,6 +454,7 @@ fn sample_view() -> View {
             "video game soundtrack, orchestral",
             1,
             108.,
+            Mood::Epic,
         ),
         (
             "drive",
@@ -428,21 +464,24 @@ fn sample_view() -> View {
             "electronic",
             2,
             140.,
+            Mood::Energetic,
         ),
     ]
     .into_iter()
-    .map(|(key, title, artist, album, genre, energy, bpm)| Track {
-        id: format!("sample:{key}"),
-        title: title.into(),
-        artist: artist.into(),
-        album: album.into(),
-        genre: genre.into(),
-        energy,
-        bpm: Some(bpm),
-        duration_secs: 204.,
-        tagged_mood: Mood::Ambient,
-        ..Track::default()
-    })
+    .map(
+        |(key, title, artist, album, genre, energy, bpm, tagged_mood)| Track {
+            id: format!("sample:{key}"),
+            title: title.into(),
+            artist: artist.into(),
+            album: album.into(),
+            genre: genre.into(),
+            energy,
+            bpm: Some(bpm),
+            duration_secs: 204.,
+            tagged_mood,
+            ..Track::default()
+        },
+    )
     .collect();
     let league = DetectedGame {
         id: "riot:league:sample".into(),
@@ -552,11 +591,11 @@ fn sample_view() -> View {
         queue_reasons: Arc::new(BTreeMap::from([
             (
                 "sample:lobby".into(),
-                "Waiting for a match: relaxed ambient music.".into(),
+                "A quiet build-up before the match.".into(),
             ),
             (
                 "sample:starlight".into(),
-                "Waiting for a match: relaxed ambient music.".into(),
+                "A reflective song for a quiet moment.".into(),
             ),
             ("sample:trail".into(), "Ready for a livelier moment.".into()),
         ])),
@@ -890,7 +929,13 @@ impl eframe::App for CaptureApp {
         if self.frames == 0 {
             // Each image starts with independent scroll and expansion state.
             ctx.memory_mut(|memory| memory.data.clear());
-            self.view = sample_view();
+            self.view = match screen.file {
+                "welcome.png" | "local-start.png" => View::default(),
+                _ => sample_view(),
+            };
+            if screen.file == "local-start.png" {
+                Arc::make_mut(&mut self.view.db).set_mode(SourceMode::Personal);
+            }
             Arc::make_mut(&mut self.view.db).appearance = screen.appearance;
             self.app.appearance_pending = None;
             self.app.appearance_hex.clear();
@@ -975,6 +1020,9 @@ impl eframe::App for CaptureApp {
                 if screen.file == "playlist-only.png" {
                     db.play_only(&id);
                     db.note_playlist_song("sample:harbor");
+                    self.view.current_selection_reason =
+                        "Playing Evening Soundtracks in your order.".into();
+                    self.view.adaptive_response = crate::adaptive_music::Status::OwnOrder;
                 }
                 db.refresh();
                 self.view.auto_queue = db.upcoming_in_order(&BTreeSet::new(), 5);
@@ -982,6 +1030,8 @@ impl eframe::App for CaptureApp {
             }
             if screen.tab == Tab::Queue {
                 Arc::make_mut(&mut self.view.db).queue("sample:trail".into(), true);
+                self.view.next = Some("sample:trail".into());
+                self.view.auto_queue.retain(|id| id != "sample:trail");
             }
             if screen.tab == Tab::Profiles {
                 self.view.game = Some("league of legends.exe".into());
@@ -1011,8 +1061,8 @@ impl eframe::App for CaptureApp {
         if scrolls && screen.scroll != 0. {
             let anchor = screen.scroll_anchor.unwrap_or("");
             let position = text_position(ctx, anchor);
-            let scroll = position.map_or_else(
-                || if self.frames == 3 { screen.scroll } else { 0. },
+            let scroll = position.map_or(
+                if self.frames == 3 { screen.scroll } else { 0. },
                 |position| 280. - position.y,
             );
             self.input.extend([
@@ -1210,20 +1260,20 @@ fn appearance_controls_apply_custom_colors_and_reset() {
     assert!(appearance::current(&ctx).dark);
     acknowledge(&ctx, &mut app, &mut view);
 
+    // Enabling a custom accent keeps the exact color already shown on screen.
+    let dark_green = appearance::current(&ctx).accent;
+    assert_eq!(dark_green, Color32::from_rgb(81, 227, 176));
     click(&ctx, &mut app, &view, "Custom accent color");
     assert_eq!(
         app.appearance_pending.unwrap().custom_accent,
-        Some([0, 132, 61])
+        Some([dark_green.r(), dark_green.g(), dark_green.b()])
     );
     acknowledge(&ctx, &mut app, &mut view);
 
     enter_hex(&ctx, &mut app, &view, "#ZZZZZZ");
     assert!(app.appearance_hex_error);
     assert!(app.appearance_pending.is_none());
-    assert_eq!(
-        appearance::current(&ctx).accent,
-        Color32::from_rgb(0, 132, 61)
-    );
+    assert_eq!(appearance::current(&ctx).accent, dark_green);
 
     enter_hex(&ctx, &mut app, &view, "#F0A030");
     assert!(!app.appearance_hex_error);

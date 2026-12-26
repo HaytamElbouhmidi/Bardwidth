@@ -11,15 +11,15 @@ fn hint(ui: &mut Ui, text: &str) {
 
 impl App {
     pub(super) fn settings_navigation(&mut self, ui: &mut Ui) {
-        if let Some(section) = widgets::segmented(
+        if let Some(section) = widgets::tabs(
             ui,
-            "settings-section",
             self.settings_section,
             &[
                 (SettingsSection::Appearance, "Appearance", ""),
                 (SettingsSection::Audio, "Audio & playback", ""),
                 (SettingsSection::Support, "Backup & diagnostics", ""),
                 (SettingsSection::Updates, "Updates", ""),
+                (SettingsSection::Credits, "Credits", ""),
             ],
         ) {
             self.settings_section = section;
@@ -27,7 +27,7 @@ impl App {
                 self.send(Command::RefreshOutputDevices);
             }
         }
-        ui.add_space(12.);
+        ui.add_space(8.);
     }
 
     pub(super) fn settings(&mut self, ui: &mut Ui, v: &View) {
@@ -36,6 +36,7 @@ impl App {
             SettingsSection::Audio => "audio",
             SettingsSection::Support => "support",
             SettingsSection::Updates => "updates",
+            SettingsSection::Credits => "credits",
         };
         widgets::page(ui, ("bardwidth-settings", section_id), |ui| {
             ui.set_max_width(ui.available_width().min(940.));
@@ -46,6 +47,7 @@ impl App {
                     self.playback_settings(ui, v);
                 }
                 SettingsSection::Support => self.recovery_settings(ui, v),
+                SettingsSection::Credits => self.state.sleeves.credits(ui),
                 SettingsSection::Updates => {
                     #[cfg(any(windows, target_os = "linux", test))]
                     widgets::card(ui, "App updates", |ui| self.update_settings(ui, v));
@@ -80,7 +82,7 @@ impl App {
                 for theme in AppearanceTheme::ALL {
                     let selected =
                         preferences.theme == theme && preferences.custom_accent.is_none();
-                    let [r, g, b] = theme.accent();
+                    let [r, g, b] = theme.accent(p.dark);
                     let color = Color32::from_rgb(r, g, b);
                     if widgets::swatch(ui, color, selected, theme.label()).clicked() {
                         preferences.theme = theme;
@@ -94,7 +96,7 @@ impl App {
                 .on_hover_text("Choose an accent. Text and icons adjust to keep their contrast.")
                 .changed()
             {
-                preferences.custom_accent = custom.then(|| preferences.accent());
+                preferences.custom_accent = custom.then(|| preferences.accent(p.dark));
                 self.appearance_hex_error = false;
             }
             if let Some(mut rgb) = preferences.custom_accent {

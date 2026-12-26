@@ -257,7 +257,7 @@ pub(super) fn parse_snapshot(bytes: &[u8]) -> Option<Snapshot> {
         }
         let local_takedown = event.name == "ChampionKill"
             && event.assisters.len() <= MAX_PLAYERS
-            && (event.killer_name.as_deref().is_some_and(&local_actor)
+            && (event.killer_name.as_deref().is_some_and(local_actor)
                 || event.assisters.iter().any(|name| local_actor(name)));
         events
             .entry(event.id)

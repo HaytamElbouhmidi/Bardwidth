@@ -10,7 +10,10 @@ const SAMPLES: [&str; 3] = ["の曲", "们这", "음악"];
 
 fn regular_paths() -> &'static [&'static str] {
     #[cfg(windows)]
-    return &[r"C:\Windows\Fonts\arial.ttf"];
+    return &[
+        r"C:\Windows\Fonts\segoeui.ttf",
+        r"C:\Windows\Fonts\arial.ttf",
+    ];
     #[cfg(target_os = "linux")]
     return &[
         "/usr/share/fonts/TTF/Arial.ttf",
@@ -30,7 +33,9 @@ fn regular_paths() -> &'static [&'static str] {
 
 fn bold_path(regular: &str) -> Option<PathBuf> {
     let path = PathBuf::from(regular);
-    let names: &[&str] = if regular.contains("Liberation") {
+    let names: &[&str] = if regular.ends_with("segoeui.ttf") {
+        &["seguisb.ttf", "segoeuib.ttf"]
+    } else if regular.contains("Liberation") {
         &["LiberationSans-Bold.ttf"]
     } else {
         &[

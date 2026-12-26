@@ -1,4 +1,4 @@
-//! Bardwidth v0.23.0 | Player bar, now playing page and live sound display.
+//! Bardwidth v1.0.0 | Player bar, now playing page and live sound display.
 
 use super::widgets::{Icon, Place, Seek, Timeline, Tone};
 use super::*;
@@ -20,8 +20,8 @@ impl App {
         facts
     }
 
-    fn bar_status(v: &View) -> &'static str {
-        if v.playback_response.paused() {
+    fn bar_status(v: &View) -> Option<&'static str> {
+        Some(if v.playback_response.paused() {
             "AUTOMATICALLY PAUSED"
         } else if v.preparing_local.is_some() {
             "PREPARING AUDIO"
@@ -35,13 +35,15 @@ impl App {
             "PAUSED ON ALT+TAB"
         } else if v.paused {
             "PAUSED"
-        } else if v.track().is_some() {
-            "NOW PLAYING"
-        } else if !v.playback_error.is_empty() && !v.discovering {
+        } else if v.track().is_none() && !v.playback_error.is_empty() && !v.discovering {
             "PLAYBACK NEEDS ATTENTION"
         } else {
-            "PLAYER"
-        }
+            return None;
+        })
+    }
+
+    fn loading_music(v: &View) -> bool {
+        v.discovering || v.loading.is_some() || v.pending_playback || v.preparing_local.is_some()
     }
 
     pub(super) fn player(&mut self, ctx: &Context, v: &View) {
@@ -62,9 +64,9 @@ impl App {
                 ui.visuals_mut().widgets.noninteractive.weak_bg_fill = p.header_surface;
                 let width = ui.available_width();
                 let (bar, _) = ui.allocate_exact_size(vec2(width, BAR_HEIGHT), Sense::hover());
-                let side = (width * 0.27).clamp(214., 330.);
+                let side = (width * 0.26).clamp(236., 350.);
                 let (left, rest) = bar.split_left_right_at_x(bar.left() + side);
-                let (center, right) = rest.split_left_right_at_x(bar.right() - 206.);
+                let (center, right) = rest.split_left_right_at_x(bar.right() - side);
                 let zone =
                     |rect: Rect, layout: Layout| UiBuilder::new().max_rect(rect).layout(layout);
                 ui.scope_builder(zone(left, Layout::left_to_right(Align::Center)), |ui| {
@@ -93,48 +95,70 @@ impl App {
             ui.add_space(4.);
         }
         let width = ui.available_width();
+        let status = Self::bar_status(v);
         let response = ui
-            .allocate_ui_with_layout(vec2(width, 56.), Layout::top_down(Align::Min), |ui| {
-                ui.set_width(width);
-                ui.spacing_mut().item_spacing.y = 3.;
-                ui.add(
-                    Label::new(widgets::bold(Self::bar_status(v), 10.5).color(p.header_muted))
-                        .selectable(false),
-                );
-                let title = active.map_or_else(
-                    || {
-                        v.preparing_local
-                            .as_deref()
-                            .or(v.loading.as_deref())
-                            .unwrap_or(if !v.retry_message.is_empty() {
-                                &v.retry_message
-                            } else if v.discovering {
-                                "Finding music…"
-                            } else if !v.playback_error.is_empty() {
-                                "Could not start playback"
-                            } else {
-                                "Ready to play"
-                            })
+            .allocate_ui_with_layout(
+                vec2(
+                    width,
+                    if status.is_some() {
+                        56.
+                    } else if active.is_some() {
+                        40.
+                    } else {
+                        20.
                     },
-                    |song| song.title.as_str(),
-                );
-                bar_line(ui, widgets::bold(title, 16.).color(p.header_text));
-                if let Some(song) = active {
-                    bar_line(
-                        ui,
-                        RichText::new(subtitle(song))
+                ),
+                Layout::top_down(Align::Min),
+                |ui| {
+                    ui.set_width(width);
+                    ui.spacing_mut().item_spacing.y = 3.;
+                    if let Some(status) = status {
+                        ui.add(
+                            Label::new(widgets::bold(status, 10.5).color(p.header_accent_text))
+                                .truncate()
+                                .selectable(false),
+                        );
+                    }
+                    let title = active.map_or_else(
+                        || {
+                            v.preparing_local
+                                .as_deref()
+                                .or(v.loading.as_deref())
+                                .unwrap_or(if !v.retry_message.is_empty() {
+                                    &v.retry_message
+                                } else if v.discovering {
+                                    "Finding music…"
+                                } else if !v.playback_error.is_empty() {
+                                    "Could not start playback"
+                                } else {
+                                    "Ready to play"
+                                })
+                        },
+                        |song| song.title.as_str(),
+                    );
+                    bar_line(ui, widgets::bold(title, 16.).color(p.header_text));
+                    if let Some(song) = active {
+                        bar_line(
+                            ui,
+                            RichText::new(if song.artist.is_empty() {
+                                credit(song)
+                            } else {
+                                song.artist.clone()
+                            })
                             .color(p.header_muted)
                             .size(13.),
-                    );
-                } else if v.loading.is_none() && !v.discovering && !v.playback_error.is_empty() {
-                    bar_line(
-                        ui,
-                        RichText::new(&v.playback_error)
-                            .color(p.header_muted)
-                            .size(13.),
-                    );
-                }
-            })
+                        );
+                    } else if v.loading.is_none() && !v.discovering && !v.playback_error.is_empty()
+                    {
+                        bar_line(
+                            ui,
+                            RichText::new(&v.playback_error)
+                                .color(p.header_muted)
+                                .size(13.),
+                        );
+                    }
+                },
+            )
             .response;
         if active.is_some() && self.tab != Tab::NowPlaying {
             let open = response
@@ -151,9 +175,8 @@ impl App {
         let p = appearance::palette(ui);
         let zone = ui.max_rect();
         let active = v.track().is_some();
-        let cancel = v.current.is_none()
-            && !v.playback_response.paused()
-            && (v.discovering || v.loading.is_some() || v.pending_playback);
+        let busy = Self::loading_music(v);
+        let cancel = v.current.is_none() && !v.playback_response.paused() && busy;
         let glyph = if cancel {
             Glyph::Cancel
         } else if (active || !v.retry_message.is_empty())
@@ -165,10 +188,6 @@ impl App {
         } else {
             Glyph::Play
         };
-        let busy = v.discovering
-            || v.loading.is_some()
-            || v.pending_playback
-            || v.preparing_local.is_some();
         let row = Rect::from_min_size(zone.min, vec2(zone.width(), 42.));
         let middle = row.center();
         let mut place = |x: f32, size: f32, glyph: Glyph, enabled: bool| {
@@ -346,14 +365,43 @@ impl App {
 
     pub(super) fn now_playing(&mut self, ui: &mut Ui, v: &View) {
         widgets::page(ui, "now-playing", |ui| {
-            widgets::card(ui, "", |ui| {
-                if let Some(song) = v.track() {
-                    self.current_song(ui, song, v);
-                } else {
-                    self.ready(ui, v);
-                }
-            });
-            if ui.available_width() >= 640. {
+            let p = appearance::palette(ui);
+            let short = ui.ctx().screen_rect().height() < 680.;
+            ui.spacing_mut().item_spacing = Vec2::splat(if short { 12. } else { 18. });
+            let padding = if short { 14 } else { 24 };
+            Frame::new()
+                .fill(p.surface)
+                .corner_radius(16)
+                .inner_margin(padding)
+                .show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.spacing_mut().item_spacing = vec2(8., 6.);
+                    let height = if short {
+                        164.
+                    } else {
+                        ((ui.ctx().screen_rect().height() - 500.) * 0.96).clamp(190., 304.)
+                    };
+                    ui.horizontal_top(|ui| {
+                        let song = v.track();
+                        let playing = !v.paused && !v.away_paused && !v.playback_response.paused();
+                        self.artwork(ui, song, height, playing && song.is_some());
+                        ui.add_space(if short { 10. } else { 20. });
+                        let width = ui.available_width();
+                        ui.allocate_ui_with_layout(
+                            vec2(width, height),
+                            Layout::top_down(Align::Min),
+                            |ui| {
+                                ui.set_width(width);
+                                if let Some(song) = song {
+                                    self.current_song(ui, song, v, playing, short);
+                                } else {
+                                    self.ready(ui, v);
+                                }
+                            },
+                        );
+                    });
+                });
+            if ui.available_width() >= 690. {
                 ui.columns(2, |columns| {
                     self.game_summary(&mut columns[0], v);
                     self.next_summary(&mut columns[1], v);
@@ -365,69 +413,44 @@ impl App {
         });
     }
 
-    fn current_song(&mut self, ui: &mut Ui, song: &Track, v: &View) {
+    fn current_song(&mut self, ui: &mut Ui, song: &Track, v: &View, playing: bool, short: bool) {
         let p = appearance::palette(ui);
-        let playing = !v.paused && !v.away_paused && !v.playback_response.paused();
-        let wide = ui.available_width() >= 760.;
-        // A short window keeps the energy control visible below the song.
-        let short = ui.ctx().screen_rect().height() < 680.;
-        let height = match (wide, short) {
-            (_, true) => 120.,
-            (true, false) => 156.,
-            (false, false) => 136.,
-        };
-        ui.horizontal_top(|ui| {
-            self.artwork(ui, song, height, playing);
-            ui.add_space(12.);
-            let width = ui.available_width();
-            ui.allocate_ui_with_layout(vec2(width, height), Layout::top_down(Align::Min), |ui| {
-                ui.set_width(width);
-                ui.spacing_mut().item_spacing.y = 5.;
-                ui.horizontal(|ui| {
-                    ui.set_height(14.);
-                    let (mark, _) = ui.allocate_exact_size(vec2(14., 12.), Sense::hover());
-                    widgets::equalizer(ui, mark, p.accent_text, playing);
-                    ui.label(
-                        widgets::bold(if playing { "NOW PLAYING" } else { "PAUSED" }, 11.)
-                            .color(p.muted),
-                    );
-                });
-                let mut title = egui::text::LayoutJob::simple(
-                    song.title.clone(),
-                    widgets::bold_font(if wide { 24. } else { 21. }),
-                    p.text,
-                    width,
-                );
-                title.wrap.max_rows = 2;
-                ui.add(Label::new(title)).on_hover_text(&song.title);
-                line(ui, RichText::new(credit(song)).size(15.).color(p.muted));
-                self.song_tags(ui, song, v);
-                let reason = if v.current_selection_reason.trim().is_empty() {
-                    "Your selection"
-                } else {
-                    &v.current_selection_reason
-                };
-                compact_text(ui, reason, p.muted, if wide { 2 } else { 1 });
-                ui.horizontal(|ui| {
-                    self.reactions(ui, song, v, Place::Page);
-                    self.correction_menu(ui, song, v);
-                });
+        ui.spacing_mut().item_spacing.y = if short { 3. } else { 7. };
+        ui.horizontal(|ui| {
+            let (mark, _) = ui.allocate_exact_size(vec2(16., 14.), Sense::hover());
+            widgets::equalizer(ui, mark, p.accent_text, playing);
+            ui.label(
+                widgets::bold(if playing { "NOW PLAYING" } else { "PAUSED" }, 11.)
+                    .extra_letter_spacing(1.4)
+                    .color(p.accent_text),
+            );
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                self.correction_menu(ui, song, v);
             });
         });
+        let width = ui.available_width();
+        let mut title = egui::text::LayoutJob::simple(
+            song.title.clone(),
+            widgets::bold_font(if short { 26. } else { 34. }),
+            p.text,
+            width,
+        );
+        title.wrap.max_rows = if short { 1 } else { 2 };
+        ui.add(Label::new(title)).on_hover_text(&song.title);
+        line(
+            ui,
+            RichText::new(credit(song))
+                .size(if short { 15. } else { 17. })
+                .color(p.muted),
+        );
+        self.song_tags(ui, song, v);
+        let reason = if v.current_selection_reason.trim().is_empty() {
+            "Your selection"
+        } else {
+            &v.current_selection_reason
+        };
+        compact_text(ui, reason, p.muted, if short { 1 } else { 2 });
         self.sound_display(ui, playing, short);
-        if !v.stream_credit.trim().is_empty() {
-            ui.horizontal_wrapped(|ui| {
-                compact_text(
-                    ui,
-                    &format!("Stream credit  ·  {}", v.stream_credit),
-                    p.muted,
-                    2,
-                );
-                if ui.small_button("Copy credit").clicked() {
-                    ui.ctx().copy_text(v.stream_credit.clone());
-                }
-            });
-        }
     }
 
     fn song_tags(&mut self, ui: &mut Ui, song: &Track, v: &View) {
@@ -549,57 +572,61 @@ impl App {
         }
     }
 
-    /// Large artwork that fades between songs. A record turns when a file has no cover.
-    fn artwork(&mut self, ui: &mut Ui, song: &Track, height: f32, playing: bool) {
+    /// The sleeve keeps a fixed footprint while cover art loads. Videos keep
+    /// their original proportions. Local covers sit in front of a vinyl record.
+    fn artwork(&mut self, ui: &mut Ui, song: Option<&Track>, height: f32, playing: bool) {
         let p = appearance::palette(ui);
-        let video = song.video_id().is_some();
-        let size = vec2(if video { height * 16. / 9. } else { height }, height);
-        let size = size * (ui.available_width() * 0.46 / size.x).min(1.);
-        let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
+        let video = song.is_some_and(|song| song.video_id().is_some());
+        let ratio = if video { 16. / 9. } else { 1.28 };
+        let height = height.min(ui.available_width() * 0.44 / ratio);
+        let (rect, response) = ui.allocate_exact_size(vec2(height * ratio, height), Sense::hover());
         if !ui.is_rect_visible(rect) {
             return;
         }
-        let cover = self.covers.large(ui.ctx(), song);
+        let cover = song.and_then(|song| self.covers.large(ui.ctx(), song));
         let shown = appearance::animate_bool(
             ui.ctx(),
-            ui.id().with(("artwork", &song.id)),
+            ui.id().with(("artwork", song.map(|song| &song.id))),
             cover.is_some(),
         );
-        ui.painter().rect_filled(rect, 6, p.subtle);
-        if shown < 1. {
-            if video {
-                draw_play_mark(ui.painter(), rect.center(), rect.height() * 0.16, p.muted);
-            } else {
-                self.record(ui, rect.center(), rect.height() * 0.44, song, playing);
+        let sleeve = if video {
+            if cover.is_some() {
+                response.on_hover_text("YouTube video thumbnail");
             }
+            rect
+        } else {
+            let radius = height * 0.47;
+            self.record(ui, rect.right_center() - vec2(radius, 0.), radius, playing);
+            Rect::from_min_size(rect.min, Vec2::splat(height))
+        };
+        if shown < 1. {
+            self.state.sleeves.fallback(ui, song, sleeve);
+        } else {
+            ui.painter()
+                .rect_filled(sleeve, if video { 8 } else { 12 }, p.subtle);
         }
         if let Some((id, dimensions)) = cover {
-            let scale = (size.x / dimensions.x).min(size.y / dimensions.y);
-            let area = Rect::from_center_size(rect.center(), dimensions * scale);
+            let scale = (sleeve.width() / dimensions.x).min(sleeve.height() / dimensions.y);
+            let area = Rect::from_center_size(sleeve.center(), dimensions * scale);
             Image::new((id, area.size()))
-                .corner_radius(if video { 0 } else { 6 })
+                .corner_radius(if video { 0 } else { 12 })
                 .tint(Color32::WHITE.gamma_multiply(shown.max(0.02)))
                 .paint_at(ui, area);
         }
-        if video {
-            response.on_hover_text("YouTube video thumbnail");
-        }
     }
 
-    fn record(&self, ui: &Ui, center: Pos2, radius: f32, song: &Track, playing: bool) {
+    fn record(&self, ui: &Ui, center: Pos2, radius: f32, playing: bool) {
         let p = appearance::palette(ui);
-        let tone = [p.teal, p.navy, p.accent][song.energy.min(2) as usize];
         let painter = ui.painter();
         painter.circle_filled(center, radius, p.header);
-        for step in 0..5 {
+        for step in 0..14 {
             painter.circle_stroke(
                 center,
-                radius * (0.5 + 0.1 * step as f32),
-                Stroke::new(0.8_f32, p.header_muted.gamma_multiply(0.28)),
+                radius * (0.46 + 0.038 * step as f32),
+                Stroke::new(0.8_f32, p.header_muted.gamma_multiply(0.23)),
             );
         }
-        painter.circle_filled(center, radius * 0.36, tone);
-        painter.circle_filled(center, radius * 0.06, p.surface);
+
         // 33 turns a minute, like the real thing.
         let turning = playing && widgets::lively(ui.ctx());
         let angle = if turning {
@@ -618,11 +645,6 @@ impl App {
                 Stroke::new(radius * 0.3, p.header_text.gamma_multiply(0.07)),
             ));
         }
-        painter.circle_filled(
-            center + Vec2::angled(angle) * radius * 0.24,
-            radius * 0.035,
-            p.surface.gamma_multiply(0.75),
-        );
         if turning {
             ui.ctx().request_repaint_after(Duration::from_millis(33));
         }
@@ -634,11 +656,11 @@ impl App {
             return;
         }
         let p = appearance::palette(ui);
-        ui.add_space(4.);
-        let (rect, response) = ui.allocate_exact_size(
-            vec2(ui.available_width(), if short { 44. } else { 68. }),
-            Sense::hover(),
-        );
+        let height = ui
+            .available_height()
+            .clamp(if short { 28. } else { 42. }, 88.);
+        let (rect, response) =
+            ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover());
         if !ui.is_rect_visible(rect) {
             return;
         }
@@ -656,15 +678,10 @@ impl App {
         #[cfg(not(test))]
         self.state.spectrum.update(elapsed, live && playing);
         let painter = ui.painter();
-        painter.rect_filled(rect, 5, p.subtle);
         let plot = Rect::from_min_max(
-            rect.min + vec2(12., 8.),
-            rect.max - vec2(12., if short { 6. } else { 16. }),
+            rect.min + vec2(0., 4.),
+            rect.max - vec2(0., if short { 0. } else { 16. }),
         );
-        for step in 0..3 {
-            let y = plot.top() + plot.height() * step as f32 / 3.;
-            painter.hline(plot.x_range(), y, Stroke::new(1_f32, p.rule));
-        }
         for (label, frequency) in [("100 Hz", 100.), ("1 kHz", 1_000.), ("10 kHz", 10_000.)] {
             if short {
                 break;
@@ -690,20 +707,21 @@ impl App {
             .enumerate()
         {
             let left = plot.left() + step * index as f32 + step * 0.16;
-            let width = step * 0.68;
+            let width = step * 0.58;
             let bar = |from: f32, to: f32| {
                 Rect::from_min_max(
                     pos2(left, plot.bottom() - plot.height() * to),
                     pos2(left + width, plot.bottom() - plot.height() * from),
                 )
             };
-            painter.rect_filled(bar(0., level.max(0.02)), 1, p.accent);
+            let ink = widgets::mix(p.accent_text, p.teal, index as f32 / spectrum::BANDS as f32);
+            painter.rect_filled(bar(0., level.max(0.02)), 3, ink);
             if *peak > 0.03 {
                 let top = peak.min(1.);
                 painter.rect_filled(
                     bar((top - 2. / plot.height()).max(0.), top),
                     0,
-                    p.accent_text.gamma_multiply(0.55),
+                    ink.gamma_multiply(0.65),
                 );
             }
         }
@@ -715,11 +733,15 @@ impl App {
 
     fn ready(&mut self, ui: &mut Ui, v: &View) {
         let p = appearance::palette(ui);
-        ui.add_space(8.);
-        let busy = v.discovering
-            || v.loading.is_some()
-            || v.pending_playback
-            || v.preparing_local.is_some();
+        ui.add_space((ui.available_height() - 150.).max(0.) * 0.5);
+        ui.label(
+            widgets::bold("NOW PLAYING", 11.)
+                .extra_letter_spacing(1.4)
+                .color(p.accent_text),
+        );
+        let needs_files = v.db.mode == SourceMode::Personal
+            && !v.db.songs.iter().any(|song| v.db.in_source(song));
+        let busy = Self::loading_music(v);
         let title = if v.discovering {
             "Finding your soundtrack…"
         } else if busy {
@@ -728,12 +750,28 @@ impl App {
             "Waiting to retry"
         } else if !v.playback_error.is_empty() {
             "Playback needs attention"
+        } else if needs_files {
+            "Add your first songs"
+        } else if v.db.plays_in_order() {
+            "Your playlist is ready"
+        } else if v.db.adaptive && v.db.follows_moments() {
+            "Your game soundtrack"
         } else {
-            "Ready for your next session"
+            "Ready to play"
         };
-        ui.label(widgets::bold(title, 24.).color(p.text));
+        ui.label(
+            widgets::bold(
+                title,
+                if ui.available_width() > 450. {
+                    32.
+                } else {
+                    26.
+                },
+            )
+            .color(p.text),
+        );
         if busy {
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 appearance::busy_indicator(ui);
                 ui.label(RichText::new("You can keep browsing while music loads.").color(p.muted));
                 if ui.add(action(ui, "Cancel loading")).clicked() {
@@ -746,17 +784,32 @@ impl App {
             ui.label(RichText::new(&v.playback_error).color(p.error));
         } else {
             ui.label(
-                RichText::new("Press Play to find a soundtrack, or search for music you love.")
-                    .color(p.muted),
+                RichText::new(if needs_files {
+                    "Drop a music folder here or choose files from your computer."
+                } else if v.db.plays_in_order() {
+                    "Play the checked songs in your own order."
+                } else if v.db.adaptive && v.db.follows_moments() {
+                    "Start playing now. The music will follow the pace of your game."
+                } else {
+                    "Start a new session or pick a song from your library."
+                })
+                .color(p.muted),
             );
         }
         ui.add_space(8.);
         ui.horizontal_wrapped(|ui| {
-            if ui.add_enabled(!busy, primary(ui, "Play music")).clicked() {
-                self.send(Command::Toggle);
-            }
-            if ui.add(action(ui, "Search")).clicked() {
-                self.open_search();
+            if !busy {
+                if needs_files {
+                    if ui
+                        .add_enabled(!v.scanning, primary(ui, "Choose music"))
+                        .clicked()
+                    {
+                        self.draft = None;
+                        self.dialog = Some(Dialog::Add);
+                    }
+                } else if ui.add(primary(ui, "Play music")).clicked() {
+                    self.send(Command::Toggle);
+                }
             }
             if ui.add(action(ui, "Browse library")).clicked() {
                 self.tab = Tab::Library;
@@ -772,21 +825,69 @@ impl App {
         ui.add_space(8.);
     }
 
+    // Fit three queue rows and keep both panels aligned when either one is empty.
+    fn summary_body(ui: &mut Ui) -> bool {
+        let short = ui.ctx().screen_rect().height() < 680.;
+        ui.set_min_height(if short { 132. } else { 156. });
+        short
+    }
+
     fn game_summary(&mut self, ui: &mut Ui, v: &View) {
-        let (_, settings) = widgets::card_with(ui, Some(("Game sync", "Game settings")), |ui| {
-            games::live_status(ui, v, false);
-            ui.add_space(4.);
-            self.energy_control(ui, v, false);
+        let (heading, link, destination) = if v.db.plays_in_order() {
+            ("Playlist order", "Open playlist", Tab::Playlists)
+        } else if !v.db.follows_moments() {
+            ("Auto queue", "Queue options", Tab::Queue)
+        } else {
+            ("Game sync", "Game settings", Tab::Games)
+        };
+        let (_, settings) = widgets::card_with(ui, Some((heading, link)), |ui| {
+            let short = Self::summary_body(ui);
+            ui.spacing_mut().item_spacing.y = if short { 4. } else { 10. };
+            if v.db.plays_in_order() {
+                self.only_playlist_notice(ui, v);
+                widgets::note(
+                    ui,
+                    "To match the game again, open the playlist and change its play order.",
+                );
+            } else if !v.db.follows_moments() {
+                ui.label(widgets::bold(
+                    if v.db.auto_queue {
+                        "Related songs"
+                    } else {
+                        "Requests only"
+                    },
+                    16.,
+                ));
+                widgets::note(
+                    ui,
+                    if v.db.auto_queue {
+                        "Suggestions follow the current song. Choose Follow game & screen in Queue to use game activity."
+                    } else {
+                        "Turn on Auto queue to keep playing after your last request."
+                    },
+                );
+            } else {
+                games::live_status(ui, v, false);
+                self.energy_control(ui, v, false);
+            }
         });
         if settings {
-            self.tab = Tab::Games;
+            if destination == Tab::Playlists
+                && let Some(playlist) = v.db.only()
+            {
+                self.playlist.choose(&playlist.id);
+            }
+            self.tab = destination;
         }
     }
 
     fn next_summary(&mut self, ui: &mut Ui, v: &View) {
         let p = appearance::palette(ui);
         let (_, queue) = widgets::card_with(ui, Some(("Up next", "Open queue")), |ui| {
-            self.only_playlist_notice(ui, v);
+            let short = Self::summary_body(ui);
+            if !v.db.plays_in_order() {
+                self.only_playlist_notice(ui, v);
+            }
             let mut upcoming: Vec<&Track> = Vec::new();
             for id in v
                 .next
@@ -805,14 +906,21 @@ impl App {
                 }
             }
             if upcoming.is_empty() {
-                ui.label(
-                    RichText::new(if v.db.continues() {
-                        "The next suggestion appears when music starts."
+                widgets::note(
+                    ui,
+                    if v.db.continues() {
+                        "Suggestions appear here as you play."
                     } else {
-                        "Choose Play next on any song to add a request."
-                    })
-                    .color(p.muted),
+                        "Choose Play next on a song to add a request."
+                    },
                 );
+                if ui
+                    .horizontal(|ui| ui.add(action(ui, "Find a song")))
+                    .inner
+                    .clicked()
+                {
+                    self.open_search();
+                }
             }
             ui.spacing_mut().item_spacing.y = 4.;
             for (index, song) in upcoming.into_iter().enumerate() {
@@ -830,23 +938,52 @@ impl App {
                     None if !v.db.adaptive => "Matches your energy",
                     None => "Adapts to the game",
                 };
-                let (row, _) = widgets::row(ui, 44., false, |ui, _| {
-                    self.thumbnail(ui, song, 36., false);
-                    ui.vertical(|ui| {
-                        ui.spacing_mut().item_spacing.y = 1.;
-                        ui.add_space(2.);
-                        line(ui, widgets::bold(&song.title, 14.).color(p.text));
-                        let text = if detail.is_empty() {
-                            RichText::new(credit(song)).size(12.).color(p.muted)
-                        } else {
-                            RichText::new(detail).size(12.).color(p.accent_text)
-                        };
-                        line(ui, text);
+                let (row, play) =
+                    widgets::row(ui, if short { 40. } else { 48. }, false, |ui, hovered| {
+                        self.thumbnail(ui, song, if short { 32. } else { 40. }, false);
+                        let width = (ui.available_width() - 52.).max(60.);
+                        ui.allocate_ui_with_layout(
+                            vec2(width, 34.),
+                            Layout::top_down(Align::Min),
+                            |ui| {
+                                ui.set_width(width);
+                                ui.spacing_mut().item_spacing.y = 1.;
+                                ui.add_space(2.);
+                                line(ui, widgets::bold(&song.title, 14.).color(p.text));
+                                let text = if detail.is_empty() {
+                                    RichText::new(credit(song)).size(12.).color(p.muted)
+                                } else {
+                                    RichText::new(detail).size(12.).color(p.accent_text)
+                                };
+                                line(ui, text);
+                            },
+                        );
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            if hovered {
+                                return transport(ui, Glyph::Play, 30., false)
+                                    .on_hover_text("Play now")
+                                    .clicked();
+                            }
+                            if song.duration_secs > 0. {
+                                ui.label(
+                                    RichText::new(time(song.duration_secs))
+                                        .size(12.)
+                                        .color(p.muted),
+                                );
+                            }
+                            false
+                        })
+                        .inner
                     });
-                });
-                if row.double_clicked() {
+                if play
+                    || row.double_clicked()
+                    || (row.has_focus() && ui.input(|i| i.key_pressed(Key::Enter)))
+                {
                     self.send(Command::Play(song.id.clone()));
                 }
+                row.widget_info(|| {
+                    WidgetInfo::labeled(WidgetType::Button, true, format!("Play {}", song.title))
+                });
                 row.on_hover_text(format!(
                     "{} Double click to play now.",
                     reason_line(v, song)
@@ -866,18 +1003,6 @@ fn reason_line(v: &View, song: &Track) -> String {
 
 fn bar_line(ui: &mut Ui, text: RichText) {
     ui.add(Label::new(text).truncate().selectable(false));
-}
-
-pub(super) fn draw_play_mark(painter: &Painter, center: Pos2, size: f32, color: Color32) {
-    painter.add(Shape::convex_polygon(
-        vec![
-            center + vec2(-0.7, -1.) * size,
-            center + vec2(1.1, 0.) * size,
-            center + vec2(-0.7, 1.) * size,
-        ],
-        color,
-        Stroke::NONE,
-    ));
 }
 
 /// Loading is visible around Play itself. With motion off the ring stays still.

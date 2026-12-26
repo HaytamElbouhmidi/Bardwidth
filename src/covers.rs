@@ -328,7 +328,7 @@ fn decode_cover<R: Read + Seek>(probe: Probe<R>, edge: u32) -> Option<ColorImage
         .find_map(|data| decode_image(data, edge))
 }
 
-fn decode_image(bytes: &[u8], edge: u32) -> Option<ColorImage> {
+pub(crate) fn decode_image(bytes: &[u8], edge: u32) -> Option<ColorImage> {
     let format = image::guess_format(bytes).ok()?;
     if !matches!(format, ImageFormat::Png | ImageFormat::Jpeg) {
         return None;
