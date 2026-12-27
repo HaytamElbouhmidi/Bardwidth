@@ -12,7 +12,7 @@ Select **Play music** to start, or **Add music** to bring in local files or a Yo
 
 [First launch](docs/welcome-v1.0.0.png) · [Adding local music](docs/local-start-v1.0.0.png) · [Compact player](docs/now-playing-compact-v1.0.0.png) · [Light mode](docs/now-playing-light-v1.0.0.png)
 
-*The Credits preview shows 1.0.1 on Windows. The other screenshots and recordings show 1.0.0 on Linux. Both use sample data. Microsoft Store and GitHub releases can arrive at different times.*
+*The Updates and Credits previews show 2.0.2.0. Other screenshots and recordings show 1.0.0. All use sample data on Linux.*
 
 | Find what you need | Jump to |
 | --- | --- |
@@ -47,7 +47,7 @@ Existing v0.13 installations receive a compatible update ZIP through the same co
 
 **Automatic checks are off by default.** Enable **Check automatically when Bardwidth starts** to check once at launch. You still choose when to download and install. Turn it off to return to manual checks.
 
-![The current Updates screen with automatic checks turned off](docs/settings-updates-v1.0.0.png)
+![Bardwidth 2.0.2.0 in Settings → Updates with automatic checks turned off](docs/settings-updates-v2.0.2.0.png)
 
 *This native Linux capture shows the shared manual update controls. Package-managed installations show their platform update instructions.*
 
@@ -804,7 +804,7 @@ See the [Windows publishing guide](docs/windows-publishing.md), [SignPath config
 
 ## Credits
 
-Open **Settings → Credits** to see each cover and visit the artist’s page. The **[GitHub](https://github.com/HaytamElbouhmidi/Bardwidth)**, **[Ko-fi](https://ko-fi.com/haytamelbouhmidi)** and **[Patreon](https://www.patreon.com/c/HaytamElbouhmidi)** buttons introduced in [1.0.1](docs/release-v1.0.1.md) open in your browser. Supporting Bardwidth is optional. All features are free.
+Open **Settings → Credits** to see each cover and visit the artist’s page. The **[GitHub](https://github.com/HaytamElbouhmidi/Bardwidth)**, **[Ko-fi](https://ko-fi.com/haytamelbouhmidi)** and **[Patreon](https://www.patreon.com/c/HaytamElbouhmidi)** buttons open in your browser. Supporting Bardwidth is optional. All features are free.
 
 | Any mood | Ambient | Tense | Energetic | Epic | Somber |
 | --- | --- | --- | --- | --- | --- |
@@ -816,4 +816,4 @@ Thank you to the artists who shared these scenes under CC0.
 - **Vladimir Hovakimyan (Val_DeMar)** made the glowing tree for **Ambient** in [Ambient Forest](https://val-demar.itch.io/ambient-forest).
 - **Gianqui** made the sunset for **Energetic** in [Pixel Skies](https://gianqui.itch.io/pixel-skies).
 
-[Preview Credits in 1.0.1](docs/settings-credits-v1.0.1.png) · [Source images and crop details](https://github.com/HaytamElbouhmidi/Bardwidth/blob/3a6740ebd5181eac69e05780539eceab36cac9cc/assets/moods/README.md)
+[Preview Credits in 2.0.2.0](docs/settings-credits-v2.0.2.0.png) · [Source images and crop details](https://github.com/HaytamElbouhmidi/Bardwidth/blob/3a6740ebd5181eac69e05780539eceab36cac9cc/assets/moods/README.md)
