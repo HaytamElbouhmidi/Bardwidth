@@ -36,6 +36,7 @@ if [[ "$key" != "$fingerprint" ]]; then
     exit 2
 fi
 
+public_version=$(bash "$project_files/install-v2.sh" --package-version "$version")
 stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT
 mkdir -p "$stage"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS,rpmdb}
@@ -44,10 +45,10 @@ install -m 0644 "$project_files/bardwidth.desktop" "$stage/SOURCES/bardwidth.des
 
 rpmbuild -bb --target x86_64 \
     --define "_topdir $stage" \
-    --define "bardwidth_version $version" \
+    --define "bardwidth_version $public_version" \
     "$project_files/bardwidth.spec"
 
-package="$stage/RPMS/x86_64/bardwidth-$version-1.x86_64.rpm"
+package="$stage/RPMS/x86_64/bardwidth-$public_version-1.x86_64.rpm"
 test -s "$package"
 # Set both signing key macros for current and older RPM releases.
 rpmsign --addsign \

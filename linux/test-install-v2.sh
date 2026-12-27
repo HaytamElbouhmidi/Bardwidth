@@ -3,6 +3,9 @@
 set -euo pipefail
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 bash -n "$here/install-v2.sh"
+for script in package-apt package-rpm package-pacman publish-v2; do
+    bash -n "$here/$script.sh"
+done
 # shellcheck source=install-v2.sh
 . "$here/install-v2.sh"
 
@@ -37,6 +40,14 @@ for file in etc/apt/sources.list.d/renamed.list etc/yum.repos.d/other.repo etc/p
     expect_failure require_clean_system "$root"
 done
 expect_failure main --install 7D3115D8C32C295E797A1089913D52A2451D1D12
+for marker in 0.25.0 1.0.1 2.0.1; do
+    [[ $(bash "$here/install-v2.sh" --package-version "$marker") == "$marker" ]]
+done
+for marker in 2.0.2 2.0.10 2.1.0 3.0.0; do
+    [[ $(bash "$here/install-v2.sh" --package-version "$marker") == "$marker.0" ]]
+done
+expect_failure bash "$here/install-v2.sh" --package-version 2.0.2.0
+expect_failure bash "$here/install-v2.sh" --package-version 2.0.02
 
 export GNUPGHOME="$sandbox/keys"
 (umask 077 && mkdir "$GNUPGHOME")
@@ -50,18 +61,21 @@ gpg --batch --pinentry-mode loopback --passphrase '' --quick-generate-key \
     'Disposable Bardwidth installer test' ed25519 cert 1d
 fingerprint=$(gpg --batch --with-colons --list-keys | awk -F: '$1 == "fpr" {print $10}')
 gpg --batch --pinentry-mode loopback --passphrase '' --quick-add-key "$fingerprint" ed25519 sign 1d
-feed="$sandbox/feed"
-mkdir "$feed"
-gpg --batch --armor --export "$fingerprint" > "$feed/bardwidth-v2.asc"
-printf '1.0.0\n' > "$feed/version.txt"
-gpg --batch --armor --detach-sign "$feed/version.txt"
-gpg --batch --clearsign --output "$feed/InRelease" "$feed/version.txt"
-cp "$feed/version.txt" "$feed/repomd.xml"
-cp "$feed/version.txt.asc" "$feed/repomd.xml.asc"
-cp "$feed/version.txt" "$feed/bardwidth-v2.db"
-cp "$feed/version.txt.asc" "$feed/bardwidth-v2.db.sig"
+make_feed() {
+    local GNUPGHOME="$sandbox/keys"
+    feed="$sandbox/feed-$1"
+    mkdir "$feed"
+    gpg --batch --armor --export "$fingerprint" > "$feed/bardwidth-v2.asc"
+    printf '%s\n' "$1" > "$feed/version.txt"
+    gpg --batch --armor --detach-sign "$feed/version.txt"
+    gpg --batch --clearsign --output "$feed/InRelease" "$feed/version.txt"
+    cp "$feed/version.txt" "$feed/repomd.xml"
+    cp "$feed/version.txt.asc" "$feed/repomd.xml.asc"
+    cp "$feed/version.txt" "$feed/bardwidth-v2.db"
+    cp "$feed/version.txt.asc" "$feed/bardwidth-v2.db.sig"
+    latest_tag=v$1
+}
 
-latest_tag=v1.0.0
 fetch() { cp "$feed/${1##*/}" "$work/"; }
 curl() { printf '%s/tag/%s' "$releases" "$latest_tag"; }
 sudo() { printf '%s\n' "$*" >> "$work/actions"; cat >/dev/null; }
@@ -70,25 +84,39 @@ check_feed() {
     verify_feed
 }
 
-for manager in apt dnf pacman; do
+check_install() {
+    local expected=$1
     check_feed
     [[ ! -e $work/actions ]]
     install_feed < /dev/null
     case "$manager" in
         apt)
+            grep -Fxq "apt-get install bardwidth=$expected" "$work/actions"
             grep -Fxq 'Signed-By: /etc/apt/keyrings/bardwidth-v2.gpg' "$work/bardwidth-v2.sources"
             grep -Fxq 'Pin-Priority: -1' "$work/bardwidth-v2"
             ;;
         dnf)
+            grep -Fxq "dnf --refresh install bardwidth-$expected-1.x86_64" "$work/actions"
             grep -Fxq 'gpgcheck=1' "$work/bardwidth-v2.repo"
             grep -Fxq 'repo_gpgcheck=1' "$work/bardwidth-v2.repo"
             grep -Fxq 'includepkgs=bardwidth' "$work/bardwidth-v2.repo"
             ;;
         pacman)
+            grep -Fxq "pacman -Syu --needed bardwidth-v2/bardwidth=$expected-1" "$work/actions"
             grep -Fxq 'SigLevel = Required TrustedOnly' "$work/bardwidth-v2.conf"
             grep -Fxq "pacman-key --lsign-key $fingerprint" "$work/actions"
             ;;
     esac
+}
+
+make_feed 2.0.2
+for manager in apt dnf pacman; do
+    check_install 2.0.2.0
+done
+latest_tag=v2.0.2.0 expect_failure check_feed
+make_feed 1.0.0
+for manager in apt dnf pacman; do
+    check_install 1.0.0
 done
 
 latest_tag=v1.0.1 expect_failure check_feed

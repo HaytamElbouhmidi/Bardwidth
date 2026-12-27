@@ -236,7 +236,7 @@ impl App {
                                 ui.painter().rect_filled(bar, 2, p.on_accent);
                             }
                             ui.label(widgets::bold("Bardwidth", 20.).color(p.text))
-                                .on_hover_text(concat!("Bardwidth v", env!("CARGO_PKG_VERSION")));
+                                .on_hover_text(format!("Bardwidth {}", crate::DISPLAY_VERSION));
                         });
                         ui.add_space(if compact { 14. } else { 26. });
                         for tab in [
@@ -450,7 +450,7 @@ impl App {
             ui.horizontal_wrapped(|ui| {
                 ui.colored_label(
                     p.accent_text,
-                    format!("Version {} is available", release.version),
+                    format!("Version {} is available", release.display_version()),
                 );
                 if ui.small_button("View update").clicked() {
                     self.tab = Tab::Settings;

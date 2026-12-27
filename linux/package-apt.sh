@@ -22,12 +22,13 @@ if [[ ! $fingerprint =~ ^([0-9A-F]{40}|[0-9A-F]{64})$ ]]; then
 fi
 
 resources=$(dirname -- "$(realpath -- "$0")")
+public_version=$(bash "$resources/install-v2.sh" --package-version "$version")
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 stage="$work/package"
 staged_repo="$work/repo"
 unpacked="$work/unpacked"
-package="bardwidth_${version}_amd64.deb"
+package="bardwidth_${public_version}_amd64.deb"
 
 mkdir -p -- "$unpacked" "$staged_repo"
 tar --extract --gzip --file "$archive" --directory "$unpacked" --no-same-owner --no-same-permissions
@@ -75,7 +76,7 @@ chmod 0755 "$stage/usr/bin/bardwidth"
 size=$(du -sk -- "$stage/usr" | awk '{print $1}')
 cat > "$stage/DEBIAN/control" <<CONTROL
 Package: bardwidth
-Version: $version
+Version: $public_version
 Section: sound
 Priority: optional
 Architecture: amd64
@@ -92,7 +93,7 @@ CONTROL
 
 dpkg-deb --root-owner-group -Zxz --build "$stage" "$staged_repo/$package"
 [[ $(dpkg-deb -f "$staged_repo/$package" Architecture) == amd64 ]]
-[[ $(dpkg-deb -f "$staged_repo/$package" Version) == "$version" ]]
+[[ $(dpkg-deb -f "$staged_repo/$package" Version) == "$public_version" ]]
 
 (
     cd -- "$staged_repo"

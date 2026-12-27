@@ -497,7 +497,7 @@ fn playlists(view: &View) -> Value {
 fn state(view: &View) -> Value {
     json!({
         "report_version": 3,
-        "app_version": env!("CARGO_PKG_VERSION"),
+        "app_version": crate::DISPLAY_VERSION,
         "platform": std::env::consts::OS,
         "architecture": std::env::consts::ARCH,
         "output": {
@@ -946,8 +946,8 @@ mod tests {
         assert_eq!(playlists["plays_alone"]["order"], "Game");
         assert_eq!(playlists["plays_alone"]["checked"], 1);
         assert!(text.contains("\"blocked_word_count\": 1"));
-        assert!(text.contains(env!("CARGO_PKG_VERSION")));
-        assert!(serde_json::from_str::<Value>(&text).is_ok());
+        let report = serde_json::from_str::<Value>(&text).unwrap();
+        assert_eq!(report["app_version"], crate::DISPLAY_VERSION);
     }
 
     #[test]

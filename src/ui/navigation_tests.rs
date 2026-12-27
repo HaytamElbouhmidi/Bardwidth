@@ -204,7 +204,11 @@ fn grouped_destinations_are_reachable_at_minimum_window_size() {
     assert_eq!(h.app.settings_section, SettingsSection::Support);
     h.click("Updates", 176., WINDOW.x);
     assert_eq!(h.app.settings_section, SettingsSection::Updates);
-    h.place_of(concat!("Installed version  ", env!("CARGO_PKG_VERSION")));
+    h.place_of(concat!(
+        "Installed version  ",
+        env!("CARGO_PKG_VERSION"),
+        ".0"
+    ));
     h.click("Appearance", 176., WINDOW.x);
     assert_eq!(h.app.settings_section, SettingsSection::Appearance);
     h.navigate("Now playing", Tab::NowPlaying);

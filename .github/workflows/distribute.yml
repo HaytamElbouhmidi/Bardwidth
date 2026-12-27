@@ -109,6 +109,21 @@ jobs:
           RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
           RELEASE_SHA: ${{ needs.resolve.outputs.sha }}
         run: bash tools/release/ensure-linux.sh
+      - name: Match the public GitHub title to the package version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
+          RELEASE_SHA: ${{ needs.resolve.outputs.sha }}
+        run: |
+          set -euo pipefail
+          python3 tools/release/resolve.py
+          display=$(bash linux/install-v2.sh --package-version "${RELEASE_TAG#v}")
+          if [[ $display == "${RELEASE_TAG#v}" ]]; then exit 0; fi
+          name=$(gh release view "$RELEASE_TAG" --json name --jq .name)
+          if [[ "$name" != *"$display"* ]]; then
+            gh release edit "$RELEASE_TAG" --title "Bardwidth $display"
+          fi
 
   linux:
     needs: [resolve, linux-archive]

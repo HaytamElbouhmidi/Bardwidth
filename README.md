@@ -4,7 +4,7 @@ Bardwidth is a desktop music player for Windows and Linux that follows the pace 
 
 [![Get Bardwidth from Microsoft](https://get.microsoft.com/images/en-us%20dark.svg)](https://apps.microsoft.com/detail/9N2RZRHL8C8H)
 
-**[Windows ZIP on GitHub](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip)** · **[Linux setup](#linux-setup)** · [Latest release](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · [What's new in 2.0.2](docs/release-v2.0.2.md) · [Report a bug](#report-a-bug) · [Credits](#credits)
+**[Windows ZIP on GitHub](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip)** · **[Linux setup](#linux-setup)** · [Latest release](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · [What's new in 2.0.2.0](docs/release-v2.0.2.md) · [Report a bug](#report-a-bug) · [Credits](#credits)
 
 ![The current track, game activity, music energy and next three songs in the dark player](docs/now-playing-dark-v1.0.0.png)
 
@@ -48,7 +48,7 @@ These shortcuts work in the Bardwidth window. Press **F1** to see them in the ap
 
 ## Windows setup
 
-Starting with **2.0.2**, the Microsoft Store package uses the same version as Bardwidth and GitHub with a final zero added. **2.0.2** and **2.0.2.0** are the same release.
+The Windows and Linux apps, GitHub release title, Microsoft Store and Linux packages all use the same version number, **2.0.2.0**.
 
 **Microsoft Store.** [Install Bardwidth from the Microsoft Store](https://apps.microsoft.com/detail/9N2RZRHL8C8H) to let Windows manage installation and updates. To check for a new version, open the Microsoft Store and go to **Downloads**. Bardwidth's portable updater stays off for this copy.
 

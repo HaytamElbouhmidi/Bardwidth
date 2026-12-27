@@ -31,6 +31,8 @@ jobs:
       - name: Check Windows publishing guards
         shell: pwsh
         run: |
+          python tools/release/check_versions.py
+          if ($LASTEXITCODE -ne 0) { throw 'Release versions disagree.' }
           ./windows/test-publishing.ps1
           ./windows/test-signpath.ps1
           python windows/test_release_assets.py
@@ -508,6 +510,9 @@ jobs:
           tag="v$(tr -d '\r\n' < version.txt)"
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           [[ "$SUBJECT" == "Release Bardwidth $tag" || "$SUBJECT" == "project creep" ]]
+          display_version=$(python3 ../tools/release/check_versions.py "$tag")
+          [[ "$(bash ../linux/install-v2.sh --package-version "${tag#v}")" == "$display_version" ]]
+          [[ "$(tar -xOzf ../linux-dist/Bardwidth-Linux-x64.tar.gz Bardwidth-Linux-x64/version.txt)" == "${tag#v}" ]]
           test -s Bardwidth.exe
           file=Bardwidth-Windows-x64.zip
           zip -qr "../$file" Bardwidth.exe README.md LICENSE THIRD-PARTY-NOTICES.md docs vision
@@ -537,6 +542,7 @@ jobs:
           file=Bardwidth-Windows-x64.zip
           full_file=Bardwidth-Windows-x64-full.zip
           linux_file=Bardwidth-Linux-x64.tar.gz
+          display_version=$(python3 ../tools/release/check_versions.py "$tag")
           if gh release view "$tag" >/dev/null 2>&1
           then
             [[ "$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)" == "$GITHUB_SHA" ]]
@@ -551,8 +557,9 @@ jobs:
               notes=(--generate-notes --notes "On Windows, extract Bardwidth-Windows-x64-full.zip and open Bardwidth.exe. The smaller ZIP is for legacy updates. The source archive contains the GPLv3 source. $policy")
             fi
             gh release create "$tag" "../$full_file" "../$file" "../linux-dist/$linux_file" --target "$GITHUB_SHA" --latest \
-              --title "Bardwidth $tag" "${notes[@]}"
+              --title "Bardwidth $display_version" "${notes[@]}"
           fi
+          [[ "$(gh release view "$tag" --json name --jq .name)" == "Bardwidth $display_version" ]]
           gh release download "$tag" --pattern "$file" --output ../verified.zip
           gh release download "$tag" --pattern "$full_file" --output ../verified-full.zip
           cargo run --locked --manifest-path ../windows/legacy-update/Cargo.toml -- ../verified.zip

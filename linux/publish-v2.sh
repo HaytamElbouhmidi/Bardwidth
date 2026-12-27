@@ -19,6 +19,7 @@ key=$resources/bardwidth-v2.asc
 [[ -f $key && ! -L $key && -f $resources/install-v2.sh && ! -L $resources/install-v2.sh ]]
 # shellcheck source=install-v2.sh
 . "$resources/install-v2.sh"
+public_version=$(package_version "$version")
 [[ $fingerprint == 3E2C2775ACAE767A7E5443103AA8E96A0330774F ]]
 unexpected=$(find "$packages" \( -name '.*' -o \( ! -type d ! -type f \) \) -print -quit)
 [[ -z $unexpected ]] || { printf 'Unexpected package entry %s\n' "$unexpected" >&2; exit 1; }
@@ -48,10 +49,10 @@ tar -xOzf "$archive" Bardwidth-Linux-x64/version.txt | cmp - "$feed/version.txt"
 
 verify_signature "$feed/apt/InRelease"
 verify_signature "$feed/apt/Release.gpg" "$feed/apt/Release"
-[[ -s $feed/apt/bardwidth_${version}_amd64.deb ]]
+[[ -s $feed/apt/bardwidth_${public_version}_amd64.deb ]]
 verify_signature "$feed/rpm/repodata/repomd.xml.asc" "$feed/rpm/repodata/repomd.xml"
-[[ -s $feed/rpm/bardwidth-$version-1.x86_64.rpm ]]
-pkg=$feed/pacman/bardwidth-$version-1-x86_64.pkg.tar.zst
+[[ -s $feed/rpm/bardwidth-$public_version-1.x86_64.rpm ]]
+pkg=$feed/pacman/bardwidth-$public_version-1-x86_64.pkg.tar.zst
 verify_signature "$pkg.sig" "$pkg"
 for kind in db files; do
     file=$feed/pacman/bardwidth.$kind
@@ -77,11 +78,11 @@ if git ls-remote --exit-code origin "$branch" >/dev/null; then
     if [[ $previous == "$version" ]]; then
         git show "$parent:Bardwidth-Linux-x64.tar.gz.asc" > "$work/archive.asc"
         verify_signature "$work/archive.asc" "$archive"
-        printf 'The v2 feed already contains v%s.\n' "$version"
+        printf 'The v2 feed already contains v%s.\n' "$public_version"
         exit 0
     fi
     [[ $(printf '%s\n' "$previous" "$version" | sort -V | tail -1) == "$version" ]] ||
-        { printf 'Refusing to downgrade v%s to v%s.\n' "$previous" "$version" >&2; exit 1; }
+        { printf 'Refusing to downgrade v%s to v%s.\n' "$(package_version "$previous")" "$public_version" >&2; exit 1; }
     parents=(-p "$parent")
 else
     # ls-remote returns 2 for no matching ref. A network or auth error must stop.
@@ -98,7 +99,7 @@ tree=$(
 )
 commit=$(git -c user.name='github-actions[bot]' \
     -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-    commit-tree "$tree" "${parents[@]}" -m "Publish signed Bardwidth v$version Linux packages (v2)")
+    commit-tree "$tree" "${parents[@]}" -m "Publish signed Bardwidth v$public_version Linux packages (v2)")
 # A newer stable release can appear while package signatures and the previous feed are checked.
 python3 "$resources/verify_v2_release.py" --recheck
 git push origin "$commit:$branch"

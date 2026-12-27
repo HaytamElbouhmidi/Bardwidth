@@ -39,7 +39,13 @@ jobs:
           }
       - name: Test publishing scripts
         shell: pwsh
-        run: ./windows/test-publishing.ps1
+        run: |
+          $expected = python tools/release/check_versions.py
+          if ($LASTEXITCODE -ne 0) { throw 'Release versions disagree.' }
+          . ./windows/publishing-common.ps1
+          $appVersion = (Get-Content windows/store-assets.json -Raw | ConvertFrom-Json).version
+          if ((Get-StoreVersion $appVersion) -cne $expected) { throw 'Store and public versions disagree.' }
+          ./windows/test-publishing.ps1
       - name: Test the application
         run: cargo test --locked
       - name: Compile the packaged application

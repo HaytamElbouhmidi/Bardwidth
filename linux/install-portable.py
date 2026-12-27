@@ -93,13 +93,18 @@ class InstallError(Exception):
     pass
 
 
+def public_version(version):
+    """Display the four-part package version while preserving the signed marker."""
+    return version + ".0" if tuple(map(int, version.split("."))) >= (2, 0, 2) else version
+
+
 def model_pins(version):
     if not isinstance(version, str) or re.fullmatch(r"(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})", version) is None:
         raise InstallError("The portable release version is invalid.")
     pins = MODEL_PINS.get(tuple(map(int, version.split(".")))[:2])
     if pins is None:
         raise InstallError(
-            f"This installer has no reviewed model pins for Bardwidth {version}. "
+            f"This installer has no reviewed model pins for Bardwidth {public_version(version)}. "
             "Download the current portable installer from the official Bardwidth repository."
         )
     return pins
@@ -630,12 +635,13 @@ def main():
     check_user_directory(desktop.parent, home)
     print("Checking the latest official Bardwidth release…", flush=True)
     release = latest_release()
-    print(f"Downloading Bardwidth {release[0]} and verifying its SHA-256 checksum…", flush=True)
+    display_version = public_version(release[0])
+    print(f"Downloading Bardwidth {display_version} and verifying its SHA-256 checksum…", flush=True)
     with tempfile.TemporaryDirectory(prefix="bardwidth-download-") as temporary:
         archive = Path(temporary) / ARCHIVE_NAME
         download_release(release, archive)
         install_archive(archive, release[0], destination, desktop, home)
-    print(f"Installed Bardwidth {release[0]} in {destination}.")
+    print(f"Installed Bardwidth {display_version} in {destination}.")
     print("Open Bardwidth from your application menu. Future updates are under Settings > Updates.")
     if arguments.migrate_package:
         print("The system package, repository trust and saved library were kept. Run this installer with --restore-package-launcher to restore the package's menu entry.")

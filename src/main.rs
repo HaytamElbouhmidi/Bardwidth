@@ -1,5 +1,10 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
-//! Bardwidth 1.0.0 | Haytam Elbouhmidi, Mechanical Engineer
+//! Bardwidth | Haytam Elbouhmidi, Mechanical Engineer
+
+// Keep three-part Cargo and updater versions for older installations. Users see
+// the same four-part number as the Windows package and Linux distributions.
+const DISPLAY_VERSION: &str = concat!(env!("CARGO_PKG_VERSION"), ".0");
+
 mod action;
 mod adaptive_music;
 mod appearance;

@@ -490,17 +490,10 @@ impl App {
     pub(super) fn update_settings(&mut self, ui: &mut Ui, v: &View) {
         use crate::update::Status;
         let p = appearance::palette(ui);
-        ui.label(concat!("Installed version  ", env!("CARGO_PKG_VERSION")));
+        ui.label(format!("Installed version  {}", crate::DISPLAY_VERSION));
         if matches!(self.updates.status, Status::PackageManaged) {
             #[cfg(windows)]
-            {
-                ui.label(concat!(
-                    "Windows package  ",
-                    env!("CARGO_PKG_VERSION"),
-                    ".0"
-                ));
-                ui.label("Update Bardwidth through Microsoft Store or your package provider.");
-            }
+            ui.label("Update Bardwidth through Microsoft Store or your package provider.");
             #[cfg(target_os = "linux")]
             ui.label("Update Bardwidth through your distribution's software updater.");
             return;
@@ -549,7 +542,7 @@ impl App {
             Status::Available(release) => {
                 ui.colored_label(
                     p.accent_text,
-                    format!("Version {} is available.", release.version),
+                    format!("Version {} is available.", release.display_version()),
                 );
                 hint(
                     ui,

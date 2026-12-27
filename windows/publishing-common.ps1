@@ -32,9 +32,12 @@ function Assert-BardwidthProductInfo {
         [Parameter(Mandatory)][psobject]$Info,
         [Parameter(Mandatory)][string]$AppVersion
     )
-    if ($Info.ProductName -cne 'Bardwidth' -or $Info.ProductVersion -cne $AppVersion -or
-        $Info.FileVersion -cne $AppVersion) {
-        throw "Expected Bardwidth.exe to identify itself as Bardwidth with product and file version $AppVersion."
+    # Cargo and release tags use three components. New EXEs display the complete MSIX version.
+    $expected = Get-StoreVersion $AppVersion
+    if ([version]$AppVersion -le [version]'1.0.1') { $expected = $AppVersion }
+    if ($Info.ProductName -cne 'Bardwidth' -or $Info.ProductVersion -cne $expected -or
+        $Info.FileVersion -cne $expected) {
+        throw "Expected Bardwidth.exe to identify itself as Bardwidth with product and file version $expected."
     }
 }
 

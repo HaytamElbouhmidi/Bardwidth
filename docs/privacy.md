@@ -1,6 +1,6 @@
 # Bardwidth privacy notice
 
-**Microsoft Store for Windows · Bardwidth 2.0.2 (package 2.0.2.0) · December 27, 2026**
+**Microsoft Store for Windows · Bardwidth 2.0.2.0 · December 27, 2026**
 
 This notice also covers Bardwidth 1.0.0 and 1.0.1.
 

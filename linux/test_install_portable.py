@@ -23,6 +23,14 @@ SPEC.loader.exec_module(installer)
 
 
 class PortableInstallTests(unittest.TestCase):
+    def test_public_version_keeps_historical_versions_and_three_part_markers(self):
+        for version in ("0.25.0", "1.0.1", "2.0.1"):
+            self.assertEqual(installer.public_version(version), version)
+        for version in ("2.0.2", "2.0.10", "2.1.0", "3.0.0"):
+            self.assertEqual(installer.public_version(version), version + ".0")
+            with self.assertRaises(installer.InstallError):
+                installer.model_pins(version + ".0")
+
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)

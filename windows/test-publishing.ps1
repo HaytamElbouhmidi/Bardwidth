@@ -51,12 +51,19 @@ Assert-Rejected { Get-StoreVersion '00.19.0' }
 Assert-Rejected { Get-StoreVersion '0.019.0' }
 Assert-Rejected { Get-StoreVersion '0.19.00' }
 
-$product = @{ ProductName = 'Bardwidth'; ProductVersion = '2.0.2'; FileVersion = '2.0.2' }
-Assert-BardwidthProductInfo -Info ([pscustomobject]$product) -AppVersion '2.0.2'
+foreach ($entry in $versions.GetEnumerator()) {
+    $display = if ([version]$entry.Key -le [version]'1.0.1') { $entry.Key } else { $entry.Value }
+    $info = [pscustomobject]@{ ProductName = 'Bardwidth'; ProductVersion = $display; FileVersion = $display }
+    Assert-BardwidthProductInfo -Info $info -AppVersion $entry.Key
+}
+$product = @{ ProductName = 'Bardwidth'; ProductVersion = '2.0.2.0'; FileVersion = '2.0.2.0' }
+Assert-Rejected { Assert-BardwidthProductInfo -Info ([pscustomobject]$product) -AppVersion '2.0.2.0' }
 foreach ($field in $product.Keys) {
     $invalid = $product.Clone()
-    $invalid[$field] = if ($field -eq 'ProductName') { 'Another app' } else { '3.0.2' }
-    Assert-Rejected { Assert-BardwidthProductInfo -Info ([pscustomobject]$invalid) -AppVersion '2.0.2' }
+    foreach ($wrong in @('2.0.2', '2.0.2.1', '3.0.2.0')) {
+        $invalid[$field] = if ($field -eq 'ProductName') { 'Another app' } else { $wrong }
+        Assert-Rejected { Assert-BardwidthProductInfo -Info ([pscustomobject]$invalid) -AppVersion '2.0.2' }
+    }
     $invalid[$field] = $null
     Assert-Rejected { Assert-BardwidthProductInfo -Info ([pscustomobject]$invalid) -AppVersion '2.0.2' }
 }

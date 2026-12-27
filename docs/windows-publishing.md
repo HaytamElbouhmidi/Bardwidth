@@ -113,7 +113,7 @@ The `windows-store` GitHub environment already contains the four values below. C
 
 The packaging workflow fails before compilation if these values are missing. It does not invent an identity or reserve a name. The manifest uses a full-trust desktop application with the `runFullTrust` restricted capability and a Windows 10 build 19041 minimum. See Microsoft's [manual desktop packaging guide](https://learn.microsoft.com/en-us/windows/msix/desktop/desktop-to-uwp-manual-conversion).
 
-Starting with Bardwidth **2.0.2**, use the app version unchanged for the first three parts of the MSIX version. GitHub tag `v2.0.2` produces package `2.0.2.0`. [Microsoft reserves the fourth part](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/app-package-requirements#package-version-numbering) and requires `0` at submission.
+Starting with Bardwidth **2.0.2.0**, the MSIX version matches the version shown in both apps, the GitHub release title and the Linux packages. [Microsoft reserves the fourth part](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/app-package-requirements#package-version-numbering) and requires `0` at submission. The packaging scripts append `.0` to the Cargo version. For compatibility with older portable updaters, keep Cargo at `2.0.2` and the GitHub tag at `v2.0.2` for this release.
 
 The first two Store submissions used a higher major number. Bardwidth 1.0.0 used [MSIX 2.0.0.0](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/51905145445), and 1.0.1 used MSIX 2.0.1.0. Both the 1.0.1 Store submission and the [GitHub release](https://github.com/HaytamElbouhmidi/Bardwidth/releases/tag/v1.0.1) include the GitHub, Ko-fi and Patreon buttons in **Settings → Credits**.
 
@@ -172,7 +172,7 @@ Bundling the helpers removes their first-use executable download from the Store 
 | Audience | `api://AzureADTokenExchange` |
 | Subject | `repo:HaytamElbouhmidi@324233701/Bardwidth@1492208249:environment:windows-store-publish` |
 
-New submissions require v2.0.2 or later. The Windows runner builds the tagged commit and saves the MSIX. A separate job on `main` checks the product, publisher, architecture, version, manifest and file hashes. When both Microsoft IDs are absent, the job verifies the release, warns that the MSIX needs manual submission and stops before contacting Microsoft. A partial configuration fails.
+New submissions require Bardwidth 2.0.2.0 or later. The Windows runner builds the tagged commit and saves the MSIX. A separate job on `main` checks the product, publisher, architecture, version, manifest and file hashes. When both Microsoft IDs are absent, the job verifies the release, warns that the MSIX needs manual submission and stops before contacting Microsoft. A partial configuration fails.
 
 With both IDs configured, the job requests a short-lived Entra token and uses the [Microsoft Store submission API](https://learn.microsoft.com/en-us/windows/uwp/monetize/manage-app-submissions) to replace the x64 package. It preserves the published listing and free automatic publication settings and adds a note about the optional support links.
 
@@ -182,7 +182,7 @@ If another draft or review is pending, the job stops without changing it. If an 
 
 If automatic submission is unavailable and no draft or review is pending, follow Microsoft's [Store update instructions](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/publish-update-to-your-app-on-store) once the initial product is published.
 
-1. Keep the same product and package identity. Check that the MSIX version is higher than the last submission and matches the GitHub release with a final `.0` appended.
+1. Keep the same product and package identity. Check that the MSIX version is higher than the last submission and exactly matches the four-part version in the GitHub release title.
 2. Review the manifest, assets and package report. Run the Windows App Certification Kit. Test installation, repair, upgrade and uninstall on Windows 10 and 11. Verify playback, game recognition, preserved settings and library paths, and that the portable updater stays disabled.
 3. In Partner Center, choose **Start update** for Bardwidth. Upload the new MSIX under **Packages**. Check the listing, screenshots, [privacy notice](privacy.md), ratings, restricted capabilities and third-party rights. Keep public help requests on [GitHub Issues](https://github.com/HaytamElbouhmidi/Bardwidth/issues).
 4. Describe the optional Ko-fi and Patreon links in **Settings → Credits** to reviewers and review section 10.8 of the [Store policies](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies). Bardwidth opens the selected page in a browser, collects no payment information and unlocks no paid features.
@@ -203,7 +203,7 @@ cargo test --locked unexpected_windows_errors_never_enable_portable_updates
 
 The publishing test runs PowerShell parser checks, pinned-asset parsing, Store version mapping, exact packaged-build checks and negative publisher/timestamp cases without Azure credentials. Small synthetic archives verify that the application comparison accepts the expected bytes and rejects changed, truncated, missing or duplicate executables. On Windows the suite also rejects an unsigned file and exercises the signature verifier against the runner's trusted, timestamped PowerShell executable. Linux can run the parser and policy checks when PowerShell is available, but it cannot establish Windows Authenticode trust.
 
-After a package is built, repeat its structural and component check with the configured values:
+After a package is built, repeat its structural and component check. Pass the three-part Cargo version to `-AppVersion` so the verifier can derive the four-part package version.
 
 ```powershell
 ./windows/verify-store-package.ps1 `

@@ -12,6 +12,19 @@ fail() {
     exit 1
 }
 
+# Keep Git tags and signed update markers on the three-part Cargo version.
+# All package builders call this same standalone installer to name their files.
+package_version() {
+    local major minor patch
+    [[ $1 =~ ^(0|[1-9][0-9]{0,5})(\.(0|[1-9][0-9]{0,5})){2}$ ]] || fail 'Invalid release version.'
+    IFS=. read -r major minor patch <<< "$1"
+    if (( major > 2 || (major == 2 && (minor > 0 || patch >= 2)) )); then
+        printf '%s.0\n' "$1"
+    else
+        printf '%s\n' "$1"
+    fi
+}
+
 require_clean_system() {
     local root=$1 path
     local guidance="Existing Bardwidth files or repository settings found. Keep them intact and see https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/linux-v2.md"
@@ -97,8 +110,9 @@ verify_feed() {
     fetch version.txt
     fetch version.txt.asc
     verify_signature "$work/version.txt.asc" "$work/version.txt"
+    local version
     version=$(cat "$work/version.txt")
-    [[ $version =~ ^(0|[1-9][0-9]{0,5})(\.(0|[1-9][0-9]{0,5})){2}$ ]] || fail 'Invalid feed version.'
+    package=$(package_version "$version")
     latest=$(curl -qfsSI --proto '=https' --max-time 30 --output /dev/null \
         --write-out '%{redirect_url}' "$releases/latest")
     [[ $latest == "$releases/tag/v$version" ]] || fail 'The signed feed does not match the latest stable release.'
@@ -119,7 +133,7 @@ verify_feed() {
             verify_signature "$work/bardwidth-v2.db.sig" "$work/bardwidth-v2.db"
             ;;
     esac
-    printf 'Verified v%s and %s feed metadata with %s.\n' "$version" "$manager" "$fingerprint"
+    printf 'Verified v%s and %s feed metadata with %s.\n' "$package" "$manager" "$fingerprint"
 }
 
 install_feed() {
@@ -145,7 +159,7 @@ PIN
             sudo install -Dm644 "$work/bardwidth-v2" /etc/apt/preferences.d/bardwidth-v2
             sudo install -Dm644 "$work/bardwidth-v2.sources" /etc/apt/sources.list.d/bardwidth-v2.sources
             sudo apt-get update -o APT::Update::Error-Mode=any
-            sudo apt-get install "bardwidth=$version"
+            sudo apt-get install "bardwidth=$package"
             ;;
         dnf)
             cat > "$work/bardwidth-v2.repo" <<RPM
@@ -161,7 +175,7 @@ skip_if_unavailable=0
 RPM
             sudo install -Dm644 "$work/key.asc" /etc/pki/rpm-gpg/RPM-GPG-KEY-Bardwidth-v2
             sudo install -Dm644 "$work/bardwidth-v2.repo" /etc/yum.repos.d/bardwidth-v2.repo
-            sudo dnf --refresh install "bardwidth-$version-1.x86_64"
+            sudo dnf --refresh install "bardwidth-$package-1.x86_64"
             ;;
         pacman)
             cat > "$work/bardwidth-v2.conf" <<PACMAN
@@ -173,14 +187,18 @@ PACMAN
             sudo pacman-key --lsign-key "$fingerprint"
             sudo install -Dm644 "$work/bardwidth-v2.conf" /etc/pacman.d/bardwidth-v2.conf
             printf '\nInclude = /etc/pacman.d/bardwidth-v2.conf\n' | sudo tee -a /etc/pacman.conf >/dev/null
-            sudo pacman -Syu --needed "bardwidth-v2/bardwidth=$version-1"
+            sudo pacman -Syu --needed "bardwidth-v2/bardwidth=$package-1"
             ;;
     esac
 }
 
 main() {
-    [[ $# == 2 ]] || fail 'Usage: bash install-v2.sh --check apt|dnf|pacman OR --install FULL_PRIMARY_FINGERPRINT'
+    [[ $# == 2 ]] || fail 'Usage: bash install-v2.sh --check apt|dnf|pacman OR --install FULL_PRIMARY_FINGERPRINT OR --package-version X.Y.Z'
     case "$1" in
+        --package-version)
+            package_version "$2"
+            return
+            ;;
         --check)
             case "$2" in apt|dnf|pacman) manager=$2 ;; *) fail 'Use apt, dnf or pacman.' ;; esac
             ;;
@@ -190,7 +208,7 @@ main() {
             detect_manager
             require_clean_system ''
             ;;
-        *) fail 'Choose --check or --install.' ;;
+        *) fail 'Choose --check, --install or --package-version.' ;;
     esac
     work=$(mktemp -d)
     trap 'rm -rf -- "$work"' EXIT

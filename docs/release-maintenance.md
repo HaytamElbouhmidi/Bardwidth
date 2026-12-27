@@ -2,7 +2,9 @@
 
 ## Publish a stable release
 
-1. Update the Bardwidth version in Cargo.toml, Cargo.lock, the portable installer and the Store asset manifest together. Use a new stable version higher than the last one. Starting at 2.0.2, the app, GitHub and Linux use the same three numbers. [Store packaging](windows-publishing.md#reserved-product-identity) appends `.0` to that version.
+Starting with **2.0.2.0**, the Windows and Linux apps, GitHub release title, Linux packages and [Store package](windows-publishing.md#reserved-product-identity) use the same four-part version. Keep Cargo at `2.0.2` and the GitHub tag at `v2.0.2` for this release. Older portable updaters expect three-part versions.
+
+1. Update the three-part version in Cargo.toml, Cargo.lock, the portable installer and the Store asset manifest together. Use a new stable version higher than the last one. Name the release notes `docs/release-vX.Y.Z.md` and use `Bardwidth X.Y.Z.0` as the heading.
 2. Use the existing `Release Bardwidth vX.Y.Z` commit on `main` to build and publish all desktop downloads. Alternatively, publish a GitHub release tagged `vX.Y.Z` from the matching commit on `main`. Use the first method when you want GitHub to create the Windows portable ZIPs too.
 3. Check [Desktop builds](https://github.com/HaytamElbouhmidi/Bardwidth/actions/workflows/windows.yml) for the automated release, or [Distribute stable Bardwidth release](https://github.com/HaytamElbouhmidi/Bardwidth/actions/workflows/distribute.yml) for a release published in GitHub. Both paths verify that the release is the newest published stable version and that the tag matches Cargo and main history. Drafts, prereleases and bare tag pushes do not publish updates.
 
@@ -51,7 +53,7 @@ version.txt
 portable-update.json
 ```
 
-`version.txt` contains the exact release version followed by a newline. The marker is generated from Cargo metadata and has this schema:
+`version.txt` contains the three-part Cargo version followed by a newline. The portable update marker uses the same version, as shown here for Bardwidth 2.0.2.0.
 
 ```json
 {"format":1,"product":"Bardwidth","distribution":"portable-linux-x64","version":"2.0.2"}

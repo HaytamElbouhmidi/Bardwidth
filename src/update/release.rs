@@ -43,6 +43,12 @@ pub(crate) struct Release {
     sha256: String,
 }
 
+impl Release {
+    pub(crate) fn display_version(&self) -> String {
+        format!("{}.0", self.version)
+    }
+}
+
 #[derive(Deserialize)]
 struct ReleaseMetadata {
     tag_name: String,
@@ -401,6 +407,17 @@ mod tests {
         updates.poll(&ctx);
         assert!(matches!(updates.status, Status::Available(_)));
         assert!(!updates.busy() && updates.pending.is_none());
+    }
+
+    #[test]
+    fn user_visible_version_matches_the_package_and_preserves_the_tag() {
+        let release = select(&metadata("v2.0.2")).unwrap().unwrap();
+        assert_eq!(release.display_version(), "2.0.2.0");
+        assert_eq!(release.version, "2.0.2");
+        assert_eq!(
+            crate::DISPLAY_VERSION,
+            concat!(env!("CARGO_PKG_VERSION"), ".0")
+        );
     }
 
     #[test]

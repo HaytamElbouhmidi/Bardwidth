@@ -46,7 +46,8 @@ root=$work/root
 feed=$work/feed
 mkdir -- "$root" "$feed"
 
-full_version=$version-1
+public_version=$(bash "$script_dir/install-v2.sh" --package-version "$version")
+full_version=$public_version-1
 archive=bardwidth-$full_version-x86_64.pkg.tar.zst
 existing_db=$repo/bardwidth.db.tar.gz
 existing_files=$repo/bardwidth.files.tar.gz
@@ -56,14 +57,14 @@ if [[ -e $existing_db || -e $repo/bardwidth.db ]]; then
     verify_signature "$existing_db.sig" "$existing_db"
     verify_signature "$existing_files.sig" "$existing_files"
     desc_entry=$(bsdtar -tf "$existing_db" | awk '
-        /^bardwidth-[0-9]+\.[0-9]+\.[0-9]+-[0-9]+\/desc$/ { entry = $0; count++ }
+        /^bardwidth-[0-9]+\.[0-9]+\.[0-9]+(\.0)?-[0-9]+\/desc$/ { entry = $0; count++ }
         END { if (count != 1) exit 1; print entry }
     ') || fail 'The current database must contain one Bardwidth package.'
     previous=$(bsdtar -xOf "$existing_db" "$desc_entry" | awk '
         $0 == "%VERSION%" { getline; print; found = 1 }
         END { if (!found) exit 1 }
     ') || fail 'The release version is missing from the current database.'
-    [[ $previous =~ ^[0-9]+\.[0-9]+\.[0-9]+-[0-9]+$ ]] ||
+    [[ $previous =~ ^[0-9]+\.[0-9]+\.[0-9]+(\.0)?-[0-9]+$ ]] ||
         fail 'The current repository version has an unexpected format.'
     order=$(vercmp "$full_version" "$previous")
     if (( order < 0 )); then
