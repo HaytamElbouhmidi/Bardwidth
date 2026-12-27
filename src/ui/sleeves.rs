@@ -69,7 +69,7 @@ fn project_button(ui: &mut Ui, icon: widgets::Icon, label: &str, url: &str) {
     let fill = if active { p.pale } else { p.surface };
     let edge = if active { p.accent_text } else { p.rule };
     let painter = ui.painter();
-    painter.rect(rect, 8, fill, Stroke::new(1., edge), StrokeKind::Inside);
+    painter.rect(rect, 8, fill, Stroke::new(1_f32, edge), StrokeKind::Inside);
     let text = painter.layout_no_wrap(label.to_owned(), widgets::bold_font(14.), p.text);
     let start = rect.center() - vec2((text.size().x + 24.) / 2., 0.);
     widgets::draw_icon(painter, icon, start + vec2(8., 0.), 16., p.accent_text);
