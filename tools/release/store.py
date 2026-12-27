@@ -1,6 +1,8 @@
 """Submit one verified Bardwidth update. The check command only reads account state."""
 
 import base64
+from copy import deepcopy
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -8,6 +10,7 @@ import re
 import sys
 import tempfile
 import time
+import zipfile
 from urllib.error import HTTPError
 from urllib.parse import urlencode, urlsplit, parse_qs
 from urllib.request import Request, build_opener
@@ -130,14 +133,29 @@ def settings(data):
             "Expected free publication, an existing listing and automatic release.")
     return {key: data.get(key) for key in (
         "pricing", "listings", "visibility", "targetPublishMode", "applicationCategory",
-        "allowTargetFutureDeviceFamilies", "hasExternalInAppProducts", "packageRollout",
+        "allowTargetFutureDeviceFamilies", "hasExternalInAppProducts", "packageRollout", "notesForCertification",
     )}
 
 
-def check_draft(data, sid, published, old_name, filename):
+def refresh_version_text(draft, previous, version):
+    """Update the version in our existing Store copy, preserving other numbers and links."""
+    def refresh(text):
+        return re.sub(rf"(?<![\w.]){re.escape(previous)}(?!\w|\.\d)", version, text)
+
+    for listing in draft["listings"].values():
+        for fields in [listing.get("baseListing") or {}, *(listing.get("platformOverrides") or {}).values()]:
+            if fields.get("releaseNotes"):
+                fields["releaseNotes"] = refresh(fields["releaseNotes"])
+    notes = refresh(draft.get("notesForCertification") or "")
+    if SUPPORT not in notes and "buttons open GitHub, Ko-fi and Patreon" not in notes:
+        notes = (notes + "\n\n" + SUPPORT).strip()
+    draft["notesForCertification"] = notes
+
+
+def check_draft(data, sid, expected, old_name, filename):
     require(data["id"] == sid and data["status"] == "PendingCommit"
             and not (data.get("statusDetails") or {}).get("errors")
-            and settings(data) == published,
+            and settings(data) == expected,
             "Microsoft returned a changed or invalid draft. Stopped before commit.")
     packages = [(p["fileName"], p["fileStatus"]) for p in data["applicationPackages"]]
     require(sorted(packages) in ([(filename, "PendingUpload")],
@@ -174,12 +192,11 @@ def submit(store, filename, version, archive, recheck, wait=time.sleep):
         "minimumDirectXVersion": old.get("minimumDirectXVersion") or "None",
         "minimumSystemRam": old.get("minimumSystemRam") or "None",
     })
-    notes = draft.get("notesForCertification") or ""
-    if SUPPORT not in notes:
-        draft["notesForCertification"] = (notes + "\n\n" + SUPPORT).strip()
+    refresh_version_text(draft, previous["version"], version)
+    expected = deepcopy(settings(draft))
     path = "/submissions/" + sid
     updated = store.api("PUT", path, draft)
-    check_draft(updated, sid, published, previous["fileName"], filename)
+    check_draft(updated, sid, expected, previous["fileName"], filename)
     store.upload(updated["fileUploadUrl"], archive)
     recheck()
     current = store.api("GET")
@@ -187,7 +204,7 @@ def submit(store, filename, version, archive, recheck, wait=time.sleep):
     require((current.get("pendingApplicationSubmission") or {}).get("id") == sid
             and current.get("lastPublishedApplicationSubmission") == app["lastPublishedApplicationSubmission"],
             "Store submission changed during upload. Stopped before commit.")
-    check_draft(store.api("GET", path), sid, published, previous["fileName"], filename)
+    check_draft(store.api("GET", path), sid, expected, previous["fileName"], filename)
     result = store.api("POST", path + "/commit")
     for _ in range(40):
         status = result["status"]
@@ -228,8 +245,11 @@ def main(command):
         require(version == tag[1:] + ".0", "Store package version must match the application release.")
         if manual:
             resolve.resolve(get, tag, sha)
+            with zipfile.ZipFile(archive) as bundle, bundle.open(filename) as msix:
+                digest = hashlib.file_digest(msix, "sha256").hexdigest()
             message = (f"Verified {filename} for {tag}. Microsoft federation is not configured. "
-                       "No API submission was made. Use the Bardwidth-Microsoft-Store-input "
+                       f"No API submission was made. Commit {sha}. MSIX SHA256 {digest}. "
+                       "Use the Bardwidth-Microsoft-Store-input "
                        "artifact in Partner Center if this version has not already been submitted.")
             print("::warning::" + message)
             with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as summary:

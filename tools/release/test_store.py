@@ -1,10 +1,12 @@
 """Exercise Partner Center updates with no credentials and no network access."""
 
 from copy import deepcopy
+import hashlib
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
+import zipfile
 
 import store
 from resolve import Rejected
@@ -72,6 +74,23 @@ class Updates(unittest.TestCase):
         self.assertEqual([p["fileStatus"] for p in self.service.draft["applicationPackages"]],
                          ["PendingDelete", "PendingUpload"])
 
+    def test_next_version_in_store_copy_only(self):
+        listing = {"baseListing": {"title": "Bardwidth", "releaseNotes": "Bardwidth 2.0.2.0 is free.",
+                                   "features": ["Play music"], "images": [{"fileName": "2.0.2.0.png"}]},
+                   "platformOverrides": {"Desktop": {"releaseNotes": "Install 2.0.2.0."}}}
+        self.service.live["listings"] = {"en-us": deepcopy(listing)}
+        self.service.live["applicationPackages"][0]["version"] = "2.0.2.0"
+        self.service.live["notesForCertification"] = (
+            "Bardwidth 2.0.2.0. Check that the installed version reads 2.0.2.0. Keep 2.0.2.01 and 12.0.2.0. "
+            "The buttons open GitHub, Ko-fi and Patreon in the default browser.")
+        store.submit(self.service, NAME.replace("2.0.2.0", "2.0.10.0"), "2.0.10.0", Path("new.zip"), self.check)
+        listing["baseListing"]["releaseNotes"] = "Bardwidth 2.0.10.0 is free."
+        listing["platformOverrides"]["Desktop"]["releaseNotes"] = "Install 2.0.10.0."
+        self.assertEqual(self.service.draft["listings"], {"en-us": listing})
+        self.assertEqual(self.service.draft["notesForCertification"],
+                         "Bardwidth 2.0.10.0. Check that the installed version reads 2.0.10.0. "
+                         "Keep 2.0.2.01 and 12.0.2.0. The buttons open GitHub, Ko-fi and Patreon in the default browser.")
+
     def test_wrong_product_or_unpublished_or_pending(self):
         for edit in ({"id": "other"}, {"packageIdentityName": "other"}, {"publisherName": "other"},
                      {"lastPublishedApplicationSubmission": None}, {"pendingApplicationSubmission": {"id": "12"}}):
@@ -104,6 +123,8 @@ class Updates(unittest.TestCase):
 
     def test_same_id_edits_block_commit(self):
         for change in (lambda d: d.update(listings={}), lambda d: d.update(visibility="Private"),
+                       lambda d: d.update(notesForCertification="Modified concurrently"),
+                       lambda d: d["listings"]["en-us"].update(title="Other title"),
                        lambda d: d["applicationPackages"].append(d["applicationPackages"][1]),
                        lambda d: d.update(statusDetails={"errors": [{"code": 1}]})):
             self.service = Fake()
@@ -129,9 +150,14 @@ class Updates(unittest.TestCase):
     @patch.dict("os.environ", {"GITHUB_REF": "refs/heads/main", "GITHUB_REPOSITORY": store.resolve.REPOSITORY,
                                "RELEASE_TAG": "v2.0.2", "RELEASE_SHA": "a" * 40, "GH_TOKEN": "test"}, clear=True)
     def test_unlinked_store_verifies_release_and_requires_manual_submission(self):
+        def package(source, tag, archive):
+            with zipfile.ZipFile(archive, "x") as bundle:
+                bundle.writestr(NAME, b"verified fixture")
+            return NAME, "2.0.2.0"
+
         with (tempfile.TemporaryDirectory() as temp, patch.object(store, "assertion"),
               patch.object(store.resolve, "github"), patch.object(store.resolve, "resolve") as resolve,
-              patch.object(store.store_package, "prepare", return_value=(NAME, "2.0.2.0")) as prepare,
+              patch.object(store.store_package, "prepare", side_effect=package) as prepare,
               patch.object(store, "authenticate") as authenticate):
             summary = Path(temp) / "summary"
             store.os.environ["GITHUB_STEP_SUMMARY"] = str(summary)
@@ -140,6 +166,8 @@ class Updates(unittest.TestCase):
             resolve.assert_called_once()
             authenticate.assert_not_called()
             self.assertIn("No API submission was made", summary.read_text(encoding="utf-8"))
+            digest = hashlib.sha256(b"verified fixture").hexdigest()
+            self.assertIn(f"Commit {'a' * 40}. MSIX SHA256 {digest}.", summary.read_text(encoding="utf-8"))
             store.os.environ["STORE_CLIENT_ID"] = "incomplete"
             authenticate.side_effect = Rejected("Missing tenant")
             with self.assertRaises(Rejected):
