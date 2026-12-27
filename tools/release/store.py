@@ -20,7 +20,7 @@ PRODUCT = "9N2RZRHL8C8H"
 SERVICE = "https://manage.devcenter.microsoft.com"
 BASE = f"{SERVICE}/v1.0/my/applications/{PRODUCT}"
 AUDIENCE = "api://AzureADTokenExchange"
-SUPPORT = ("Settings > Credits links to Ko-fi and Patreon in the default browser. "
+SUPPORT = ("Settings > Credits opens GitHub, Ko-fi and Patreon in the default browser. "
            "Support is optional. Bardwidth collects no financial data and unlocks no paid features.")
 UUID = re.compile(r"[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}")
 HTTP = build_opener(resolve.NoRedirect())
@@ -206,11 +206,12 @@ def main(command):
             "Run Store publishing from Bardwidth main.")
     require(command in ("check", "submit"), "Expected check or submit.")
     oidc = assertion()
-    if command == "check" and not os.getenv("STORE_TENANT_ID") and not os.getenv("STORE_CLIENT_ID"):
-        print("GitHub identity verified. Microsoft federation is not configured yet.")
-        return
-    store = Store(authenticate(oidc))
+    manual = not os.getenv("STORE_TENANT_ID") and not os.getenv("STORE_CLIENT_ID")
     if command == "check":
+        if manual:
+            print("GitHub identity verified. Microsoft federation is not configured yet.")
+            return
+        store = Store(authenticate(oidc))
         app = store.api("GET")
         identity(app)
         print("Microsoft API access confirmed. Live release", bool(app.get("lastPublishedApplicationSubmission")),
@@ -223,6 +224,16 @@ def main(command):
     with tempfile.TemporaryDirectory() as work:
         archive = Path(work) / "submission.zip"
         filename, version = store_package.prepare(Path("store-input"), tag, archive)
+        if manual:
+            resolve.resolve(get, tag, sha)
+            message = (f"Verified {filename} for {tag}. Microsoft federation is not configured. "
+                       "No API submission was made. Use the Bardwidth-Microsoft-Store-input "
+                       "artifact in Partner Center if this version has not already been submitted.")
+            print("::warning::" + message)
+            with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as summary:
+                print("### Manual Microsoft Store submission\n\n" + message, file=summary)
+            return
+        store = Store(authenticate(oidc))
         submit(store, filename, version, archive, lambda: resolve.resolve(get, tag, sha))
 
 

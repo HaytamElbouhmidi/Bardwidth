@@ -170,7 +170,9 @@ Bundling the helpers removes their first-use executable download from the Store 
 | Audience | `api://AzureADTokenExchange` |
 | Subject | `repo:HaytamElbouhmidi@324233701/Bardwidth@1492208249:environment:windows-store-publish` |
 
-For releases after v1.0.0, the Windows runner builds the tagged commit and saves the MSIX. A separate job on `main` checks the product, publisher, architecture, version, manifest and file hashes. It requests a short-lived Entra token and uses the [Microsoft Store submission API](https://learn.microsoft.com/en-us/windows/uwp/monetize/manage-app-submissions) to replace the x64 package. It preserves the published listing and free automatic publication settings and adds a note about the optional support links.
+For releases after v1.0.0, the Windows runner builds the tagged commit and saves the MSIX. A separate job on `main` checks the product, publisher, architecture, version, manifest and file hashes. When both Microsoft IDs are absent, the job verifies the release, warns that the MSIX needs manual submission and stops before contacting Microsoft. A partial configuration fails.
+
+With both IDs configured, the job requests a short-lived Entra token and uses the [Microsoft Store submission API](https://learn.microsoft.com/en-us/windows/uwp/monetize/manage-app-submissions) to replace the x64 package. It preserves the published listing and free automatic publication settings and adds a note about the optional support links.
 
 If another draft or review is pending, the job stops without changing it. If an error occurs after draft creation, review that specific submission before retrying. The job never deletes a submission. Avoid editing an API-created draft in Partner Center while the API is processing it. A successful commit starts Microsoft processing. Check Partner Center for the final certification result.
 

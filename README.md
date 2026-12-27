@@ -1,8 +1,10 @@
 # Bardwidth
 
-**[Download Windows ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip)** · **[Linux setup](#linux-setup)** · [Latest published release](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · [What's new in 1.0](docs/release-v1.0.0.md) · [Credits](#credits)
-
 Bardwidth is a desktop music player for Windows and Linux that follows the pace of your game. It compares sound and movement with the last few minutes of play. A quiet stretch of exploration can bring in a slower track. When a fight breaks out, Bardwidth can crossfade to something faster. You choose how long each song gets before the music can change.
+
+[![Get Bardwidth from Microsoft](https://get.microsoft.com/images/en-us%20dark.svg)](https://apps.microsoft.com/detail/9N2RZRHL8C8H)
+
+**[Windows ZIP on GitHub](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip)** · **[Linux setup](#linux-setup)** · [Latest release](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · [What's new in 1.0.1](docs/release-v1.0.1.md) · [Credits](#credits)
 
 ![The current track, game activity, music energy and next three songs in the dark player](docs/now-playing-dark-v1.0.0.png)
 
@@ -10,7 +12,7 @@ Use **Play music** to get started, or choose **Add music** to bring in local fil
 
 [First launch](docs/welcome-v1.0.0.png) · [Adding local music](docs/local-start-v1.0.0.png) · [Compact player](docs/now-playing-compact-v1.0.0.png) · [Light mode](docs/now-playing-light-v1.0.0.png)
 
-*These screenshots and recordings show the native 1.0.0 interface on Linux with labeled sample data. Windows uses the same player. The download links point to the latest published build.*
+*The Credits preview shows 1.0.1 on Windows. The other screenshots and recordings show 1.0.0 on Linux. Both use sample data. Microsoft Store and GitHub releases can arrive at different times.*
 
 ## Find your way around
 
@@ -46,13 +48,17 @@ These shortcuts work in the Bardwidth window. Press **F1** to see them in the ap
 
 ## Windows setup
 
-Download the [Windows x64 ZIP](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip), select **Extract All**, and open **Bardwidth.exe**. Pick a folder you can write to, such as a Bardwidth folder in Documents. Keep the extracted files together and leave the executable named **Bardwidth.exe**. This full download includes the verified YouTube playback helpers and on-device recognition models. You do not need to install Node.js, yt-dlp or Python yourself.
+**Microsoft Store.** [Install Bardwidth from the Microsoft Store](https://apps.microsoft.com/detail/9N2RZRHL8C8H) to let Windows manage installation and updates. To check for a new version, open the Microsoft Store and go to **Downloads**. Bardwidth's portable updater stays off for this copy.
 
-The Windows 1.0.0 executable is unsigned. Windows may show an unknown publisher or SmartScreen warning. You can [verify your GitHub download](#verify-downloads) before extracting it. Microsoft Store certification is separate.
+**Portable ZIP.** Download the [Windows x64 ZIP from GitHub](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip), [verify the download](#verify-downloads), then select **Extract All** and open **Bardwidth.exe**. Choose a folder you can write to, such as a Bardwidth folder in Documents. Keep the extracted files together and leave the executable named **Bardwidth.exe**. The full ZIP includes the YouTube playback helpers and on-device recognition models. You do not need to install Node.js, yt-dlp or Python yourself.
+
+The portable executable is unsigned while SignPath reviews Bardwidth's application. Windows may show an unknown publisher or SmartScreen warning for the GitHub download.
 
 If you have v0.8.1 or earlier, close that copy and download the ZIP once to get the updater. Your music folders, ratings, queue and profiles are stored separately.
 
 ### Update on Windows
+
+For the **portable ZIP** installation, follow these steps.
 
 1. Open **Settings → Updates** and select **Check for updates**. Older versions label this area **App updates**.
 2. If a newer version is available, select **Update and restart** when you are ready to stop playback. Bardwidth downloads the Windows ZIP, verifies its SHA-256 checksum and bundled components, replaces the app files and reopens.
@@ -238,19 +244,19 @@ These short recordings use actual clicks in the native app with sample data.
 
 ## Credits
 
-Bardwidth shows embedded covers and YouTube thumbnails first. When artwork is missing, the player uses a pixel-art scene for the song’s mood. Unclassified tracks get the cabin. The covers work offline and follow any mood corrections you make.
+Open **Settings → Credits** to see each cover and visit the artist’s page. The **[GitHub](https://github.com/HaytamElbouhmidi/Bardwidth)**, **[Ko-fi](https://ko-fi.com/haytamelbouhmidi)** and **[Patreon](https://www.patreon.com/c/HaytamElbouhmidi)** buttons open in your browser. Supporting Bardwidth is optional. All features are free.
 
 | Any mood | Ambient | Tense | Energetic | Epic | Somber |
 | --- | --- | --- | --- | --- | --- |
 | <img src="https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/3a6740ebd5181eac69e05780539eceab36cac9cc/assets/moods/any.png" alt="Cabin in the mountains" width="94"> | <img src="https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/3a6740ebd5181eac69e05780539eceab36cac9cc/assets/moods/ambient.png" alt="Green tree in a forest" width="94"> | <img src="https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/3a6740ebd5181eac69e05780539eceab36cac9cc/assets/moods/tense.png" alt="Blue shadows in the woods" width="94"> | <img src="https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/3a6740ebd5181eac69e05780539eceab36cac9cc/assets/moods/energetic.png" alt="Orange sunset" width="94"> | <img src="https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/3a6740ebd5181eac69e05780539eceab36cac9cc/assets/moods/epic.png" alt="Sunlit mountain peaks" width="94"> | <img src="https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/3a6740ebd5181eac69e05780539eceab36cac9cc/assets/moods/somber.png" alt="City at dusk" width="94"> |
 
-Thank you to the artists who shared these scenes under [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). Each artist’s project page states that no generative AI was used.
+Thank you to the artists who shared these scenes under CC0.
 
 - **KARSIORI STUDIO** made the cabin for **Any mood** and the peaks for **Epic** in [Mountains](https://karsiori.itch.io/free-pixel-art-mountains-tileset-and-backgrounds), the trees for **Tense** in [Woods](https://karsiori.itch.io/woods-tileset-and-background), and the skyline for **Somber** in [City Landscape Version 2](https://karsiori.itch.io/free-pixel-art-city-landscape-version-2-parralax).
 - **Vladimir Hovakimyan (Val_DeMar)** made the glowing tree for **Ambient** in [Ambient Forest](https://val-demar.itch.io/ambient-forest).
 - **Gianqui** made the sunset for **Energetic** in [Pixel Skies](https://gianqui.itch.io/pixel-skies).
 
-Open **[Settings → Credits](docs/settings-credits-v1.0.0.png)** in Bardwidth for the gallery and links to the original packs. The [source images and crop details](https://github.com/HaytamElbouhmidi/Bardwidth/blob/3a6740ebd5181eac69e05780539eceab36cac9cc/assets/moods/README.md) are available in the repository.
+[Preview Credits in 1.0.1](docs/settings-credits-v1.0.1.png) · [Source images and crop details](https://github.com/HaytamElbouhmidi/Bardwidth/blob/3a6740ebd5181eac69e05780539eceab36cac9cc/assets/moods/README.md)
 
 ## Start playing
 
@@ -698,7 +704,7 @@ Bardwidth reads the system level meter for game volume. It does not record, save
 
 **Online services.** YouTube searches send search terms to [Google](https://policies.google.com/privacy). Automatic discovery can use terms derived from your game or current track. Playback and playlist requests include video or playlist IDs. Visible YouTube tracks can request thumbnails from `i.ytimg.com` using the saved video ID. Bardwidth caches up to 96 images in memory and uses [local mood art](#credits) if a cover is missing.
 
-Update checks and portable updates contact [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). Automatic checks are off by default. When a playback helper is missing, YouTube features can download it from GitHub or [Node.js](https://privacy-policy.openjsf.org/). These services receive your IP address when you connect. [Microsoft's privacy statement](https://privacy.microsoft.com/privacystatement) covers the Microsoft Store.
+Portable update checks and downloads contact [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). Automatic checks are off by default for portable copies. When a playback helper is missing, portable copies can download it from GitHub or [Node.js](https://privacy-policy.openjsf.org/). These services receive your IP address when you connect. Microsoft Store installations get updates and bundled helpers through the Store. [Microsoft's privacy statement](https://privacy.microsoft.com/privacystatement) covers the Microsoft Store.
 
 The game, anime, film and artist lists are part of the app, so checking a song sends nothing. The system media controls receive the title, artist, album and length of the current song, and for YouTube songs the address of its public thumbnail. Local cover images and file locations stay in Bardwidth.
 

@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
@@ -124,6 +125,25 @@ class Updates(unittest.TestCase):
             with self.assertRaises(Rejected):
                 self.run_update()
             self.assertEqual(self.service.calls.count(("POST", "/submissions/11/commit")), 1)
+
+    @patch.dict("os.environ", {"GITHUB_REF": "refs/heads/main", "GITHUB_REPOSITORY": store.resolve.REPOSITORY,
+                               "RELEASE_TAG": "v1.0.1", "RELEASE_SHA": "a" * 40, "GH_TOKEN": "test"}, clear=True)
+    def test_unlinked_store_verifies_release_and_requires_manual_submission(self):
+        with (tempfile.TemporaryDirectory() as temp, patch.object(store, "assertion"),
+              patch.object(store.resolve, "github"), patch.object(store.resolve, "resolve") as resolve,
+              patch.object(store.store_package, "prepare", return_value=(NAME, "2.0.1.0")) as prepare,
+              patch.object(store, "authenticate") as authenticate):
+            summary = Path(temp) / "summary"
+            store.os.environ["GITHUB_STEP_SUMMARY"] = str(summary)
+            store.main("submit")
+            prepare.assert_called_once()
+            resolve.assert_called_once()
+            authenticate.assert_not_called()
+            self.assertIn("No API submission was made", summary.read_text(encoding="utf-8"))
+            store.os.environ["STORE_CLIENT_ID"] = "incomplete"
+            authenticate.side_effect = Rejected("Missing tenant")
+            with self.assertRaises(Rejected):
+                store.main("submit")
 
     @patch.dict("os.environ", {"GITHUB_REF": "refs/tags/v1.0.1"}, clear=True)
     def test_denies_non_main_requests(self):
