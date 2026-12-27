@@ -493,7 +493,14 @@ impl App {
         ui.label(concat!("Installed version  ", env!("CARGO_PKG_VERSION")));
         if matches!(self.updates.status, Status::PackageManaged) {
             #[cfg(windows)]
-            ui.label("Update Bardwidth through Microsoft Store or your package provider.");
+            {
+                ui.label(concat!(
+                    "Windows package  ",
+                    env!("CARGO_PKG_VERSION"),
+                    ".0"
+                ));
+                ui.label("Update Bardwidth through Microsoft Store or your package provider.");
+            }
             #[cfg(target_os = "linux")]
             ui.label("Update Bardwidth through your distribution's software updater.");
             return;

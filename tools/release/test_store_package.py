@@ -15,12 +15,12 @@ else:
     import store_package as store
 
 
-TAG = "v1.0.1"
-NAME = "Bardwidth-Store-x64-2.0.1.0.msix"
+TAG = "v2.0.2"
+NAME = "Bardwidth-Store-x64-2.0.2.0.msix"
 EXE = b"fixture executable"
 MANIFEST = f"""<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10">
   <Identity Name="{store.IDENTITY}" Publisher="{store.PUBLISHER}"
-            Version="2.0.1.0" ProcessorArchitecture="x64"/>
+            Version="2.0.2.0" ProcessorArchitecture="x64"/>
   <Applications><Application Id="Bardwidth" Executable="Bardwidth.exe"/></Applications>
 </Package>"""
 
@@ -47,7 +47,7 @@ class StorePackage(unittest.TestCase):
                 archive.writestr(extra, b"extra")
         self.fields = {
             "IdentityName": store.IDENTITY, "Publisher": store.PUBLISHER,
-            "ApplicationVersion": "1.0.1", "PackageVersion": "2.0.1.0", "Package": NAME,
+            "ApplicationVersion": "2.0.2", "PackageVersion": "2.0.2.0", "Package": NAME,
             "Sha256": hashlib.sha256(self.path.read_bytes()).hexdigest(),
             "ApplicationSha256": hashlib.sha256(EXE).hexdigest(),
         }
@@ -62,16 +62,34 @@ class StorePackage(unittest.TestCase):
         folder = self.source / "package"
         folder.mkdir()
         (folder / "AppxManifest.xml").write_bytes(MANIFEST.encode())
-        self.assertEqual(store.prepare(self.source, TAG, self.output), (NAME, "2.0.1.0"))
+        self.assertEqual(store.prepare(self.source, TAG, self.output), (NAME, "2.0.2.0"))
         with zipfile.ZipFile(self.output) as upload:
             self.assertEqual(upload.namelist(), [NAME])
             self.assertEqual(upload.read(NAME), self.path.read_bytes())
 
-    def test_bad_tags_and_range(self):
-        for tag in ["v1.0.0", "1.0.1", "v1.0.01", "v1.0.1-rc", "v1.0.1/../", "v65535.0.1",
-                    "v1.65536.1", "v1.0.65536"]:
+    def test_version_alignment_and_legacy_packages(self):
+        versions = [
+            ("v0.19.0", "1.19.0.0"), ("v1.0.0", "2.0.0.0"), ("v1.0.1", "2.0.1.0"),
+            ("v2.0.2", "2.0.2.0"), ("v2.0.10", "2.0.10.0"), ("v2.1.0", "2.1.0.0"),
+            ("v3.0.0", "3.0.0.0"), ("v65535.65535.65535", "65535.65535.65535.0"),
+        ]
+        for tag, expected in versions:
+            with self.subTest(tag=tag):
+                self.assertEqual(store.package_version(tag), expected)
+
+    def test_bad_tags_collisions_and_range(self):
+        for tag in ["1.0.1", "v2.0.02", "v2.0.2-rc", "v2.0.2/../", "v2.0.2\n",
+                    "v1.0.2", "v1.1.0", "v2.0.0", "v2.0.1",
+                    "v65536.0.1", "v2.65536.1", "v2.0.65536"]:
+            with self.subTest(tag=tag), self.assertRaises(store.Rejected):
+                store.package_version(tag)
+        for tag in ["v1.0.1", "v2.0.3", "v3.0.2"]:
             with self.subTest(tag=tag):
                 self.reject(tag)
+
+    def test_rejects_offset_in_new_manifest(self):
+        self.make_package(manifest=MANIFEST.replace("2.0.2.0", "3.0.2.0"))
+        self.reject()
 
     def test_report_must_match_each_field(self):
         for field in self.fields:
@@ -97,7 +115,7 @@ class StorePackage(unittest.TestCase):
         for text in [None, "invalid XML", "<!DOCTYPE Package>" + MANIFEST, " " * (store.MIB + 1),
                      MANIFEST.replace("</Applications>", '<Application Id="Other"/></Applications>'),
                      *(MANIFEST.replace(value, "wrong") for value in [
-                         store.IDENTITY, store.PUBLISHER, "2.0.1.0", "x64", "Bardwidth.exe",
+                         store.IDENTITY, store.PUBLISHER, "2.0.2.0", "x64", "Bardwidth.exe",
                          'Id="Bardwidth"', "foundation/windows10"])]:
             self.make_package(manifest=text)
             self.reject()

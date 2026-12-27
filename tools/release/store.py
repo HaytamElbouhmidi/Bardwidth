@@ -218,12 +218,14 @@ def main(command):
               "Pending submission", bool(app.get("pendingApplicationSubmission")))
         return
     tag, sha = os.environ["RELEASE_TAG"], os.environ["RELEASE_SHA"]
-    require(resolve.version(tag) > (1, 0, 0), "Only updates after the initial release may be submitted.")
+    require(resolve.version(tag) >= store_package.FIRST_ALIGNED_VERSION,
+            "New Store submissions require Bardwidth 2.0.2 or later.")
     resolve.sha(sha)
     get = resolve.github(os.environ["GH_TOKEN"])
     with tempfile.TemporaryDirectory() as work:
         archive = Path(work) / "submission.zip"
         filename, version = store_package.prepare(Path("store-input"), tag, archive)
+        require(version == tag[1:] + ".0", "Store package version must match the application release.")
         if manual:
             resolve.resolve(get, tag, sha)
             message = (f"Verified {filename} for {tag}. Microsoft federation is not configured. "

@@ -1,13 +1,13 @@
 name: Sign and publish Linux v2
+run-name: "Sign Linux packages for ${{ inputs.release_tag || 'the latest stable release' }}"
 on:
   workflow_dispatch:
-  workflow_call:
     inputs:
       release_tag:
-        required: true
+        description: Stable tag from the release job (leave both inputs blank for recovery)
         type: string
       release_sha:
-        required: true
+        description: Exact commit for the stable tag
         type: string
 
 permissions:
@@ -39,7 +39,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.release_tag }}
           RELEASE_SHA: ${{ inputs.release_sha }}
-          MANUAL_REPAIR: ${{ github.event_name == 'workflow_dispatch' && github.workflow_ref == 'HaytamElbouhmidi/Bardwidth/.github/workflows/linux-v2.yml@refs/heads/main' }}
+          MANUAL_REPAIR: ${{ !inputs.release_tag && !inputs.release_sha && github.event_name == 'workflow_dispatch' && github.workflow_ref == 'HaytamElbouhmidi/Bardwidth/.github/workflows/linux-v2.yml@refs/heads/main' }}
         run: python3 linux/verify_v2_release.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

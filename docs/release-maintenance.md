@@ -2,7 +2,7 @@
 
 ## Publish a stable release
 
-1. Update the Bardwidth version in Cargo.toml, Cargo.lock, the portable installer and the Store asset manifest together. Use a new stable version higher than the last one.
+1. Update the Bardwidth version in Cargo.toml, Cargo.lock, the portable installer and the Store asset manifest together. Use a new stable version higher than the last one. Starting at 2.0.2, the app, GitHub and Linux use the same three numbers. [Store packaging](windows-publishing.md#reserved-product-identity) appends `.0` to that version.
 2. Use the existing `Release Bardwidth vX.Y.Z` commit on `main` to build and publish all desktop downloads. Alternatively, publish a GitHub release tagged `vX.Y.Z` from the matching commit on `main`. Use the first method when you want GitHub to create the Windows portable ZIPs too.
 3. Check [Desktop builds](https://github.com/HaytamElbouhmidi/Bardwidth/actions/workflows/windows.yml) for the automated release, or [Distribute stable Bardwidth release](https://github.com/HaytamElbouhmidi/Bardwidth/actions/workflows/distribute.yml) for a release published in GitHub. Both paths verify that the release is the newest published stable version and that the tag matches Cargo and main history. Drafts, prereleases and bare tag pushes do not publish updates.
 
@@ -54,7 +54,7 @@ portable-update.json
 `version.txt` contains the exact release version followed by a newline. The marker is generated from Cargo metadata and has this schema:
 
 ```json
-{"format":1,"product":"Bardwidth","distribution":"portable-linux-x64","version":"0.19.0"}
+{"format":1,"product":"Bardwidth","distribution":"portable-linux-x64","version":"2.0.2"}
 ```
 
 The validator rejects links, special files, repeated or unsupported paths, unknown marker fields, mismatched versions, an executable with the wrong ELF architecture, and oversized archive contents. It assigns known file permissions instead of trusting archive modes. The updater accepts user-owned writable portable folders and rejects system-managed installation paths. It never requests elevated privileges or changes package-manager trust.
@@ -83,7 +83,7 @@ The v0.19.0 packaging configuration uses the unchanged official PP-OCRv6 tiny ON
 
 `windows/store-assets.json` records the exact external and embedded model sizes, SHA-256 values, and pinned upstream recognition revisions. Both desktop packaging jobs and Store packaging use those external download pins. `tools/gameplay/fetch.py --models` fetches the same v0.19.0 pair for reproduction. The application verifies model bytes before loading. Attribution, upstream configurations, dictionaries and the complete PaddleOCR Apache 2.0 license are recorded in [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md). The detector retains its separate CC BY-SA 4.0 notice.
 
-The portable installer selects fixed model pins by the requested release family. v0.18.x accepts the original 9,713,177-byte recognizer with SHA-256 `86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5`. v0.19.x through v0.25.x and v1.0.x accept the 4,462,639-byte v6 recognizer with SHA-256 `9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6`. Both require the same 2,499,479-byte detector. Fresh installation and validation of an existing portable copy use the same version-specific size and hash checks. This lets the installer on main install or migrate v0.18 as well as later releases. A new release raises the version in `Cargo.toml`, `linux/install-portable.py` and `windows/store-assets.json` together, and the installer tests compare all three. Unknown release families and model substitutions are rejected until their pins receive an explicit maintenance update.
+The portable installer selects fixed model pins by the requested release family. v0.18.x accepts the original 9,713,177-byte recognizer with SHA-256 `86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5`. v0.19.x through v0.25.x, v1.0.x and v2.0.x accept the 4,462,639-byte v6 recognizer with SHA-256 `9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6`. Both recognizers require the same 2,499,479-byte detector. Fresh installation and validation of an existing portable copy use the same version-specific size and hash checks. This lets the installer on main install or migrate v0.18 as well as later releases. A new release raises the version in `Cargo.toml`, `linux/install-portable.py` and `windows/store-assets.json` together, and the installer tests compare all three. Unknown release families and model substitutions are rejected until their pins receive an explicit maintenance update.
 
 From v0.18.0, `src/game_text/detector_model.rs` adapts the verified detector in memory from a spatial shape of 800 rows by 600 columns to 384 rows by 640 columns. It adjusts the twelve corresponding INT64 crop endpoints. Learned weights, biases, operator attributes and classification thresholds remain unchanged, and the original detector file is never rewritten.
 
@@ -102,7 +102,9 @@ The [v2 installer](linux-v2.md) rejects existing Bardwidth package files and rep
 
 ### Publish and verify v2
 
-[Sign and publish Linux v2](../.github/workflows/linux-v2.yml) runs after desktop publication. To retry, run it manually from `main`. It checks the latest stable release against Cargo and GitHub’s SHA-256 digest. Version 1.0.0 uses a pinned archive digest. Later releases also require the desktop build attestation for the tagged commit.
+After desktop publication, [the distribution workflow](../.github/workflows/distribute.yml) starts [Sign and publish Linux v2](../.github/workflows/linux-v2.yml) on `main` with the verified tag and commit. It waits for that run to finish. Only the package jobs in the separate Linux run read the signing subkey. For a manual retry of the latest stable release, run the Linux workflow from `main` with both inputs blank.
+
+The signing workflow checks the latest stable release against Cargo and GitHub’s SHA-256 digest. Version 1.0.0 uses a pinned archive digest. Later releases also require the desktop build attestation for the tagged commit.
 
 Only the dedicated signing subkey `85A3CC6E7E8B32949B9D0621B8DDF60117CDAEB0` belongs in the `linux-signing-v2` environment secret `BARDWIDTH_SIGNING_KEY_V2`. [The signing script](../linux/sign-v2.sh) checks the key against [the public certificate](../linux/bardwidth-v2.asc) and rejects a private primary key. Keep the primary key and recovery material out of CI. Renew the signing subkey and publish the updated certificate before December 25, 2028 UTC.
 

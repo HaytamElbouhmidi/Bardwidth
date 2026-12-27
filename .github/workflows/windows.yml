@@ -577,7 +577,7 @@ jobs:
   distribute:
     needs: release
     permissions:
-      actions: read
+      actions: write
       contents: write
       attestations: read
       id-token: write

@@ -20,6 +20,19 @@ IDENTITY = "HaytamElbouhmidi.Bardwidth"
 PUBLISHER = "CN=B702CC28-F095-4F46-B7A0-B45BF683BBD6"
 NS = "{http://schemas.microsoft.com/appx/manifest/foundation/windows10}"
 MIB = 1024 * 1024
+FIRST_ALIGNED_VERSION = (2, 0, 2)
+
+
+def package_version(tag: str) -> str:
+    """Match the release tag, with the historical offset only for archived releases."""
+    release = version(tag)
+    require(max(release) <= 65535, "Release version exceeds the MSIX range.")
+    major, minor, patch = release
+    if release <= (1, 0, 1):
+        major += 1
+    else:
+        require(release >= FIRST_ALIGNED_VERSION, "App and Store versions align starting at 2.0.2.")
+    return f"{major}.{minor}.{patch}.0"
 
 
 def _check_path(path, directory=False):
@@ -83,9 +96,7 @@ def _check_msix(data, expected, report):
 
 def prepare(source: Path, tag: str, destination: Path) -> tuple[str, str]:
     """Create a new single-file upload ZIP. Never extract or execute the supplied app."""
-    major, minor, patch = version(tag)
-    require(max(major + 1, minor, patch) <= 65535, "Release version exceeds the MSIX range.")
-    expected = f"{major + 1}.{minor}.{patch}.0"
+    expected = package_version(tag)
     filename = f"Bardwidth-Store-x64-{expected}.msix"
     try:
         _check_path(source, directory=True)

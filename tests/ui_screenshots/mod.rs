@@ -1,4 +1,4 @@
-//! Bardwidth v1.0.1 | Native navigation, settings, screenshots and motion captures.
+//! Bardwidth v2.0.2 | Native navigation, settings, screenshots and motion captures.
 
 use super::*;
 use crate::{

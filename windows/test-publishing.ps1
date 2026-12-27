@@ -1,4 +1,4 @@
-# Bardwidth v0.19.0
+# Bardwidth Windows publishing
 # Publishing regression checks without an Azure identity or signing certificate.
 [CmdletBinding()]
 param()
@@ -25,23 +25,40 @@ $pins = @(Get-PinnedRuntimeAssets (Join-Path $root 'src/youtube_runtime.rs'))
 if ($pins.Count -ne 2 -or @($pins | Where-Object { $_.Bytes -le 0 }).Count) {
     throw 'Windows runtime asset parsing failed.'
 }
-if ((Get-StoreVersion '0.19.0') -ne '1.19.0.0' -or (Get-StoreVersion '1.0.2') -ne '2.0.2.0') {
-    throw 'MSIX version mapping changed unexpectedly.'
+$versions = [ordered]@{
+    '0.19.0' = '1.19.0.0'
+    '1.0.0' = '2.0.0.0'
+    '1.0.1' = '2.0.1.0'
+    '2.0.2' = '2.0.2.0'
+    '2.0.10' = '2.0.10.0'
+    '2.1.0' = '2.1.0.0'
+    '3.0.0' = '3.0.0.0'
+    '65535.65535.65535' = '65535.65535.65535.0'
+}
+$previous = [version]'0.0.0.0'
+foreach ($entry in $versions.GetEnumerator()) {
+    $actual = Get-StoreVersion $entry.Key
+    if ($actual -cne $entry.Value -or [version]$actual -le $previous) {
+        throw "Invalid MSIX version $actual for $($entry.Key)."
+    }
+    $previous = [version]$actual
 }
 Assert-Rejected { Get-StoreVersion '0.14.0-preview' }
-Assert-Rejected { Get-StoreVersion '65535.0.0' }
+foreach ($invalidVersion in @('1.0.2', '1.1.0', '2.0.0', '2.0.1', '65536.0.0', '2.65536.0', '2.0.65536', "2.0.2`n")) {
+    Assert-Rejected { Get-StoreVersion $invalidVersion }
+}
 Assert-Rejected { Get-StoreVersion '00.19.0' }
 Assert-Rejected { Get-StoreVersion '0.019.0' }
 Assert-Rejected { Get-StoreVersion '0.19.00' }
 
-$product = @{ ProductName = 'Bardwidth'; ProductVersion = '1.0.0'; FileVersion = '1.0.0' }
-Assert-BardwidthProductInfo -Info ([pscustomobject]$product) -AppVersion '1.0.0'
+$product = @{ ProductName = 'Bardwidth'; ProductVersion = '2.0.2'; FileVersion = '2.0.2' }
+Assert-BardwidthProductInfo -Info ([pscustomobject]$product) -AppVersion '2.0.2'
 foreach ($field in $product.Keys) {
     $invalid = $product.Clone()
-    $invalid[$field] = if ($field -eq 'ProductName') { 'Another app' } else { '0.9.0' }
-    Assert-Rejected { Assert-BardwidthProductInfo -Info ([pscustomobject]$invalid) -AppVersion '1.0.0' }
+    $invalid[$field] = if ($field -eq 'ProductName') { 'Another app' } else { '3.0.2' }
+    Assert-Rejected { Assert-BardwidthProductInfo -Info ([pscustomobject]$invalid) -AppVersion '2.0.2' }
     $invalid[$field] = $null
-    Assert-Rejected { Assert-BardwidthProductInfo -Info ([pscustomobject]$invalid) -AppVersion '1.0.0' }
+    Assert-Rejected { Assert-BardwidthProductInfo -Info ([pscustomobject]$invalid) -AppVersion '2.0.2' }
 }
 
 $packageDirectory = Join-Path ([IO.Path]::GetTempPath()) ('Bardwidth-msix-build-test-' + [guid]::NewGuid().ToString('N'))

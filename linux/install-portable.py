@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bardwidth v1.0.1 | Verified portable installation and explicit package migration."""
+"""Bardwidth v2.0.2 | Verified portable installation and explicit package migration."""
 
 import argparse
 import ctypes
@@ -20,7 +20,7 @@ import urllib.parse
 import urllib.request
 
 
-VERSION = "1.0.1"
+VERSION = "2.0.2"
 REPOSITORY = "HaytamElbouhmidi/Bardwidth"
 RELEASE_API = f"https://api.github.com/repos/{REPOSITORY}/releases/latest"
 ARCHIVE_NAME = "Bardwidth-Linux-x64.tar.gz"
@@ -74,6 +74,10 @@ MODEL_PINS = {
         "vision/text-recognition.onnx": (4_462_639, "9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6"),
     },
     (1, 0): {
+        "vision/text-detection.onnx": (2_499_479, "a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe"),
+        "vision/text-recognition.onnx": (4_462_639, "9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6"),
+    },
+    (2, 0): {
         "vision/text-detection.onnx": (2_499_479, "a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe"),
         "vision/text-recognition.onnx": (4_462_639, "9ef676d6ed3c88256a2d92c640c44f25b0c40947e111b14b8be8f594091563e6"),
     },

@@ -10,7 +10,7 @@ import store
 from resolve import Rejected
 from store_package import IDENTITY, PUBLISHER
 
-NAME = "Bardwidth-Store-x64-2.0.1.0.msix"
+NAME = "Bardwidth-Store-x64-2.0.2.0.msix"
 SAS = "https://example.blob.core.windows.net/temp/upload?sig=fixture"
 
 
@@ -22,7 +22,7 @@ class Fake:
                      "targetPublishMode": "Immediate", "notesForCertification": "Local playback steps.",
                      "listings": {"en-us": {"title": "Bardwidth"}}, "visibility": "Public",
                      "applicationPackages": [{"fileName": "old.msix", "architecture": "x64",
-                                              "fileStatus": "Uploaded", "version": "2.0.0.0"}]}
+                                              "fileStatus": "Uploaded", "version": "2.0.1.0"}]}
         self.calls = []
         self.status = "PreProcessing"
         self.edited = lambda data: None
@@ -58,7 +58,7 @@ class Updates(unittest.TestCase):
         self.check = Mock()
 
     def run_update(self):
-        store.submit(self.service, NAME, "2.0.1.0", Path("package.zip"), self.check, wait=lambda _: None)
+        store.submit(self.service, NAME, "2.0.2.0", Path("package.zip"), self.check, wait=lambda _: None)
 
     def test_success(self):
         self.run_update()
@@ -82,7 +82,7 @@ class Updates(unittest.TestCase):
             self.assertEqual(self.service.calls, [("GET", "")])
 
     def test_replay_and_downgrade(self):
-        for version in ["2.0.1.0", "2.0.10.0"]:
+        for version in ["2.0.2.0", "2.0.2.1", "2.0.10.0", "3.0.0.0"]:
             self.service.live["applicationPackages"][0]["version"] = version
             self.run_update()
         self.assertTrue(all(op == "GET" for op, path in self.service.calls))
@@ -127,11 +127,11 @@ class Updates(unittest.TestCase):
             self.assertEqual(self.service.calls.count(("POST", "/submissions/11/commit")), 1)
 
     @patch.dict("os.environ", {"GITHUB_REF": "refs/heads/main", "GITHUB_REPOSITORY": store.resolve.REPOSITORY,
-                               "RELEASE_TAG": "v1.0.1", "RELEASE_SHA": "a" * 40, "GH_TOKEN": "test"}, clear=True)
+                               "RELEASE_TAG": "v2.0.2", "RELEASE_SHA": "a" * 40, "GH_TOKEN": "test"}, clear=True)
     def test_unlinked_store_verifies_release_and_requires_manual_submission(self):
         with (tempfile.TemporaryDirectory() as temp, patch.object(store, "assertion"),
               patch.object(store.resolve, "github"), patch.object(store.resolve, "resolve") as resolve,
-              patch.object(store.store_package, "prepare", return_value=(NAME, "2.0.1.0")) as prepare,
+              patch.object(store.store_package, "prepare", return_value=(NAME, "2.0.2.0")) as prepare,
               patch.object(store, "authenticate") as authenticate):
             summary = Path(temp) / "summary"
             store.os.environ["GITHUB_STEP_SUMMARY"] = str(summary)
@@ -145,7 +145,23 @@ class Updates(unittest.TestCase):
             with self.assertRaises(Rejected):
                 store.main("submit")
 
-    @patch.dict("os.environ", {"GITHUB_REF": "refs/tags/v1.0.1"}, clear=True)
+    @patch.dict("os.environ", {"GITHUB_REF": "refs/heads/main", "GITHUB_REPOSITORY": store.resolve.REPOSITORY,
+                               "RELEASE_SHA": "a" * 40, "GH_TOKEN": "test"}, clear=True)
+    def test_new_submissions_require_an_aligned_package(self):
+        with (patch.object(store, "assertion"), patch.object(store.resolve, "github"),
+              patch.object(store.store_package, "prepare", return_value=(NAME, "3.0.2.0")) as prepare,
+              patch.object(store, "authenticate") as authenticate):
+            for tag in ("v1.0.1", "v1.0.2", "v2.0.0", "v2.0.1"):
+                store.os.environ["RELEASE_TAG"] = tag
+                with self.subTest(tag=tag), self.assertRaises(Rejected):
+                    store.main("submit")
+            prepare.assert_not_called()
+            store.os.environ["RELEASE_TAG"] = "v2.0.2"
+            with self.assertRaisesRegex(Rejected, "must match"):
+                store.main("submit")
+            authenticate.assert_not_called()
+
+    @patch.dict("os.environ", {"GITHUB_REF": "refs/tags/v2.0.2"}, clear=True)
     def test_denies_non_main_requests(self):
         with self.assertRaises(Rejected):
             store.main("submit")

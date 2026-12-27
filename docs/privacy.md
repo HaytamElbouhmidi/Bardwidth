@@ -1,6 +1,8 @@
 # Bardwidth privacy notice
 
-**Windows Microsoft Store package · Versions 1.0.0 and 1.0.1 · December 27, 2026**
+**Microsoft Store for Windows · Bardwidth 2.0.2 (package 2.0.2.0) · December 27, 2026**
+
+This notice also covers Bardwidth 1.0.0 and 1.0.1.
 
 Bardwidth is a music player by Haytam Elbouhmidi. It works without a Bardwidth account. Your library and settings live on your computer. The app has no developer-operated analytics or automatic diagnostic reporting service.
 
@@ -23,7 +25,7 @@ Opening a playlist, viewing artwork or preparing upcoming songs can trigger addi
 
 Microsoft handles Store installation and updates under the [Microsoft privacy statement](https://privacy.microsoft.com/privacystatement). The packaged app does not use Bardwidth's GitHub updater.
 
-When you select a link in **Settings → Credits**, your browser opens the artist’s site, GitHub, Ko-fi or Patreon. The selected site receives a request from your browser and applies its own privacy policy. Support is optional. Bardwidth does not receive your payment details.
+In **Settings → Credits**, you can open an artist’s site in your browser. Starting with Bardwidth 1.0.1, you can also open GitHub, Ko-fi or Patreon. The selected site receives a request from your browser and applies its own privacy policy. Support is optional. Bardwidth does not receive your payment details.
 
 ## Storage, access and removal
 

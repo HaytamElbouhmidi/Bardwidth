@@ -2,12 +2,12 @@
 
 ## Distribution status
 
-| Channel | Verified for v1.0.0 | Next step |
+| Channel | Distribution | Next step |
 | --- | --- | --- |
-| GitHub ZIPs | [GitHub Actions compared the published files with the original build](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/51905985836) and signed the comparison. `Bardwidth.exe` remains unsigned. | [Verify the download](../README.md#verify-downloads) before extraction. |
-| Microsoft Store | Submission 1 for product `9N2RZRHL8C8H` used [MSIX 2.0.0.0](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/51905145445). It entered certification with free, automatic publication after approval. | Check the current result in [Partner Center](https://partner.microsoft.com/en-us/dashboard/products/9N2RZRHL8C8H/overview). |
+| GitHub ZIPs | GitHub Actions signs build provenance for the ZIPs. `Bardwidth.exe` remains unsigned. | [Verify the download](../README.md#verify-downloads) before extraction. |
+| [Microsoft Store](https://apps.microsoft.com/detail/9N2RZRHL8C8H) | Microsoft certifies and signs each approved package for product `9N2RZRHL8C8H`. | Check submission status in [Partner Center](https://partner.microsoft.com/en-us/dashboard/products/9N2RZRHL8C8H/overview). |
 
-Future [desktop releases](../.github/workflows/windows.yml) attest the final ZIPs and Linux archive before publication, then verify the downloaded files against the release commit. These attestations work without Azure. Windows checks publisher identity separately and may still display a [SmartScreen warning](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation).
+For v1.0.0, [GitHub Actions compared the published files with the original build](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/51905985836) and signed the comparison. For later releases, [Desktop builds](../.github/workflows/windows.yml) attests the final ZIPs and Linux archive before publication, then verifies the downloads against the release commit. These attestations work without Azure. Windows checks publisher identity separately and may still display a [SmartScreen warning](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation).
 
 ## Sign the portable executable
 
@@ -113,7 +113,9 @@ The `windows-store` GitHub environment already contains the four values below. C
 
 The packaging workflow fails before compilation if these values are missing. It does not invent an identity or reserve a name. The manifest uses a full-trust desktop application with the `runFullTrust` restricted capability and a Windows 10 build 19041 minimum. See Microsoft's [manual desktop packaging guide](https://learn.microsoft.com/en-us/windows/msix/desktop/desktop-to-uwp-manual-conversion).
 
-The [MSIX version](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/app-package-requirements) maps `major.minor.patch` to `(major + 1).minor.patch.0`. The package is `2.0.0.0` for Bardwidth 1.0.0. The player continues to display 1.0.0.
+Starting with Bardwidth **2.0.2**, use the app version unchanged for the first three parts of the MSIX version. GitHub tag `v2.0.2` produces package `2.0.2.0`. [Microsoft reserves the fourth part](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/app-package-requirements#package-version-numbering) and requires `0` at submission.
+
+The first two Store submissions used a higher major number. Bardwidth 1.0.0 used [MSIX 2.0.0.0](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/51905145445), and 1.0.1 used MSIX 2.0.1.0. Both the 1.0.1 Store submission and the [GitHub release](https://github.com/HaytamElbouhmidi/Bardwidth/releases/tag/v1.0.1) include the GitHub, Ko-fi and Patreon buttons in **Settings → Credits**.
 
 ### Run the packaging workflow
 
@@ -170,7 +172,7 @@ Bundling the helpers removes their first-use executable download from the Store 
 | Audience | `api://AzureADTokenExchange` |
 | Subject | `repo:HaytamElbouhmidi@324233701/Bardwidth@1492208249:environment:windows-store-publish` |
 
-For releases after v1.0.0, the Windows runner builds the tagged commit and saves the MSIX. A separate job on `main` checks the product, publisher, architecture, version, manifest and file hashes. When both Microsoft IDs are absent, the job verifies the release, warns that the MSIX needs manual submission and stops before contacting Microsoft. A partial configuration fails.
+New submissions require v2.0.2 or later. The Windows runner builds the tagged commit and saves the MSIX. A separate job on `main` checks the product, publisher, architecture, version, manifest and file hashes. When both Microsoft IDs are absent, the job verifies the release, warns that the MSIX needs manual submission and stops before contacting Microsoft. A partial configuration fails.
 
 With both IDs configured, the job requests a short-lived Entra token and uses the [Microsoft Store submission API](https://learn.microsoft.com/en-us/windows/uwp/monetize/manage-app-submissions) to replace the x64 package. It preserves the published listing and free automatic publication settings and adds a note about the optional support links.
 
@@ -180,10 +182,10 @@ If another draft or review is pending, the job stops without changing it. If an 
 
 If automatic submission is unavailable and no draft or review is pending, follow Microsoft's [Store update instructions](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/publish-update-to-your-app-on-store) once the initial product is published.
 
-1. Keep the same product and package identity. Build the next release with a higher version. For example, Bardwidth 1.0.1 produces MSIX 2.0.1.0.
+1. Keep the same product and package identity. Check that the MSIX version is higher than the last submission and matches the GitHub release with a final `.0` appended.
 2. Review the manifest, assets and package report. Run the Windows App Certification Kit. Test installation, repair, upgrade and uninstall on Windows 10 and 11. Verify playback, game recognition, preserved settings and library paths, and that the portable updater stays disabled.
 3. In Partner Center, choose **Start update** for Bardwidth. Upload the new MSIX under **Packages**. Check the listing, screenshots, [privacy notice](privacy.md), ratings, restricted capabilities and third-party rights. Keep public help requests on [GitHub Issues](https://github.com/HaytamElbouhmidi/Bardwidth/issues).
-4. The first submission predates the Ko-fi and Patreon links in **Settings → Credits**. For the next submission, describe both external links to reviewers and review section 10.8 of the [Store policies](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies). Bardwidth opens the selected page in a browser, collects no payment information and unlocks no paid features.
+4. Describe the optional Ko-fi and Patreon links in **Settings → Credits** to reviewers and review section 10.8 of the [Store policies](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies). Bardwidth opens the selected page in a browser, collects no payment information and unlocks no paid features.
 5. Review price, markets and publication timing, then choose **Submit for certification**. Check the result in Partner Center.
 
 See the [Store readiness checklist](https://learn.microsoft.com/en-us/windows/apps/publish/store-readiness-checklist), [yt-dlp's release documentation](https://github.com/yt-dlp/yt-dlp#licensing) and the [pinned Node license](https://github.com/nodejs/node/blob/v24.24.0/LICENSE).
@@ -205,11 +207,11 @@ After a package is built, repeat its structural and component check with the con
 
 ```powershell
 ./windows/verify-store-package.ps1 `
-  -Package ./store-dist/Bardwidth-Store-x64-2.0.0.0.msix `
+  -Package ./store-dist/Bardwidth-Store-x64-2.0.2.0.msix `
   -Executable ./target/release/bardwidth.exe `
   -IdentityName $env:STORE_IDENTITY_NAME `
   -Publisher $env:STORE_PUBLISHER `
-  -AppVersion 1.0.0
+  -AppVersion 2.0.2
 ```
 
 No local parser test, checksum, valid Authenticode signature or MakeAppx result should be labeled as a SmartScreen reputation test or Microsoft Store certification.

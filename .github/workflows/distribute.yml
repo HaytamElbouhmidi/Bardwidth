@@ -113,18 +113,41 @@ jobs:
   linux:
     needs: [resolve, linux-archive]
     if: ${{ !inputs.check_only && github.ref == 'refs/heads/main' }}
+    # Start the protected signing workflow in its own context. Only the pinned
+    # release identity crosses this boundary, never credentials or key material.
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
     permissions:
-      contents: write
-      attestations: read
-    uses: ./.github/workflows/linux-v2.yml
-    with:
-      release_tag: ${{ needs.resolve.outputs.tag }}
-      release_sha: ${{ needs.resolve.outputs.sha }}
+      actions: write
+    steps:
+      - name: Start and verify the main-only Linux signing run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.resolve.outputs.tag }}
+          COMMIT: ${{ needs.resolve.outputs.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          run_id=$(gh api --method POST -H 'X-GitHub-Api-Version: 2026-03-10' \
+            "repos/$GH_REPO/actions/workflows/linux-v2.yml/dispatches" -f ref=main \
+            -f "inputs[release_tag]=$TAG" -f "inputs[release_sha]=$COMMIT" --jq .workflow_run_id)
+          [[ "$run_id" =~ ^[0-9]+$ ]]
+          echo "[Linux signing for $TAG]($GITHUB_SERVER_URL/$GH_REPO/actions/runs/$run_id)" >> "$GITHUB_STEP_SUMMARY"
+          while true; do
+            sleep 15
+            result=$(gh api "repos/$GH_REPO/actions/runs/$run_id" --jq '.conclusion // "running"')
+            case "$result" in
+              running) continue ;;
+              success) break ;;
+              *) echo "::error::Linux signing run $run_id ended with $result"; exit 1 ;;
+            esac
+          done
 
   store:
     needs: resolve
-    # 1.0.0 was submitted separately. Never resubmit it from this pipeline.
-    if: ${{ !inputs.check_only && github.ref == 'refs/heads/main' && needs.resolve.outputs.tag != 'v1.0.0' }}
+    # Both 1.x packages were submitted separately using the historical version offset.
+    if: ${{ !inputs.check_only && github.ref == 'refs/heads/main' && needs.resolve.outputs.tag != 'v1.0.0' && needs.resolve.outputs.tag != 'v1.0.1' }}
     permissions:
       contents: read
       id-token: write

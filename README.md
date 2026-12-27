@@ -4,7 +4,7 @@ Bardwidth is a desktop music player for Windows and Linux that follows the pace 
 
 [![Get Bardwidth from Microsoft](https://get.microsoft.com/images/en-us%20dark.svg)](https://apps.microsoft.com/detail/9N2RZRHL8C8H)
 
-**[Windows ZIP on GitHub](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip)** · **[Linux setup](#linux-setup)** · [Latest release](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · [What's new in 1.0.1](docs/release-v1.0.1.md) · [Credits](#credits)
+**[Windows ZIP on GitHub](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip)** · **[Linux setup](#linux-setup)** · [Latest release](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · [What's new in 2.0.2](docs/release-v2.0.2.md) · [Report a bug](#report-a-bug) · [Credits](#credits)
 
 ![The current track, game activity, music energy and next three songs in the dark player](docs/now-playing-dark-v1.0.0.png)
 
@@ -47,6 +47,8 @@ These shortcuts work in the Bardwidth window. Press **F1** to see them in the ap
 **Previous** restarts a song that has played for more than four seconds. Press it again to go back. **Next** then returns through the songs you skipped back over, unless you have a new request waiting.
 
 ## Windows setup
+
+Starting with **2.0.2**, the Microsoft Store package uses the same version as Bardwidth and GitHub with a final zero added. **2.0.2** and **2.0.2.0** are the same release.
 
 **Microsoft Store.** [Install Bardwidth from the Microsoft Store](https://apps.microsoft.com/detail/9N2RZRHL8C8H) to let Windows manage installation and updates. To check for a new version, open the Microsoft Store and go to **Downloads**. Bardwidth's portable updater stays off for this copy.
 
@@ -244,7 +246,7 @@ These short recordings use actual clicks in the native app with sample data.
 
 ## Credits
 
-Open **Settings → Credits** to see each cover and visit the artist’s page. The **[GitHub](https://github.com/HaytamElbouhmidi/Bardwidth)**, **[Ko-fi](https://ko-fi.com/haytamelbouhmidi)** and **[Patreon](https://www.patreon.com/c/HaytamElbouhmidi)** buttons open in your browser. Supporting Bardwidth is optional. All features are free.
+Open **Settings → Credits** to see each cover and visit the artist’s page. The **[GitHub](https://github.com/HaytamElbouhmidi/Bardwidth)**, **[Ko-fi](https://ko-fi.com/haytamelbouhmidi)** and **[Patreon](https://www.patreon.com/c/HaytamElbouhmidi)** buttons introduced in [1.0.1](docs/release-v1.0.1.md) open in your browser. Supporting Bardwidth is optional. All features are free.
 
 | Any mood | Ambient | Tense | Energetic | Epic | Somber |
 | --- | --- | --- | --- | --- | --- |
@@ -717,6 +719,10 @@ To remove your saved library and preferences, close all instances and delete `li
 Windows communication signals report observed call events. A call already in progress when Bardwidth opens may initially appear only as another app's audible audio. Linux activity reporting requires a reachable PulseAudio-compatible server, and session lock reporting requires the desktop's session service. Unsupported or unavailable signals remain explicitly unavailable. Native Wayland does not offer the same general input-idle and foreground-window information as X11.
 
 Windows outputs with unique device names use their stable endpoint identity, with migration from older saved names. Devices with indistinguishable names still require careful explicit selection. On Linux, a desktop audio server may move a virtual default stream before a polling observer can detect the route change. Select an explicit hardware output when preventing any automatic speaker routing is essential.
+
+## Report a bug
+
+[Report a bug on GitHub Issues](https://github.com/HaytamElbouhmidi/Bardwidth/issues). Include your Bardwidth version, operating system, how you installed the app, steps to reproduce the problem and what you expected to happen. Issues are public. Leave out personal information, file paths, diagnostic reports and library backups.
 
 ## Backups and diagnostics
 

@@ -1,4 +1,4 @@
-# Bardwidth v0.19.0
+# Bardwidth Windows publishing
 # Publishing utilities by Haytam Elbouhmidi, Mechanical Engineer.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -74,14 +74,20 @@ function Get-PinnedRuntimeAssets {
 
 function Get-StoreVersion {
     param([Parameter(Mandatory)][string]$AppVersion)
-    if ($AppVersion -notmatch '^(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$') {
+    if ($AppVersion -notmatch '^(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\z') {
         throw 'Store packaging requires a stable three-part application version.'
     }
-    $major = [long]$Matches[1] + 1
+    $major = [long]$Matches[1]
     $minor = [long]$Matches[2]
     $build = [long]$Matches[3]
     if ($major -gt 65535 -or $minor -gt 65535 -or $build -gt 65535) {
         throw 'The application version exceeds the MSIX component range.'
+    }
+    # Historical packages through 1.0.1 used an offset. Their last MSIX was 2.0.1.0.
+    if ([version]$AppVersion -le [version]'1.0.1') {
+        $major += 1
+    } elseif ([version]$AppVersion -lt [version]'2.0.2') {
+        throw 'The first release with matching app and Store versions is 2.0.2.'
     }
     return "$major.$minor.$build.0"
 }
