@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bardwidth v1.0.0 | Verified portable installation and explicit package migration."""
+"""Bardwidth v1.0.1 | Verified portable installation and explicit package migration."""
 
 import argparse
 import ctypes
@@ -20,7 +20,7 @@ import urllib.parse
 import urllib.request
 
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 REPOSITORY = "HaytamElbouhmidi/Bardwidth"
 RELEASE_API = f"https://api.github.com/repos/{REPOSITORY}/releases/latest"
 ARCHIVE_NAME = "Bardwidth-Linux-x64.tar.gz"

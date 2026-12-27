@@ -3,9 +3,10 @@ use super::*;
 
 const KARSIORI: &str = "KARSIORI STUDIO";
 const MOUNTAINS: &str = "https://karsiori.itch.io/free-pixel-art-mountains-tileset-and-backgrounds";
-const CC0: &str = "https://creativecommons.org/publicdomain/zero/1.0/";
+const GITHUB: &str = "https://github.com/HaytamElbouhmidi/Bardwidth";
 const KO_FI: &str = "https://ko-fi.com/haytamelbouhmidi";
 const PATREON: &str = "https://www.patreon.com/c/HaytamElbouhmidi";
+const LINK_SIZE: Vec2 = vec2(112., 36.);
 
 struct Sleeve {
     png: &'static [u8],
@@ -60,6 +61,28 @@ fn sleeve(mood: Mood) -> Sleeve {
 #[derive(Default)]
 pub(super) struct Sleeves([Option<TextureHandle>; Mood::ALL.len()]);
 
+fn project_button(ui: &mut Ui, icon: widgets::Icon, label: &str, url: &str) {
+    let p = appearance::palette(ui);
+    let (rect, response) = ui.allocate_exact_size(LINK_SIZE, Sense::click());
+    response.widget_info(|| WidgetInfo::labeled(WidgetType::Button, ui.is_enabled(), label));
+    let active = response.hovered() || response.has_focus() || response.is_pointer_button_down_on();
+    let fill = if active { p.pale } else { p.surface };
+    let edge = if active { p.accent_text } else { p.rule };
+    let painter = ui.painter();
+    painter.rect(rect, 8, fill, Stroke::new(1., edge), StrokeKind::Inside);
+    let text = painter.layout_no_wrap(label.to_owned(), widgets::bold_font(14.), p.text);
+    let start = rect.center() - vec2((text.size().x + 24.) / 2., 0.);
+    widgets::draw_icon(painter, icon, start + vec2(8., 0.), 16., p.accent_text);
+    let top = start + vec2(24., -text.size().y / 2.);
+    painter.galley(top, text, p.text);
+    if response.clicked() {
+        ui.ctx().open_url(OpenUrl::new_tab(url));
+    }
+    response
+        .on_hover_cursor(CursorIcon::PointingHand)
+        .on_hover_text(url);
+}
+
 impl Sleeves {
     fn paint(&mut self, ui: &Ui, mood: Mood, rect: Rect) {
         let texture = self.0[mood as usize].get_or_insert_with(|| {
@@ -93,18 +116,13 @@ impl Sleeves {
         let size = if compact { 64. } else { 94. };
         ui.horizontal(|ui| {
             ui.label(widgets::bold("Cover artists", 19.).color(p.text));
-            ui.hyperlink_to("CC0 1.0 Universal", CC0);
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                ui.hyperlink_to("Patreon", PATREON);
-                ui.hyperlink_to("Ko-fi", KO_FI);
-                ui.label(widgets::bold("Support Bardwidth", 14.).color(p.text));
-            });
+            let space = ui.available_width() - 3. * (LINK_SIZE.x + ui.spacing().item_spacing.x);
+            ui.add_space(space.max(0.));
+            project_button(ui, widgets::Icon::Code, "GitHub", GITHUB);
+            project_button(ui, widgets::Icon::Coffee, "Ko-fi", KO_FI);
+            project_button(ui, widgets::Icon::Heart, "Patreon", PATREON);
         });
-        widgets::note(
-            ui,
-            "When a song has no artwork, Bardwidth uses a scene that matches its mood.",
-        );
-        ui.add_space(if compact { 2. } else { 8. });
+        ui.add_space(if compact { 4. } else { 8. });
         let columns = if ui.available_width() >= 665. { 2 } else { 1 };
         for pair in Mood::ALL.chunks(columns) {
             ui.columns(columns, |row| {

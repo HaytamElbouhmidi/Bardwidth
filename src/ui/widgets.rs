@@ -566,6 +566,9 @@ pub(super) fn tag(ui: &mut Ui, text: &str, tone: Tone) -> Response {
 pub(super) enum Icon {
     Check,
     Close,
+    Code,
+    Coffee,
+    Heart,
     /// The part of a row that can be dragged.
     Grip,
     PlayNext,
@@ -601,6 +604,28 @@ pub(super) fn draw_icon(painter: &Painter, icon: Icon, center: Pos2, size: f32, 
     };
     match icon {
         Icon::Check => path(&[(-5., 0.5), (-1.6, 4.), (5., -4.)]),
+        Icon::Code => {
+            path(&[(-4., -4.), (-7.5, 0.), (-4., 4.)]);
+            path(&[(1.5, -6.), (-1.5, 6.)]);
+            path(&[(4., -4.), (7.5, 0.), (4., 4.)]);
+        }
+        Icon::Coffee => {
+            use std::f32::consts::{FRAC_PI_2, PI};
+            for x in [-4., -1., 2.] {
+                path(&[(x, -7.), (x, -4.5)]);
+            }
+            path(&[(-6.5, -2.), (4., -2.), (4., 3.)]);
+            path(&[(-6.5, -2.), (-6.5, 3.)]);
+            arc((-3.5, 3.), 3., FRAC_PI_2, PI);
+            path(&[(-3.5, 6.), (1., 6.)]);
+            arc((1., 3.), 3., 0., FRAC_PI_2);
+            arc((4., 0.5), 2.5, -FRAC_PI_2, FRAC_PI_2);
+        }
+        Icon::Heart => {
+            arc((-3.2, -2.), 3.8, 2.36, 5.72);
+            arc((3.2, -2.), 3.8, 3.70, 7.07);
+            path(&[(-5.9, 0.7), (0., 6.5), (5.9, 0.7)]);
+        }
         Icon::Close => {
             path(&[(-4., -4.), (4., 4.)]);
             path(&[(4., -4.), (-4., 4.)]);

@@ -888,12 +888,13 @@ fn credits_show_all_moods_and_sources_in_the_minimum_window() {
         "KARSIORI STUDIO",
         "Gianqui",
         "Vladimir Hovakimyan (Val_DeMar)",
-        "CC0 1.0 Universal",
-        "Support Bardwidth",
     ] {
         h.place_of(name);
     }
+    assert!(!h.shows("CC0 1.0 Universal"));
+    assert!(!h.shows("When a song has no artwork, Bardwidth uses a scene that matches its mood."));
     for (label, url) in [
+        ("GitHub", "https://github.com/HaytamElbouhmidi/Bardwidth"),
         ("Ko-fi", "https://ko-fi.com/haytamelbouhmidi"),
         ("Patreon", "https://www.patreon.com/c/HaytamElbouhmidi"),
     ] {

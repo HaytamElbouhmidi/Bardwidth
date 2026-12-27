@@ -28,6 +28,10 @@ fn store_screens() {
         ("02-game-sync.png", Tab::Games, AppearanceMode::Light),
         ("03-queue.png", Tab::Queue, AppearanceMode::Dark),
         ("04-audio.png", Tab::Settings, AppearanceMode::Light),
+        ("05-library.png", Tab::Library, AppearanceMode::Light),
+        ("06-playlists.png", Tab::Playlists, AppearanceMode::Dark),
+        ("07-appearance.png", Tab::Settings, AppearanceMode::Dark),
+        ("08-credits.png", Tab::Settings, AppearanceMode::Light),
     ];
     // Keep the compact regression check separate from the Store listing images.
     let credits = (CREDITS, Tab::Settings, AppearanceMode::Dark);
@@ -65,10 +69,10 @@ fn store_screens() {
         }
         let mut app = fixture_app(&ctx, &view);
         app.tab = tab;
-        app.settings_section = if file == CREDITS {
-            SettingsSection::Credits
-        } else {
-            SettingsSection::Audio
+        app.settings_section = match file {
+            CREDITS | "08-credits.png" => SettingsSection::Credits,
+            "07-appearance.png" => SettingsSection::Appearance,
+            _ => SettingsSection::Audio,
         };
         assert!(app.state.sample);
         let mut renderer = Renderer::new(&device, FORMAT, None, 1, false);
@@ -92,7 +96,7 @@ fn store_screens() {
         }
         assert_eq!(output.pixels_per_point, 1.);
         if file == CREDITS {
-            for label in ["Support Bardwidth", "Ko-fi", "Patreon"] {
+            for label in ["Cover artists", "GitHub", "Ko-fi", "Patreon"] {
                 assert!(output.shapes.iter().any(|clipped| {
                     shape_text_rect(&clipped.shape, label)
                         .is_some_and(|rect| clipped.clip_rect.contains_rect(rect))

@@ -1,4 +1,4 @@
-//! Bardwidth v1.0.0 | Native navigation, settings, screenshots and motion captures.
+//! Bardwidth v1.0.1 | Native navigation, settings, screenshots and motion captures.
 
 use super::*;
 use crate::{
@@ -365,7 +365,7 @@ const SCREENS: &[Screen] = &[
         ..Screen::new(
             "settings-credits.png",
             Tab::Settings,
-            "All six mood covers, their artists, sources and CC0 dedication.",
+            "Six mood covers, artist credits and the GitHub, Ko-fi and Patreon buttons.",
         )
     },
     Screen {

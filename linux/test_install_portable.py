@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bardwidth v1.0.0 | Portable archive and explicit package migration safety."""
+"""Bardwidth v1.0.1 | Portable archive and explicit package migration safety."""
 
 import copy
 import gzip
@@ -158,7 +158,7 @@ class PortableInstallTests(unittest.TestCase):
 
     def test_reviewed_release_families_install_and_migrate_with_their_own_model_pins(self):
         system = self.package()
-        for version, family in (("0.18.0", (0, 18)), ("0.19.0", (0, 19)), ("0.20.0", (0, 20)), ("0.21.0", (0, 21)), ("0.22.0", (0, 22)), ("0.23.0", (0, 23)), ("0.24.0", (0, 24)), ("0.25.0", (0, 25)), ("1.0.0", (1, 0))):
+        for version, family in (("0.18.0", (0, 18)), ("0.19.0", (0, 19)), ("0.20.0", (0, 20)), ("0.21.0", (0, 21)), ("0.22.0", (0, 22)), ("0.23.0", (0, 23)), ("0.24.0", (0, 24)), ("0.25.0", (0, 25)), ("1.0.0", (1, 0)), ("1.0.1", (1, 0))):
             with self.subTest(version=version):
                 destination = self.home / version / "app"
                 desktop = self.home / version / "applications" / "bardwidth-portable.desktop"
@@ -185,6 +185,7 @@ class PortableInstallTests(unittest.TestCase):
             ("0.25.0", (0, 18)),
             ("0.26.0", (0, 19)),
             ("1.0.0", (0, 18)),
+            ("1.0.1", (0, 18)),
             ("1.1.0", (1, 0)),
         ):
             with self.subTest(version=version, models=family):
@@ -197,7 +198,7 @@ class PortableInstallTests(unittest.TestCase):
     def test_migration_preserves_installed_files_when_version_and_models_disagree(self):
         system = self.package()
         self.install(self.archive())
-        for version in ("0.19.0", "0.20.0", "0.21.0", "0.22.0", "0.23.0", "0.24.0", "0.25.0", "1.0.0"):
+        for version in ("0.19.0", "0.20.0", "0.21.0", "0.22.0", "0.23.0", "0.24.0", "0.25.0", "1.0.0", "1.0.1"):
             with self.subTest(version=version):
                 files = self.versioned_files(version, (0, 18))
                 for name in ("version.txt", "portable-update.json"):
@@ -325,7 +326,7 @@ class PortableInstallTests(unittest.TestCase):
                 "digest": "sha256:" + "a" * 64,
             }],
         }
-        for tag in ("v0.18.0", "v0.19.0", "v0.20.0", "v0.21.0", "v0.22.0", "v0.23.0", "v0.24.0", "v0.25.0", "v0.26.0", "v1.0.0", "v1.1.0"):
+        for tag in ("v0.18.0", "v0.19.0", "v0.20.0", "v0.21.0", "v0.22.0", "v0.23.0", "v0.24.0", "v0.25.0", "v0.26.0", "v1.0.0", "v1.0.1", "v1.1.0"):
             metadata = copy.deepcopy(good)
             metadata["tag_name"] = tag
             metadata["assets"][0]["browser_download_url"] = good["assets"][0]["browser_download_url"].replace("v0.18.0", tag)
@@ -495,7 +496,8 @@ class ModelManifestTests(unittest.TestCase):
         self.assertEqual(installer.model_pins("0.24.0"), installer.model_pins("0.23.0"))
         self.assertEqual(installer.model_pins("0.25.0"), installer.model_pins("0.24.0"))
         self.assertEqual(installer.model_pins("1.0.0"), installer.model_pins("0.25.0"))
-        self.assertEqual(installer.model_pins(installer.VERSION), installer.model_pins("1.0.0"))
+        self.assertEqual(installer.model_pins("1.0.1"), installer.model_pins("1.0.0"))
+        self.assertEqual(installer.model_pins(installer.VERSION), installer.model_pins("1.0.1"))
 
     def test_embedded_model_matches_the_pinned_source_asset(self):
         root = Path(__file__).resolve().parents[1]
