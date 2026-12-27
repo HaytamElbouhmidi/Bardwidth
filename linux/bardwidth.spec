@@ -9,6 +9,7 @@ License:        GPL-3.0-only
 URL:            https://github.com/HaytamElbouhmidi/Bardwidth
 Source0:        Bardwidth-Linux-x64.tar.gz
 Source1:        bardwidth.desktop
+Source2:        bardwidth.png
 BuildArch:      x86_64
 
 # The window renderer loads these libraries at runtime.
@@ -43,6 +44,7 @@ install -d -m 0755 "$app_dir/vision"
 install -m 0755 Bardwidth bardwidth-bin "$app_dir/"
 install -m 0644 vision/text-detection.onnx vision/text-recognition.onnx "$app_dir/vision/"
 install -D -m 0644 "%{SOURCE1}" "%{buildroot}%{_datadir}/applications/bardwidth.desktop"
+install -D -m 0644 "%{SOURCE2}" "%{buildroot}%{_datadir}/icons/hicolor/256x256/apps/bardwidth.png"
 install -d -m 0755 "%{buildroot}%{_bindir}"
 cat > "%{buildroot}%{_bindir}/bardwidth" <<'LAUNCHER'
 #!/bin/sh
@@ -55,4 +57,5 @@ chmod 0755 "%{buildroot}%{_bindir}/bardwidth"
 %doc README.md THIRD-PARTY-NOTICES.md docs
 %{_bindir}/bardwidth
 %{_datadir}/applications/bardwidth.desktop
+%{_datadir}/icons/hicolor/256x256/apps/bardwidth.png
 %{_libexecdir}/bardwidth/

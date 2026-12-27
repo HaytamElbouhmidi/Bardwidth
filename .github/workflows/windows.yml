@@ -56,6 +56,8 @@ jobs:
         run: cargo test --locked windows_can_prepare_youtube_runtime -- --ignored
       - name: Compile portable player
         run: cargo build --release --locked
+      - name: Verify the Windows launcher icon against the shared logo
+        run: python tools/branding.py --exe target/release/bardwidth.exe
       - name: Stage the first-party executable and select the Windows signing provider
         id: signing
         shell: pwsh
@@ -228,6 +230,7 @@ jobs:
         run: cargo clippy --locked --all-targets -- -D warnings
       - name: Verify the portable Linux installer
         run: |
+          python3 tools/branding.py
           python3 linux/test_install_portable.py
           bash -n linux/install.sh
       - name: Test
@@ -307,6 +310,7 @@ jobs:
           cp README.md LICENSE THIRD-PARTY-NOTICES.md "$folder/"
           mkdir -p "$folder/docs"
           cp docs/*.md docs/*.png "$folder/docs/"
+          cp assets/branding/bardwidth-256.png "$folder/docs/bardwidth.png"
           python3 - "$folder" <<'PY'
           import hashlib
           import json

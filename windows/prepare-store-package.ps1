@@ -34,17 +34,6 @@ $app = @($metadata.packages | Where-Object { $_.name -eq 'bardwidth' })
 if ($app.Count -ne 1) { throw 'Expected one Bardwidth package in Cargo metadata.' }
 $version = Get-StoreVersion $app[0].version
 Assert-BardwidthProductInfo -Info ([Diagnostics.FileVersionInfo]::GetVersionInfo($binary)) -AppVersion $app[0].version
-Copy-Item -LiteralPath $binary -Destination (Join-Path $stage.FullName 'Bardwidth.exe')
-foreach ($name in @('LICENSE', 'THIRD-PARTY-NOTICES.md')) {
-    Copy-Item -LiteralPath (Join-Path $root $name) -Destination $stage.FullName
-}
-
-$assets = Get-PinnedRuntimeAssets (Join-Path $root 'src/youtube_runtime.rs')
-& (Join-Path $PSScriptRoot 'prepare-portable-runtime.ps1') -Directory $stage.FullName
-$additional = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'store-assets.json') -Raw | ConvertFrom-Json
-foreach ($asset in $additional.assets | Where-Object { $_.kind -eq 'model' }) {
-    Invoke-VerifiedDownload -Uri $asset.url -Destination (Join-Path $vision.FullName $asset.file) -Sha256 $asset.sha256 -ExpectedBytes $asset.bytes
-}
 & (Join-Path $PSScriptRoot 'make-store-assets.ps1') -Destination (Join-Path $stage.FullName 'Assets')
 
 $nameXml = [Security.SecurityElement]::Escape($IdentityName)
@@ -75,7 +64,7 @@ $manifest = @"
                  uap10:RuntimeBehavior="packagedClassicApp" uap10:TrustLevel="mediumIL">
       <uap:VisualElements DisplayName="$displayXml" Description="Adaptive music for gaming"
                           Square150x150Logo="Assets\Square150x150Logo.png"
-                          Square44x44Logo="Assets\Square44x44Logo.png" BackgroundColor="#FAFBFA" />
+                          Square44x44Logo="Assets\Square44x44Logo.png" BackgroundColor="transparent" />
     </Application>
   </Applications>
   <Capabilities>
@@ -84,7 +73,23 @@ $manifest = @"
   </Capabilities>
 </Package>
 "@
-$manifest | Set-Content -LiteralPath (Join-Path $stage.FullName 'AppxManifest.xml') -Encoding utf8NoBOM
+$manifestPath = Join-Path $stage.FullName 'AppxManifest.xml'
+$manifest | Set-Content -LiteralPath $manifestPath -Encoding utf8NoBOM
+# Build the icon index before copying the runtime so that only logo variants and
+# the manifest are indexed. Keep all scales in the same MSIX.
+New-BardwidthStoreLogoIndex -Stage $stage.FullName -OutputDirectory $output.FullName
+Copy-Item -LiteralPath $binary -Destination (Join-Path $stage.FullName 'Bardwidth.exe')
+foreach ($name in @('LICENSE', 'THIRD-PARTY-NOTICES.md')) {
+    Copy-Item -LiteralPath (Join-Path $root $name) -Destination $stage.FullName
+}
+
+$assets = Get-PinnedRuntimeAssets (Join-Path $root 'src/youtube_runtime.rs')
+& (Join-Path $PSScriptRoot 'prepare-portable-runtime.ps1') -Directory $stage.FullName
+$additional = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'store-assets.json') -Raw | ConvertFrom-Json
+foreach ($asset in $additional.assets | Where-Object { $_.kind -eq 'model' }) {
+    Invoke-VerifiedDownload -Uri $asset.url -Destination (Join-Path $vision.FullName $asset.file) -Sha256 $asset.sha256 -ExpectedBytes $asset.bytes
+}
+
 $package = Join-Path $output.FullName "Bardwidth-Store-x64-$version.msix"
 $makeAppx = Get-WindowsSdkTool 'makeappx.exe'
 & $makeAppx pack /v /h SHA256 /no /d $stage.FullName /p $package

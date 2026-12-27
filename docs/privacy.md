@@ -1,8 +1,8 @@
 # Bardwidth privacy notice
 
-**Microsoft Store for Windows · Bardwidth 2.0.2.0 · December 27, 2026**
+**Microsoft Store for Windows · Bardwidth 2.0.3.0 · December 27, 2026**
 
-This notice also covers Bardwidth 1.0.0 and 1.0.1.
+This notice also covers Bardwidth 1.0.0, 1.0.1 and 2.0.2.0.
 
 Bardwidth is a music player by Haytam Elbouhmidi. It works without a Bardwidth account. Your library and settings live on your computer. The app has no developer-operated analytics or automatic diagnostic reporting service.
 

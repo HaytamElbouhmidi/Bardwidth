@@ -14,6 +14,33 @@ fn marker(version: &str) -> Vec<u8> {
     .unwrap()
 }
 
+#[test]
+fn only_an_unmodified_portable_launcher_receives_the_new_icon() {
+    let temporary = tempfile::tempdir().unwrap();
+    let root = temporary.path().join("Music and games");
+    let icon = root.join("docs/bardwidth.png");
+    fs::create_dir_all(root.join("docs")).unwrap();
+    fs::write(&icon, b"fixture").unwrap();
+    let desktop = temporary.path().join("bardwidth-portable.desktop");
+    let previous = format!(
+        "[Desktop Entry]\nType=Application\nName=Bardwidth\nComment=Play music that follows your game\nExec=\"{}/Bardwidth\"\nIcon=audio-x-generic\nCategories=AudioVideo;Audio;Player;\nStartupNotify=true\nTerminal=false\n",
+        root.display()
+    );
+    fs::write(&desktop, &previous).unwrap();
+    refresh_launcher(&root, &desktop).unwrap();
+    assert_eq!(
+        fs::read_to_string(&desktop).unwrap(),
+        previous.replace("audio-x-generic", &icon.display().to_string())
+    );
+    let custom = previous.replace("Name=Bardwidth", "Name=My player");
+    fs::write(&desktop, &custom).unwrap();
+    refresh_launcher(&root, &desktop).unwrap();
+    assert_eq!(fs::read_to_string(&desktop).unwrap(), custom);
+    let link = temporary.path().join("bardwidth.desktop");
+    std::os::unix::fs::symlink(&desktop, &link).unwrap();
+    assert!(refresh_launcher(&root, &link).is_err());
+}
+
 fn contents(version: &str) -> Vec<(String, Vec<u8>)> {
     let mut elf = vec![0; 64];
     elf[..7].copy_from_slice(b"\x7fELF\x02\x01\x01");

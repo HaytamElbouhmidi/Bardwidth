@@ -50,6 +50,8 @@ jobs:
         run: cargo test --locked
       - name: Compile the packaged application
         run: cargo build --release --locked
+      - name: Verify the Store executable icon against the shared logo
+        run: python tools/branding.py --exe target/release/bardwidth.exe
       - name: Prepare the unsigned Store input
         shell: pwsh
         run: |

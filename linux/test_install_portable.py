@@ -184,7 +184,22 @@ class PortableInstallTests(unittest.TestCase):
                 installer.move_generated_launcher(source, target, destination, self.home)
                 self.assertEqual(self.tree_bytes(destination), original)
                 self.assertEqual((destination / "vision/text-recognition.onnx").read_bytes(), self.recognizers[family])
-                self.assertEqual(target.read_text(), installer.desktop_entry(destination / "Bardwidth"))
+                self.assertEqual(target.read_text(), installer.desktop_entry(destination / "Bardwidth", legacy=True))
+
+    def test_icon_for_new_install_and_compatibility_with_previous_package_launcher(self):
+        system = self.package()
+        packaged = Path(__file__).with_name("bardwidth.desktop").read_text().encode()
+        self.assertEqual(packaged, installer.PACKAGE_DESKTOP)
+        self.assertIn(b"\nIcon=bardwidth\n", packaged)
+        (system / "usr/share/applications/bardwidth.desktop").write_bytes(installer.LEGACY_PACKAGE_DESKTOP)
+        files = self.versioned_files("2.0.3", (2, 0))
+        with self.assertRaisesRegex(installer.InstallError, "launcher icon"):
+            installer.install_archive(self.archive(files), "2.0.3", self.destination, self.desktop, self.home)
+        files[installer.ICON] = b"test icon"
+        installer.install_archive(self.archive(files), "2.0.3", self.destination, self.desktop, self.home)
+        self.assertIn(f"\nIcon={self.destination / installer.ICON}\n", self.desktop.read_text())
+        self.assertEqual((self.destination / installer.ICON).read_bytes(), b"test icon")
+        self.assertEqual(self.prepare_migration(system)[1], self.desktop)
 
     def test_rejects_cross_version_models_and_unknown_versions_before_publication(self):
         for version, family in (
@@ -382,7 +397,7 @@ class PortableInstallTests(unittest.TestCase):
         backup = installer.restore_package_launcher(self.destination, self.desktop, self.home, system, os.geteuid())
         self.assertFalse(desktop.exists())
         self.assertFalse(backup.name.endswith(".desktop"))
-        self.assertEqual(backup.read_text(), installer.desktop_entry(self.destination / "Bardwidth"))
+        self.assertEqual(backup.read_text(), installer.desktop_entry(self.destination / "Bardwidth", legacy=True))
         selected_desktop, selected_source = self.prepare_migration(system)
         self.assertEqual(selected_source, backup)
         installer.move_generated_launcher(selected_source, selected_desktop, self.destination, self.home)
@@ -553,7 +568,12 @@ class BuiltPortableArchiveTests(unittest.TestCase):
                 "distribution": "portable-linux-x64",
                 "version": version,
             })
-            self.assertEqual(desktop.read_text(), installer.desktop_entry(destination / "Bardwidth"))
+            legacy = tuple(map(int, version.split("."))) < (2, 0, 3)
+            self.assertEqual(desktop.read_text(), installer.desktop_entry(destination / "Bardwidth", legacy=legacy))
+            if not legacy:
+                canonical = Path(__file__).resolve().parents[1] / "assets/branding/bardwidth-256.png"
+                self.assertEqual((destination / installer.ICON).read_bytes(), canonical.read_bytes())
+                self.assertIn(f"\nIcon={destination / installer.ICON}\n", desktop.read_text())
             self.assertEqual(stat.S_IMODE(desktop.stat().st_mode), 0o644)
             self.assertEqual(library.read_bytes(), b"disposable library preservation check")
 

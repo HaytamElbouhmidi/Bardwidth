@@ -34,6 +34,87 @@ pub(super) struct Prepared {
     stage: TempDir,
 }
 
+/// Match the desktop file used by the package, portable installer or package migration.
+pub(crate) fn desktop_id() -> &'static str {
+    let Some(home) = env::var_os("HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+    else {
+        return "bardwidth";
+    };
+    let root = home.join(".local/opt/Bardwidth");
+    if transaction::uid() == 0 || env::current_exe().ok() != Some(root.join(BINARY)) {
+        return "bardwidth";
+    }
+    let data = env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute() && p.starts_with(&home))
+        .unwrap_or_else(|| home.join(".local/share"));
+    let applications = data.join("applications");
+    let id = if applications.join("bardwidth-portable.desktop").is_file() {
+        "bardwidth-portable"
+    } else {
+        "bardwidth"
+    };
+    // Older portable updaters replace only the files inside the app directory.
+    // Refresh only the exact launcher previously created by our installer.
+    let _ = refresh_launcher(&root, &applications.join(format!("{id}.desktop")));
+    id
+}
+
+fn refresh_launcher(root: &Path, desktop: &Path) -> io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+
+    let icon = root.join("docs/bardwidth.png");
+    transaction::safe_parent(&icon)?;
+    transaction::regular(&icon, 8 * 1024 * 1024)?;
+    transaction::safe_parent(desktop)?;
+    let directory = desktop
+        .parent()
+        .ok_or_else(|| invalid("Missing launcher directory."))?;
+    transaction::directory(directory)?;
+    transaction::regular(desktop, 16 * 1024)?;
+    let Some(path) = root.to_str() else {
+        return Ok(());
+    };
+    if path
+        .chars()
+        .any(|c| c.is_ascii_control() || matches!(c, '=' | '%'))
+    {
+        return Ok(());
+    }
+    let mut quoted = String::new();
+    for c in path.chars() {
+        if matches!(c, '\\' | '"' | '$' | '\u{60}') {
+            quoted.push('\\');
+        }
+        quoted.push(c);
+    }
+    let old = include_str!("../../linux/bardwidth.desktop")
+        .replace("Icon=bardwidth\n", "Icon=audio-x-generic\n")
+        .replace(
+            "Exec=bardwidth\n",
+            &format!("Exec=\"{}/Bardwidth\"\n", quoted.replace('\\', "\\\\")),
+        );
+    if fs::read(desktop)? != old.as_bytes() {
+        return Ok(());
+    }
+    let updated = old.replace(
+        "Icon=audio-x-generic\n",
+        &format!("Icon={}/docs/bardwidth.png\n", path.replace('\\', "\\\\")),
+    );
+    let mut staged = tempfile::NamedTempFile::new_in(directory)?;
+    staged.write_all(updated.as_bytes())?;
+    staged
+        .as_file()
+        .set_permissions(fs::Permissions::from_mode(0o644))?;
+    staged.as_file().sync_all()?;
+    if fs::read(desktop)? == old.as_bytes() {
+        staged.persist(desktop).map_err(|e| e.error)?;
+    }
+    Ok(())
+}
+
 pub(super) fn preference_path() -> Option<PathBuf> {
     env::var_os("XDG_STATE_HOME")
         .map(PathBuf::from)

@@ -60,6 +60,7 @@ install -m 0644 "$portable/README.md" "$portable/THIRD-PARTY-NOTICES.md" "$docdi
 install -d "$docdir/docs"
 install -m 0644 "$portable"/docs/*.png "$portable"/docs/*.md "$docdir/docs/"
 install -m 0644 "$resources/bardwidth.desktop" "$stage/usr/share/applications/"
+install -Dm 0644 "$resources/../assets/branding/bardwidth-256.png" "$stage/usr/share/icons/hicolor/256x256/apps/bardwidth.png"
 {
     printf 'Bardwidth is licensed under GNU GPL version 3 only.\n'
     printf 'Corresponding source: https://github.com/HaytamElbouhmidi/Bardwidth/archive/refs/tags/v%s.tar.gz\n' "$version"
@@ -94,6 +95,9 @@ CONTROL
 dpkg-deb --root-owner-group -Zxz --build "$stage" "$staged_repo/$package"
 [[ $(dpkg-deb -f "$staged_repo/$package" Architecture) == amd64 ]]
 [[ $(dpkg-deb -f "$staged_repo/$package" Version) == "$public_version" ]]
+dpkg-deb --fsys-tarfile "$staged_repo/$package" |
+    tar -xOf - ./usr/share/icons/hicolor/256x256/apps/bardwidth.png |
+    cmp - "$resources/../assets/branding/bardwidth-256.png"
 
 (
     cd -- "$staged_repo"

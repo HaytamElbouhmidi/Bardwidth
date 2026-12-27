@@ -148,6 +148,7 @@ if header[:6] != b"\x7fELF\x02\x01" or header[18:20] != b"\x3e\x00":
 PY
 
 install -Dm 644 "$script_dir/bardwidth.desktop" "$root/usr/share/applications/bardwidth.desktop"
+install -Dm 644 "$script_dir/../assets/branding/bardwidth-256.png" "$root/usr/share/icons/hicolor/256x256/apps/bardwidth.png"
 install -d "$root/usr/bin"
 cat >"$root/usr/bin/bardwidth" <<'LAUNCHER'
 #!/bin/sh
@@ -209,6 +210,8 @@ touch -d "@$epoch" .MTREE
     entries
 } |
     bsdtar --null -cnf "$feed/$archive" --format=ustar --zstd "${owners[@]}" -T -
+bsdtar -xOf "$feed/$archive" usr/share/icons/hicolor/256x256/apps/bardwidth.png |
+    cmp - "$script_dir/../assets/branding/bardwidth-256.png"
 gpg --batch --local-user "$fingerprint" --detach-sign --output "$feed/$archive.sig" "$feed/$archive"
 verify_signature "$feed/$archive.sig" "$feed/$archive"
 

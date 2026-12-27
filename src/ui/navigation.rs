@@ -228,13 +228,14 @@ impl App {
                             ui.add_space(4.);
                             let (rect, _) =
                                 ui.allocate_exact_size(Vec2::splat(32.), Sense::hover());
-                            ui.painter().rect_filled(rect, 10, p.accent);
-                            for (i, &h) in BARS.iter().enumerate() {
-                                let center = rect.center() + vec2((i as f32 - 2.) * 4.5, 0.);
-                                let bar =
-                                    Rect::from_center_size(center, vec2(2.6, h as f32 * 0.54));
-                                ui.painter().rect_filled(bar, 2, p.on_accent);
-                            }
+                            let logo = self.state.logo.get_or_insert_with(|| {
+                                let icon = super::icon();
+                                let size = [icon.width as usize, icon.height as usize];
+                                let image = ColorImage::from_rgba_unmultiplied(size, &icon.rgba);
+                                ctx.load_texture("Bardwidth", image, TextureOptions::LINEAR)
+                            });
+                            let uv = Rect::from_min_max(Pos2::ZERO, pos2(1., 1.));
+                            ui.painter().image(logo.id(), rect, uv, Color32::WHITE);
                             ui.label(widgets::bold("Bardwidth", 20.).color(p.text))
                                 .on_hover_text(format!("Bardwidth {}", crate::DISPLAY_VERSION));
                         });

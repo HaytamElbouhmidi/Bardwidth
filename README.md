@@ -1,10 +1,10 @@
-# Bardwidth
+# <img src="https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/main/assets/branding/bardwidth-128.png" width="36" height="36" alt=""> Bardwidth
 
 Bardwidth is a desktop music player for Windows and Linux that follows the pace of your game. It can pick a quiet track while you explore, then crossfade to something faster when a fight starts. You decide how long each song plays before the music can change.
 
 [![Get Bardwidth from Microsoft](https://get.microsoft.com/images/en-us%20dark.svg)](https://apps.microsoft.com/detail/9N2RZRHL8C8H)
 
-**[Windows ZIP on GitHub](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip)** · **[Linux setup](#linux-setup)** · [Latest release](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · [What's new in 2.0.2.0](docs/release-v2.0.2.md)
+**[Windows ZIP on GitHub](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip)** · **[Linux setup](#linux-setup)** · [Latest release](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · [What's new in 2.0.3.0](docs/release-v2.0.3.md)
 
 ![The current track, game activity, music energy and next three songs in the dark player](docs/now-playing-dark-v1.0.0.png)
 

@@ -66,8 +66,11 @@ fn main() -> eframe::Result<()> {
     #[cfg(any(windows, target_os = "linux"))]
     update::finish_restart();
     let window = window_size::WindowSize::load(&engine::state_folder());
+    let viewport = window.viewport().with_icon(ui::icon());
+    #[cfg(target_os = "linux")]
+    let viewport = viewport.with_app_id(update::desktop_id());
     let options = eframe::NativeOptions {
-        viewport: window.viewport().with_icon(ui::icon()),
+        viewport,
         renderer: eframe::Renderer::Glow,
         ..Default::default()
     };

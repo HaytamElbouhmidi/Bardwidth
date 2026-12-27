@@ -35,32 +35,14 @@ pub(crate) use widgets::{bold, explain, heading, info, page, switch};
 #[cfg(all(test, target_os = "linux"))]
 mod navigation_tests;
 
-const BARS: [i32; 5] = [16, 30, 20, 38, 24];
 pub fn icon() -> IconData {
-    let mut rgba = Vec::with_capacity(64 * 64 * 4);
-    for y in 0..64_i32 {
-        for x in 0..64_i32 {
-            let bar = BARS
-                .iter()
-                .enumerate()
-                .any(|(idx, &h)| (x - 12 - idx as i32 * 10).abs() < 3 && (y - 32).abs() <= h / 2);
-            let corner = (x - 31).abs().saturating_sub(20).max(0).pow(2)
-                + (y - 31).abs().saturating_sub(20).max(0).pow(2)
-                > 121;
-            let color = if corner {
-                Color32::TRANSPARENT
-            } else if bar {
-                Color32::WHITE
-            } else {
-                Color32::from_rgb(0, 132, 61)
-            };
-            rgba.extend_from_slice(&color.to_array());
-        }
-    }
+    let image = image::load_from_memory(include_bytes!("../assets/branding/bardwidth-128.png"))
+        .expect("bundled Bardwidth icon must be a valid PNG")
+        .into_rgba8();
     IconData {
-        rgba,
-        width: 64,
-        height: 64,
+        width: image.width(),
+        height: image.height(),
+        rgba: image.into_raw(),
     }
 }
 
@@ -222,6 +204,7 @@ struct Search {
 /// Interface state that is never saved.
 #[derive(Default)]
 struct Interface {
+    logo: Option<TextureHandle>,
     typefaces: fonts::Typefaces,
     sleeves: sleeves::Sleeves,
     facts: Option<((usize, String), crate::catalog::Facts)>,

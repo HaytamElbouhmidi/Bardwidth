@@ -20,7 +20,7 @@ pub(crate) use install::{confirm_startup, finish_restart, recover_startup_failur
 #[cfg(target_os = "linux")]
 use linux as platform;
 #[cfg(target_os = "linux")]
-pub(crate) use linux::{confirm_startup, finish_restart, recover_startup_failure};
+pub(crate) use linux::{confirm_startup, desktop_id, finish_restart, recover_startup_failure};
 
 use eframe::egui::{Context, ViewportCommand};
 use std::{

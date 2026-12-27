@@ -71,6 +71,36 @@ foreach ($field in $product.Keys) {
 $packageDirectory = Join-Path ([IO.Path]::GetTempPath()) ('Bardwidth-msix-build-test-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $packageDirectory | Out-Null
 try {
+    $logoRoot = New-Item -ItemType Directory -Path (Join-Path $packageDirectory 'logo-test')
+    $logoFolder = Join-Path $logoRoot.FullName 'Assets'
+    & (Join-Path $PSScriptRoot 'make-store-assets.ps1') -Destination $logoFolder
+    $exampleLogos = @{
+        'StoreLogo.png' = 50
+        'Square150x150Logo.scale-400.png' = 600
+        'Square44x44Logo.targetsize-24_altform-unplated.png' = 24
+        'Square44x44Logo.targetsize-32_altform-lightunplated.png' = 32
+    }
+    foreach ($example in $exampleLogos.GetEnumerator()) {
+        $expected = Get-FileHash -LiteralPath (Join-Path $root "assets/branding/bardwidth-$($example.Value).png")
+        $actual = Get-FileHash -LiteralPath (Join-Path $logoFolder $example.Key)
+        if ($expected.Hash -ne $actual.Hash) { throw "Incorrect Store icon $($example.Key)." }
+    }
+    foreach ($fixture in 'correct-logos', 'stale-logos') {
+        $logoPackage = Join-Path $packageDirectory "$fixture.msix"
+        if ($fixture -eq 'stale-logos') {
+            $logo = Join-Path $logoFolder 'StoreLogo.png'
+            $bytes = [IO.File]::ReadAllBytes($logo)
+            $bytes[-1] = $bytes[-1] -bxor 1
+            [IO.File]::WriteAllBytes($logo, $bytes)
+        }
+        [IO.Compression.ZipFile]::CreateFromDirectory($logoRoot.FullName, $logoPackage)
+        $zip = [IO.Compression.ZipFile]::OpenRead($logoPackage)
+        try {
+            if ($fixture -eq 'correct-logos') { Assert-BardwidthStoreLogos -Archive $zip }
+            else { Assert-Rejected { Assert-BardwidthStoreLogos -Archive $zip } }
+        } finally { $zip.Dispose() }
+    }
+
     $expectedExecutable = Join-Path $packageDirectory 'expected.exe'
     $expectedBytes = [Text.Encoding]::ASCII.GetBytes('Current application build fixture')
     [IO.File]::WriteAllBytes($expectedExecutable, $expectedBytes)

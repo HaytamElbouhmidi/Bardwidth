@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bardwidth v2.0.2 | Verified portable installation and explicit package migration."""
+"""Bardwidth v2.0.3 | Verified portable installation and explicit package migration."""
 
 import argparse
 import ctypes
@@ -20,7 +20,7 @@ import urllib.parse
 import urllib.request
 
 
-VERSION = "2.0.2"
+VERSION = "2.0.3"
 REPOSITORY = "HaytamElbouhmidi/Bardwidth"
 RELEASE_API = f"https://api.github.com/repos/{REPOSITORY}/releases/latest"
 ARCHIVE_NAME = "Bardwidth-Linux-x64.tar.gz"
@@ -84,9 +84,11 @@ MODEL_PINS = {
 }
 PACKAGE_DESKTOP = (
     "[Desktop Entry]\nType=Application\nName=Bardwidth\n"
-    "Comment=Play music that follows your game\nExec=bardwidth\n"
+    "Comment=Play music that follows your game\nExec=bardwidth\nIcon=bardwidth\n"
     "Categories=AudioVideo;Audio;Player;\nStartupNotify=true\nTerminal=false\n"
 ).encode("utf-8")
+LEGACY_PACKAGE_DESKTOP = PACKAGE_DESKTOP.replace(b"Icon=bardwidth\n", b"")
+ICON = "docs/bardwidth.png"
 
 
 class InstallError(Exception):
@@ -316,6 +318,8 @@ def extract_release(archive, target, version):
                     raise InstallError("The release archive contains trailing data or excessive padding.")
     if not FILE_LIMITS.keys() <= files:
         raise InstallError("The release archive is missing required application files.")
+    if tuple(map(int, version.split("."))) >= (2, 0, 3) and ICON not in files:
+        raise InstallError("The release archive is missing the Bardwidth launcher icon.")
     expected = {
         "format": 1,
         "product": "Bardwidth",
@@ -416,7 +420,7 @@ def check_managed_package(system_root=Path("/"), owner=0):
     desktop = system_root / "usr/share/applications/bardwidth.desktop"
     wrapper = system_root / "usr/bin/bardwidth"
     with open_owned_file(desktop, 16 * 1024, owner) as source:
-        if source.read() != PACKAGE_DESKTOP:
+        if source.read() not in (PACKAGE_DESKTOP, LEGACY_PACKAGE_DESKTOP):
             raise InstallError("The system Bardwidth launcher is customized. Keep it and review migration manually.")
     with open_owned_file(wrapper, 16 * 1024, owner) as source:
         command = source.read()
@@ -486,7 +490,8 @@ def check_existing_portable(destination, desktop, home):
 
 def check_generated_launcher(path, destination):
     with open_owned_file(path, 16 * 1024, os.geteuid()) as source:
-        if source.read() != desktop_entry(destination / "Bardwidth").encode("utf-8"):
+        executable = destination / "Bardwidth"
+        if source.read() not in (desktop_entry(executable).encode(), desktop_entry(executable, legacy=True).encode()):
             raise InstallError(f"The desktop launcher is customized and was kept: {path}")
 
 
@@ -533,18 +538,20 @@ def restore_package_launcher(destination, portable_desktop, home, system_root=Pa
     return backup
 
 
-def desktop_entry(executable):
+def desktop_entry(executable, *, legacy=False):
     value = str(executable)
     if any(ord(char) < 32 or ord(char) == 127 or char in "=%" for char in value):
         raise InstallError("The application path contains characters unsupported by a desktop launcher.")
     # Desktop Entry quoting is applied after the general string escape rules.
     quoted = "".join("\\" + char if char in '\\"`$' else char for char in value)
     quoted = quoted.replace("\\", "\\\\")
+    # Icon is a string, not an Exec command. Spaces are literal and backslashes are escaped once.
+    icon = "audio-x-generic" if legacy else str(executable.parent / ICON).replace("\\", "\\\\")
     return (
         "[Desktop Entry]\nType=Application\nName=Bardwidth\n"
         "Comment=Play music that follows your game\n"
         f'Exec="{quoted}"\n'
-        "Icon=audio-x-generic\nCategories=AudioVideo;Audio;Player;\n"
+        f"Icon={icon}\nCategories=AudioVideo;Audio;Player;\n"
         "StartupNotify=true\nTerminal=false\n"
     )
 
@@ -564,7 +571,7 @@ def install_archive(archive, version, destination, desktop, home):
     check_fresh_paths(destination, desktop)
     check_user_directory(destination.parent, home, create=True)
     check_user_directory(desktop.parent, home, create=True)
-    launcher = desktop_entry(destination / "Bardwidth")
+    launcher = desktop_entry(destination / "Bardwidth", legacy=tuple(map(int, version.split("."))) < (2, 0, 3))
     with tempfile.TemporaryDirectory(prefix=".bardwidth-install-", dir=destination.parent) as temporary:
         staged = Path(temporary) / "application"
         extract_release(archive, staged, version)

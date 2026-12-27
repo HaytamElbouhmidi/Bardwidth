@@ -2,7 +2,13 @@
 
 ## Publish a stable release
 
-Starting with **2.0.2.0**, the Windows and Linux apps, GitHub release title, Linux packages and [Store package](windows-publishing.md#reserved-product-identity) use the same four-part version. Keep Cargo at `2.0.2` and the GitHub tag at `v2.0.2` for this release. Older portable updaters expect three-part versions.
+Starting with **2.0.2.0**, the Windows and Linux apps, GitHub release title, Linux packages and [Store package](windows-publishing.md#reserved-product-identity) use the same four-part version. For example, version 2.0.3.0 uses Cargo version `2.0.3` and GitHub tag `v2.0.3`. Older portable updaters expect three-part versions.
+
+### Keep the logo consistent
+
+The [rounded five-bar SVG](../assets/branding/bardwidth.svg) is the source for the sidebar, window, Windows executable, Store assets and Linux launchers. After a design change, run `python tools/branding.py --write` and commit the generated PNGs and ICO together. Run `python tools/branding.py` to check them. Each Windows build also verifies the icon sizes in the compiled executable. Keep the Store listing set to use the package logo and refresh any screenshots of the old design.
+
+### Release steps
 
 1. Update the three-part version in Cargo.toml, Cargo.lock, the portable installer and the Store asset manifest together. Use a new stable version higher than the last one. Name the release notes `docs/release-vX.Y.Z.md` and use `Bardwidth X.Y.Z.0` as the heading.
 2. Use the existing `Release Bardwidth vX.Y.Z` commit on `main` to build and publish all desktop downloads. Alternatively, publish a GitHub release tagged `vX.Y.Z` from the matching commit on `main`. Use the first method when you want GitHub to create the Windows portable ZIPs too.

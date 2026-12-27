@@ -4,7 +4,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 function Get-WindowsSdkTool {
-    param([Parameter(Mandatory)][ValidateSet('signtool.exe', 'makeappx.exe')][string]$Name)
+    param([Parameter(Mandatory)][ValidateSet('signtool.exe', 'makeappx.exe', 'makepri.exe')][string]$Name)
     $command = Get-Command $Name -ErrorAction SilentlyContinue
     if ($command) { return $command.Source }
     $kits = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits/10/bin'
@@ -16,6 +16,68 @@ function Get-WindowsSdkTool {
         Select-Object -First 1
     if (-not $candidate) { throw "Install the Windows SDK to provide $Name." }
     return $candidate
+}
+
+function Get-BardwidthStoreLogos {
+    $source = Join-Path (Split-Path -Parent $PSScriptRoot) 'assets/branding'
+    $images = @{}
+    # Keep unqualified defaults at 100%. Windows resolves higher scales via resources.pri.
+    $baseSizes = @{ Square44x44Logo = 44; Square150x150Logo = 150; StoreLogo = 50 }
+    foreach ($base in $baseSizes.GetEnumerator()) {
+        foreach ($factor in 1, 2, 4) {
+            $suffix = if ($factor -eq 1) { '' } else { ".scale-$($factor * 100)" }
+            $images["$($base.Key)$suffix.png"] = Join-Path $source "bardwidth-$($base.Value * $factor).png"
+        }
+    }
+    # Use the transparent artwork directly in Start, search, Alt+Tab and the taskbar.
+    foreach ($size in 16, 20, 24, 30, 32, 36, 40, 44, 48, 60, 64, 72, 80, 96, 256) {
+        foreach ($suffix in '', '_altform-unplated', '_altform-lightunplated') {
+            $images["Square44x44Logo.targetsize-$size$suffix.png"] = Join-Path $source "bardwidth-$size.png"
+        }
+    }
+    return $images
+}
+
+function New-BardwidthStoreLogoIndex {
+    param([Parameter(Mandatory)][string]$Stage, [Parameter(Mandatory)][string]$OutputDirectory)
+    $makePri = Get-WindowsSdkTool 'makepri.exe'
+    $manifest = Join-Path $Stage 'AppxManifest.xml'
+    $config = Join-Path $PSScriptRoot 'store-priconfig.xml'
+    $index = Join-Path $Stage 'resources.pri'
+    $dump = Join-Path $OutputDirectory 'store-resources.xml'
+    & $makePri new /pr $Stage /cf $config /mn $manifest /of $index | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'MakePri could not index the Store logos.' }
+    & $makePri dump /if $index /of $dump /dt detailed | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'MakePri could not inspect the Store resource index.' }
+    [xml]$resources = Get-Content -LiteralPath $dump -Raw
+    $assets = $resources.SelectNodes('//ResourceMapSubtree[@name="Files"]/ResourceMapSubtree[@name="Assets"]/NamedResource')
+    foreach ($image in (Get-BardwidthStoreLogos).Keys) {
+        $base = $image.Split('.')[0] + '.png'
+        $group = $assets | Where-Object { $_.name -ceq $base }
+        if (-not $group -or $group.Candidate.Value -cnotcontains "Assets\$image") {
+            throw "Windows cannot resolve the $image variant of $base."
+        }
+    }
+}
+
+function Assert-BardwidthStoreLogos {
+    param([Parameter(Mandatory)][IO.Compression.ZipArchive]$Archive)
+    $images = Get-BardwidthStoreLogos
+    $assets = @($Archive.Entries | Where-Object { $_.FullName -like 'Assets/*' })
+    if ($assets.Count -ne $images.Count) { throw 'Unexpected Store logo set.' }
+    foreach ($image in $images.GetEnumerator()) {
+        $entry = $Archive.GetEntry("Assets/$($image.Key)")
+        $source = Get-Item -LiteralPath $image.Value
+        if (-not $entry -or $entry.Length -ne $source.Length -or $entry.Length -gt 1MB) {
+            throw "Missing or damaged Store logo $($image.Key)."
+        }
+        $stream = $entry.Open()
+        try { $actual = (Get-FileHash -InputStream $stream -Algorithm SHA256).Hash }
+        finally { $stream.Dispose() }
+        if ($actual -cne (Get-FileHash -LiteralPath $source.FullName -Algorithm SHA256).Hash) {
+            throw "Store logo $($image.Key) differs from $($source.Name)."
+        }
+    }
 }
 
 function Assert-RegularFile {

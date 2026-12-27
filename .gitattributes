@@ -1,6 +1,9 @@
 # Bardwidth v0.20.0
 # Preserve exact upstream bytes used by embedded recognition integrity checks.
 assets/models/*.onnx -text
+assets/branding/*.png binary
+assets/branding/*.ico binary
+linux/bardwidth.desktop text eol=lf
 src/game_text/en_ppocrv5_dictionary.txt -text
 src/game_text/ppocrv6_dictionary.txt -text
 

@@ -42,6 +42,7 @@ trap 'rm -rf -- "$stage"' EXIT
 mkdir -p "$stage"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS,rpmdb}
 install -m 0644 "$artifact" "$stage/SOURCES/Bardwidth-Linux-x64.tar.gz"
 install -m 0644 "$project_files/bardwidth.desktop" "$stage/SOURCES/bardwidth.desktop"
+install -m 0644 "$project_files/../assets/branding/bardwidth-256.png" "$stage/SOURCES/bardwidth.png"
 
 rpmbuild -bb --target x86_64 \
     --define "_topdir $stage" \
@@ -50,6 +51,7 @@ rpmbuild -bb --target x86_64 \
 
 package="$stage/RPMS/x86_64/bardwidth-$public_version-1.x86_64.rpm"
 test -s "$package"
+rpm -qpl "$package" | grep -Fx '/usr/share/icons/hicolor/256x256/apps/bardwidth.png'
 # Set both signing key macros for current and older RPM releases.
 rpmsign --addsign \
     --define "_openpgp_sign gpg" \

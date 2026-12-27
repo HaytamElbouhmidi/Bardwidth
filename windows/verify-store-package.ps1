@@ -38,6 +38,15 @@ try {
     if ($manifest.Package.Applications.Application.Executable -ne 'Bardwidth.exe') {
         throw 'The Store manifest does not launch the packaged Bardwidth executable.'
     }
+    $visual = $manifest.Package.Applications.Application.VisualElements
+    if ($manifest.Package.Properties.Logo -cne 'Assets\StoreLogo.png' -or
+        $visual.Square44x44Logo -cne 'Assets\Square44x44Logo.png' -or
+        $visual.Square150x150Logo -cne 'Assets\Square150x150Logo.png' -or
+        $visual.BackgroundColor -cne 'transparent' -or
+        -not $archive.GetEntry('resources.pri') -or $archive.GetEntry('resources.pri').Length -eq 0) {
+        throw 'The Store manifest or resource index is missing the shared Bardwidth logos.'
+    }
+    Assert-BardwidthStoreLogos -Archive $archive
     $blockMap = Read-PackageXml 'AppxBlockMap.xml'
     if ($blockMap.BlockMap.HashMethod -ne 'http://www.w3.org/2001/04/xmlenc#sha256') {
         throw 'The MSIX block map must use SHA-256.'
@@ -74,7 +83,7 @@ try {
         }
         if ($digest -ne $pin.Sha256) { throw "A packaged component failed SHA-256 verification: $($pin.Path)" }
     }
-    foreach ($required in @('Bardwidth.exe', 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'runtime/components.json', 'Assets/StoreLogo.png', 'Assets/Square44x44Logo.png', 'Assets/Square150x150Logo.png')) {
+    foreach ($required in @('Bardwidth.exe', 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'runtime/components.json')) {
         if (-not $archive.GetEntry($required)) { throw "The package is missing $required." }
     }
 } finally {
