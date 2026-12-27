@@ -1,54 +1,30 @@
 # Bardwidth
 
-Bardwidth is a desktop music player for Windows and Linux that follows the pace of your game. It compares sound and movement with the last few minutes of play. A quiet stretch of exploration can bring in a slower track. When a fight breaks out, Bardwidth can crossfade to something faster. You choose how long each song gets before the music can change.
+Bardwidth is a desktop music player for Windows and Linux that follows the pace of your game. It can pick a quiet track while you explore, then crossfade to something faster when a fight starts. You decide how long each song plays before the music can change.
 
 [![Get Bardwidth from Microsoft](https://get.microsoft.com/images/en-us%20dark.svg)](https://apps.microsoft.com/detail/9N2RZRHL8C8H)
 
-**[Windows ZIP on GitHub](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip)** · **[Linux setup](#linux-setup)** · [Latest release](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · [What's new in 2.0.2.0](docs/release-v2.0.2.md) · [Report a bug](#report-a-bug) · [Credits](#credits)
+**[Windows ZIP on GitHub](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest/download/Bardwidth-Windows-x64-full.zip)** · **[Linux setup](#linux-setup)** · [Latest release](https://github.com/HaytamElbouhmidi/Bardwidth/releases/latest) · [What's new in 2.0.2.0](docs/release-v2.0.2.md)
 
 ![The current track, game activity, music energy and next three songs in the dark player](docs/now-playing-dark-v1.0.0.png)
 
-Use **Play music** to get started, or choose **Add music** to bring in local files or a YouTube playlist. **Match the game** lets Bardwidth pick the energy. You can also set it yourself or keep a playlist in your own order. The status beside search tells you which setting is in control. Select it to change that setting.
+Select **Play music** to start, or **Add music** to bring in local files or a YouTube playlist. Choose **Match the game** to let Bardwidth follow the action. You can also set the energy yourself or play a playlist in your own order.
 
 [First launch](docs/welcome-v1.0.0.png) · [Adding local music](docs/local-start-v1.0.0.png) · [Compact player](docs/now-playing-compact-v1.0.0.png) · [Light mode](docs/now-playing-light-v1.0.0.png)
 
 *The Credits preview shows 1.0.1 on Windows. The other screenshots and recordings show 1.0.0 on Linux. Both use sample data. Microsoft Store and GitHub releases can arrive at different times.*
 
-## Find your way around
-
-| Screen | Use it for |
+| Find what you need | Jump to |
 | --- | --- |
-| **Search** | Find a song in your library or on YouTube, or paste the link of a YouTube song or playlist |
-| **Now playing** | See the current song, where it comes from, the live sound display, what your game is doing and the next songs |
-| **Library** | Browse, sort and filter songs, link music folders and choose what can play |
-| **Playlists** | Paste a YouTube playlist, check its songs, arrange them, and play nothing else or add them to the queue |
-| **Queue** | Choose what plays next, manage suggestions and see recently played songs |
-| **Game sync** | See what Bardwidth notices in your game, choose the music energy, how long songs play and which games count, and set rules for one game |
-| **Settings** | Change appearance and audio, manage backups and updates, or view diagnostics and artist credits |
-
-The search field and **Add music** are available on every screen. **Music source** in the left navigation switches between local music, YouTube and both. **Song language** below it chooses the languages that automatic picks can use. Rest the pointer on a choice to see what it does. The player stays at the bottom while you browse.
-
-### Control music from the keyboard
-
-Media keys on a keyboard or headset work while your game has the focus. On Windows, songs appear in the system media overlay. On Linux, they appear in the desktop's media controls through MPRIS.
-
-These shortcuts work in the Bardwidth window. Press **F1** to see them in the app.
-
-| Keys | Action |
-| --- | --- |
-| Space | Play or pause |
-| Ctrl + Right, Ctrl + Left | Next song, previous song |
-| Ctrl + Up, Ctrl + Down | Change the volume |
-| M | Mute or unmute |
-| L | Like the current song |
-| Ctrl + F | Search |
-| Ctrl + 1 to 6 | Open a page |
-
-**Previous** restarts a song that has played for more than four seconds. Press it again to go back. **Next** then returns through the songs you skipped back over, unless you have a new request waiting.
+| Install and update | [Windows](#windows-setup) · [Linux](#linux-setup) · [Verify downloads](#verify-downloads) |
+| Listen | [First steps](#start-playing) · [Keyboard controls](#control-music-from-the-keyboard) · [Music sources](#choose-your-music) · [Queue](#build-your-queue) |
+| Customize | [Music filters](#choose-which-music-plays) · [Game sync](#game-sync) · [Appearance](#appearance) |
+| Get help | [Backups and diagnostics](#backups-and-diagnostics) · [Report a bug](#report-a-bug) · [Privacy](#privacy-and-playback) |
+| Explore the project | [Build from source](#build-from-source) · [Testing](#what-has-been-verified) · [Credits](#credits) |
 
 ## Windows setup
 
-The Windows and Linux apps, GitHub release title, Microsoft Store and Linux packages all use the same version number, **2.0.2.0**.
+Check **Settings → Updates** for your installed version. Starting with **2.0.2.0**, the app, GitHub release title, Microsoft Store and Linux packages use the same number. Store updates appear after Microsoft approves them.
 
 **Microsoft Store.** [Install Bardwidth from the Microsoft Store](https://apps.microsoft.com/detail/9N2RZRHL8C8H) to let Windows manage installation and updates. To check for a new version, open the Microsoft Store and go to **Downloads**. Bardwidth's portable updater stays off for this copy.
 
@@ -74,46 +50,6 @@ Existing v0.13 installations receive a compatible update ZIP through the same co
 ![The current Updates screen with automatic checks turned off](docs/settings-updates-v1.0.0.png)
 
 *This native Linux capture shows the shared manual update controls. Package-managed installations show their platform update instructions.*
-
-## Code signing policy
-
-The [1.0.0 Windows download](https://github.com/HaytamElbouhmidi/Bardwidth/releases/tag/v1.0.0) is unsigned. Bardwidth has applied to SignPath Foundation and is awaiting review.
-
-[Haytam Elbouhmidi](https://github.com/HaytamElbouhmidi) is the committer, reviewer for outside contributions and signing approver. Each signing request requires his manual approval. Only `Bardwidth.exe` built from this repository by GitHub Actions is eligible. Bundled tools such as yt-dlp and Node.js keep their upstream binaries. Microsoft Store certification is separate.
-
-If approved, releases signed through the program will carry this credit — Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
-
-See [Privacy and playback](#privacy-and-playback) and the [Microsoft Store privacy notice](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/privacy.md).
-
-## Verify downloads
-
-For **v1.0.0**, GitHub Actions [compared all three downloads](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/51905985836) with the retained outputs of the original build and signed the result. To verify it with the [GitHub CLI](https://cli.github.com/), run this command in the download folder. Substitute the filename for the smaller Windows ZIP or the Linux archive if needed.
-
-```sh
-gh attestation verify Bardwidth-Windows-x64-full.zip --repo HaytamElbouhmidi/Bardwidth --signer-workflow HaytamElbouhmidi/Bardwidth/.github/workflows/verify-v1.yml --source-ref refs/heads/main --predicate-type https://github.com/HaytamElbouhmidi/Bardwidth/release-verification/v1 --deny-self-hosted-runners
-```
-
-For **subsequent releases**, the desktop workflow signs build provenance before publication.
-
-```sh
-gh attestation verify Bardwidth-Windows-x64-full.zip --repo HaytamElbouhmidi/Bardwidth --signer-workflow HaytamElbouhmidi/Bardwidth/.github/workflows/windows.yml --source-ref refs/heads/main --deny-self-hosted-runners
-```
-
-These checks identify the GitHub workflow and file digest. Windows checks publisher signatures separately.
-
-For **Linux**, download the archive and its matching `.asc` signature from the [same release](https://github.com/HaytamElbouhmidi/Bardwidth/releases). Download the [v2 public key](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/main/linux/bardwidth-v2.asc) as `bardwidth-v2.asc`. Verify the primary fingerprint against an independently trusted copy before using it. The commands below use a temporary keyring.
-
-```bash
-(
-  set -euo pipefail
-  export GNUPGHOME="$(mktemp -d)"
-  trap 'rm -rf -- "$GNUPGHOME"' EXIT
-  key=$(gpg --batch --with-colons --show-keys bardwidth-v2.asc | awk -F: '$1=="pub"{p=1} p && $1=="fpr"{print $10;p=0}')
-  [[ "$key" == 3E2C2775ACAE767A7E5443103AA8E96A0330774F ]]
-  gpg --batch --import bardwidth-v2.asc
-  gpg --batch --verify Bardwidth-Linux-x64.tar.gz.asc Bardwidth-Linux-x64.tar.gz
-)
-```
 
 ## Linux setup
 
@@ -179,87 +115,6 @@ Games running through Xwayland also use this explicit sharing path on a Wayland 
 
 Playback, playlists and the player window work in both desktop sessions. If no picture is available, choose **Relaxed**, **Upbeat** or **High energy** under **Music energy** and keep using the player.
 
-## Appearance
-
-Open **Settings → Appearance** to change how Bardwidth looks. Changes apply immediately and are saved for the next launch.
-
-The native window frame follows the selected mode on desktops that support application theme requests.
-
-| Mode | Appearance |
-| --- | --- |
-| **Light** | Light panels and dark text. This remains the default for existing libraries. |
-| **Dark** | Dark charcoal panels and light text throughout the player, settings, lists and dialogs. |
-| **Follow system** | Follows the light or dark appearance reported by your desktop. Uses Light when the desktop does not report a preference. You can select Light or Dark directly at any time. |
-
-Choose **Green**, **Navy**, **Teal**, **Slate** or **Amber** as a preset theme. Each preset works with either light or dark mode. Green uses the original green in light mode and a brighter mint in dark mode. Selecting a preset turns off the custom accent override.
-
-![Bardwidth appearance and animation controls in Dark mode](docs/settings-appearance-v1.0.0.png)
-
-Enable **Custom accent color** to choose a different color with the color picker. To enter an exact color, type a hex value such as `#167C80`, then select **Apply color** or press **Enter**. The accent is used for primary controls, selected items and highlights. Text and hover colors adjust to remain readable with very light or very dark accents. Warning and error indicators keep their status colors.
-
-![Bardwidth with a custom accent color and hex input](docs/settings-custom-accent-v1.0.0.png)
-
-Use **Reset appearance** to restore light mode and the green accent. It keeps your animation preference.
-
-Under **Motion**, turn **Interface animations** off for a still interface on slower PCs. The setting saves immediately and controls page transitions, expanding panels, loading indicators, the live sound display, the turning record and the small bars beside the playing song. Audio crossfade stays under **Settings → Audio & playback**.
-
-The sound display measures the music Bardwidth is playing, from 45 Hz to 15 kHz. It moves only while a song plays in the window you are using. Behind a game, minimized or paused, Bardwidth stops measuring and drawing it. The timeline in the player shows the loudness of the song once the file has been read.
-
-### Watch the interface
-
-These short recordings use actual clicks in the native app with sample data.
-
-<details>
-<summary>Move between the main screens</summary>
-
-![Actual navigation through Now playing, Library, Playlists, Queue, Game sync and Settings](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/3a6740ebd5181eac69e05780539eceab36cac9cc/docs/navigation-v1.0.0.gif)
-
-</details>
-
-<details>
-<summary>See the player while a song plays</summary>
-
-![The native Now playing page with its sound display, turning record and playing marks](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/3a6740ebd5181eac69e05780539eceab36cac9cc/docs/live-player-v1.0.0.gif)
-
-</details>
-
-<details>
-<summary>See the activity of a game</summary>
-
-![The activity mark follows a recorded run of Freedoom while a strong song steps back in quiet moments, then a choice explains itself](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/3a6740ebd5181eac69e05780539eceab36cac9cc/docs/game-sync-v1.0.0.gif)
-
-</details>
-
-<details>
-<summary>Choose a song language</summary>
-
-![Two clicks leave one language out of automatic picks](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/3a6740ebd5181eac69e05780539eceab36cac9cc/docs/song-language-v1.0.0.gif)
-
-</details>
-
-<details>
-<summary>Turn off animations for a still interface</summary>
-
-![The actual Interface animations switch is turned off, then Now playing opens as a still page](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/3a6740ebd5181eac69e05780539eceab36cac9cc/docs/disable-animations-v1.0.0.gif)
-
-</details>
-
-## Credits
-
-Open **Settings → Credits** to see each cover and visit the artist’s page. The **[GitHub](https://github.com/HaytamElbouhmidi/Bardwidth)**, **[Ko-fi](https://ko-fi.com/haytamelbouhmidi)** and **[Patreon](https://www.patreon.com/c/HaytamElbouhmidi)** buttons introduced in [1.0.1](docs/release-v1.0.1.md) open in your browser. Supporting Bardwidth is optional. All features are free.
-
-| Any mood | Ambient | Tense | Energetic | Epic | Somber |
-| --- | --- | --- | --- | --- | --- |
-| <img src="https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/3a6740ebd5181eac69e05780539eceab36cac9cc/assets/moods/any.png" alt="Cabin in the mountains" width="94"> | <img src="https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/3a6740ebd5181eac69e05780539eceab36cac9cc/assets/moods/ambient.png" alt="Green tree in a forest" width="94"> | <img src="https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/3a6740ebd5181eac69e05780539eceab36cac9cc/assets/moods/tense.png" alt="Blue shadows in the woods" width="94"> | <img src="https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/3a6740ebd5181eac69e05780539eceab36cac9cc/assets/moods/energetic.png" alt="Orange sunset" width="94"> | <img src="https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/3a6740ebd5181eac69e05780539eceab36cac9cc/assets/moods/epic.png" alt="Sunlit mountain peaks" width="94"> | <img src="https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/3a6740ebd5181eac69e05780539eceab36cac9cc/assets/moods/somber.png" alt="City at dusk" width="94"> |
-
-Thank you to the artists who shared these scenes under CC0.
-
-- **KARSIORI STUDIO** made the cabin for **Any mood** and the peaks for **Epic** in [Mountains](https://karsiori.itch.io/free-pixel-art-mountains-tileset-and-backgrounds), the trees for **Tense** in [Woods](https://karsiori.itch.io/woods-tileset-and-background), and the skyline for **Somber** in [City Landscape Version 2](https://karsiori.itch.io/free-pixel-art-city-landscape-version-2-parralax).
-- **Vladimir Hovakimyan (Val_DeMar)** made the glowing tree for **Ambient** in [Ambient Forest](https://val-demar.itch.io/ambient-forest).
-- **Gianqui** made the sunset for **Energetic** in [Pixel Skies](https://gianqui.itch.io/pixel-skies).
-
-[Preview Credits in 1.0.1](docs/settings-credits-v1.0.1.png) · [Source images and crop details](https://github.com/HaytamElbouhmidi/Bardwidth/blob/3a6740ebd5181eac69e05780539eceab36cac9cc/assets/moods/README.md)
-
 ## Start playing
 
 Open your game, then press **Play** in Bardwidth. A new session starts with a fresh selection for the current game or app. Your listening history survives closing the app, so reopening it does not reset the rotation. To continue exactly where you left off, choose **Resume last song** on **Now playing** or under **Queue → Queue options**. A song that was almost over starts again. Pausing and pressing Play again during the same session resumes the current song.
@@ -308,6 +163,38 @@ The optional idle timeout also observes supported controllers through XInput on 
 Calls and unrelated media are evaluated together. The strongest active response applies, so keeping music during a call does not override a separate Pause choice for a video. **Watch other audio on** defaults to Bardwidth's playback output. Choose **All audio outputs** if you want activity on another virtual or physical route to affect music. A missing selected route stays unavailable. Known game audio includes guarded child processes in the game's specific installation directory, while browsers, launchers and unrelated sibling processes remain separate.
 
 **Keep track volumes more consistent** is optional and starts off. It applies a measured static gain, without rewriting your files or continuously compressing the music. Analysis is bounded and runs outside playback. Incomplete analysis can reduce a loud track but cannot boost unseen audio. This is RMS and sample-peak matching, not a broadcast loudness or true-peak guarantee.
+
+## Find your way around
+
+| Screen | Use it for |
+| --- | --- |
+| **Search** | Find a song in your library or on YouTube, or paste the link of a YouTube song or playlist |
+| **Now playing** | See the current song, where it comes from, the live sound display, what your game is doing and the next songs |
+| **Library** | Browse, sort and filter songs, link music folders and choose what can play |
+| **Playlists** | Paste a YouTube playlist, check its songs, arrange them, and play nothing else or add them to the queue |
+| **Queue** | Choose what plays next, manage suggestions and see recently played songs |
+| **Game sync** | See what Bardwidth notices in your game, choose the music energy, how long songs play and which games count, and set rules for one game |
+| **Settings** | Change appearance and audio, manage backups and updates, or view diagnostics and artist credits |
+
+The search field and **Add music** are available on every screen. **Music source** in the left navigation switches between local music, YouTube and both. **Song language** below it chooses the languages that automatic picks can use. Rest the pointer on a choice to see what it does. The player stays at the bottom while you browse.
+
+### Control music from the keyboard
+
+Media keys on a keyboard or headset work while your game has the focus. On Windows, songs appear in the system media overlay. On Linux, they appear in the desktop's media controls through MPRIS.
+
+These shortcuts work in the Bardwidth window. Press **F1** to see them in the app.
+
+| Keys | Action |
+| --- | --- |
+| Space | Play or pause |
+| Ctrl + Right, Ctrl + Left | Next song, previous song |
+| Ctrl + Up, Ctrl + Down | Change the volume |
+| M | Mute or unmute |
+| L | Like the current song |
+| Ctrl + F | Search |
+| Ctrl + 1 to 6 | Open a page |
+
+**Previous** restarts a song that has played for more than four seconds. Press it again to go back. **Next** then returns through the songs you skipped back over, unless you have a new request waiting.
 
 ## Choose your music
 
@@ -404,6 +291,57 @@ The [minimum play time](#choose-how-long-every-song-plays) counts for playlists 
 
 ![A loaded sample playlist with a check mark for every song](docs/playlists-v1.0.0.png)
 
+## Build your queue
+
+### Automatic queue
+
+**Auto queue** starts enabled. After you press Play, Bardwidth keeps choosing upcoming tracks so you can continue playing without adding each song yourself. Open **Queue** or **Settings → Audio & playback** to change its behavior.
+
+| Setting | What happens |
+| --- | --- |
+| **Follow game & screen** | Choose upcoming music using the game genre and the latest recognized situation. This is the default. |
+| **Related music** | Choose upcoming music using the current song's available artist, genre, mood and energy details. |
+| **Auto queue off** | Finish the current track and your manual requests, then stop. You can still press Play to choose starting music. |
+
+While [only a playlist plays](#play-your-own-youtube-playlist), upcoming songs come from that playlist, whatever this setting says.
+
+The **Suggestions** list is a flexible shortlist. A new scene can reorder it, bring in another eligible song, or trigger a crossfade once the current song had its time. **Now playing → Up next** shows the present choice and whether it is a request or an automatic suggestion. Use **Play next** to make a suggestion an explicit request, or its thumbs-down button to exclude it. Your manual requests appear above the automatic list. Changing the automatic queue mode does not remove them.
+
+Automatic choices skip the current recording and active queued copies. A saved history of up to **1,024 recordings** tracks play order across sessions without a four-hour reset. Selection considers suitable songs at the same or adjacent energy and treats an exact mood tag as a preference. Unheard and older suitable recordings take priority over repeatedly replaying a tiny exact-mood category. Automatic changes during a song also exclude the **last 12 recordings across all moods**. If no fresh improvement is ready, the current song continues. At a natural song ending, a small suitable pool can revisit its oldest song while retaining your filters. Suggested songs do not count as listened to.
+
+Playback matching ignores common upload labels such as Official Audio when the artist and song can be identified. It keeps distinct performances, remixes and unrelated generic soundtrack titles separate. Buffered tracks and prepared local files also receive a bounded local audio fingerprint. A sufficiently long, close match can identify the same recording under misleading titles. Silence, short samples and weak matches do not establish a duplicate. A ready buffer is rechecked against history and the current scene before automatic playback. Explicit song choices remain available. Fingerprints are compact local summaries, with no audio submitted to an identification service. This improves duplicate detection but does not establish universal matching across altered recordings.
+
+Music discovery considers playback history and active requests before selecting its search results. It can look for more music when fewer than three fresh suitable choices remain, even if an older favorite still matches the scene. Searches use a bounded retry budget and a background throttle. Your categories, likes and permission filters still apply. You can explicitly play or queue a recent song again, and **Resume last song** remains available. If no other recording fits the active restrictions, Bardwidth identifies that limitation instead of claiming your filters are invalid or looping the current recording immediately.
+
+**Queue options → Vary artists and soundtracks** is enabled by default. It prefers different known artists and albums among fitting songs. This is a ranking preference, so it does not exclude the last usable song or override an explicit request. If automatic playback has no next choice, Bardwidth may offer **Replay least recent song**. This deliberate repeat preserves likes, dislikes, sources and streaming permissions. It does not erase the repeat history.
+
+Both modes respect the selected source, music categories, **Liked only**, dislikes and blocked genres. Local music uses your local library. YouTube and Local + YouTube can discover more songs online. Turning Auto queue off clears its generated selections and keeps your manual queue.
+
+**Clear queue** removes every upcoming request and generated selection, then turns Auto queue off so it does not immediately fill again. The current song keeps playing. Turn Auto queue back on when you want continuous music again.
+
+### Add your own requests
+
+In **Library → Songs**, use **Play next** or **More → Queue when it fits**.
+
+![The dedicated Queue screen in Dark mode with manual requests and adaptive suggestions](docs/queue-dark-v1.0.0.png)
+
+- **Play next** reserves the next slot, even when a song has a different energy. Your newest Play next request goes first.
+- **When it fits** waits until the energy of the song fits your game. When no such moment comes, it plays after three other songs. Of several waiting songs, the one that comes closest to the moment plays first. Play next still comes before all of them.
+- **Queue** lets you play a request now, change its priority or remove it. The highlighted row is the next pick.
+- **Queue → Recently played** lists the songs you heard. Play or queue one again, or search for it when it was only borrowed from a search.
+- **More → Edit song details** lets you correct the genre, BPM, energy and mood in Bardwidth. Your original file stays unchanged.
+
+Bardwidth needs to know how energetic a song is. Your own edit counts first, then a recognized mood tag. For every other song it listens: your files are read once in the background, one minute of each, and a YouTube song is measured while it loads. **Library** shows how many files are still waiting. Until then Bardwidth estimates the energy from tempo and genre, and uses **Upbeat** if it has too little information. Everything stays on your computer. BPM comes from file tags or your entry. Unknown values are left out. Personal tracks show the JPEG or PNG cover embedded in the file. YouTube links show the original video thumbnail. If artwork is unavailable, Bardwidth uses a [pixel-art cover matched to the song’s mood](#credits).
+
+<details>
+<summary>See the rating buttons and song editor</summary>
+
+![The actual song menu with thumbs up and thumbs down ratings, queue choices and song details](docs/song-menu-v1.0.0.png)
+
+![The native Edit song dialog with genre, tempo and energy controls](docs/song-details-v1.0.0.png)
+
+</details>
+
 ## Choose which music plays
 
 Use the thumbs in the player to rate the current song. To rate a song without playing it, use the like and dislike buttons in **Library → Songs**. Ratings stay on this device.
@@ -480,6 +418,19 @@ Both controls can be enabled together. The current catalog contains 42 reviewed 
 **Why songs are excluded** shows counts for source, dislikes, channels, genre, liked-only, category, permission, language, version and word restrictions. Incompatible choices are explained without silently changing them. For example, Anime alone with YouTube game-only requires changing one of those choices. A small eligible collection repeats sooner, but automatic selection rotates through suitable recordings and prefers the least recently played when it needs to revisit one.
 
 The player shows **Stream credit** for an approved track. Use **Copy credit** and include the attribution required by the linked creator policy. These policies cover specified background uses in your own content and have additional conditions. They do not guarantee that a platform or composition rights holder will never make a claim. Check the current [GameChops creator policy](https://gamechops.com/about/) or [NCS terms](https://ncs.io/usage-policy/terms) for the intended use. The bundled source review and exact official links are recorded in the [music policy review](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/music-policy-0.16.0.md) and [music source catalog](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/data/music-sources-0.16.0.json).
+
+## Hide songs and genres
+
+Use **thumbs down** to hide a song from the library, playlists, queue and automatic picks. **Undo** appears for a few seconds. To bring it back later, open **Library → Music filters → Disliked songs** and choose **Restore**. Matching artist and title tags can tie together local files and links, including different recordings with the same labels. Files with incomplete tags use a file fingerprint.
+
+Enter comma-separated genres in **Library → Music filters** or choose **More → Block** on a song. Any matching genre tag excludes the song. Capitalization does not matter.
+
+<details>
+<summary>See genre exclusions and how to restore songs</summary>
+
+![Library music filters with excluded genres and a restore action for a disliked sample song](docs/filters-exclusions-v1.0.0.png)
+
+</details>
 
 ## Game sync
 
@@ -636,69 +587,84 @@ The text reader prepares its models while automatic game detection is enabled an
 
 On Windows, League of Legends can also use fresh data from its local game client. Health loss, personal combat events, death and respawn support the soundtrack alongside screen cues. This works from the reported player state without requiring a particular HUD or a whitelist of game modes, so ARAM: Mayhem uses the same path. A fresh running-match reading can establish a provisional game baseline when pixels are unavailable. It does not turn an idle player or an unrelated kill elsewhere on the map into a combat cue. Open **Game sync → Rules for each game**, select League of Legends, and expand **League of Legends match data** to turn off **Use what the game reports**. An earlier choice to turn it off stays.
 
-## Build your queue
+## Appearance
 
-### Automatic queue
+Open **Settings → Appearance** to change how Bardwidth looks. Changes apply immediately and are saved for the next launch.
 
-**Auto queue** starts enabled. After you press Play, Bardwidth keeps choosing upcoming tracks so you can continue playing without adding each song yourself. Open **Queue** or **Settings → Audio & playback** to change its behavior.
+The native window frame follows the selected mode on desktops that support application theme requests.
 
-| Setting | What happens |
+| Mode | Appearance |
 | --- | --- |
-| **Follow game & screen** | Choose upcoming music using the game genre and the latest recognized situation. This is the default. |
-| **Related music** | Choose upcoming music using the current song's available artist, genre, mood and energy details. |
-| **Auto queue off** | Finish the current track and your manual requests, then stop. You can still press Play to choose starting music. |
+| **Light** | Light panels and dark text. This remains the default for existing libraries. |
+| **Dark** | Dark charcoal panels and light text throughout the player, settings, lists and dialogs. |
+| **Follow system** | Follows the light or dark appearance reported by your desktop. Uses Light when the desktop does not report a preference. You can select Light or Dark directly at any time. |
 
-While [only a playlist plays](#play-your-own-youtube-playlist), upcoming songs come from that playlist, whatever this setting says.
+Choose **Green**, **Navy**, **Teal**, **Slate** or **Amber** as a preset theme. Each preset works with either light or dark mode. Green uses the original green in light mode and a brighter mint in dark mode. Selecting a preset turns off the custom accent override.
 
-The **Suggestions** list is a flexible shortlist. A new scene can reorder it, bring in another eligible song, or trigger a crossfade once the current song had its time. **Now playing → Up next** shows the present choice and whether it is a request or an automatic suggestion. Use **Play next** to make a suggestion an explicit request, or its thumbs-down button to exclude it. Your manual requests appear above the automatic list. Changing the automatic queue mode does not remove them.
+![Bardwidth appearance and animation controls in Dark mode](docs/settings-appearance-v1.0.0.png)
 
-Automatic choices skip the current recording and active queued copies. A saved history of up to **1,024 recordings** tracks play order across sessions without a four-hour reset. Selection considers suitable songs at the same or adjacent energy and treats an exact mood tag as a preference. Unheard and older suitable recordings take priority over repeatedly replaying a tiny exact-mood category. Automatic changes during a song also exclude the **last 12 recordings across all moods**. If no fresh improvement is ready, the current song continues. At a natural song ending, a small suitable pool can revisit its oldest song while retaining your filters. Suggested songs do not count as listened to.
+Enable **Custom accent color** to choose a different color with the color picker. To enter an exact color, type a hex value such as `#167C80`, then select **Apply color** or press **Enter**. The accent is used for primary controls, selected items and highlights. Text and hover colors adjust to remain readable with very light or very dark accents. Warning and error indicators keep their status colors.
 
-Playback matching ignores common upload labels such as Official Audio when the artist and song can be identified. It keeps distinct performances, remixes and unrelated generic soundtrack titles separate. Buffered tracks and prepared local files also receive a bounded local audio fingerprint. A sufficiently long, close match can identify the same recording under misleading titles. Silence, short samples and weak matches do not establish a duplicate. A ready buffer is rechecked against history and the current scene before automatic playback. Explicit song choices remain available. Fingerprints are compact local summaries, with no audio submitted to an identification service. This improves duplicate detection but does not establish universal matching across altered recordings.
+![Bardwidth with a custom accent color and hex input](docs/settings-custom-accent-v1.0.0.png)
 
-Music discovery considers playback history and active requests before selecting its search results. It can look for more music when fewer than three fresh suitable choices remain, even if an older favorite still matches the scene. Searches use a bounded retry budget and a background throttle. Your categories, likes and permission filters still apply. You can explicitly play or queue a recent song again, and **Resume last song** remains available. If no other recording fits the active restrictions, Bardwidth identifies that limitation instead of claiming your filters are invalid or looping the current recording immediately.
+Use **Reset appearance** to restore light mode and the green accent. It keeps your animation preference.
 
-**Queue options → Vary artists and soundtracks** is enabled by default. It prefers different known artists and albums among fitting songs. This is a ranking preference, so it does not exclude the last usable song or override an explicit request. If automatic playback has no next choice, Bardwidth may offer **Replay least recent song**. This deliberate repeat preserves likes, dislikes, sources and streaming permissions. It does not erase the repeat history.
+Under **Motion**, turn **Interface animations** off for a still interface on slower PCs. The setting saves immediately and controls page transitions, expanding panels, loading indicators, the live sound display, the turning record and the small bars beside the playing song. Audio crossfade stays under **Settings → Audio & playback**.
 
-Both modes respect the selected source, music categories, **Liked only**, dislikes and blocked genres. Local music uses your local library. YouTube and Local + YouTube can discover more songs online. Turning Auto queue off clears its generated selections and keeps your manual queue.
+The sound display measures the music Bardwidth is playing, from 45 Hz to 15 kHz. It moves only while a song plays in the window you are using. Behind a game, minimized or paused, Bardwidth stops measuring and drawing it. The timeline in the player shows the loudness of the song once the file has been read.
 
-**Clear queue** removes every upcoming request and generated selection, then turns Auto queue off so it does not immediately fill again. The current song keeps playing. Turn Auto queue back on when you want continuous music again.
+### Watch the interface
 
-### Add your own requests
-
-In **Library → Songs**, use **Play next** or **More → Queue when it fits**.
-
-![The dedicated Queue screen in Dark mode with manual requests and adaptive suggestions](docs/queue-dark-v1.0.0.png)
-
-- **Play next** reserves the next slot, even when a song has a different energy. Your newest Play next request goes first.
-- **When it fits** waits until the energy of the song fits your game. When no such moment comes, it plays after three other songs. Of several waiting songs, the one that comes closest to the moment plays first. Play next still comes before all of them.
-- **Queue** lets you play a request now, change its priority or remove it. The highlighted row is the next pick.
-- **Queue → Recently played** lists the songs you heard. Play or queue one again, or search for it when it was only borrowed from a search.
-- **More → Edit song details** lets you correct the genre, BPM, energy and mood in Bardwidth. Your original file stays unchanged.
-
-Bardwidth needs to know how energetic a song is. Your own edit counts first, then a recognized mood tag. For every other song it listens: your files are read once in the background, one minute of each, and a YouTube song is measured while it loads. **Library** shows how many files are still waiting. Until then Bardwidth estimates the energy from tempo and genre, and uses **Upbeat** if it has too little information. Everything stays on your computer. BPM comes from file tags or your entry. Unknown values are left out. Personal tracks show the JPEG or PNG cover embedded in the file. YouTube links show the original video thumbnail. If artwork is unavailable, Bardwidth uses a [pixel-art cover matched to the song’s mood](#credits).
+These short recordings use actual clicks in the native app with sample data.
 
 <details>
-<summary>See the rating buttons and song editor</summary>
+<summary>Move between the main screens</summary>
 
-![The actual song menu with thumbs up and thumbs down ratings, queue choices and song details](docs/song-menu-v1.0.0.png)
-
-![The native Edit song dialog with genre, tempo and energy controls](docs/song-details-v1.0.0.png)
+![Actual navigation through Now playing, Library, Playlists, Queue, Game sync and Settings](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/3a6740ebd5181eac69e05780539eceab36cac9cc/docs/navigation-v1.0.0.gif)
 
 </details>
 
-## Hide songs and genres
-
-Use **thumbs down** to hide a song from the library, playlists, queue and automatic picks. **Undo** appears for a few seconds. To bring it back later, open **Library → Music filters → Disliked songs** and choose **Restore**. Matching artist and title tags can tie together local files and links, including different recordings with the same labels. Files with incomplete tags use a file fingerprint.
-
-Enter comma-separated genres in **Library → Music filters** or choose **More → Block** on a song. Any matching genre tag excludes the song. Capitalization does not matter.
-
 <details>
-<summary>See genre exclusions and how to restore songs</summary>
+<summary>See the player while a song plays</summary>
 
-![Library music filters with excluded genres and a restore action for a disliked sample song](docs/filters-exclusions-v1.0.0.png)
+![The native Now playing page with its sound display, turning record and playing marks](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/3a6740ebd5181eac69e05780539eceab36cac9cc/docs/live-player-v1.0.0.gif)
 
 </details>
+
+<details>
+<summary>See the activity of a game</summary>
+
+![The activity mark follows a recorded run of Freedoom while a strong song steps back in quiet moments, then a choice explains itself](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/3a6740ebd5181eac69e05780539eceab36cac9cc/docs/game-sync-v1.0.0.gif)
+
+</details>
+
+<details>
+<summary>Choose a song language</summary>
+
+![Two clicks leave one language out of automatic picks](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/3a6740ebd5181eac69e05780539eceab36cac9cc/docs/song-language-v1.0.0.gif)
+
+</details>
+
+<details>
+<summary>Turn off animations for a still interface</summary>
+
+![The actual Interface animations switch is turned off, then Now playing opens as a still page](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/3a6740ebd5181eac69e05780539eceab36cac9cc/docs/disable-animations-v1.0.0.gif)
+
+</details>
+
+## Backups and diagnostics
+
+Open **Settings → Backup & diagnostics → Library backups** to export, import or restore a library backup. Successful saves retain a valid previous snapshot. A damaged or missing primary file with a saved backup opens a recovery session instead of overwriting that backup. Explicit restore preserves the pre-restore file. A second Bardwidth window cannot restore over the window holding the library writer lock, and exports cannot target the active data folder.
+
+**Copy diagnostic report** creates a report you can review and share yourself. The button shows **Copied** and a clipboard confirmation for four seconds. The report includes version, output scope, automatic or fixed display selection, successful capture counts, display-fallback counts, mood, filter counts, buffering state, the activity of the game as a percentage, whether it was heard or seen, local League data availability, the selected crossfade duration, how long every song plays at least, whether a powerful song is softer right now, whether only a playlist plays with its order and song counts, and recording-variety counts. It keeps up to 256 recent changes with a heartbeat every 30 seconds, so a long unchanged reading remains visible. Song-selection decisions are separate from pause and volume handling. It omits screen images, OCR text, document titles, song and playlist names, personal paths, device names and account details.
+
+Enable **Settings → Backup & diagnostics → Verbose logging** before reproducing a music-selection or capture problem. It adds bounded detail to copied reports, including anonymous recording labels, hold and rejection reasons, candidate fit, song starts and capture freshness. The option is off by default and saves with your preferences. Its detailed history stays in memory, so copy the report before closing the app. Turning the option off clears that detail. Anonymous labels let the report expose repeated recordings without including song titles or personal paths.
+
+![Bardwidth confirming that the diagnostic report was copied with verbose logging enabled](docs/diagnostics-copied-v1.0.0.png)
+
+## Report a bug
+
+[Report a bug on GitHub Issues](https://github.com/HaytamElbouhmidi/Bardwidth/issues). Include your Bardwidth version, operating system, how you installed the app, steps to reproduce the problem and what you expected to happen. Issues are public. Leave out personal information, file paths, diagnostic reports and library backups.
 
 ## Privacy and playback
 
@@ -720,21 +686,70 @@ Windows communication signals report observed call events. A call already in pro
 
 Windows outputs with unique device names use their stable endpoint identity, with migration from older saved names. Devices with indistinguishable names still require careful explicit selection. On Linux, a desktop audio server may move a virtual default stream before a polling observer can detect the route change. Select an explicit hardware output when preventing any automatic speaker routing is essential.
 
-## Report a bug
+## Verify downloads
 
-[Report a bug on GitHub Issues](https://github.com/HaytamElbouhmidi/Bardwidth/issues). Include your Bardwidth version, operating system, how you installed the app, steps to reproduce the problem and what you expected to happen. Issues are public. Leave out personal information, file paths, diagnostic reports and library backups.
+For the current GitHub release, run the following [GitHub CLI](https://cli.github.com/) command in the download folder. Substitute the smaller ZIP or the Linux archive filename if needed.
 
-## Backups and diagnostics
+```sh
+gh attestation verify Bardwidth-Windows-x64-full.zip --repo HaytamElbouhmidi/Bardwidth --signer-workflow HaytamElbouhmidi/Bardwidth/.github/workflows/windows.yml --source-ref refs/heads/main --deny-self-hosted-runners
+```
 
-Open **Settings → Backup & diagnostics → Library backups** to export, import or restore a library backup. Successful saves retain a valid previous snapshot. A damaged or missing primary file with a saved backup opens a recovery session instead of overwriting that backup. Explicit restore preserves the pre-restore file. A second Bardwidth window cannot restore over the window holding the library writer lock, and exports cannot target the active data folder.
+These checks identify the GitHub workflow and file digest. Windows checks publisher signatures separately.
 
-**Copy diagnostic report** creates a report you can review and share yourself. The button shows **Copied** and a clipboard confirmation for four seconds. The report includes version, output scope, automatic or fixed display selection, successful capture counts, display-fallback counts, mood, filter counts, buffering state, the activity of the game as a percentage, whether it was heard or seen, local League data availability, the selected crossfade duration, how long every song plays at least, whether a powerful song is softer right now, whether only a playlist plays with its order and song counts, and recording-variety counts. It keeps up to 256 recent changes with a heartbeat every 30 seconds, so a long unchanged reading remains visible. Song-selection decisions are separate from pause and volume handling. It omits screen images, OCR text, document titles, song and playlist names, personal paths, device names and account details.
+For **Linux**, download the archive and its matching `.asc` signature from the [same release](https://github.com/HaytamElbouhmidi/Bardwidth/releases). Download the [v2 public key](https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/main/linux/bardwidth-v2.asc) as `bardwidth-v2.asc`. Verify the primary fingerprint against an independently trusted copy before using it. The commands below use a temporary keyring.
 
-Enable **Settings → Backup & diagnostics → Verbose logging** before reproducing a music-selection or capture problem. It adds bounded detail to copied reports, including anonymous recording labels, hold and rejection reasons, candidate fit, song starts and capture freshness. The option is off by default and saves with your preferences. Its detailed history stays in memory, so copy the report before closing the app. Turning the option off clears that detail. Anonymous labels let the report expose repeated recordings without including song titles or personal paths.
+```bash
+(
+  set -euo pipefail
+  export GNUPGHOME="$(mktemp -d)"
+  trap 'rm -rf -- "$GNUPGHOME"' EXIT
+  key=$(gpg --batch --with-colons --show-keys bardwidth-v2.asc | awk -F: '$1=="pub"{p=1} p && $1=="fpr"{print $10;p=0}')
+  [[ "$key" == 3E2C2775ACAE767A7E5443103AA8E96A0330774F ]]
+  gpg --batch --import bardwidth-v2.asc
+  gpg --batch --verify Bardwidth-Linux-x64.tar.gz.asc Bardwidth-Linux-x64.tar.gz
+)
+```
 
-![Bardwidth confirming that the diagnostic report was copied with verbose logging enabled](docs/diagnostics-copied-v1.0.0.png)
+<details>
+<summary>Verify the original 1.0.0 release</summary>
+
+For [v1.0.0](https://github.com/HaytamElbouhmidi/Bardwidth/releases/tag/v1.0.0), GitHub Actions [compared all three downloads](https://github.com/HaytamElbouhmidi/Bardwidth/actions/runs/51905985836) with the retained outputs of the original build and signed the result. To verify it with the [GitHub CLI](https://cli.github.com/), run this command in the download folder. Substitute the filename for the smaller Windows ZIP or the Linux archive if needed.
+
+```sh
+gh attestation verify Bardwidth-Windows-x64-full.zip --repo HaytamElbouhmidi/Bardwidth --signer-workflow HaytamElbouhmidi/Bardwidth/.github/workflows/verify-v1.yml --source-ref refs/heads/main --predicate-type https://github.com/HaytamElbouhmidi/Bardwidth/release-verification/v1 --deny-self-hosted-runners
+```
+
+</details>
+
+## Code signing policy
+
+The portable Windows executable on GitHub is unsigned. Bardwidth has applied to SignPath Foundation and is awaiting review.
+
+[Haytam Elbouhmidi](https://github.com/HaytamElbouhmidi) is the committer, reviewer for outside contributions and signing approver. Each signing request requires his manual approval. Only `Bardwidth.exe` built from this repository by GitHub Actions is eligible. Bundled tools such as yt-dlp and Node.js keep their upstream binaries. Microsoft Store certification is separate.
+
+If approved, releases signed through the program will carry this credit — Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+See [Privacy and playback](#privacy-and-playback) and the [Microsoft Store privacy notice](https://github.com/HaytamElbouhmidi/Bardwidth/blob/main/docs/privacy.md).
+
+## Build from source
+
+Bardwidth includes playback code from [ytm-rs](https://github.com/grapedjuice/ytm-rs) and is distributed under [GPLv3](LICENSE). Each GitHub release includes the exact version's source archive. See [third-party notices](THIRD-PARTY-NOTICES.md) for the upstream code and playback components.
+
+Use stable Rust. On Windows x64, install the Visual Studio C++ build tools and Windows SDK. On Linux x64, install your distribution's ALSA, OpenSSL, Wayland, OpenGL and XKB development packages. For example, on Ubuntu these are `libasound2-dev`, `libssl-dev`, `libwayland-dev`, `libgl1-mesa-dev`, `libxkbcommon-dev`, `libxkbcommon-x11-dev`, `libpipewire-0.3-dev`, `libspa-0.2-dev`, `libpulse-dev` and `libclang-dev`. The desktop build workflow verifies and packages the OCR models. A source build without the models can still read HUD cues and motion.
+
+```sh
+cargo test --locked
+cargo build --release --locked
+```
+
+The executable is at `target/release/bardwidth.exe` on Windows and `target/release/bardwidth` on Linux.
 
 ## What has been verified
+
+The [desktop build history](https://github.com/HaytamElbouhmidi/Bardwidth/actions/workflows/windows.yml) shows which Windows and Linux tests ran for each release. [Linux package signing](https://github.com/HaytamElbouhmidi/Bardwidth/actions/workflows/linux-v2.yml) runs separately.
+
+<details>
+<summary>Test results and screenshots for 1.0.0 and earlier releases</summary>
 
 For 1.0.0, **950 standard tests** and **24 screen recognition tests** passed on Linux. The portable archive also passed both the updater and installer checks. See the [release notes](docs/release-v1.0.0.md) for the scope of these checks. At the minimum window size, interaction tests start and cancel playback preparation, open the local import dialog, switch music energy, check three distinct upcoming tracks under a long title and open the controls for each queue mode.
 
@@ -785,15 +800,20 @@ The metadata coverage audit is also incomplete. Verified Steam Store metadata an
 
 See the [Windows publishing guide](docs/windows-publishing.md), [SignPath configuration](docs/signpath.md) and [Linux release guide](docs/linux-v2.md) for signing and verification.
 
-## Build from source
+</details>
 
-Bardwidth includes playback code from [ytm-rs](https://github.com/grapedjuice/ytm-rs) and is distributed under [GPLv3](LICENSE). Each GitHub release includes the exact version's source archive. See [third-party notices](THIRD-PARTY-NOTICES.md) for the upstream code and playback components.
+## Credits
 
-Use stable Rust. On Windows x64, install the Visual Studio C++ build tools and Windows SDK. On Linux x64, install your distribution's ALSA, OpenSSL, Wayland, OpenGL and XKB development packages. For example, on Ubuntu these are `libasound2-dev`, `libssl-dev`, `libwayland-dev`, `libgl1-mesa-dev`, `libxkbcommon-dev`, `libxkbcommon-x11-dev`, `libpipewire-0.3-dev`, `libspa-0.2-dev`, `libpulse-dev` and `libclang-dev`. The desktop build workflow verifies and packages the OCR models. A source build without the models can still read HUD cues and motion.
+Open **Settings → Credits** to see each cover and visit the artist’s page. The **[GitHub](https://github.com/HaytamElbouhmidi/Bardwidth)**, **[Ko-fi](https://ko-fi.com/haytamelbouhmidi)** and **[Patreon](https://www.patreon.com/c/HaytamElbouhmidi)** buttons introduced in [1.0.1](docs/release-v1.0.1.md) open in your browser. Supporting Bardwidth is optional. All features are free.
 
-```sh
-cargo test --locked
-cargo build --release --locked
-```
+| Any mood | Ambient | Tense | Energetic | Epic | Somber |
+| --- | --- | --- | --- | --- | --- |
+| <img src="https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/3a6740ebd5181eac69e05780539eceab36cac9cc/assets/moods/any.png" alt="Cabin in the mountains" width="94"> | <img src="https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/3a6740ebd5181eac69e05780539eceab36cac9cc/assets/moods/ambient.png" alt="Green tree in a forest" width="94"> | <img src="https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/3a6740ebd5181eac69e05780539eceab36cac9cc/assets/moods/tense.png" alt="Blue shadows in the woods" width="94"> | <img src="https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/3a6740ebd5181eac69e05780539eceab36cac9cc/assets/moods/energetic.png" alt="Orange sunset" width="94"> | <img src="https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/3a6740ebd5181eac69e05780539eceab36cac9cc/assets/moods/epic.png" alt="Sunlit mountain peaks" width="94"> | <img src="https://raw.githubusercontent.com/HaytamElbouhmidi/Bardwidth/3a6740ebd5181eac69e05780539eceab36cac9cc/assets/moods/somber.png" alt="City at dusk" width="94"> |
 
-The executable is at `target/release/bardwidth.exe` on Windows and `target/release/bardwidth` on Linux.
+Thank you to the artists who shared these scenes under CC0.
+
+- **KARSIORI STUDIO** made the cabin for **Any mood** and the peaks for **Epic** in [Mountains](https://karsiori.itch.io/free-pixel-art-mountains-tileset-and-backgrounds), the trees for **Tense** in [Woods](https://karsiori.itch.io/woods-tileset-and-background), and the skyline for **Somber** in [City Landscape Version 2](https://karsiori.itch.io/free-pixel-art-city-landscape-version-2-parralax).
+- **Vladimir Hovakimyan (Val_DeMar)** made the glowing tree for **Ambient** in [Ambient Forest](https://val-demar.itch.io/ambient-forest).
+- **Gianqui** made the sunset for **Energetic** in [Pixel Skies](https://gianqui.itch.io/pixel-skies).
+
+[Preview Credits in 1.0.1](docs/settings-credits-v1.0.1.png) · [Source images and crop details](https://github.com/HaytamElbouhmidi/Bardwidth/blob/3a6740ebd5181eac69e05780539eceab36cac9cc/assets/moods/README.md)
